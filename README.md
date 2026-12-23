@@ -1,6 +1,6 @@
 # DarkARPG
 
-A single-player, isometric dark fantasy action RPG prototype. Explore a torchlit crypt with **WASD** or the **arrow keys**. Combine adjacent directions to move diagonally. Release the keys to stop while retaining the last facing direction.
+A single-player, isometric dark fantasy action RPG prototype. Left-click the floor to walk to the gold marker, or hold the left mouse button to steer. Release to finish the current route. Override the route with **WASD** or the **arrow keys**. Combine adjacent directions to move diagonally. Release the keys to stop while retaining the last facing direction.
 
 ## Build and launch on Arch Linux
 
@@ -30,7 +30,7 @@ The character form retains your choices until you quit. There are no disk saves 
 
 Scenes/Environment/Crypt.tscn remains playable on its own. Crypt projects grid coordinates onto 128 × 64 diamonds. Masonry creates static collision polygons matching each block's footprint. The scene sorts by foot position for depth. All graphics are drawn locally with Godot primitives.
 
-MovementInput reads the Input Map. Player drives a floating CharacterBody2D and exposes Speed in the inspector (240 pixels per second by default). Motion follows screen directions at constant speed, including diagonals. Adventurer draws the hooded placeholder from facing state. The child Camera2D follows the player. The Compatibility renderer scales a 1280 × 720 canvas to a 1600 × 900 initial window.
+MovementInput reads the Input Map and routes clicks through a navigation mesh baked from masonry footprints. Player drives a floating CharacterBody2D and exposes Speed in the inspector (240 pixels per second by default). Motion follows screen directions at constant speed, including diagonals. Adventurer draws the hooded placeholder from facing state. The child Camera2D follows the player. The Compatibility renderer scales a 1280 × 720 canvas to a 1600 × 900 initial window.
 
 ## Validation
 

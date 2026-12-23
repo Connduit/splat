@@ -10,6 +10,13 @@ public partial class MovementTest : Node
         try
         {
             var player = GetNode<Player>("Crypt/Player");
+            void Click(Vector2 destination)
+            {
+                var point = player.GetCanvasTransform() * destination;
+                foreach (bool pressed in new[] { true, false })
+                    GetViewport().PushInput(new InputEventMouseButton
+                        { Position = point, ButtonIndex = MouseButton.Left, Pressed = pressed }, true);
+            }
             switch (_tick++)
             {
                 case 0:
@@ -42,7 +49,28 @@ public partial class MovementTest : Node
                 case 81:
                     Check(player.Position.Y is > 590 and < 600 && player.GetSlideCollisionCount() > 0, "wall");
                     Check(player.GetNode<Camera2D>("Camera2D").IsCurrent(), "camera");
-                    GD.Print("PASS movement, bindings, facing, collisions and camera");
+                    Input.ActionRelease("move_down");
+                    player.Position = new(0, 96);
+                    player.GetNode<Camera2D>("Camera2D").Zoom = Vector2.One * 1.5f;
+                    break;
+                case 84:
+                    Click(new(0, -97));
+                    break;
+                case 160:
+                    Check(player.Position.DistanceTo(new(0, -97)) < .51f && player.Velocity.IsZeroApprox(),
+                        $"route around pillar ended at {player.Position}");
+                    Click(new(150, -97));
+                    break;
+                case 165:
+                    Check(player.Position.X > 10, "second click");
+                    Input.ActionPress("move_left");
+                    break;
+                case 170:
+                    Input.ActionRelease("move_left");
+                    break;
+                case 180:
+                    Check(player.Position.X < 1 && player.Velocity.IsZeroApprox(), "keyboard cancels route");
+                    GD.Print("PASS movement, bindings, facing, collisions, camera and click navigation");
                     GetTree().Quit();
                     break;
             }

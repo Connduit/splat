@@ -8,9 +8,11 @@ public partial class Masonry : StaticBody2D
         [new(-width, -height), new(0, -height - width / 2),
          new(width, -height), new(0, -height + width / 2)];
 
+    public Vector2[] Footprint => Diamond(IsPillar ? 42 : 64, 0);
+
     public override void _Ready()
     {
-        AddChild(new CollisionPolygon2D { Polygon = Diamond(IsPillar ? 42 : 64, 0) });
+        AddChild(new CollisionPolygon2D { Polygon = Footprint });
     }
 
     private void Block(float width, float bottom, float top, Color color)

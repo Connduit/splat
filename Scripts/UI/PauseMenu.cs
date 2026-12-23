@@ -149,7 +149,7 @@ public partial class PauseMenu : ColorRect
 
     private void RefreshKeys()
     {
-        if (_capture < 0) _hint.Text = "Select a direction to change its primary key.";
+        if (_capture < 0) _hint.Text = "Left click to move. Select a key to rebind.";
         for (int i = 0; i < _keys.Length; i++)
             _bindings[i].Text = i == _capture ? "Listening..." :
                 $"Move {_directions[i]}     ·     {OS.GetKeycodeString(_keys[i])} / {_directions[i]} arrow";

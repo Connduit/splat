@@ -8,7 +8,10 @@ public partial class Player : CharacterBody2D
 
     public override void _Ready() => _input = GetNode<MovementInput>("MovementInput");
 
-    public override void _PhysicsProcess(double delta) => Move(_input.ReadDirection());
+    public override void _PhysicsProcess(double delta)
+    {
+        Move(_input.ReadDirection(Speed * (float)delta));
+    }
 
     public void Move(Vector2 direction)
     {

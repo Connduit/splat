@@ -12,16 +12,33 @@ public partial class Crypt : Node2D
         floor.Draw += () => DrawFloor(floor);
         AddChild(floor);
 
+        var obstacles = new NavigationMeshSourceGeometryData2D();
         for (int x = -Radius; x <= Radius; x++)
         for (int y = -Radius; y <= Radius; y++)
         {
             if (Mathf.Abs(x) == Radius || Mathf.Abs(y) == Radius)
-                AddChild(new Masonry { Position = Tile(x, y) });
+                AddBlock(Tile(x, y), false);
         }
 
         foreach (var cell in new Vector2I[] { new(0, 0), new(-4, 0), new(0, -4),
                      new(5, 1), new(1, 5), new(5, 5), new(-5, -5) })
-            AddChild(new Masonry { Position = Tile(cell.X, cell.Y), IsPillar = true });
+            AddBlock(Tile(cell.X, cell.Y), true);
+
+        void AddBlock(Vector2 position, bool pillar)
+        {
+            var block = new Masonry { Position = position, IsPillar = pillar };
+            AddChild(block);
+            var footprint = block.Footprint;
+            obstacles.AddObstructionOutline(System.Array.ConvertAll(footprint, point => point + position));
+        }
+
+        // Bake once from the same footprints used for physics, with clearance for the feet.
+        var feet = GetNode<CollisionShape2D>("Player/Feet");
+        var mesh = new NavigationPolygon { AgentRadius = ((CircleShape2D)feet.Shape).Radius + 2 };
+        mesh.AddOutline([Tile(-Radius,-Radius), Tile(Radius,-Radius),
+            Tile(Radius,Radius), Tile(-Radius,Radius)]);
+        NavigationServer2D.BakeFromSourceGeometryData(mesh, obstacles);
+        AddChild(new NavigationRegion2D { NavigationPolygon = mesh });
     }
 
     private static void DrawFloor(Node2D floor)

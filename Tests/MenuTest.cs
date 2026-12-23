@@ -58,6 +58,8 @@ public partial class MenuTest : Node
                 throw new Exception("Zoom failed");
             Escape();
             Click("Resume");
+            await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+            await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
             if (GetTree().Paused || player.Position != new Vector2(80, 96) || !player.CanProcess())
                 throw new Exception("Resume failed");
             Escape();

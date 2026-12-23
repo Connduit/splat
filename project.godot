@@ -2,7 +2,7 @@ config_version=5
 
 [application]
 config/name="DarkARPG"
-run/main_scene="res://Scenes/Environment/Crypt.tscn"
+run/main_scene="res://Scenes/UI/Main.tscn"
 config/features=PackedStringArray("4.5", "C#", "GL Compatibility")
 
 [display]

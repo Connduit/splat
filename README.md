@@ -18,7 +18,11 @@ Alternatively open the project with `godot-mono --editor --path .` and press F5.
 
 ## Design and status
 
-The main scene is Scenes/Environment/Crypt.tscn. Crypt projects grid coordinates onto 128 × 64 diamonds. Masonry creates static collision polygons matching each block's footprint. The scene sorts by foot position for depth. All graphics are drawn locally with Godot primitives.
+The main scene is Scenes/UI/Main.tscn. Choose **New Character**, enter a name (1–18 characters), select Warden, Ranger or Mystic, and pick a mantle color. The preview and player share the Adventurer renderer. Classes are cosmetic and leave movement unchanged.
+
+**Enter Crypt** starts at the spawn point. **Esc** returns to the title and ends the run. The character form retains your choices until you quit. There are no disk saves yet.
+
+Scenes/Environment/Crypt.tscn remains playable on its own. Crypt projects grid coordinates onto 128 × 64 diamonds. Masonry creates static collision polygons matching each block's footprint. The scene sorts by foot position for depth. All graphics are drawn locally with Godot primitives.
 
 MovementInput reads the Input Map. Player drives a floating CharacterBody2D and exposes Speed in the inspector (240 pixels per second by default). Motion follows screen directions at constant speed, including diagonals. Adventurer draws the hooded placeholder from facing state. The child Camera2D follows the player. The Compatibility renderer scales a 1280 × 720 canvas to a 1600 × 900 initial window.
 
@@ -28,7 +32,8 @@ After building, run the main scene briefly and exercise the real player and leve
 
 ```sh
 godot-mono --headless --quit-after 10
+godot-mono --headless res://Tests/MenuTest.tscn
 godot-mono --headless --fixed-fps 60 res://Tests/MovementTest.tscn
 ```
 
-Expect a PASS line and exit code zero from the test. Manually check key responsiveness, camera tracking, visibility behind pillars and sliding along the perimeter. The scene currently supports exploration only. Next, add directional idle and walk animations and tune movement through playtesting.
+Expect a PASS line and exit code zero from each test. Manually check key responsiveness, camera tracking, visibility behind pillars and sliding along the perimeter. The scene currently supports exploration only. Next, add directional idle and walk animations and tune movement through playtesting.

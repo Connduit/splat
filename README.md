@@ -1,0 +1,34 @@
+# DarkARPG
+
+A single-player, isometric dark fantasy action RPG prototype. Explore a torchlit crypt with **WASD** or the **arrow keys**. Combine adjacent directions to move diagonally. Release the keys to stop while retaining the last facing direction.
+
+## Build and launch on Arch Linux
+
+Use Git, the .NET 8 SDK and the Godot **4.5.1 .NET** Linux editor. VS Code OSS is optional. Verify that the editor version includes `mono` and that `dotnet --list-sdks` includes 8.x. If your executable has a different name, substitute its path for `godot-mono` below. Run from the directory containing project.godot.
+
+```sh
+godot-mono --version
+dotnet --list-sdks
+godot-mono --headless --editor --import
+dotnet build DarkARPG.sln
+godot-mono --path .
+```
+
+Alternatively open the project with `godot-mono --editor --path .` and press F5. In the prepared cloud shell, first run `source /workspace/tools/activate` to select the installed tools and bundled Godot package feed.
+
+## Design and status
+
+The main scene is Scenes/Environment/Crypt.tscn. Crypt projects grid coordinates onto 128 × 64 diamonds. Masonry creates static collision polygons matching each block's footprint. The scene sorts by foot position for depth. All graphics are drawn locally with Godot primitives.
+
+MovementInput reads the Input Map. Player drives a floating CharacterBody2D and exposes Speed in the inspector (240 pixels per second by default). Motion follows screen directions at constant speed, including diagonals. Adventurer draws the hooded placeholder from facing state. The child Camera2D follows the player. The Compatibility renderer scales a 1280 × 720 canvas to a 1600 × 900 initial window.
+
+## Validation
+
+After building, run the main scene briefly and exercise the real player and level at 60 physics ticks per second.
+
+```sh
+godot-mono --headless --quit-after 10
+godot-mono --headless --fixed-fps 60 res://Tests/MovementTest.tscn
+```
+
+Expect a PASS line and exit code zero from the test. Manually check key responsiveness, camera tracking, visibility behind pillars and sliding along the perimeter. The scene currently supports exploration only. Next, add directional idle and walk animations and tune movement through playtesting.

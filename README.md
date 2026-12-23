@@ -20,7 +20,9 @@ Alternatively open the project with `godot-mono --editor --path .` and press F5.
 
 The main scene is Scenes/UI/Main.tscn. Choose **New Character**, enter a name (1–18 characters), select Warden, Ranger or Mystic, and pick a mantle color. The preview and player share the Adventurer renderer. Classes are cosmetic and leave movement unchanged.
 
-**Enter Crypt** starts at the spawn point. **Esc** pauses the game. Press it again or choose Resume to continue in place. In submenus, Esc goes back.
+**Enter Crypt** starts at the spawn point. The bottom HUD shows current and maximum health (100) and mana (50). Hover over the four empty ability slots (Q, E, R, F) to check their assignment. Casting and combat are still planned. Clicking a slot does not move your character.
+
+**Esc** pauses the game. Press it again or choose Resume to continue in place. In submenus, Esc goes back.
 
 - Controls lets you select a direction and press a letter or number to replace its primary binding. Arrow keys stay available. Esc cancels key capture.
 - Settings toggles the HUD and cycles camera zoom through 100%, 125% and 150%. Settings and bindings last for the session.

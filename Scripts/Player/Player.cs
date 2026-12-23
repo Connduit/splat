@@ -3,6 +3,8 @@ using Godot;
 public partial class Player : CharacterBody2D
 {
     [Export(PropertyHint.Range, "0,800,1")] public float Speed { get; set; } = 240;
+    public ResourcePool Health { get; } = new(100);
+    public ResourcePool Mana { get; } = new(50);
     public Vector2 Facing { get; private set; } = Vector2.Down;
     private MovementInput _input = null!;
 

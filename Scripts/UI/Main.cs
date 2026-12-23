@@ -6,7 +6,7 @@ public partial class Main : Node
     private readonly CharacterMenu _menu = new();
     private readonly PauseMenu _pause = new();
     private Crypt? _crypt;
-    private Label? _identity;
+    private GameHud? _hud;
 
     public override void _Ready()
     {
@@ -25,20 +25,17 @@ public partial class Main : Node
         _crypt = GD.Load<PackedScene>("res://Scenes/Environment/Crypt.tscn").Instantiate<Crypt>();
         _crypt.GetNode<Adventurer>("Player/Adventurer").Apply(hero);
         AddChild(_crypt);
-        _identity = new Label
-        {
-            Text = $"{hero.Name}   ·   {hero.Class}      |      Esc   Pause",
-            Position = new(24, 18), Modulate = new Color("f5d7a1")
-        };
-        _identity.AddThemeConstantOverride("outline_size", 5);
-        _interface.AddChild(_identity);
+        _hud = new GameHud { Name = "GameHud" };
+        _interface.AddChild(_hud);
+        _interface.MoveChild(_pause, -1);
+        _hud.Bind(_crypt.GetNode<Player>("Player"), hero);
         ApplySettings();
     }
 
     private void ApplySettings()
     {
-        if (_identity == null || _crypt == null) return;
-        _identity.Visible = _pause.ShowHud;
+        if (_hud == null || _crypt == null) return;
+        _hud.Visible = _pause.ShowHud;
         _crypt.GetNode<Camera2D>("Player/Camera2D").Zoom = Vector2.One * _pause.Zoom;
     }
 
@@ -54,8 +51,8 @@ public partial class Main : Node
     {
         _crypt?.QueueFree();
         _crypt = null;
-        _identity?.QueueFree();
-        _identity = null;
+        _hud?.QueueFree();
+        _hud = null;
         _menu.ShowTitle();
     }
 }

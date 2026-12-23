@@ -13,6 +13,8 @@ public partial class MovementTest : Node
             switch (_tick++)
             {
                 case 0:
+                    var floor = GetNode<Node2D>("Crypt/Floor");
+                    Check(floor.ZIndex < player.ZIndex, "floor below player across all Y positions");
                     CheckBinding("move_right", Key.D, Key.Right);
                     CheckBinding("move_left", Key.A, Key.Left);
                     CheckBinding("move_up", Key.W, Key.Up);

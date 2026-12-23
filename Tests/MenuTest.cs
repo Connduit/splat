@@ -37,11 +37,41 @@ public partial class MenuTest : Node
             var avatar = main.GetNode<Adventurer>("Crypt/Player/Adventurer");
             if (avatar.Appearance != new Hero("Ash", Archetype.Mystic, new Color("568ac2")))
                 throw new Exception("Appearance mismatch");
-            main._Input(new InputEventAction { Action = "ui_cancel", Pressed = true });
+            void Escape() => GetViewport().PushInput(new InputEventKey
+                { Keycode = Key.Escape, PhysicalKeycode = Key.Escape, Pressed = true }, true);
+            var player = avatar.GetParent<Player>();
+            player.Position = new(80, 96);
+            Escape();
+            if (!GetTree().Paused || player.CanProcess()) throw new Exception("Game still running");
+            Click("Controls");
+            Click("BindUp");
+            GetViewport().PushInput(new InputEventKey { Keycode = Key.I, PhysicalKeycode = Key.I, Pressed = true }, true);
+            if (!InputMap.ActionHasEvent("move_up", new InputEventKey { PhysicalKeycode = Key.I }) ||
+                InputMap.ActionHasEvent("move_up", new InputEventKey { PhysicalKeycode = Key.W }) ||
+                !InputMap.ActionHasEvent("move_up", new InputEventKey { Keycode = Key.Up }))
+                throw new Exception("Rebind failed");
+            Escape();
+            Click("Settings");
+            Click("CameraZoom");
+            Click("ShowHUD");
+            if (player.GetNode<Camera2D>("Camera2D").Zoom.X != 1.25f)
+                throw new Exception("Zoom failed");
+            Escape();
+            Click("Resume");
+            if (GetTree().Paused || player.Position != new Vector2(80, 96) || !player.CanProcess())
+                throw new Exception("Resume failed");
+            Escape();
+            Click("QuitGame");
+            Click("Cancel");
+            Escape();
+            if (GetTree().Paused) throw new Exception("Escape did not resume");
+            Escape();
+            Click("ExittoMainMenu");
+            Click("Confirm");
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
             if (!Find("NewCharacter").IsVisibleInTree() || main.HasNode("Crypt"))
                 throw new Exception("Return failed");
-            GD.Print("PASS menu navigation, name validation, customization and crypt entry");
+            GD.Print("PASS menu navigation, name validation, customization, pause, rebinding, settings and exit");
             GetTree().Quit();
         }
         catch (Exception error)

@@ -20,7 +20,13 @@ Alternatively open the project with `godot-mono --editor --path .` and press F5.
 
 The main scene is Scenes/UI/Main.tscn. Choose **New Character**, enter a name (1–18 characters), select Warden, Ranger or Mystic, and pick a mantle color. The preview and player share the Adventurer renderer. Classes are cosmetic and leave movement unchanged.
 
-**Enter Crypt** starts at the spawn point. **Esc** returns to the title and ends the run. The character form retains your choices until you quit. There are no disk saves yet.
+**Enter Crypt** starts at the spawn point. **Esc** pauses the game. Press it again or choose Resume to continue in place. In submenus, Esc goes back.
+
+- Controls lets you select a direction and press a letter or number to replace its primary binding. Arrow keys stay available. Esc cancels key capture.
+- Settings toggles the HUD and cycles camera zoom through 100%, 125% and 150%. Settings and bindings last for the session.
+- Exit to Main Menu and Quit Game both ask for confirmation before discarding the run.
+
+The character form retains your choices until you quit. There are no disk saves yet.
 
 Scenes/Environment/Crypt.tscn remains playable on its own. Crypt projects grid coordinates onto 128 × 64 diamonds. Masonry creates static collision polygons matching each block's footprint. The scene sorts by foot position for depth. All graphics are drawn locally with Godot primitives.
 

@@ -50,13 +50,13 @@ Click a resident or their nameplate, or press **Space** within 82 pixels. Conver
 
 ### Active skills
 
-Every class starts with Frost Nova on **Q**. Visit **Mara → Skills** to purchase more with gold. New skills fill the first free slot. Use the key buttons in the shop to move or swap skills, or replace one when all four slots are filled. A replaced skill stays learned for this run. Reassignment keeps cooldowns intact.
+Every class starts with four empty slots and its basic right-click attack. Visit **Mara → Skills** to buy active skills with gold. New skills fill the first free slot. Use the key buttons in the shop to move or swap skills, or replace one when all four slots are filled. A replaced skill stays learned for this run. Reassignment keeps cooldowns intact.
 
 Tap or hold **Q, E, R, F** to cast. Aim with the mouse. The HUD shows cooldowns and insufficient mana. Mana regenerates at 5 per second during play. Damage scales with your character’s attack damage.
 
 | Skill | Gold | Mana | Cooldown | Effect |
 | --- | ---: | ---: | ---: | --- |
-| Frost Nova | Free | 12 | 2s | 150% damage around you and half movement speed for 2 seconds |
+| Frost Nova | 5 | 12 | 2s | 150% damage around you and half movement speed for 2 seconds |
 | Storm Lance | 6 | 9 | 0.8s | 200% damage in a piercing line |
 | Mend | 8 | 18 | 5s | Recover 35 HP, skipped at full health |
 | Shadow Rush | 10 | 8 | 1.2s | Dash up to 180 pixels toward the cursor, stopping at obstacles |

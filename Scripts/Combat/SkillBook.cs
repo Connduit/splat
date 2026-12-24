@@ -10,7 +10,7 @@ public sealed class SkillBook
     public const string Keys = "QERF";
     public static SkillInfo Info(Skill skill) => skill switch
     {
-        Skill.Frost => new("Frost Nova", "Nearby foes take 150% damage and move at half speed for 2s.", 0, 12, 2, "83dfff"),
+        Skill.Frost => new("Frost Nova", "Nearby foes take 150% damage and move at half speed for 2s.", 5, 12, 2, "83dfff"),
         Skill.Lance => new("Storm Lance", "Pierce enemies in a line for 200% damage.", 6, 9, .8, "ffd468"),
         Skill.Mend => new("Mend", "Restore up to 35 health.", 8, 18, 5, "82e9a1"),
         Skill.Rush => new("Shadow Rush", "Dash up to 180 pixels toward the cursor.", 10, 8, 1.2, "ce9aff"),
@@ -18,8 +18,8 @@ public sealed class SkillBook
         _ => throw new ArgumentOutOfRangeException(nameof(skill))
     };
 
-    private readonly Skill?[] _slots = [Skill.Frost, null, null, null];
-    private readonly Dictionary<Skill,double> _timers = new() { [Skill.Frost] = 0 };
+    private readonly Skill?[] _slots = new Skill?[Keys.Length];
+    private readonly Dictionary<Skill,double> _timers = new();
     private static readonly Skill[] All = Enum.GetValues<Skill>();
     public Skill? this[int slot] => _slots[slot];
     public bool Known(Skill skill) => _timers.ContainsKey(skill);

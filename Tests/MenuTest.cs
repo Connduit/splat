@@ -210,8 +210,11 @@ public partial class MenuTest : Node
             Click("Leave");
             Talk("Merchant");
             Click("Skills");
+            Click("LearnFrost");
+            if (player.Build.Skills[0] != Skill.Frost || player.Build.Gold != 19)
+                throw new Exception("First skill purchase failed");
             Click("LearnLance");
-            if (player.Build.Gold != 18 || player.Build.Skills[1] != Skill.Lance ||
+            if (player.Build.Gold != 13 || player.Build.Skills[1] != Skill.Lance ||
                 player.Build.BuySkill(Skill.Lance)) throw new Exception("Skill purchase failed");
             Click("LanceQ");
             if (player.Build.Skills[0] != Skill.Lance || player.Build.Skills[1] != Skill.Frost)

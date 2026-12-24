@@ -26,8 +26,10 @@ public partial class SkillTest : Node
                     foreach (var enemy in crypt.GetChildren().OfType<Hollow>()) enemy.SetPhysicsProcess(false);
                     mob!.Position = new(50,96);
                     if (build.BuySkill(Skill.Mend)) throw new Exception("Bought without gold");
-                    build.CollectGold(36);
-                    foreach (var skill in new[] { Skill.Lance, Skill.Mend, Skill.Rush, Skill.Inferno })
+                    if (Enum.GetValues<Skill>().Any(book.Known) || Enumerable.Range(0, SkillBook.Keys.Length).Any(i => book[i] != null))
+                        throw new Exception("New character started with skills");
+                    build.CollectGold(41);
+                    foreach (var skill in new[] { Skill.Frost, Skill.Lance, Skill.Mend, Skill.Rush, Skill.Inferno })
                         if (!build.BuySkill(skill)) throw new Exception("Purchase failed");
                     if (build.Gold != 0 || book.SlotOf(Skill.Inferno) != -1) throw new Exception("Full bar");
                     break;

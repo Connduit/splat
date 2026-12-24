@@ -5,7 +5,17 @@ public partial class Player : CharacterBody2D
     [Export(PropertyHint.Range, "0,800,1")] public float Speed { get; set; } = 220;
     public Hero Character { get; private set; } = Hero.Default;
     public CharacterBuild Build { get; } = new();
-    public float MovementSpeed => (Speed + Character.Stats.BonusSpeed) * Build.SpeedPercent / 100f;
+    public Attributes Stats => Build.Effects.Apply(Character.Stats);
+    public Player()
+    {
+        Build.PassivesChanged += () =>
+        {
+            Health.Resize(Stats.MaxHealth);
+            Mana.Resize(Stats.MaxMana);
+        };
+    }
+
+    public float MovementSpeed => (Speed + Stats.BonusSpeed) * Build.SpeedPercent / 100f;
     public ResourcePool Health { get; } = new(Hero.Default.Stats.MaxHealth);
     public ResourcePool Mana { get; } = new(Hero.Default.Stats.MaxMana);
     public Vector2 Facing { get; private set; } = Vector2.Down;
@@ -16,8 +26,8 @@ public partial class Player : CharacterBody2D
     public void Configure(Hero hero)
     {
         Character = hero;
-        Health.Reset(hero.Stats.MaxHealth);
-        Mana.Reset(hero.Stats.MaxMana);
+        Health.Reset(Stats.MaxHealth);
+        Mana.Reset(Stats.MaxMana);
         Attack = BasicAttack.For(hero.Class);
         GetNode<Adventurer>("Adventurer").Apply(hero);
     }
@@ -45,7 +55,7 @@ public partial class Player : CharacterBody2D
         _cooldown -= delta;
         if (_input.ConsumeAttack() && _cooldown <= 1e-9)
         {
-            _cooldown = Attack.Cooldown;
+            _cooldown = Attack.Cooldown * 100 / Build.Effects.AttackRate;
             var end = Attack.EndPoint(this, _input.Aim);
             if (Attack == BasicAttack.Sweep) SweepTime = .2;
             else
@@ -56,11 +66,11 @@ public partial class Player : CharacterBody2D
                     Position = Position, Offset = end - GlobalPosition, Attack = Attack, ZIndex = 1
                 });
             }
-            Strike(Attack, end, Build.Damage);
+            Strike(Attack, end, Build.Damage, basic: true);
         }
 
         Build.Skills.Tick(delta);
-        _manaCredit += delta * 5;
+        _manaCredit += delta * (5 + Build.Effects[Trait.ManaRegen]);
         if (_manaCredit >= 1)
         {
             int restored = (int)_manaCredit;
@@ -73,13 +83,22 @@ public partial class Player : CharacterBody2D
         Move(_input.ReadDirection(MovementSpeed * (float)delta));
     }
 
-    private void Strike(BasicAttack attack, Vector2 end, int damage, bool chill = false)
+    private void Strike(BasicAttack attack, Vector2 end, int damage, bool chill = false, bool basic = false)
     {
         foreach (var child in GetParent().GetChildren())
         {
             if (child is not Hollow mob || mob.IsQueuedForDeletion() || !attack.Hits(this, end, mob)) continue;
-            if (chill) mob.Chill();
-            if (!mob.TakeHit(damage)) continue;
+            var effects = Build.Effects;
+            int hit = effects.Hit(damage, mob.Guardian != null, mob.Chilled);
+            if (chill || (basic && effects[Trait.Winter] > 0)) mob.Chill();
+            if (basic)
+            {
+                Mana.SetCurrent(Mana.Current + effects[Trait.ManaOnHit]);
+                Health.SetCurrent(Health.Current + effects[Trait.Harvest]);
+            }
+            if (!mob.TakeHit(hit)) continue;
+            Health.SetCurrent(Health.Current + effects[Trait.HealthOnKill]);
+            Mana.SetCurrent(Mana.Current + effects[Trait.ManaOnKill]);
             Build.RewardKill(mob.Tier);
             var loot = Loot.Roll(mob.Tier, System.Random.Shared);
             if (loot.Item != null || loot.Gold > 0)
@@ -93,7 +112,7 @@ public partial class Player : CharacterBody2D
         if (skill == Skill.Rush && aim.IsEqualApprox(GlobalPosition)) return;
         if (!Build.Skills.TrySpend(skill, Mana)) return;
 
-        int power = Build.Skills.Power(skill, Character.Stats, Build.Damage);
+        int power = Build.Skills.Power(skill, Stats, Build.Damage);
         Vector2 start = Position;
         Vector2 end = GlobalPosition;
         BasicAttack shape = BasicAttack.Burst;

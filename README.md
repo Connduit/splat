@@ -36,7 +36,22 @@ Press **C** to see attributes, combat stats and level progress. Starting STR / D
 
 Press **I** to equip one weapon, armor piece and charm from a 16-slot backpack. Six slots start filled. The right-side inventory shows the character above an 8 × 2 backpack. Equipped items stay in the bag with a gold check mark. Hover or focus an item to see quality, sale value and stat changes. Click an item to equip it or click the matching gear slot to remove it. Drink a potion to recover up to 35 health. You start with two potions.
 
-Press **P** to open the shared passive tree. Start with three points. Each node costs one point and requires a connection to the central starting diamond or a learned parent. Any branch can unlock Eclipse. Use **Refund All** to try another build for free.
+### Passive tree
+
+Press **P** to explore 42 passives. All classes start with three points and can enter any path from the left. Spend one point per node. Follow the horizontal or diagonal lines from a learned node to the next column. Hover a node for details. Choose one keystone in the final column.
+
+| Path | Keystone | Benefit | Cost |
+| --- | --- | --- | --- |
+| Fury | Frenzy | +45% basic attack rate | −25% skill power |
+| Resolve | Bastion | +5 armor and +10 STR | −25% movement speed |
+| Frost | Winter | Basic attacks chill for two seconds | −20% basic attack rate |
+| Arcana | Conduit | +40% skill power and −20% skill cooldowns | +5 mana per cast |
+| Blood | Harvest | Recover 1 HP per enemy hit by basic attacks | −3 damage |
+| Hunt | Pursuit | +60% guardian damage | −15% damage against other enemies |
+
+For a hybrid build, take Spark and Well in Arcana, cross into North Wind and Deep Freeze in Frost, then follow the path to Winter. Your first basic hit chills a target. Subsequent hits against that chilled target deal extra damage. Leech restores mana on basic hits. Skill power affects damage, healing and dash distance.
+
+Click a learned node to refund it if every dependent node still has a path to the left. **Refund All** resets the tree for free. Changing maximum HP or mana never refills a pool. Removing capacity caps the current value at the new maximum.
 
 Each kill grants XP and a potion. Earn one passive point per level. Level 2 takes 100 XP and each following level requires 50 more than the previous one. Excess XP carries forward. Damage bonuses increase every default attack, armor reduces each hit to a minimum of one damage, and speed bonuses add together. All three panels pause gameplay. Esc closes them. Gear, potions and skills carry between waves and reset when you leave the run. C, I and P are reserved for these panels.
 

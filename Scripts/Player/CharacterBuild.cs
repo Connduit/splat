@@ -20,7 +20,7 @@ public sealed class Gear(string name, GearSlot slot, Bonus bonus, Quality qualit
     public Bonus Bonus { get; } = bonus;
     public Quality Quality { get; } = quality;
 }
-public sealed record Passive(string Name, Bonus Bonus, params int[] Parents);
+
 
 public sealed class CharacterBuild
 {
@@ -36,17 +36,10 @@ public sealed class CharacterBuild
         new("Bone ward", GearSlot.Charm, new(Guard: 1))
     };
 
-    // Any one incoming connection unlocks a node, regardless of starting archetype.
-    public static IReadOnlyList<Passive> Tree { get; } = new Passive[]
-    {
-        new("Edge", new(Power: 2)),
-        new("Stone", new(Guard: 1)),
-        new("Wind", new(Haste: 8)),
-        new("Rend", new(Power: 3), 0),
-        new("Ironheart", new(Guard: 2), 1),
-        new("Fleetfoot", new(Haste: 12), 2),
-        new("Eclipse", new(Power: 2, Guard: 1), 3, 4, 5)
-    };
+    public static IReadOnlyList<Passive> Tree => Passive.Nodes;
+    public PassiveEffects Effects => Skills.Effects;
+    public event System.Action? PassivesChanged;
+    public bool HasKeystone => _learned.Any(i => Tree[i].Keystone);
 
     private readonly Dictionary<GearSlot, Gear> _equipped = new();
     private readonly HashSet<int> _learned = new();
@@ -63,11 +56,10 @@ public sealed class CharacterBuild
 
     private void Recalculate()
     {
-        var bonuses = _equipped.Values.Select(item => item.Bonus)
-            .Concat(_learned.Select(index => Tree[index].Bonus)).ToArray();
-        Damage = 10 + bonuses.Sum(b => b.Power);
-        Armor = bonuses.Sum(b => b.Guard);
-        SpeedPercent = 100 + bonuses.Sum(b => b.Haste);
+        var bonuses = _equipped.Values.Select(item => item.Bonus).ToArray();
+        Damage = 10 + bonuses.Sum(b => b.Power) + Effects[Trait.Damage] - 3 * Effects[Trait.Harvest];
+        Armor = bonuses.Sum(b => b.Guard) + Effects[Trait.Armor] + 5 * Effects[Trait.Bastion];
+        SpeedPercent = 100 + bonuses.Sum(b => b.Haste) + Effects[Trait.Speed] - 25 * Effects[Trait.Bastion];
     }
 
     public bool Equipped(Gear item) => _equipped.GetValueOrDefault(item.Slot) == item;
@@ -82,19 +74,38 @@ public sealed class CharacterBuild
 
     public bool Learned(int index) => _learned.Contains(index);
     public bool Available(int index) => Points > 0 && !Learned(index) &&
-        (Tree[index].Parents.Length == 0 || Tree[index].Parents.Any(Learned));
+        (!Tree[index].Keystone || !HasKeystone) &&
+        (index % Passive.Columns == 0 || Passive.Parents(index).Any(Learned));
+
+    public bool CanRefund(int index) => Learned(index) && _learned.All(child =>
+        child == index || child % Passive.Columns == 0 ||
+        Passive.Parents(child).Any(parent => parent != index && Learned(parent)));
 
     public void Learn(int index)
     {
         if (!Available(index)) return;
         _learned.Add(index);
-        Recalculate();
+        ApplyPassives();
+    }
+
+    public void Refund(int index)
+    {
+        if (!CanRefund(index)) return;
+        _learned.Remove(index);
+        ApplyPassives();
     }
 
     public void Reset()
     {
         _learned.Clear();
+        ApplyPassives();
+    }
+
+    private void ApplyPassives()
+    {
+        Skills.Effects = new PassiveEffects(_learned);
         Recalculate();
+        PassivesChanged?.Invoke();
     }
 
     public void RewardKill(int tier)

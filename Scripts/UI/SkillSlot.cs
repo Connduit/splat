@@ -6,6 +6,7 @@ public partial class SkillSlot : Control
     public Player Player { get; init; } = null!;
     private Skill? _skill;
     private Support _link;
+    private PassiveEffects? _effects;
     private int _damage;
     private int _tenths = -1;
     private bool _emptyMana;
@@ -18,7 +19,8 @@ public partial class SkillSlot : Control
         int time = next is Skill skill ? Mathf.CeilToInt(book.Remaining(skill) * 10) : 0;
         bool low = next is Skill known && Player.Mana.Current < book.Effective(known).Mana;
         var link = next.HasValue ? book.Linked(next.Value) : Support.None;
-        if (_skill == next && time == _tenths && low == _emptyMana && _link == link && _damage == Player.Build.Damage) return;
+        if (_effects == book.Effects && _skill == next && time == _tenths && low == _emptyMana && _link == link && _damage == Player.Build.Damage) return;
+        _effects = book.Effects;
         _link = link;
         _damage = Player.Build.Damage;
         _tenths = time;
@@ -27,7 +29,7 @@ public partial class SkillSlot : Control
         if (next is Skill selected)
         {
             var info = book.Effective(selected);
-            TooltipText = $"{info.Name}   ·   {info.Mana} mana   ·   {info.Cooldown:0.##}s\n{info.Description}\n{book.Preview(selected, Player.Character.Stats, _damage)}   ·   Support: {link}";
+            TooltipText = $"{info.Name}   ·   {info.Mana} mana   ·   {info.Cooldown:0.##}s\n{info.Description}\n{book.Preview(selected, Player.Stats, _damage)}   ·   Support: {link}";
         }
         else TooltipText = "Visit Mara → Skills to learn an ability.";
         QueueRedraw();

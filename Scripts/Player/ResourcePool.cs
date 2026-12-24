@@ -15,6 +15,15 @@ public sealed class ResourcePool
         Changed?.Invoke();
     }
 
+    public void Resize(int maximum)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maximum);
+        if (Maximum == maximum) return;
+        Current = Math.Min(Current, maximum);
+        Maximum = maximum;
+        Changed?.Invoke();
+    }
+
     public void SetCurrent(int value)
     {
         int next = Math.Clamp(value, 0, Maximum);

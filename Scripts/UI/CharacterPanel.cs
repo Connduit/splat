@@ -10,11 +10,10 @@ public partial class CharacterPanel : ColorRect
     private readonly Panel _treePanel = new();
     private readonly Control _skills = new();
     private readonly List<Button> _nodes = new();
-    private readonly Vector2[] _positions =
-    [
-        new(180,130), new(180,230), new(180,330),
-        new(392,130), new(392,230), new(392,330), new(604,230)
-    ];
+    private static readonly string[] Accents = ["ff9c81", "e2bc85", "8bdcf5", "beadff", "ff91ae", "9bdeb1"];
+    private Label _detail = null!;
+    private static Vector2 PositionOf(int index) =>
+        new(112 + index % Passive.Columns * 158, 136 + index / Passive.Columns * 75);
     private Player _player = null!;
     private CharacterBuild Build => _player.Build;
     private Label _stats = null!;
@@ -28,7 +27,7 @@ public partial class CharacterPanel : ColorRect
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         Hide();
         var panel = _treePanel;
-        panel.Size = new(820,550);
+        panel.Size = new(1220,676);
         panel.AddThemeStyleboxOverride("panel", Frame("15121c", "bd9058"));
         AddChild(panel);
         panel.SetAnchorsAndOffsetsPreset(LayoutPreset.Center, LayoutPresetMode.KeepSize);
@@ -41,8 +40,10 @@ public partial class CharacterPanel : ColorRect
         ActionButton(panel, "Stats   [C]", 480, 24, 166, () => Open(Key.C));
         AddChild(_sheet);
         _sheet.Bind(player, Close, () => Open(Key.I), () => Open(Key.P));
-        ActionButton(panel, "Close", 660, 24, 128, Close);
-        _stats = Caption(panel, "", 490);
+        ActionButton(panel, "Close", 1060, 24, 128, Close);
+        _stats = Caption(panel, "", 624);
+        _detail = Caption(panel, "", 590);
+        _detail.Modulate = new Color("e9dfde");
         BuildTree();
     }
 
@@ -50,7 +51,7 @@ public partial class CharacterPanel : ColorRect
     {
         var label = new Label
         {
-            Text = text, Position = new(0,y), Size = new(820,28),
+            Text = text, Position = new(0,y), Size = new(1220,28),
             HorizontalAlignment = HorizontalAlignment.Center, Modulate = new Color("edc68e")
         };
         page.AddChild(label);
@@ -59,60 +60,81 @@ public partial class CharacterPanel : ColorRect
 
     private void BuildTree()
     {
-        _points = Caption(_skills, "", 88);
+        _points = Caption(_skills, "", 90);
         _skills.Draw += DrawConnections;
+        for (int row = 0; row < Passive.Paths.Length; row++)
+        {
+            var label = new Label { Text = Passive.Paths[row], Position = new(22, 150 + 75 * row),
+                Modulate = new Color(Accents[row]) };
+            _skills.AddChild(label);
+        }
         for (int i = 0; i < CharacterBuild.Tree.Count; i++)
         {
             int index = i;
-            var pos = _positions[i];
-            var button = ActionButton(_skills, "Passive" + i, (int)pos.X, (int)pos.Y, 176, () =>
+            var pos = PositionOf(i);
+            var button = ActionButton(_skills, "Passive" + i, (int)pos.X, (int)pos.Y, 132, () =>
             {
-                Build.Learn(index);
+                if (Build.Learned(index)) Build.Refund(index);
+                else Build.Learn(index);
                 Refresh();
+                Inspect(index);
             });
-            button.ToggleMode = true;
+            button.AddThemeFontSizeOverride("font_size", 13);
+            button.MouseEntered += () => Inspect(index);
+            button.FocusEntered += () => Inspect(index);
             _nodes.Add(button);
         }
-        ActionButton(_skills, "Refund All", 310, 419, 200, () =>
+        ActionButton(_skills, "Refund All", 852, 24, 190, () =>
         {
             Build.Reset();
             Refresh();
         });
     }
 
+    private void Inspect(int index)
+    {
+        var node = CharacterBuild.Tree[index];
+        string state = Build.Learned(index)
+            ? Build.CanRefund(index) ? "Click to refund" : "Refund dependent nodes first"
+            : node.Keystone && Build.HasKeystone ? "Refund your keystone first"
+            : Build.Points == 0 ? "No points left"
+            : Build.Available(index) ? "Click to learn" : "Connect from the left";
+        _detail.Text = $"{node.Name}   ·   {(node.Keystone ? node.Detail : node.Summary)}   ·   {state}";
+    }
+
     private void DrawConnections()
     {
-        var center = new Vector2(88,26);
-        var origin = new Vector2(85,256);
-        var gold = new Color("edc68e");
         for (int i = 0; i < _nodes.Count; i++)
+        foreach (int parent in Passive.Parents(i))
         {
-            var end = _positions[i] + center;
-            var parents = CharacterBuild.Tree[i].Parents;
-            if (parents.Length == 0) _skills.DrawLine(origin, end, gold, 2, true);
-            foreach (int parent in parents)
-                _skills.DrawLine(_positions[parent] + center, end,
-                    Build.Learned(parent) ? gold : new Color("635263"), 2, true);
+            var start = PositionOf(parent) + new Vector2(132,26);
+            var end = PositionOf(i) + new Vector2(0,26);
+            _skills.DrawLine(start, end, new Color(Build.Learned(parent) ? "f1c47c" : "635263"), 2, true);
         }
-        _skills.DrawColoredPolygon([new(85,235),new(104,256),new(85,277),new(66,256)], gold);
-        _skills.DrawCircle(origin, 8, new Color("792f30"));
     }
 
     private void Refresh()
     {
-        _stats.Text = $"Damage   {Build.Damage}       ·       Armor   {Build.Armor}       ·       Speed   {_player.MovementSpeed:0}       ·       Health   {_player.Health.Current}/{_player.Health.Maximum}";
-        _points.Text = $"PASSIVE TREE    ·    {Build.Points} points available    ·    Follow a gold line to spend one point";
+        var stats = _player.Stats;
+        var effects = Build.Effects;
+        _stats.Text = $"STR {stats.Strength}    DEX {stats.Dexterity}    INT {stats.Intelligence}     ·     Damage {Build.Damage}    Armor {Build.Armor}    Speed {_player.MovementSpeed:0}     ·     Attack rate {effects.AttackRate}%    Skill power {effects.SkillPower}%    Cooldowns {effects.Cooldown}%";
+        _points.Text = $"{Build.Points} points available     ·     Start on the left and follow lit paths     ·     One keystone per build     ·     Click a learned node to refund";
+        _detail.Text = "Hover a node to inspect its effect. Each node costs one point.";
         _inventory.Refresh();
         for (int i = 0; i < _nodes.Count; i++)
         {
             var node = CharacterBuild.Tree[i];
-            _nodes[i].Text = $"{node.Name}{(Build.Learned(i) ? "  [Active]" : "")}\n{node.Bonus.Description}";
-            _nodes[i].Disabled = !Build.Available(i);
-            _nodes[i].ButtonPressed = Build.Learned(i);
-            _nodes[i].AddThemeStyleboxOverride("disabled", Build.Learned(i)
-                ? Frame("66382a","edc68e") : Frame("191621","413749"));
-            _nodes[i].AddThemeColorOverride("font_disabled_color",
-                new Color(Build.Learned(i) ? "ffdfaa" : "968b98"));
+            var button = _nodes[i];
+            bool learned = Build.Learned(i);
+            bool available = Build.Available(i);
+            string accent = Accents[i / Passive.Columns];
+            button.Text = $"{(learned ? "✓ " : node.Keystone ? "◆ " : "")}{node.Name}\n{node.Summary}";
+            button.Disabled = !available && !learned;
+            button.TooltipText = node.Keystone ? node.Detail : node.Summary;
+            button.AddThemeStyleboxOverride("normal", Frame(learned ? "633a29" : "25202b", learned ? "ffc376" : accent));
+            button.AddThemeStyleboxOverride("disabled", Frame("191621", node.Keystone ? "976a44" : "413749"));
+            button.AddThemeColorOverride("font_color", new Color(learned ? "ffe7b7" : accent));
+            button.AddThemeColorOverride("font_disabled_color", new Color("ada2b4"));
         }
         _skills.QueueRedraw();
     }

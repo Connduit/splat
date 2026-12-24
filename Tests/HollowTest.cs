@@ -5,6 +5,47 @@ public partial class HollowTest : Node
 {
     private int _tick;
 
+    private static void CheckPassives()
+    {
+        var build = new CharacterBuild();
+        for (int i = 0; i < 300; i++) build.RewardKill(2);
+        for (int row = 0; row < 6; row++)
+        {
+            build.Reset();
+            for (int column = 0; column < 7; column++)
+            {
+                int node = row * 7 + column;
+                if (!build.Available(node)) throw new Exception($"Unreachable passive {node}");
+                build.Learn(node);
+            }
+            var effects = build.Effects;
+            bool valid = row switch
+            {
+                0 => effects.AttackRate == 170 && effects.SkillPower == 75,
+                1 => build.Armor == 10 && build.SpeedPercent == 75,
+                2 => effects.Hit(100, false, true) == 140 && effects.AttackRate == 80,
+                3 => build.Skills.Effective(Skill.Frost).Mana == 17 &&
+                     build.Skills.Effective(Skill.Frost).Cooldown == 1.4 && effects.SkillPower == 150,
+                4 => build.Damage == 7 && effects[Trait.HealthOnKill] == 3,
+                _ => effects.Hit(100, true, false) == 180 && effects.Hit(100, false, false) == 85
+            };
+            if (!valid || !build.HasKeystone) throw new Exception($"Keystone {row} failed");
+        }
+        for (int index = 0; index < 7; index++) build.Learn(index);
+        if (build.Learned(6) || !build.Learned(5)) throw new Exception("Second keystone accepted");
+        build.Refund(41);
+        build.Learn(6);
+        if (!build.Learned(6)) throw new Exception("Keystone replacement failed");
+        build.Reset();
+        foreach (int index in new[] { 0, 1, 9 }) build.Learn(index);
+        build.Refund(1);
+        if (!build.Learned(1) || !build.Learned(9)) throw new Exception("Detached branch");
+        build.Learn(7);
+        build.Learn(8);
+        build.Refund(1);
+        if (build.Learned(1) || !build.Learned(9)) throw new Exception("Alternate route blocked");
+    }
+
     private static void CheckProgression()
     {
         var build = new CharacterBuild();
@@ -68,6 +109,7 @@ public partial class HollowTest : Node
             switch (_tick++)
             {
                 case 0:
+                    CheckPassives();
                     CheckProgression();
                     break;
                 case 5:

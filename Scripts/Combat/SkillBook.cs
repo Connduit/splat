@@ -8,6 +8,7 @@ public sealed record SkillInfo(string Name, string Description, int Price, int M
 
 public sealed class SkillBook
 {
+    public PassiveEffects Effects { get; internal set; } = new([]);
     public const string Keys = "QERF";
     public static SkillInfo Info(Skill skill) => skill switch
     {
@@ -39,13 +40,16 @@ public sealed class SkillBook
     public SkillInfo Effective(Skill skill)
     {
         var info = Info(skill);
-        return Linked(skill) switch
+        var linked = Linked(skill) switch
         {
             Support.Thrift => info with { Mana = (info.Mana + 1) / 2 },
             Support.Haste => info with { Cooldown = info.Cooldown * .75, Mana = info.Mana + 2 },
             Support.Empower => info with { Mana = info.Mana + 4 },
             _ => info
         };
+        return linked with { Mana = linked.Mana + 5 * Effects[Trait.Conduit],
+            Cooldown = linked.Cooldown * Effects.Cooldown / 100 };
+
     }
 
     public static string Scaling(Skill skill) => skill switch
@@ -66,7 +70,7 @@ public sealed class SkillBook
             Skill.Inferno => (damage * 3, stats.Intelligence),
             _ => throw new ArgumentOutOfRangeException(nameof(skill))
         };
-        return (int)(baseValue * (100 + 2 * points) * (Linked(skill) == Support.Empower ? 1.3 : 1) / 100);
+        return (int)(baseValue * (100 + 2 * points) * (Linked(skill) == Support.Empower ? 1.3 : 1) * Effects.SkillPower / 10000);
     }
 
     public string Preview(Skill skill, Attributes stats, int damage)

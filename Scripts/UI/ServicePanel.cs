@@ -149,7 +149,7 @@ public partial class ServicePanel : ColorRect
             var text = new Label
             {
                 Position = new(35,y+3), Modulate = new Color(info.Color),
-                Text = $"{info.Name}     ·     {info.Mana} mana     ·     {info.Cooldown:0.##}s\n{book.Preview(skill, _player.Character.Stats, Build.Damage)}   ·   {info.Description}"
+                Text = $"{info.Name}     ·     {info.Mana} mana     ·     {info.Cooldown:0.##}s\n{book.Preview(skill, _player.Stats, Build.Damage)}   ·   {info.Description}"
             };
             text.AddThemeFontSizeOverride("font_size", 14);
             _page.AddChild(text);

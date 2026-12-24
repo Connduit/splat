@@ -135,13 +135,19 @@ public partial class MenuTest : Node
             Press(Key.P);
             if (!Find("Passive6").Disabled) throw new Exception("Capstone unlocked early");
             Click("Passive0");
-            Click("Passive3");
-            Click("Passive6");
-            if (player.Build.Points != 0 || player.Build.Damage != 18 || player.Build.Armor != 1)
+            Click("Passive1");
+            Click("Passive2");
+            if (player.Build.Points != 0 || player.Build.Damage != 16 || player.Build.Effects.AttackRate != 110)
                 throw new Exception("Passive chain failed");
             Click("RefundAll");
             if (player.Build.Points != 3 || player.Build.Damage != 11)
                 throw new Exception("Refund failed");
+            Click("Passive21");
+            if (player.Stats.Intelligence != 18 || player.Mana.Maximum != 76)
+                throw new Exception("Intelligence did not update mana");
+            Click("Passive21");
+            if (player.Mana.Maximum != 70 || player.Mana.Current != 0 || player.Build.Points != 3)
+                throw new Exception("Passive refund changed current mana or lost points");
             Escape();
             if (GetTree().Paused) throw new Exception("Panel stuck open");
             start = player.Position = new Vector2(-900, 0);

@@ -48,6 +48,20 @@ Click a resident or their nameplate, or press **Space** within 82 pixels. Conver
 | Mara, west corner (upper) | Buy potions for 3 gold or Magic gear for 10–15. Select Sell, choose spare gear, then confirm. Common, Magic and Rare gear sell for 2, 5 and 8 gold. Equipped items are protected. |
 | Bram, west corner (lower) | Preview and confirm an upgrade from Common to Magic for 6 gold or Magic to Rare for 12. Equipped items stay equipped. |
 
+### Selling and crafting
+
+At Mara, **Quick Sell** immediately sells each clicked item for the displayed price. Leave the shop or switch tabs to end quick selling. Use **Sell** for a confirmation step. Equipped items cannot be sold or recycled.
+
+At Bram, choose **Recycle**, select spare gear and confirm its destruction. **Craft** lets you choose a quality and click a recipe to spend materials immediately. Iron and dust stack outside the backpack and last for the run.
+
+| Quality | Recycle yield | Craft cost | Random properties |
+| --- | --- | --- | --- |
+| Common | 1 iron | 2 iron | Base stat |
+| Magic | 2 iron, 1 dust | 3 iron, 1 dust | Base plus one secondary stat |
+| Rare | 3 iron, 3 dust | 5 iron, 3 dust | Base plus both secondary stats |
+
+Ember blades favor damage, vault plates favor armor and dawn seals favor movement speed. Higher quality raises the base roll. Crafted items can be equipped, sold, recycled or upgraded under the usual rules.
+
 If your backpack fills up, sell spare items and return to any uncollected drops.
 
 ## Crypt encounters

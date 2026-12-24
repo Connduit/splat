@@ -145,6 +145,25 @@ public sealed class CharacterBuild
         return true;
     }
 
+    public Materials Materials { get; private set; }
+
+    public bool Recycle(Gear item)
+    {
+        if (Equipped(item) || !_items.Remove(item)) return false;
+        Materials += Crafting.Salvage(item.Quality);
+        return true;
+    }
+
+    public Gear? Craft(GearSlot slot, Quality quality)
+    {
+        var cost = Crafting.Cost(quality);
+        if (!Materials.Covers(cost) || _items.Count >= Capacity) return null;
+        var item = Crafting.Roll(slot, quality, System.Random.Shared);
+        Materials -= cost;
+        _items.Add(item);
+        return item;
+    }
+
     public bool Forge(Gear item)
     {
         int index = _items.IndexOf(item);

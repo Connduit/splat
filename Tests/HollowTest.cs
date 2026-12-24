@@ -15,6 +15,21 @@ public partial class HollowTest : Node
         build.Reset();
         if (build.Points != 4) throw new Exception("Refund lost level points");
 
+        var relic = new Gear("Relic", GearSlot.Charm, new Bonus(Guard: 1), Quality.Rare);
+        build.Store(relic);
+        if (!build.Recycle(relic) || build.Recycle(relic)) throw new Exception("Duplicate salvage");
+        build.Recycle(build.Items[0]);
+        build.Recycle(build.Items[0]);
+        if (build.Materials != new Materials(5,3)) throw new Exception("Rare salvage failed");
+        while (build.Items.Count < CharacterBuild.Capacity)
+            build.Store(new Gear("Spare", GearSlot.Weapon, new Bonus(Power: 1)));
+        if (build.Craft(GearSlot.Charm, Quality.Rare) != null || build.Materials != new Materials(5,3))
+            throw new Exception("Full bag consumed materials");
+        build.Sell(build.Items[0]);
+        var result = build.Craft(GearSlot.Charm, Quality.Rare);
+        if (result is not { Quality: Quality.Rare, Bonus: { Power: > 0, Guard: > 0, Haste: > 0 } } ||
+            build.Materials != default) throw new Exception("Rare crafting failed");
+
         int lastGold = 0, lastGear = 0, lastRare = 0;
         for (int tier = 0; tier <= 4; tier++)
         {

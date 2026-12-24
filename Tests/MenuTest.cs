@@ -182,6 +182,31 @@ public partial class MenuTest : Node
             await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
             if (player.Build.Gold != 22 || player.Build.Items[^1].Name != "Overflow")
                 throw new Exception("Drop retry lost gear or repeated gold");
+            Talk("Merchant");
+            Click("QuickSell");
+            if (!Find("Item0").Disabled) throw new Exception("Quick Sell exposed equipped gear");
+            Click("Item15");
+            if (player.Build.Gold != 24 || player.Build.Items.Count != 15)
+                throw new Exception("Quick Sell failed");
+            Click("Leave");
+            Talk("Smith");
+            Click("Recycle");
+            if (!Find("Item0").Disabled || player.Build.Recycle(player.Build.Items[0]))
+                throw new Exception("Equipped gear recycled");
+            foreach (int index in new[] { 14, 13 })
+            {
+                Click("Item" + index);
+                Click("ConfirmTrade");
+            }
+            if (player.Build.Materials != new Materials(2,0)) throw new Exception("Salvage yield failed");
+            Click("Craft");
+            Click("Magic");
+            if (!Find("CraftArmor").Disabled) throw new Exception("Insufficient dust ignored");
+            Click("Common");
+            Click("CraftWeapon");
+            if (player.Build.Items[^1].Name != "Ember blade" || player.Build.Materials != default ||
+                player.Build.Items.Count != 14) throw new Exception("Craft failed");
+            Click("Leave");
             player.Position = new(80, 96);
             Escape();
             if (!GetTree().Paused || player.CanProcess()) throw new Exception("Game still running");
@@ -218,7 +243,7 @@ public partial class MenuTest : Node
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
             if (!Find("NewCharacter").IsVisibleInTree() || main.HasNode("Crypt"))
                 throw new Exception("Return failed");
-            GD.Print("PASS wave caller, trading, smithing, inventory, passives, HUD and menu navigation, name validation, customization, pause, rebinding, settings and exit");
+            GD.Print("PASS quick sell, recycling, crafting, wave caller, trading, smithing, inventory, passives, HUD and menu navigation, name validation, customization, pause, rebinding, settings and exit");
             GetTree().Quit();
         }
         catch (Exception error)

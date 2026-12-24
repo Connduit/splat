@@ -12,7 +12,9 @@ public partial class ServicePanel : ColorRect
     private readonly Label _message = new() { Position = new(35,488) };
     private Control _page = new();
     private Service _role;
-    private bool _selling;
+    private enum Mode { Buy, Sell, QuickSell, Upgrade, Recycle, Craft }
+    private Mode _mode;
+    private Quality _quality;
     private Gear? _selected;
 
     public void Bind(Crypt crypt)
@@ -41,7 +43,7 @@ public partial class ServicePanel : ColorRect
     private void Open(Service role)
     {
         _role = role;
-        _selling = false;
+        _mode = role == Service.Merchant ? Mode.Buy : Mode.Upgrade;
         GetTree().Paused = true;
         Show();
         Refresh();
@@ -51,7 +53,7 @@ public partial class ServicePanel : ColorRect
     {
         _selected = null;
         _message.Text = message;
-        _balance.Text = $"{_role}     ·     {Build.Gold} gold     ·     Pack {Build.Items.Count}/{CharacterBuild.Capacity}     ·     {Build.Potions} potions";
+        _balance.Text = $"{_role}     ·     {Build.Gold} gold     ·     Pack {Build.Items.Count}/{CharacterBuild.Capacity}     ·     {Build.Potions} potions     ·     {Build.Materials}";
         _frame.RemoveChild(_page);
         _page.QueueFree();
         _page = new Control();
@@ -79,9 +81,8 @@ public partial class ServicePanel : ColorRect
         if (_role == Service.Merchant)
         {
             Heading("Mara   /   Trade");
-            ActionButton(_page, "Buy", 485, 15, 140, () => { _selling = false; Refresh(); }, !_selling);
-            ActionButton(_page, "Sell", 640, 15, 140, () => { _selling = true; Refresh(); }, _selling);
-            if (!_selling)
+            Tabs(Mode.Buy, Mode.Sell, Mode.QuickSell);
+            if (_mode == Mode.Buy)
             {
                 foreach (var stock in Enum.GetValues<Stock>())
                 {
@@ -98,26 +99,103 @@ public partial class ServicePanel : ColorRect
                 return;
             }
         }
-        else Heading("Bram   /   Improve gear");
+        else
+        {
+            Heading("Bram   /   Forge");
+            Tabs(Mode.Upgrade, Mode.Recycle, Mode.Craft);
+            if (_mode == Mode.Craft)
+            {
+                Recipes();
+                return;
+            }
+        }
+        ItemGrid();
+    }
 
+    private void Tabs(params Mode[] modes)
+    {
+        for (int i = 0; i < modes.Length; i++)
+        {
+            var mode = modes[i];
+            var tab = ActionButton(_page, mode.ToString(), 330 + i * 155, 15, 145,
+                () => { _mode = mode; Refresh(); }, _mode == mode);
+            if (mode == Mode.QuickSell) tab.Text = "Quick Sell";
+        }
+    }
+
+    private void Recipes()
+    {
+        foreach (var quality in Enum.GetValues<Quality>())
+        {
+            var tab = ActionButton(_page, quality.ToString(), 100 + (int)quality * 210, 119, 200,
+                () => { _quality = quality; Refresh(); }, _quality == quality);
+            tab.AddThemeColorOverride("font_color", LootDrop.Tint(quality));
+        }
+        var cost = Crafting.Cost(_quality);
+        var effect = _quality switch
+        {
+            Quality.Common => "Random base stat",
+            Quality.Magic => "Random base stat and one bonus",
+            _ => "Random base stat and two bonuses"
+        };
+        _page.AddChild(new Label { Position = new(100,187), Text = $"{effect}     /     Cost: {cost}" });
+        foreach (var slot in Enum.GetValues<GearSlot>())
+        {
+            var button = ActionButton(_page, "Craft" + slot, 100, 228 + (int)slot * 70, 620, () =>
+            {
+                var item = Build.Craft(slot, _quality);
+                if (item != null) Refresh($"{item.Name}   ·   {item.Bonus.Description}");
+            });
+            var stat = slot switch { GearSlot.Weapon => "damage", GearSlot.Armor => "armor", _ => "speed" };
+            button.Text = $"Craft {Crafting.Name(slot)}    /    {slot}    ·    {stat}";
+            button.Disabled = !Build.Materials.Covers(cost) || Build.Items.Count >= CharacterBuild.Capacity;
+        }
+        if (Build.Items.Count >= CharacterBuild.Capacity) _message.Text = "Backpack full. Free a slot to craft.";
+        else if (!Build.Materials.Covers(cost) && _message.Text == "") _message.Text = "Recycle spare gear to obtain more iron and dust.";
+    }
+
+    private void ItemGrid()
+    {
         var confirm = ActionButton(_page, "ConfirmTrade", 35, 392, 750, Commit, true);
-        confirm.Text = _selling ? "Choose an unequipped item to sell" : "Choose a Common or Magic item to upgrade";
+        confirm.Text = _mode switch
+        {
+            Mode.QuickSell => "Quick Sell active   ·   One click sells immediately",
+            Mode.Sell => "Choose an unequipped item to sell",
+            Mode.Recycle => "Choose an unequipped item to dismantle",
+            _ => "Choose a Common or Magic item to upgrade"
+        };
         confirm.Disabled = true;
+        if (_mode == Mode.QuickSell) confirm.AddThemeColorOverride("font_disabled_color", new Color("ffbb79"));
         for (int i = 0; i < Build.Items.Count; i++)
         {
             var item = Build.Items[i];
             var button = ActionButton(_page, "Item" + i, 35 + i%4*190, 115 + i/4*66, 180, () =>
             {
+                if (_mode == Mode.QuickSell)
+                {
+                    if (Build.Sell(item)) Refresh($"Sold {item.Name} for {Trade.Value(item)} gold.");
+                    return;
+                }
                 _selected = item;
                 confirm.Disabled = false;
-                confirm.Text = _selling ? $"Sell {item.Name} for {Trade.Value(item)} gold" :
-                    $"Upgrade {item.Name} to {Trade.Improve(item).Quality}   ·   {Trade.Improve(item).Bonus.Description}   /   {Trade.ForgeCost(item)} gold";
+                confirm.Text = _mode switch
+                {
+                    Mode.Sell => $"Sell {item.Name} for {Trade.Value(item)} gold",
+                    Mode.Recycle => $"Destroy {item.Name} for {Crafting.Salvage(item.Quality)}",
+                    _ => $"Upgrade to {Trade.Improve(item).Quality}   ·   {Trade.Improve(item).Bonus.Description}   /   {Trade.ForgeCost(item)} gold"
+                };
             });
-            button.Text = $"{item.Name}\n{item.Bonus.Description}";
-            button.TooltipText = $"{item.Quality} {item.Slot}" + (Build.Equipped(item) ? " (equipped)" : "");
+            string detail = _mode switch
+            {
+                Mode.QuickSell or Mode.Sell => $"{Trade.Value(item)} gold",
+                Mode.Recycle => Crafting.Salvage(item.Quality).ToString(),
+                _ => item.Quality.ToString()
+            };
+            button.Text = $"{item.Name}\n{detail}";
+            button.TooltipText = $"{item.Quality} {item.Slot}" + (Build.Equipped(item) ? " (equipped)" : "") + $"\n{item.Bonus.Description}";
             button.AddThemeFontSizeOverride("font_size",14);
             button.AddThemeColorOverride("font_color", LootDrop.Tint(item.Quality));
-            button.Disabled = _selling ? Build.Equipped(item) : item.Quality == Quality.Rare;
+            button.Disabled = _mode == Mode.Upgrade ? item.Quality == Quality.Rare : Build.Equipped(item);
         }
     }
 
@@ -131,8 +209,9 @@ public partial class ServicePanel : ColorRect
     private void Commit()
     {
         if (_selected == null) return;
-        if (_selling && Build.Sell(_selected)) Refresh("Item sold.");
-        else if (!_selling && Build.Forge(_selected)) Refresh("Gear improved.");
+        if (_mode == Mode.Sell && Build.Sell(_selected)) Refresh("Item sold.");
+        else if (_mode == Mode.Recycle && Build.Recycle(_selected)) Refresh($"Recovered {Crafting.Salvage(_selected.Quality)}.");
+        else if (_mode == Mode.Upgrade && Build.Forge(_selected)) Refresh("Gear improved.");
         else _message.Text = "Trade unavailable. Check your gold.";
     }
 

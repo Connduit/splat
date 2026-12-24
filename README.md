@@ -36,7 +36,19 @@ Click Difficulty during character creation to cycle Normal, Hard and Nightmare. 
 | 3 | 87% | 16–36 | 74% | 75% | 29% |
 | 4 | 96% | 20–45 | 87% | 90% | 37% |
 
-Walk within 54 pixels to pick up drops automatically. Gold rolls independently of gear and uses no backpack space. White, blue and gold gear names indicate Common, Magic and Rare quality. Higher quality grants larger bonuses. Gold has no spending system yet. XP, gold and equipment last for the current run.
+Walk within 54 pixels to pick up drops automatically. Gold rolls independently of gear and uses no backpack space. White, blue and gold gear names indicate Common, Magic and Rare quality. Higher quality grants larger bonuses. XP, gold and equipment last for the current run.
+
+## Crypt residents
+
+Click a resident or their nameplate, or press **Space** within 82 pixels. Conversations stop movement and pause combat. Press **Esc** or Leave to return.
+
+| Resident | Service |
+| --- | --- |
+| Mara, west of spawn | Buy potions for 3 gold or Magic gear for 10–15. Select Sell, choose spare gear, then confirm. Common, Magic and Rare gear sell for 2, 5 and 8 gold. Equipped items are protected. |
+| Iona, south of spawn | Restore all health and mana for free. |
+| Bram, east of spawn | Preview and confirm an upgrade from Common to Magic for 6 gold or Magic to Rare for 12. Equipped items stay equipped. |
+
+If your backpack fills up, sell spare items and return to any uncollected drops.
 
 ## Crypt encounters
 

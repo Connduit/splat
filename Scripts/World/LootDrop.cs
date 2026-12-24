@@ -17,8 +17,9 @@ public partial class LootDrop : Node2D
     {
         _delay -= delta;
         if (_delay > 0) return;
-        if (_full || GlobalPosition.DistanceTo(_player.GlobalPosition) > 54) return;
-        if (Contents.Gold > 0) _player.Build.CollectGold(Contents.Gold);
+        if (_full && _player.Build.Items.Count >= CharacterBuild.Capacity) return;
+        if (GlobalPosition.DistanceTo(_player.GlobalPosition) > 54) return;
+        if (!_full && Contents.Gold > 0) _player.Build.CollectGold(Contents.Gold);
         if (Contents.Item == null || _player.Build.Store(Contents.Item)) QueueFree();
         else
         {

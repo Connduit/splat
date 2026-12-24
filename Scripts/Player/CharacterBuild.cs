@@ -125,6 +125,40 @@ public sealed class CharacterBuild
         return true;
     }
 
+    public bool Buy(Stock stock)
+    {
+        int cost = Trade.Price(stock);
+        if (Gold < cost) return false;
+        var item = Trade.Create(stock);
+        if (item != null && _items.Count >= Capacity) return false;
+        Gold -= cost;
+        if (item == null) Potions++;
+        else _items.Add(item);
+        Rewarded?.Invoke($"Bought {item?.Name ?? "potion"}  −{cost} gold");
+        return true;
+    }
+
+    public bool Sell(Gear item)
+    {
+        if (Equipped(item) || !_items.Remove(item)) return false;
+        CollectGold(Trade.Value(item));
+        return true;
+    }
+
+    public bool Forge(Gear item)
+    {
+        int index = _items.IndexOf(item);
+        int cost = Trade.ForgeCost(item);
+        if (index < 0 || item.Quality == Quality.Rare || Gold < cost) return false;
+        var improved = Trade.Improve(item);
+        Gold -= cost;
+        _items[index] = improved;
+        if (Equipped(item)) _equipped[item.Slot] = improved;
+        Recalculate();
+        Rewarded?.Invoke($"Upgraded {item.Name}  −{cost} gold");
+        return true;
+    }
+
     public void Drink(ResourcePool health)
     {
         if (Potions == 0 || health.Current == 0 || health.Current == health.Maximum) return;

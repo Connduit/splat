@@ -7,6 +7,7 @@ public partial class Main : Node
     private readonly PauseMenu _pause = new();
     private Crypt? _crypt;
     private CharacterPanel? _panel;
+    private ServicePanel? _services;
     private GameHud? _hud;
 
     public override void _Ready()
@@ -32,6 +33,9 @@ public partial class Main : Node
         _panel = new CharacterPanel();
         _interface.AddChild(_panel);
         _panel.Bind(_crypt.GetNode<Player>("Player"));
+        _services = new ServicePanel();
+        _interface.AddChild(_services);
+        _services.Bind(_crypt);
         _interface.MoveChild(_pause, -1);
         _hud.Bind(_crypt.GetNode<Player>("Player"), hero);
         ApplySettings();
@@ -62,6 +66,8 @@ public partial class Main : Node
     {
         _crypt?.QueueFree();
         _crypt = null;
+        _services?.QueueFree();
+        _services = null;
         _panel?.QueueFree();
         _panel = null;
         _hud?.QueueFree();

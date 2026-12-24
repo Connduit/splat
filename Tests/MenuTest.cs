@@ -99,6 +99,54 @@ public partial class MenuTest : Node
                 throw new Exception("Refund failed");
             Escape();
             if (GetTree().Paused) throw new Exception("Panel stuck open");
+            void Talk(string name)
+            {
+                var npc = main.GetNode<Resident>("Crypt/" + name);
+                var point = npc.GetGlobalTransformWithCanvas() * new Vector2(0,-22);
+                foreach (bool pressed in new[] { true, false })
+                    GetViewport().PushInput(new InputEventMouseButton
+                        { ButtonIndex = MouseButton.Left, Pressed = pressed, Position = point }, true);
+                if (!GetTree().Paused) throw new Exception("Could not talk to " + name);
+            }
+            Talk("Merchant");
+            Click("BuyBlade");
+            if (player.Build.Gold != 9) throw new Exception("Overspent");
+            Click("BuyPotion");
+            Click("Sell");
+            if (!Find("Item1").Disabled) throw new Exception("Equipped gear can be sold");
+            Click("Item6");
+            Click("ConfirmTrade");
+            if (player.Build.Gold != 14 || player.Build.Items.Count != 6 || player.Build.Potions != 2)
+                throw new Exception("Merchant transaction failed");
+            Click("Leave");
+            Talk("Smith");
+            Click("Item1");
+            Click("ConfirmTrade");
+            if (player.Build.Damage != 13 || player.Build.Gold != 8)
+                throw new Exception("Upgrade failed");
+            Escape();
+            Talk("Healer");
+            Click("Restore");
+            if (player.Health.Current != 100 || player.Mana.Current != 50)
+                throw new Exception("Healing failed");
+            Escape();
+            await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+            await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+            if (player.Position != start) throw new Exception("NPC click moved player");
+            while (player.Build.Items.Count < CharacterBuild.Capacity)
+                player.Build.Store(new Gear("Spare", GearSlot.Charm, new Bonus(Guard: 1)));
+            var overflow = new LootDrop { Position = player.Position,
+                Contents = new Loot(12, new Gear("Overflow", GearSlot.Armor, new Bonus(Guard: 2))) };
+            main.GetNode("Crypt").AddChild(overflow);
+            for (int frame = 0; frame < 26; frame++)
+                await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+            if (player.Build.Gold != 20 || player.Build.Buy(Stock.Blade))
+                throw new Exception("Full backpack trade failed");
+            player.Build.Sell(player.Build.Items[0]);
+            await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+            await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+            if (player.Build.Gold != 22 || player.Build.Items[^1].Name != "Overflow")
+                throw new Exception("Drop retry lost gear or repeated gold");
             player.Position = new(80, 96);
             Escape();
             if (!GetTree().Paused || player.CanProcess()) throw new Exception("Game still running");
@@ -135,7 +183,7 @@ public partial class MenuTest : Node
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
             if (!Find("NewCharacter").IsVisibleInTree() || main.HasNode("Crypt"))
                 throw new Exception("Return failed");
-            GD.Print("PASS inventory, passives, HUD and menu navigation, name validation, customization, pause, rebinding, settings and exit");
+            GD.Print("PASS trading, smithing, healing, inventory, passives, HUD and menu navigation, name validation, customization, pause, rebinding, settings and exit");
             GetTree().Quit();
         }
         catch (Exception error)

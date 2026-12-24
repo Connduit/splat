@@ -1,0 +1,73 @@
+using Godot;
+
+public enum Service { Merchant, Healer, Smith }
+
+public partial class Resident : Node2D
+{
+    public Service Role { get; init; }
+    public string Title => Role switch
+    {
+        Service.Merchant => "Mara · Merchant",
+        Service.Healer => "Iona · Healer",
+        _ => "Bram · Smith"
+    };
+    public System.Action<Service>? Talk { get; init; }
+    private Player _player = null!;
+    private bool _near;
+
+    public override void _Ready() => _player = GetNode<Player>("../Player");
+
+    public override void _Process(double delta)
+    {
+        bool near = GlobalPosition.DistanceTo(_player.GlobalPosition) <= 82;
+        if (near == _near) return;
+        _near = near;
+        QueueRedraw();
+    }
+
+    public override void _UnhandledInput(InputEvent input)
+    {
+        if (input is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } click)
+        {
+            var point = GetGlobalTransformWithCanvas().AffineInverse() * click.Position;
+            if (!new Rect2(-25,-54,50,65).HasPoint(point) &&
+                !new Rect2(-80,-82,160,28).HasPoint(point)) return;
+        }
+        else if (!_near || input is not InputEventKey { Pressed: true, Echo: false, Keycode: Key.Space }) return;
+        GetViewport().SetInputAsHandled();
+        _player.GetNode<MovementInput>("MovementInput").Stop();
+        Talk?.Invoke(Role);
+    }
+
+    public override void _Draw()
+    {
+        var gold = new Color("f5cc88");
+        var robe = new Color(Role switch
+        {
+            Service.Merchant => "b97937", Service.Healer => "379888", _ => "83628f"
+        });
+        DrawSetTransform(Vector2.Zero, 0, new(1,.45f));
+        DrawCircle(Vector2.Zero, 24, new Color("0e0b13aa"));
+        DrawArc(Vector2.Zero, 24, 0, Mathf.Tau, 40, _near ? gold : robe, 2, true);
+        DrawSetTransform(Vector2.Zero);
+        DrawColoredPolygon([new(-19,0),new(-12,-35),new(12,-35),new(19,0)], robe);
+        DrawCircle(new(0,-39), 12, robe.Lightened(.25f));
+        DrawCircle(new(0,-36), 8, new Color("40252d"));
+        DrawLine(new(-4,-37),new(4,-37),gold,2);
+        DrawLine(new(-13,-17),new(13,-17),gold,3);
+        if (Role == Service.Merchant)
+        {
+            DrawCircle(new(15,-15),10,new Color("69412b"));
+            DrawCircle(new(15,-15),5,gold);
+        }
+        else
+        {
+            DrawLine(new(18,-2),new(18,-40),gold,3);
+            if (Role == Service.Smith) DrawRect(new Rect2(7,-43,23,11),new Color("bdb5c7"));
+            else DrawCircle(new(18,-42),6,new Color("95ffe5"));
+        }
+        DrawRect(new Rect2(-80,-82,160,26),new Color("110f19de"));
+        DrawString(ThemeDB.FallbackFont,new(-80,-64),_near ? $"Space · {Role}" : Title,
+            HorizontalAlignment.Center,160,15,gold);
+    }
+}

@@ -1,4 +1,5 @@
 using Godot;
+using System.Linq;
 
 public partial class Crypt : Node2D
 {
@@ -6,8 +7,31 @@ public partial class Crypt : Node2D
     private const int Radius = 10;
     private static Vector2 Tile(int x, int y) => new((x - y) * 64, (x + y) * 32);
 
+    private (StringName Name, Vector2 Position, MonsterRank Rank)[] _spawns = [];
+    public int Wave { get; private set; } = 1;
+    public int Remaining => GetChildren().OfType<Hollow>().Count();
+
+    public bool StartNextWave()
+    {
+        if (Remaining != 0 || _spawns.Length == 0) return false;
+        var scene = GD.Load<PackedScene>("res://Scenes/Enemies/Hollow.tscn");
+        foreach (var spawn in _spawns)
+        {
+            var mob = scene.Instantiate<Hollow>();
+            mob.Name = spawn.Name;
+            mob.Position = spawn.Position;
+            mob.Rank = spawn.Rank;
+            AddChild(mob);
+        }
+        Wave++;
+        return true;
+    }
+
     public override void _Ready()
     {
+        // Reuse the authored encounter before patrols move away from their posts.
+        _spawns = GetChildren().OfType<Hollow>().Select(m => (m.Name, m.Position, m.Rank)).ToArray();
+
         // Y-sort actors and masonry only. Ground must stay below negative-Y positions too.
         var floor = new Node2D { Name = "Floor", ZIndex = -1 };
         floor.Draw += () => DrawFloor(floor);

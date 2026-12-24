@@ -44,6 +44,7 @@ Click a resident or their nameplate, or press **Space** within 82 pixels. Conver
 
 | Resident | Service |
 | --- | --- |
+| Vey, far west corner | After clearing all five Hollows, choose Start wave to repeat the encounter at the same difficulty. Character progress and uncollected loot carry over. |
 | Mara, west corner (upper) | Buy potions for 3 gold or Magic gear for 10–15. Select Sell, choose spare gear, then confirm. Common, Magic and Rare gear sell for 2, 5 and 8 gold. Equipped items are protected. |
 | Bram, west corner (lower) | Preview and confirm an upgrade from Common to Magic for 6 gold or Magic to Rare for 12. Equipped items stay equipped. |
 
@@ -53,7 +54,7 @@ If your backpack fills up, sell spare items and return to any uncollected drops.
 
 Five skeletal Hollows patrol the crypt and chase nearby players. A red circle warns of a strike. Leave the circle within 0.45 seconds to avoid taking 8 base damage. Tap right-click once or hold it to repeatedly sweep around your character for 10 base damage per hit, with 0.4 seconds between swings. Common Hollows on Normal have 30 health. Pillars block melee hits.
 
-At zero health you return to the entrance with full health. Surviving Hollows return to their patrols. Defeated ones stay gone until you start another run.
+At zero health you return to the entrance with full health. Surviving Hollows return to their patrols. Defeated Hollows stay gone until you call another wave or start a new run.
 
 ## Design and status
 

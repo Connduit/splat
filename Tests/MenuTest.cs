@@ -114,6 +114,22 @@ public partial class MenuTest : Node
                         { ButtonIndex = MouseButton.Left, Pressed = pressed, Position = point }, true);
                 if (!GetTree().Paused) throw new Exception("Could not talk to " + name);
             }
+            var crypt = main.GetNode<Crypt>("Crypt");
+            Talk("Caller");
+            if (!Find("StartWave").Disabled || crypt.StartNextWave())
+                throw new Exception("Overlapping waves allowed");
+            Click("Leave");
+            for (int wave = 2; wave <= 3; wave++)
+            {
+                foreach (var mob in crypt.GetChildren().OfType<Hollow>()) mob.TakeHit(mob.MaxHealth);
+                await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+                Talk("Caller");
+                Click("StartWave");
+                if (GetTree().Paused || crypt.Wave != wave || crypt.Remaining != 5 ||
+                    crypt.GetNode<Hollow>("North").MaxHealth != 66 || player.Build.Gold != 9 ||
+                    player.Build.Damage != 11 || player.Health.Current != 82)
+                    throw new Exception("Wave restart failed");
+            }
             Talk("Merchant");
             Click("BuyBlade");
             if (player.Build.Gold != 9) throw new Exception("Overspent");
@@ -184,7 +200,7 @@ public partial class MenuTest : Node
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
             if (!Find("NewCharacter").IsVisibleInTree() || main.HasNode("Crypt"))
                 throw new Exception("Return failed");
-            GD.Print("PASS trading, smithing, inventory, passives, HUD and menu navigation, name validation, customization, pause, rebinding, settings and exit");
+            GD.Print("PASS wave caller, trading, smithing, inventory, passives, HUD and menu navigation, name validation, customization, pause, rebinding, settings and exit");
             GetTree().Quit();
         }
         catch (Exception error)

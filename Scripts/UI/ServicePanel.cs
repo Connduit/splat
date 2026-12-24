@@ -4,6 +4,7 @@ using static MenuStyle;
 
 public partial class ServicePanel : ColorRect
 {
+    private Crypt _crypt = null!;
     private Player _player = null!;
     private CharacterBuild Build => _player.Build;
     private readonly Panel _frame = new() { Size = new(820,550) };
@@ -16,6 +17,7 @@ public partial class ServicePanel : ColorRect
 
     public void Bind(Crypt crypt)
     {
+        _crypt = crypt;
         _player = crypt.GetNode<Player>("Player");
         ProcessMode = ProcessModeEnum.WhenPaused;
         Color = new Color("08060bcc");
@@ -30,7 +32,8 @@ public partial class ServicePanel : ColorRect
         ActionButton(_frame, "Leave", 650, 470, 135, Close);
         foreach (var role in Enum.GetValues<Service>())
         {
-            var position = new Vector2(-920, role == Service.Merchant ? -88 : 88);
+            var position = role == Service.Caller ? new Vector2(-1070, 0)
+                : new Vector2(-920, role == Service.Merchant ? -88 : 88);
             crypt.AddChild(new Resident { Name = role.ToString(), Role = role, Position = position, Talk = Open });
         }
     }
@@ -53,6 +56,26 @@ public partial class ServicePanel : ColorRect
         _page.QueueFree();
         _page = new Control();
         _frame.AddChild(_page);
+        if (_role == Service.Caller)
+        {
+            Heading("Vey   /   Wave Caller");
+            int left = _crypt.Remaining;
+            _page.AddChild(new Label
+            {
+                Position = new(0,190), Size = new(820,60),
+                HorizontalAlignment = HorizontalAlignment.Center,
+                Text = left == 0
+                    ? $"Wave {_crypt.Wave} cleared. Shall I wake the next patrol?"
+                    : $"Wave {_crypt.Wave}   ·   Hollows remaining: {left}\nClear the crypt before calling another wave."
+            });
+            var start = ActionButton(_page, "StartWave", 220, 280, 380, () =>
+            {
+                if (_crypt.StartNextWave()) Close();
+            }, true);
+            start.Text = $"Start wave {_crypt.Wave + 1}";
+            start.Disabled = left != 0;
+            return;
+        }
         if (_role == Service.Merchant)
         {
             Heading("Mara   /   Trade");

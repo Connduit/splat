@@ -139,7 +139,7 @@ public partial class MenuTest : Node
                 throw new Exception("Overlapping waves allowed");
             Click("Leave");
             if (crypt.Remaining != 3) throw new Exception("Opening patrol size");
-            for (int wave = 2; wave <= 13; wave++)
+            for (int wave = 2; wave <= 4; wave++)
             {
                 var last = crypt.GetNode<Hollow>("North");
                 foreach (var mob in crypt.GetChildren().OfType<Hollow>())
@@ -155,7 +155,7 @@ public partial class MenuTest : Node
                 Talk("Caller");
                 if (wave == 2)
                 {
-                    Click("AutoWaves");
+                    if (!crypt.AutoWaves) throw new Exception("Auto waves should start enabled");
                     Click("Leave");
                     for (int frame = 0; frame < 330; frame++)
                         await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
@@ -265,20 +265,22 @@ public partial class MenuTest : Node
                 player.Build.Items.Count == 0 || !player.Build.Items.All(player.Build.Equipped))
                 throw new Exception("Bulk sale failed");
             Click("Leave");
-            crypt.SetAutoWaves(true);
-            for (int area = 0; area <= 9; area++)
+            var equipped = player.Build.Items.ToArray();
+            for (int wave = 4; wave <= 15; wave++)
             {
-                if (crypt.AreaIndex != area || crypt.Advance() || crypt.Remaining == 0)
-                    throw new Exception($"Invalid campaign gate at {area}");
+                if (!player.Build.Items.SequenceEqual(equipped) || !equipped.All(player.Build.Equipped) ||
+                    crypt.Wave != wave || crypt.Remaining != Math.Min(25, 2 * wave + 1) ||
+                    player.Build.Skills[0] != Skill.Lance || player.Build.Skills.Linked(Skill.Lance) != Support.Thrift)
+                    throw new Exception("Wave size or build persistence failed");
                 var mobs = crypt.GetChildren().OfType<Hollow>().ToArray();
-                if (mobs.Count(m => m.Guardian != null) != (area > 0 && area % 3 == 0 ? 1 : 0))
+                if (mobs.Count(m => m.Guardian != null) != (wave % 5 == 0 ? 1 : 0))
                     throw new Exception("Guardian placement failed");
                 foreach (var mob in mobs)
                 {
                     var path = NavigationServer2D.MapGetPath(player.GetWorld2D().NavigationMap,
                         new Vector2(0,96), mob.GlobalPosition, true);
                     if (path.Length == 0 || path[^1].DistanceTo(mob.GlobalPosition) > 1)
-                        throw new Exception($"Unreachable enemy at {area} {mob.Position} path {string.Join(", ", path)}");
+                        throw new Exception($"Unreachable enemy at {wave} {mob.Position} path {string.Join(", ", path)}");
                     if (mob.Guardian != null)
                     {
                         mob.SetPhysicsProcess(false);
@@ -286,34 +288,45 @@ public partial class MenuTest : Node
                         player.Position = new(0, -176);
                         int before = player.Health.Current;
                         mob._PhysicsProcess(.01);
-                        if (mob.Warnings.Length != (area == 9 ? 3 : 1) || player.Health.Current != before)
+                        if (mob.Warnings.Length != (wave == 15 ? 3 : 1) || player.Health.Current != before)
                             throw new Exception("Missing boss warning");
-                        if (area == 6) player.Position = new(80, -176);
+                        if (wave == 10) player.Position = new(80, -176);
                         mob._PhysicsProcess(1.01);
-                        if ((player.Health.Current == before) != (area == 6) || mob.Warnings.Length != 0)
-                            throw new Exception($"Boss hit or dodge failed in {area}");
+                        if ((player.Health.Current == before) != (wave == 10) || mob.Warnings.Length != 0)
+                            throw new Exception($"Boss hit or dodge failed in {wave}");
                     }
                     mob.TakeHit(mob.MaxHealth);
                 }
                 await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
-                if (area > 0 && (crypt.AutoWaves || crypt.StartNextWave())) throw new Exception("Waves outside prologue");
-                player.Position = new(-900, 0);
-                player.GetNode<Camera2D>("Camera2D").ForceUpdateScroll();
-                Talk("Caller");
-                if (area > 0 && FindChild("StartWave", true, false) != null)
-                    throw new Exception("Wave button outside prologue");
-                if (area == 9)
+                if (wave == 15) break;
+                if (wave == 4)
                 {
-                    if (!crypt.Complete || crypt.Advance()) throw new Exception("Campaign ending failed");
+                    for (int frame = 0; frame < 18; frame++)
+                        await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+                    Click("Shop&Skills");
+                    if (!GetTree().Paused) throw new Exception("Intermission shop failed");
                     Click("Leave");
-                    break;
                 }
-                Click("Travel");
-                if (GetTree().Paused || player.Position != new Vector2(0,96) || player.Build.Skills[0] != Skill.Lance)
-                    throw new Exception("Area transition failed");
-                for (int frame = 0; frame < 26; frame++)
-                    await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+                player.Position = new(0,365);
+                if (!crypt.StartNextWave()) throw new Exception("Next wave failed");
+                var spawned = crypt.GetChildren().OfType<Hollow>().ToArray();
+                if (spawned.Any(m => m.Position.DistanceTo(player.Position) < 180 ||
+                    spawned.Any(other => other != m && other.Position.DistanceTo(m.Position) < 22)))
+                    throw new Exception("Unsafe survival spawn");
             }
+            async System.Threading.Tasks.Task Retry()
+            {
+                for (int i = 0; i < 4; i++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+                if (main.HasNode("Crypt")) throw new Exception("Run did not end");
+                Click("Retry");
+                player = main.GetNode<Player>("Crypt/Player");
+                hud = (GameHud)main.FindChild("GameHud", true, false);
+                if (player.Character.Name != "Ash" || player.Build.Skills[0] != null || player.Build.Gold != 0)
+                    throw new Exception("Retry did not reset build");
+            }
+            await Retry();
+            player.Health.SetCurrent(0);
+            await Retry();
             player.Position = new(80, 96);
             Escape();
             if (!GetTree().Paused || player.CanProcess()) throw new Exception("Game still running");
@@ -350,7 +363,7 @@ public partial class MenuTest : Node
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
             if (!Find("NewCharacter").IsVisibleInTree() || main.HasNode("Crypt"))
                 throw new Exception("Return failed");
-            GD.Print("PASS nine campaign areas, guardians, navigation, quick sell, recycling, crafting, wave caller, trading, smithing, inventory, passives, HUD and menu navigation, name validation, customization, pause, rebinding, settings and exit");
+            GD.Print("PASS 15 survival waves, victory, defeat and retry, guardians, navigation, quick sell, recycling, crafting, wave caller, trading, smithing, inventory, passives, HUD and menu navigation, name validation, customization, pause, rebinding, settings and exit");
             GetTree().Quit();
         }
         catch (Exception error)

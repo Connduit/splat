@@ -28,6 +28,7 @@ public partial class Main : Node
         _crypt.Difficulty = hero.Difficulty;
         _crypt.GetNode<Player>("Player").Configure(hero);
         AddChild(_crypt);
+        _crypt.StartHunt();
         _hud = new GameHud { Name = "GameHud" };
         _interface.AddChild(_hud);
         _panel = new CharacterPanel();
@@ -37,8 +38,19 @@ public partial class Main : Node
         _interface.AddChild(_services);
         _services.Bind(_crypt);
         _interface.MoveChild(_pause, -1);
-        _hud.Bind(_crypt.GetNode<Player>("Player"), hero);
+        _hud.Bind(_crypt.GetNode<Player>("Player"), hero, _services);
         ApplySettings();
+    }
+
+    public override void _PhysicsProcess(double delta)
+    {
+        if (_crypt == null || !_crypt.Finished) return;
+        var player = _crypt.GetNode<Player>("Player");
+        var hero = player.Character;
+        bool victory = player.Health.Current > 0;
+        string summary = $"{hero.Name}   ·   Level {player.Build.Level}   ·   Wave {_crypt.Wave}/{Crypt.FinalWave}   ·   {player.Build.Gold} gold";
+        LeaveCrypt();
+        _menu.ShowResult(victory, summary, hero);
     }
 
     private void ApplySettings()

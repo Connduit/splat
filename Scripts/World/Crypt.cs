@@ -8,33 +8,38 @@ public partial class Crypt : Node2D
     private static Vector2 Tile(int x, int y) => new((x - y) * 64, (x + y) * 32);
 
     private (StringName Name, Vector2 Position, MonsterRank Rank)[] _spawns = [];
-    public int AreaIndex { get; private set; }
-    public bool InPrologue => AreaIndex == 0;
-    public CampaignArea Area => CampaignArea.Route[AreaIndex];
-    public CampaignArea? NextArea => CampaignArea.Route.ElementAtOrDefault(AreaIndex + 1);
-    public string Location => InPrologue ? $"Prologue   ·   {Area.Name}   ·   Wave {Wave}"
-        : $"Act {(AreaIndex + 2) / 3}   ·   {(AreaIndex - 1) % 3 + 1}/3   ·   {Area.Name}";
-    public bool Complete => NextArea == null && Remaining == 0;
+    public const int FinalWave = 15;
+    public string Location => $"Sunless Crypt   ·   Wave {Wave} / {FinalWave}";
+    public bool Complete => Wave == FinalWave && Remaining == 0;
+    public bool Finished => Complete || _player.Health.Current == 0;
+    private Player _player = null!;
+    public static string? GuardianName(int wave) => wave switch
+    {
+        5 => "Orra the Sexton",
+        10 => "Neris of the Deep",
+        FinalWave => "The Ash King",
+        _ => null
+    };
     public int Wave { get; private set; } = 1;
     private static readonly int[] FormationOffsets = [0, -50, 50, -100, 100];
     public int NextWaveSize => Mathf.Min(3 + 2 * Wave, _spawns.Length * FormationOffsets.Length);
     public int Remaining => GetChildren().OfType<Hollow>().Count();
 
     public const int WaveDelay = 5;
-    public bool AutoWaves { get; private set; }
+    public bool AutoWaves { get; private set; } = true;
     public double WaveCountdown { get; private set; } = WaveDelay;
     private double _checkDelay;
 
     public void SetAutoWaves(bool enabled)
     {
-        AutoWaves = InPrologue && enabled;
+        AutoWaves = enabled;
         WaveCountdown = WaveDelay;
         _checkDelay = 0;
     }
 
     public override void _PhysicsProcess(double delta)
     {
-        if (!AutoWaves) return;
+        if (!AutoWaves || Wave == FinalWave) return;
         if (WaveCountdown == WaveDelay)
         {
             _checkDelay -= delta;
@@ -48,11 +53,12 @@ public partial class Crypt : Node2D
 
     public bool StartNextWave()
     {
-        if (!InPrologue || Remaining != 0 || _spawns.Length == 0) return false;
+        if (Wave >= FinalWave || _player.Health.Current == 0 || Remaining != 0 || _spawns.Length == 0) return false;
         var scene = GD.Load<PackedScene>("res://Scenes/Enemies/Hollow.tscn");
         int count = NextWaveSize;
         WaveCountdown = WaveDelay;
         Wave++;
+        int relocated = 0;
         // Fill each patrol once before widening the formations.
         for (int i = 0; i < count; i++)
         {
@@ -62,13 +68,31 @@ public partial class Crypt : Node2D
             mob.Name = row == 0 ? spawn.Name : $"{spawn.Name}_{row}";
             mob.Position = spawn.Position + Vector2.Right * FormationOffsets[row];
             mob.Rank = row == 0 ? spawn.Rank : MonsterRank.Common;
+            if (row == 0 && spawn.Name == "North" && GuardianName(Wave) is string guardian)
+            {
+                mob.Guardian = guardian;
+                mob.Special = Wave switch
+                {
+                    5 => GuardianAttack.Bell,
+                    10 => GuardianAttack.Surge,
+                    _ => GuardianAttack.Pyre
+                };
+                mob.MaxHealth += 18 * Wave;
+                mob.Damage += Wave / 2;
+                mob.Speed += 25;
+            }
+            // Keep a clear retreat around the player even when camping a spawn.
+            if (mob.Position.DistanceTo(_player.Position) < 180)
+                mob.Position = new Vector2(_player.Position.X > 0 ? -640 : 640, -144 + 32 * relocated++);
             AddChild(mob);
+            mob.Hunt();
         }
         return true;
     }
 
     public override void _Ready()
     {
+        _player = GetNode<Player>("Player");
         // Reuse the authored encounter before patrols move away from their posts.
         _spawns =
         [
@@ -80,55 +104,10 @@ public partial class Crypt : Node2D
         BuildMap();
     }
 
-    public bool Advance()
+    public void StartHunt()
     {
-        if (Remaining != 0 || NextArea == null) return false;
-        foreach (var child in GetChildren())
-        {
-            if (child is not (Masonry or LootDrop) && child.Name != "Floor") continue;
-            RemoveChild(child);
-            child.QueueFree();
-        }
-        SetAutoWaves(false);
-        AreaIndex++;
-        GetNode<Player>("Player").EnterArea();
-        GetNodeOrNull<Resident>("Caller")?.BecomeGuide();
-        BuildMap();
-        var scene = GD.Load<PackedScene>("res://Scenes/Enemies/Hollow.tscn");
-        for (int i = 0; i < Area.Patrols.Length; i++)
-        {
-            var rank = i % 3 == 1 ? MonsterRank.Elite : MonsterRank.Common;
-            foreach (var point in Mirror(Area.Patrols[i]))
-                AddChild(CreateEnemy(point, rank));
-        }
-        if (Area.Guardian != null)
-        {
-            var boss = CreateEnemy(new(0,-352), MonsterRank.Rare);
-            boss.Guardian = Area.Guardian;
-            boss.Special = AreaIndex switch
-            {
-                3 => GuardianAttack.Bell,
-                6 => GuardianAttack.Surge,
-                9 => GuardianAttack.Pyre,
-                _ => throw new System.InvalidOperationException("Missing guardian attack")
-            };
-            boss.MaxHealth += 30 * AreaIndex;
-            boss.Damage += AreaIndex;
-            boss.Speed += 25;
-            AddChild(boss);
-        }
-        return true;
-
-        Hollow CreateEnemy(Vector2 position, MonsterRank rank)
-        {
-            var enemy = scene.Instantiate<Hollow>();
-            enemy.Position = position;
-            enemy.Rank = rank;
-            return enemy;
-        }
+        foreach (var enemy in GetChildren().OfType<Hollow>()) enemy.Hunt();
     }
-
-    private static Vector2[] Mirror(Vector2 point) => [point, new(-point.X, point.Y)];
 
     private void BuildMap()
     {
@@ -145,7 +124,8 @@ public partial class Crypt : Node2D
                 AddBlock(Tile(x, y), false);
         }
 
-        foreach (var point in InPrologue ? Area.Pillars : Area.Pillars.SelectMany(Mirror))
+        foreach (var point in new Vector2[] { new(0,0), new(-256,-128), new(256,-128),
+                     new(256,192), new(-256,192), new(0,320), new(0,-320) })
             AddBlock(point, true);
 
         void AddBlock(Vector2 position, bool pillar)
@@ -162,9 +142,7 @@ public partial class Crypt : Node2D
         mesh.AddOutline([Tile(-Radius,-Radius), Tile(Radius,-Radius),
             Tile(Radius,Radius), Tile(-Radius,Radius)]);
         NavigationServer2D.BakeFromSourceGeometryData(mesh, obstacles);
-        var region = GetNodeOrNull<NavigationRegion2D>("NavigationRegion");
-        if (region == null) AddChild(new NavigationRegion2D { Name = "NavigationRegion", NavigationPolygon = mesh });
-        else region.NavigationPolygon = mesh;
+        AddChild(new NavigationRegion2D { NavigationPolygon = mesh });
     }
 
     private void DrawFloor(Node2D floor)
@@ -175,7 +153,7 @@ public partial class Crypt : Node2D
         {
             Vector2 center = Tile(x, y);
             floor.DrawSetTransform(center);
-            var stone = new Color(Area.Stone).Lightened(random.RandfRange(0, .055f));
+            var stone = new Color("30303d").Lightened(random.RandfRange(0, .055f));
             floor.DrawColoredPolygon([new(-62, 0), new(0, -31), new(62, 0), new(0, 31)], stone);
             floor.DrawLine(new(-61, 0), new(0, -30), new Color("555461"));
             if ((x + y) % 4 == 0 && (x - y) % 4 == 0)

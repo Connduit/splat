@@ -40,7 +40,7 @@ public partial class ServicePanel : ColorRect
         }
     }
 
-    private void Open(Service role)
+    public void Open(Service role)
     {
         _role = role;
         _mode = role == Service.Merchant ? Mode.Buy : Mode.Upgrade;
@@ -60,28 +60,18 @@ public partial class ServicePanel : ColorRect
         _frame.AddChild(_page);
         if (_role == Service.Caller)
         {
-            Heading(_crypt.InPrologue ? "Vey   /   Wave Caller" : "Vey   /   Guide");
+            Heading("Vey   /   Wave Caller");
             int left = _crypt.Remaining;
-            var next = _crypt.NextArea;
-            string objective = left > 0 ? $"Defeat the remaining Hollows   ·   {left}"
-                : _crypt.Complete ? "Campaign complete   ·   The bells are silent. The dead can rest."
-                : "Area cleared   ·   Collect your loot before leaving. Travel is one-way.";
+            var guardian = Crypt.GuardianName(_crypt.Wave + 1);
+            string goal = left == 0 ? "Wave cleared. Prepare your gear." : $"Hollows remaining   ·   {left}";
             _page.AddChild(new Label
             {
-                Position = new(0,140), Size = new(820,120),
+                Position = new(0,144), Size = new(820,120),
                 HorizontalAlignment = HorizontalAlignment.Center,
-                Text = $"{_crypt.Location}\n\n{_crypt.Area.Story}\n\n{objective}"
+                Text = $"{_crypt.Location}\n\n{goal}\n\n" +
+                    (guardian == null ? "Guardians arrive on waves 5, 10 and 15." : $"Next guardian   ·   {guardian}")
             });
-            if (next != null)
-            {
-                var travel = ActionButton(_page, "Travel", 160, 290, 500, () =>
-                {
-                    if (_crypt.Advance()) Close();
-                }, true);
-                travel.Text = $"Enter Act {_crypt.AreaIndex / 3 + 1}   ·   {next.Name}";
-                travel.Disabled = left != 0;
-            }
-            if (_crypt.InPrologue)
+            if (_crypt.Wave < Crypt.FinalWave)
             {
                 var start = ActionButton(_page, "StartWave", 100, 365, 335, () =>
                 {

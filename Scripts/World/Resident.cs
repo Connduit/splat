@@ -5,16 +5,10 @@ public enum Service { Merchant, Smith, Caller }
 public partial class Resident : Node2D
 {
     public Service Role { get; init; }
-    private bool _guide;
-    public void BecomeGuide()
-    {
-        _guide = true;
-        QueueRedraw();
-    }
     public string Title => Role switch
     {
         Service.Merchant => "Mara · Merchant",
-        Service.Caller => _guide ? "Vey · Guide" : "Vey · Wave Caller",
+        Service.Caller => "Vey · Wave Caller",
         _ => "Bram · Smith"
     };
     public System.Action<Service>? Talk { get; init; }
@@ -77,7 +71,7 @@ public partial class Resident : Node2D
             else DrawRect(new Rect2(7,-43,23,11),new Color("bdb5c7"));
         }
         DrawRect(new Rect2(-80,-82,160,26),new Color("110f19de"));
-        DrawString(ThemeDB.FallbackFont,new(-80,-64),_near ? (_guide ? "Space · Guide" : $"Space · {Role}") : Title,
+        DrawString(ThemeDB.FallbackFont,new(-80,-64),_near ? $"Space · {Role}" : Title,
             HorizontalAlignment.Center,160,15,gold);
     }
 }

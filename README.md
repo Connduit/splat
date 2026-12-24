@@ -16,19 +16,19 @@ godot-mono --path .
 
 Alternatively open the project with `godot-mono --editor --path .` and press F5. In the prepared cloud shell, first run `source /workspace/tools/activate` to select the installed tools and bundled Godot package feed.
 
-## Campaign
+## Crypt survival
 
-The Sunless Crypt is a separate prologue. Clear the opening patrol and speak to Vey in the west to begin Act I or practice with optional waves. Only the crypt has waves. Toggle **Auto waves** at Vey to start the next wave five seconds after a clear. The HUD shows the countdown. Menus pause it. Toggle it off at Vey or travel to Act I to stop it. Each campaign area has a single encounter. Clear it and return to Vey to travel.
+Clear 15 waves on one life. Every enemy hunts you immediately. Kill the entire wave to start a five-second break. Loot stays on the floor across waves. Use **Shop & Skills**, **Forge** or **Wave Options** from anywhere during the break. Menus pause the countdown. Disable **Auto waves** for longer breaks and start the next fight manually when ready.
 
-| Act | First area | Second area | Final area | Guardian |
-| --- | --- | --- | --- | --- |
-| I | Mourning Road | Bellfounders’ Court | The First Belfry | Orra the Sexton |
-| II | Brine Steps | Drowned Archive | Tide Chapel | Neris of the Deep |
-| III | Ember March | Cinder Keep | Throne of Ash | The Ash King |
+| Wave | Guardian | Dodge |
+| --- | --- | --- |
+| 5 | Orra the Sexton | Back away from the bell shockwave |
+| 10 | Neris of the Deep | Sidestep the blue surge |
+| 15 | The Ash King | Leave the three fire circles |
 
-Each guardian gives one second of warning before a special attack. Back away from Orra’s bell shockwave, sidestep Neris’s blue surge, and move out of the Ash King’s three fire circles. Pillars provide cover. Specials deal 150% melee damage before armor and have a four-second recovery during which the boss can still attack normally.
+Guardians give one second of warning. Pillars provide cover. Specials deal 150% melee damage before armor and have a four-second recovery during which the boss can still attack normally.
 
-Travel restores health and mana and keeps your build and inventory. Pick up loot before leaving because travel is one-way. Clearing the Throne of Ash completes the campaign. Returning to the title resets the run.
+Victory or death ends the run. **Retry** keeps your character selection and difficulty and starts a fresh build. Returning to the title also resets progress.
 
 ## Character stats, inventory and passive skills
 
@@ -38,7 +38,7 @@ Press **I** to equip one weapon, armor piece and charm from a 16-slot backpack. 
 
 Press **P** to open the shared passive tree. Start with three points. Each node costs one point and requires a connection to the central starting diamond or a learned parent. Any branch can unlock Eclipse. Use **Refund All** to try another build for free.
 
-Each kill grants XP and a potion. Earn one passive point per level. Level 2 takes 100 XP and each following level requires 50 more than the previous one. Excess XP carries forward. Damage bonuses increase every default attack, armor reduces each hit to a minimum of one damage, and speed bonuses add together. All three panels pause gameplay. Esc closes them. Gear, potions and skills survive respawns and reset when you leave the run. C, I and P are reserved for these panels.
+Each kill grants XP and a potion. Earn one passive point per level. Level 2 takes 100 XP and each following level requires 50 more than the previous one. Excess XP carries forward. Damage bonuses increase every default attack, armor reduces each hit to a minimum of one damage, and speed bonuses add together. All three panels pause gameplay. Esc closes them. Gear, potions and skills carry between waves and reset when you leave the run. C, I and P are reserved for these panels.
 
 ## Difficulty and loot
 
@@ -60,7 +60,7 @@ Click a resident or their nameplate, or press **Space** within 82 pixels. Conver
 
 | Resident | Service |
 | --- | --- |
-| Vey, far west corner | In the prologue, clear every Hollow, then choose Start wave or enter Act I. Each wave adds two enemies up to 25. Each cleared wave adds 3 health to future Hollows and every two add 1 damage. Character progress and uncollected loot carry over. |
+| Vey, far west corner | Toggle Auto waves or start the next wave manually after a clear. Each wave adds two enemies up to 25. Each cleared wave adds 3 health to future Hollows and every two add 1 damage. Character progress and uncollected loot carry over. |
 | Mara, west corner (upper) | Buy potions for 3 gold or Magic gear for 10–15. Select Sell, choose spare gear, then confirm. Common, Magic and Rare gear sell for 2, 5 and 8 gold. Equipped items are protected. |
 | Bram, west corner (lower) | Preview and confirm an upgrade from Common to Magic for 6 gold or Magic to Rare for 12. Equipped items stay equipped. |
 
@@ -102,11 +102,11 @@ At Bram, choose **Recycle**, select spare gear and confirm its destruction. **Cr
 
 Ember blades favor damage, vault plates favor armor and dawn seals favor movement speed. Higher quality raises the base roll. Crafted items can be equipped, sold, recycled or upgraded under the usual rules.
 
-When your backpack fills up, gear stays on the ground marked **Backpack full**. Gold still collects once. Sell or recycle gear and walk back to collect the item before leaving the area.
+When your backpack fills up, gear stays on the ground marked **Backpack full**. Gold still collects once. Sell or recycle gear and walk back to collect the item before the run ends.
 
 ## Crypt encounters
 
-Three skeletal Hollows initially patrol the crypt and chase nearby players. Damaging a Hollow makes it pursue you regardless of distance until it dies or you respawn. A red circle warns of a strike. Leave the circle within 0.45 seconds to avoid taking 8 base damage. Common Hollows on Normal have 30 health. Tap or hold right-click to use your class attack. Each deals 10 base damage, costs no mana and respects pillar cover. Aim at enemies' feet for ranged attacks.
+The first wave opens with three skeletal Hollows. A red circle warns of a strike. Leave the circle within 0.45 seconds to avoid taking 8 base damage. Common Hollows on Normal have 30 health. Tap or hold right-click to use your class attack. Each deals 10 base damage, costs no mana and respects pillar cover. Aim at enemies' feet for ranged attacks.
 
 | Class | Default attack | Targeting | Cooldown |
 | --- | --- | --- | --- |
@@ -114,7 +114,7 @@ Three skeletal Hollows initially patrol the crypt and chase nearby players. Dama
 | Ranger | Piercing Shot | A line toward the cursor, up to 560 pixels | 0.45 s |
 | Mage | Arcane Burst | An 85-pixel radius at the cursor, up to 420 pixels away | 0.65 s |
 
-At zero health you return to the entrance with full health. Surviving Hollows return to their patrols. Defeated Hollows stay gone until you call another wave or start a new run.
+At zero health the run ends. Use potions from your inventory to stay alive.
 
 ## Design and status
 

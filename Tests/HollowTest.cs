@@ -85,7 +85,7 @@ public partial class HollowTest : Node
                     if (east.Position.X <= 365) throw new Exception("Patrol did not start");
                     player.Position = new(250,60);
                     break;
-                case 120:
+                case 108:
                     if (!east.WindingUp || player.Health.Current != 110)
                         throw new Exception($"Expected chase and windup at {east.Position}");
                     break;
@@ -111,8 +111,9 @@ public partial class HollowTest : Node
                     player.Position = GetNode<Hollow>("Crypt/West").Position + new Vector2(24,0);
                     break;
                 case 235:
-                    if (player.Position != new Vector2(0,96) || player.Health.Current != 110)
-                        throw new Exception("Respawn failed");
+                    if (player.Health.Current != 0) throw new Exception("Death failed");
+                    player.Health.SetCurrent(110);
+                    player.Position = new(0,96);
                     Input.ActionPress("move_right");
                     SetSweep(true);
                     break;
@@ -132,7 +133,7 @@ public partial class HollowTest : Node
                     break;
                 case 294:
                     if (player.SweepTime > 0) throw new Exception("Pause did not cancel sweep");
-                    GD.Print("PASS direct-hit aggro, held sweep, release, pause, patrol, chase, windup, damage, sweep cooldown, kill and respawn");
+                    GD.Print("PASS direct-hit aggro, held sweep, release, pause, patrol, chase, windup, damage, sweep cooldown, kill and death");
                     GetTree().Quit();
                     break;
             }

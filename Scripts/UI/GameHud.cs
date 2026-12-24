@@ -6,7 +6,7 @@ public partial class GameHud : Control
     private static readonly Color Bronze = new("775132");
     private static readonly Color Ink = new("100e16");
 
-    public void Bind(Player player, Hero hero)
+    public void Bind(Player player, Hero hero, ServicePanel services)
     {
         MouseFilter = MouseFilterEnum.Ignore;
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
@@ -19,16 +19,26 @@ public partial class GameHud : Control
         };
         mission.AddThemeConstantOverride("outline_size", 5);
         AddChild(mission);
+        var breakMenu = new Control { Position = new(340, 90), Size = new(600, 52), Visible = false };
+        AddChild(breakMenu);
+        void Visit(Service role)
+        {
+            if (crypt.Remaining != 0 || crypt.Finished) return;
+            player.GetNode<MovementInput>("MovementInput").Stop();
+            services.Open(role);
+        }
+        MenuStyle.ActionButton(breakMenu, "Shop & Skills", 0, 0, 190, () => Visit(Service.Merchant));
+        MenuStyle.ActionButton(breakMenu, "Forge", 205, 0, 190, () => Visit(Service.Smith));
+        MenuStyle.ActionButton(breakMenu, "Wave Options", 410, 0, 190, () => Visit(Service.Caller));
         void UpdateMission()
         {
             int left = crypt.Remaining;
+            breakMenu.Visible = left == 0 && !crypt.Finished;
             string goal = left > 0 ? $"Hollows remaining   ·   {left}"
-                : crypt.Complete ? "Campaign complete   ·   The bells are silent"
-                : "Area cleared   ·   Speak to Vey in the west";
-            if (crypt.AutoWaves)
-                goal = left > 0 ? $"{goal}   ·   Auto on"
-                    : $"Next wave in {Mathf.CeilToInt(crypt.WaveCountdown)}s   ·   Disable at Vey";
-            mission.Text = $"{crypt.Location}\n{goal}";
+                : crypt.AutoWaves ? $"Next wave in {Mathf.CeilToInt(crypt.WaveCountdown)}s"
+                : "Wave cleared   ·   Choose Wave Options";
+            var guardian = Crypt.GuardianName(crypt.Wave);
+            mission.Text = $"{crypt.Location}\n{goal}" + (guardian == null ? "" : $"\n{guardian}");
         }
         var timer = new Timer { WaitTime = .2, Autostart = true };
         timer.Timeout += UpdateMission;

@@ -24,21 +24,10 @@ public partial class Player : CharacterBody2D
 
     public double SweepTime { get; private set; }
     private double _cooldown, _manaCredit;
-    private Vector2 _spawn;
 
     public override void _Ready()
     {
-        _spawn = GlobalPosition;
         _input = GetNode<MovementInput>("MovementInput");
-    }
-
-    public void EnterArea()
-    {
-        _input.Stop();
-        Velocity = Vector2.Zero;
-        GlobalPosition = _spawn;
-        Health.SetCurrent(Health.Maximum);
-        Mana.SetCurrent(Mana.Maximum);
     }
 
     public bool CanReach(Hollow mob) => Trace(GlobalPosition, mob.GlobalPosition).Count == 0;
@@ -51,15 +40,7 @@ public partial class Player : CharacterBody2D
 
     public override void _PhysicsProcess(double delta)
     {
-        if (Health.Current == 0)
-        {
-            _input.Stop();
-            GlobalPosition = _spawn;
-            Health.SetCurrent(Health.Maximum);
-            foreach (var child in GetParent().GetChildren())
-                if (child is Hollow mob) mob.ResetPatrol();
-        }
-
+        if (Health.Current == 0) return;
         SweepTime -= delta;
         _cooldown -= delta;
         if (_input.ConsumeAttack() && _cooldown <= 1e-9)

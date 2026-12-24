@@ -57,12 +57,19 @@ public partial class GameHud : Control
         var progress = new Label { Position = new(24, 47), MouseFilter = MouseFilterEnum.Ignore };
         progress.AddThemeConstantOverride("outline_size", 4);
         AddChild(progress);
+        var lootHint = new Label { Position = new(24, 74), Modulate = Gold, MouseFilter = MouseFilterEnum.Ignore };
+        lootHint.AddThemeConstantOverride("outline_size", 4);
+        AddChild(lootHint);
+        void UpdateLootHint() => lootHint.Text = $"Z   {(crypt.Filter.Hidden ? "Show loot" : "Hide loot")}     L   Loot filter";
+        crypt.Filter.Changed += UpdateLootHint;
+        TreeExiting += () => crypt.Filter.Changed -= UpdateLootHint;
+        UpdateLootHint();
         var build = player.Build;
         void UpdateProgress()
         {
             progress.Text = $"{hero.Difficulty}     Level {build.Level}     {build.Experience} / {build.NextLevel} XP     {build.Gold} gold";
         }
-        var rewards = new VBoxContainer { Position = new(24, 77), MouseFilter = MouseFilterEnum.Ignore };
+        var rewards = new VBoxContainer { Position = new(24, 101), MouseFilter = MouseFilterEnum.Ignore };
         AddChild(rewards);
         void ShowReward(string message)
         {

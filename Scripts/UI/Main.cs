@@ -26,6 +26,7 @@ public partial class Main : Node
         _menu.Hide();
         _crypt = GD.Load<PackedScene>("res://Scenes/Environment/Crypt.tscn").Instantiate<Crypt>();
         _crypt.Difficulty = hero.Difficulty;
+        _crypt.Filter = _pause.Filter;
         _crypt.GetNode<Player>("Player").Configure(hero);
         AddChild(_crypt);
         _crypt.StartHunt();
@@ -62,6 +63,13 @@ public partial class Main : Node
 
     public override void _Input(InputEvent input)
     {
+        if (_crypt != null && input is InputEventKey { Pressed: true, Echo: false, PhysicalKeycode: Key.Z or Key.L } loot)
+        {
+            GetViewport().SetInputAsHandled();
+            if (loot.PhysicalKeycode == Key.Z) _crypt.Filter.ToggleVisibility();
+            else _pause.OpenFilter();
+            return;
+        }
         if (_panel != null && input is InputEventKey { Pressed: true, Echo: false, PhysicalKeycode: Key.I or Key.P or Key.C } key)
         {
             GetViewport().SetInputAsHandled();

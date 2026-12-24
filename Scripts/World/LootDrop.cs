@@ -4,6 +4,9 @@ public partial class LootDrop : Node2D
 {
     public Loot Contents { get; init; }
     private Player _player = null!;
+    private LootFilter _filter = null!;
+    private bool Included => Contents.Item is Gear gear && _filter.Includes(gear.Quality, gear.Slot);
+    private bool GoldVisible => !_goldCollected && Contents.Gold > 0 && _filter.ShowGold;
     private bool _full;
     private bool _goldCollected;
     private double _delay = .35;
@@ -12,6 +15,17 @@ public partial class LootDrop : Node2D
     {
         _player = GetNode<Player>("../Player");
         ZIndex = 2;
+        _filter = GetParent<Crypt>().Filter;
+        _filter.Changed += RefreshVisibility;
+        RefreshVisibility();
+    }
+
+    public override void _ExitTree() => _filter.Changed -= RefreshVisibility;
+
+    private void RefreshVisibility()
+    {
+        Visible = !_filter.Hidden && (Included || GoldVisible);
+        QueueRedraw();
     }
 
     public override void _PhysicsProcess(double delta)
@@ -30,9 +44,9 @@ public partial class LootDrop : Node2D
         {
             _goldCollected = true;
             build.CollectGold(Contents.Gold);
-            QueueRedraw();
+            RefreshVisibility();
         }
-        if (_full) return;
+        if (_full || (Contents.Item != null && _filter.SkipExcluded && !Included)) return;
         if (Contents.Item == null || build.Store(Contents.Item)) QueueFree();
     }
 
@@ -45,11 +59,11 @@ public partial class LootDrop : Node2D
 
     public override void _Draw()
     {
-        var item = Contents.Item;
+        var item = Included ? Contents.Item : null;
         var color = item == null ? new Color("ffcb54") : Tint(item.Quality);
         string text = item == null ? "" : $"{item.Quality} {item.Name}";
-        if (!_goldCollected && Contents.Gold > 0) text += $"  {Contents.Gold} gold";
-        if (_full) text += "  (Backpack full)";
+        if (GoldVisible) text += $"  {Contents.Gold} gold";
+        if (_full && item != null) text += "  (Backpack full)";
         DrawColoredPolygon([new(-7,0),new(0,-12),new(7,0),new(0,6)], color);
         float width = ThemeDB.FallbackFont.GetStringSize(text, fontSize: 14).X + 14;
         DrawRect(new Rect2(-width/2,-39,width,22), new Color("100d17ed"));

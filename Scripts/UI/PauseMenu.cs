@@ -12,6 +12,8 @@ public partial class PauseMenu : ColorRect
     private readonly Control _home = new();
     private readonly Control _controls = new();
     private readonly Control _settings = new();
+    public LootFilter Filter { get; } = new();
+    private readonly Control _loot = new();
     private readonly Control _confirm = new();
     private readonly Label _prompt = new();
     private readonly Label _hint = new();
@@ -31,7 +33,7 @@ public partial class PauseMenu : ColorRect
         panel.AddThemeStyleboxOverride("panel", Frame("14111b","b48250"));
         AddChild(panel);
         panel.SetAnchorsAndOffsetsPreset(LayoutPreset.Center, LayoutPresetMode.KeepSize);
-        foreach (var page in new[] { _home, _controls, _settings, _confirm })
+        foreach (var page in new[] { _home, _controls, _settings, _loot, _confirm })
         {
             panel.AddChild(page);
             page.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
@@ -81,6 +83,8 @@ public partial class PauseMenu : ColorRect
             SettingsChanged?.Invoke();
         }
         UpdateSettings();
+        Row(_settings, "Loot Filter   [L]", 2, OpenFilter);
+        BuildFilter();
         Row(_settings, "Back", 4, Home);
         Note(_settings, new Label { Text = "Changes last until you quit the game." });
 
@@ -115,7 +119,7 @@ public partial class PauseMenu : ColorRect
 
     private void Display(Control selected)
     {
-        foreach (var page in new[] { _home, _controls, _settings, _confirm })
+        foreach (var page in new[] { _home, _controls, _settings, _loot, _confirm })
             page.Visible = page == selected;
         foreach (var child in selected.GetChildren())
             if (child is Button button)
@@ -123,6 +127,53 @@ public partial class PauseMenu : ColorRect
                 button.GrabFocus();
                 break;
             }
+    }
+
+    private void BuildFilter()
+    {
+        Heading(_loot, "Ground loot");
+        Note(_loot, new Label { Text = "Choose the items shown on the ground" }, 76);
+        foreach (var quality in Enum.GetValues<Quality>())
+        {
+            int y = 115 + (int)quality * 56;
+            _loot.AddChild(new Label { Text = quality.ToString(), Position = new(18,y+12),
+                Modulate = LootDrop.Tint(quality) });
+            foreach (var slot in Enum.GetValues<GearSlot>())
+            {
+                var button = ActionButton(_loot, $"{quality}{slot}", 100 + (int)slot * 108, y, 104,
+                    () => Filter.Toggle(quality, slot));
+                button.Size = new(104,46);
+                button.AddThemeFontSizeOverride("font_size", 14);
+                void Update()
+                {
+                    bool show = Filter.Includes(quality, slot);
+                    button.Text = $"{(show ? "+" : "−")} {slot}";
+                    button.Modulate = show ? LootDrop.Tint(quality) : new Color("998f99");
+                }
+                Filter.Changed += Update;
+                Update();
+            }
+        }
+        var gold = ActionButton(_loot, "GoldLabels", 18, 288, 144, Filter.ToggleGold);
+        var pickup = ActionButton(_loot, "FilterPickup", 172, 288, 250, Filter.TogglePickup);
+        var hint = new Label();
+        Note(_loot, hint, 348);
+        void UpdateOptions()
+        {
+            gold.Text = Filter.ShowGold ? "Gold visible" : "Gold hidden";
+            pickup.Text = Filter.SkipExcluded ? "Pick up matching gear" : "Pick up all gear";
+            hint.Text = Filter.Hidden ? "Z has hidden all drops. Press Z in play to show." : "Z toggles visibility. Gold always collects.";
+        }
+        Filter.Changed += UpdateOptions;
+        UpdateOptions();
+        ActionButton(_loot, "Reset Filter", 18, 399, 195, Filter.Reset);
+        ActionButton(_loot, "Done", 227, 399, 195, Resume, true);
+    }
+
+    public void OpenFilter()
+    {
+        Open();
+        Display(_loot);
     }
 
     private void Home() => Display(_home);
@@ -166,8 +217,14 @@ public partial class PauseMenu : ColorRect
                 _capture = -1;
                 RefreshKeys();
             }
-            else if (_home.Visible) Resume();
+            else if (_home.Visible || _loot.Visible) Resume();
             else Home();
+            return;
+        }
+        if (_loot.Visible && input is InputEventKey { Pressed: true, Echo: false, PhysicalKeycode: Key.L })
+        {
+            GetViewport().SetInputAsHandled();
+            Resume();
             return;
         }
         if (_capture < 0) return;
@@ -179,7 +236,7 @@ public partial class PauseMenu : ColorRect
             _hint.Text = "Use a letter or number. Esc cancels.";
             return;
         }
-        if (code is Key.I or Key.P or Key.C || MovementInput.SkillSlot(code) >= 0)
+        if (code is Key.I or Key.P or Key.C or Key.Z or Key.L || MovementInput.SkillSlot(code) >= 0)
         {
             _hint.Text = "Reserved for skills or character panels.";
             return;

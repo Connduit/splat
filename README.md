@@ -52,6 +52,10 @@ Click Difficulty during character creation to cycle Normal, Hard and Nightmare. 
 | 3 | 87% | 16–36 | 74% | 75% | 29% |
 | 4 | 96% | 20–45 | 87% | 90% | 37% |
 
+Press **Z** to hide or restore ground loot without changing pickup rules. Press **L** or open **Esc → Settings → Loot Filter** to customize drops for this session. Toggle each rarity and gear slot combination (+ shown, − hidden). Gold labels have their own toggle.
+
+**Pick up all gear** is the default. Switch to **Pick up matching gear** to leave excluded items on the floor. Change the filter or use **Reset Filter** to recover them. Gold always collects, even when it drops with excluded gear.
+
 Walk within 54 pixels to pick up drops automatically. Gold rolls independently of gear and uses no backpack space. White, blue and gold gear names indicate Common, Magic and Rare quality. Higher quality grants larger bonuses. XP, gold and equipment last for the current run.
 
 ## Crypt residents

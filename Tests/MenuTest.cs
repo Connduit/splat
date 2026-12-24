@@ -47,11 +47,37 @@ public partial class MenuTest : Node
                 throw new Exception("Difficulty or rank scaling failed");
             var drop = new LootDrop { Position = player.Position,
                 Contents = new Loot(9, new Gear("Test axe", GearSlot.Weapon, new(Power: 8), Quality.Rare)) };
+            Press(Key.Z);
             main.GetNode("Crypt").AddChild(drop);
+            if (drop.Visible) throw new Exception("New drop ignored hide toggle");
+            Press(Key.Z);
+            if (!drop.Visible) throw new Exception("Existing drop stayed hidden");
+            Press(Key.L);
+            if (!GetTree().Paused) throw new Exception("Loot editor did not pause");
+            Click("RareWeapon");
+            if (!drop.Visible) throw new Exception("Filtering gear hid its gold");
+            Click("GoldLabels");
+            if (drop.Visible) throw new Exception("Filtered loot still visible");
+            Click("GoldLabels");
+            Click("FilterPickup");
+            Press(Key.L);
+            for (int frame = 0; frame < 26; frame++)
+                await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+            if (!IsInstanceValid(drop) || drop.Visible || player.Build.Gold != 9 || player.Build.Items.Count != 6)
+                throw new Exception("Filtered pickup lost gear or gold");
+            Press(Key.Z);
+            Press(Key.Z);
+            if (drop.Visible) throw new Exception("Visibility toggle lost filter");
+            Press(Key.L);
+            Click("ResetFilter");
+            Click("Done");
+            if (!drop.Visible) throw new Exception("Reset did not show filtered gear");
+            Press(Key.Z);
             for (int frame = 0; frame < 26; frame++)
                 await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
             if (player.Build.Gold != 9 || player.Build.Items.Count != 7 || IsInstanceValid(drop))
                 throw new Exception("Pickup failed");
+            Press(Key.Z);
             var hud = (GameHud)main.FindChild("GameHud", true, false);
             var bar = hud.GetNode<Control>("Bar");
             var health = bar.GetNode("Health").GetChild<Label>(1);

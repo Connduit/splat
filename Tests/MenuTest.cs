@@ -121,7 +121,16 @@ public partial class MenuTest : Node
             Click("Leave");
             for (int wave = 2; wave <= 3; wave++)
             {
-                foreach (var mob in crypt.GetChildren().OfType<Hollow>()) mob.TakeHit(mob.MaxHealth);
+                var last = crypt.GetNode<Hollow>("North");
+                foreach (var mob in crypt.GetChildren().OfType<Hollow>())
+                    if (mob != last) mob.TakeHit(mob.MaxHealth);
+                last.TakeHit(last.MaxHealth - 1);
+                await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+                Talk("Caller");
+                if (crypt.Remaining != 1 || !Find("StartWave").Disabled || crypt.StartNextWave())
+                    throw new Exception("Wave advanced with one surviving Hollow");
+                Click("Leave");
+                last.TakeHit(1);
                 await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
                 Talk("Caller");
                 Click("StartWave");

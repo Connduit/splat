@@ -15,6 +15,7 @@ public partial class Hollow : CharacterBody2D
     private Player _player = null!;
     private Vector2 _home;
     private bool _chasing;
+    private bool _provoked;
     private int _side = 1;
     private double _windup, _cooldown, _flash, _repath;
 
@@ -31,9 +32,15 @@ public partial class Hollow : CharacterBody2D
 
     public bool TakeHit(int damage)
     {
+        if (damage <= 0 || Health.Current == 0) return false;
         Health.SetCurrent(Health.Current - damage);
         _flash = .12;
-        if (Health.Current > 0) return false;
+        if (Health.Current > 0)
+        {
+            _provoked = true;
+            _repath = 0;
+            return false;
+        }
         QueueFree();
         return true;
     }
@@ -42,7 +49,7 @@ public partial class Hollow : CharacterBody2D
     {
         GlobalPosition = _home;
         Velocity = Vector2.Zero;
-        _chasing = false;
+        _chasing = _provoked = false;
         _windup = _cooldown = _repath = 0;
     }
 
@@ -66,7 +73,7 @@ public partial class Hollow : CharacterBody2D
             return;
         }
 
-        bool pursue = distance <= Sight * (_chasing ? 1.4f : 1);
+        bool pursue = _provoked || distance <= Sight * (_chasing ? 1.4f : 1);
         if (pursue != _chasing) _repath = 0;
         _chasing = pursue;
         if (distance <= 35 && _player.CanReach(this))

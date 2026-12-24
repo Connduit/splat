@@ -49,10 +49,22 @@ public partial class HollowTest : Node
         {
             var player = GetNode<Player>("Crypt/Player");
             var east = GetNodeOrNull<Hollow>("Crypt/East");
+            var west = GetNode<Hollow>("Crypt/West");
             switch (_tick++)
             {
                 case 0:
                     CheckProgression();
+                    break;
+                case 5:
+                    if (west.Position.DistanceTo(player.Position) <= west.Sight * 1.4f)
+                        throw new Exception("Target inside normal pursuit range");
+                    west.TakeHit(1);
+                    break;
+                case 18:
+                    if (west.Velocity.X <= 0 || west.Velocity.Length() < west.Speed * .9f)
+                        throw new Exception("Distant hit did not trigger pursuit");
+                    west.ResetPatrol();
+                    west.Health.SetCurrent(west.MaxHealth);
                     break;
                 case 30:
                     if (east.Position.X <= 365) throw new Exception("Patrol did not start");
@@ -105,7 +117,7 @@ public partial class HollowTest : Node
                     break;
                 case 294:
                     if (player.SweepTime > 0) throw new Exception("Pause did not cancel sweep");
-                    GD.Print("PASS held sweep, release, pause, patrol, chase, windup, damage, sweep cooldown, kill and respawn");
+                    GD.Print("PASS direct-hit aggro, held sweep, release, pause, patrol, chase, windup, damage, sweep cooldown, kill and respawn");
                     GetTree().Quit();
                     break;
             }

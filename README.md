@@ -52,7 +52,7 @@ If your backpack fills up, sell spare items and return to any uncollected drops.
 
 ## Crypt encounters
 
-Five skeletal Hollows patrol the crypt and chase nearby players. A red circle warns of a strike. Leave the circle within 0.45 seconds to avoid taking 8 base damage. Tap right-click once or hold it to repeatedly sweep around your character for 10 base damage per hit, with 0.4 seconds between swings. Common Hollows on Normal have 30 health. Pillars block melee hits.
+Five skeletal Hollows patrol the crypt and chase nearby players. Damaging a Hollow makes it pursue you regardless of distance until it dies or you respawn. A red circle warns of a strike. Leave the circle within 0.45 seconds to avoid taking 8 base damage. Tap right-click once or hold it to repeatedly sweep around your character for 10 base damage per hit, with 0.4 seconds between swings. Common Hollows on Normal have 30 health. Pillars block melee hits.
 
 At zero health you return to the entrance with full health. Surviving Hollows return to their patrols. Defeated Hollows stay gone until you call another wave or start a new run.
 

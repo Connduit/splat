@@ -20,11 +20,38 @@ public partial class Crypt : Node2D
     public int NextWaveSize => Mathf.Min(3 + 2 * Wave, _spawns.Length * FormationOffsets.Length);
     public int Remaining => GetChildren().OfType<Hollow>().Count();
 
+    public const int WaveDelay = 5;
+    public bool AutoWaves { get; private set; }
+    public double WaveCountdown { get; private set; } = WaveDelay;
+    private double _checkDelay;
+
+    public void SetAutoWaves(bool enabled)
+    {
+        AutoWaves = InPrologue && enabled;
+        WaveCountdown = WaveDelay;
+        _checkDelay = 0;
+    }
+
+    public override void _PhysicsProcess(double delta)
+    {
+        if (!AutoWaves) return;
+        if (WaveCountdown == WaveDelay)
+        {
+            _checkDelay -= delta;
+            if (_checkDelay > 0) return;
+            _checkDelay = .2;
+            if (Remaining != 0) return;
+        }
+        WaveCountdown -= delta;
+        if (WaveCountdown <= 0) StartNextWave();
+    }
+
     public bool StartNextWave()
     {
         if (!InPrologue || Remaining != 0 || _spawns.Length == 0) return false;
         var scene = GD.Load<PackedScene>("res://Scenes/Enemies/Hollow.tscn");
         int count = NextWaveSize;
+        WaveCountdown = WaveDelay;
         Wave++;
         // Fill each patrol once before widening the formations.
         for (int i = 0; i < count; i++)
@@ -62,6 +89,7 @@ public partial class Crypt : Node2D
             RemoveChild(child);
             child.QueueFree();
         }
+        SetAutoWaves(false);
         AreaIndex++;
         GetNode<Player>("Player").EnterArea();
         GetNodeOrNull<Resident>("Caller")?.BecomeGuide();

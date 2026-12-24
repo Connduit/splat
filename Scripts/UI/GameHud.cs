@@ -25,6 +25,9 @@ public partial class GameHud : Control
             string goal = left > 0 ? $"Hollows remaining   ·   {left}"
                 : crypt.Complete ? "Campaign complete   ·   The bells are silent"
                 : "Area cleared   ·   Speak to Vey in the west";
+            if (crypt.AutoWaves)
+                goal = left > 0 ? $"{goal}   ·   Auto on"
+                    : $"Next wave in {Mathf.CeilToInt(crypt.WaveCountdown)}s   ·   Disable at Vey";
             mission.Text = $"{crypt.Location}\n{goal}";
         }
         var timer = new Timer { WaitTime = .2, Autostart = true };

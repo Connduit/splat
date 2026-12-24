@@ -83,12 +83,18 @@ public partial class ServicePanel : ColorRect
             }
             if (_crypt.InPrologue)
             {
-                var start = ActionButton(_page, "StartWave", 220, 365, 380, () =>
+                var start = ActionButton(_page, "StartWave", 100, 365, 335, () =>
                 {
                     if (_crypt.StartNextWave()) Close();
                 });
                 start.Text = $"Start wave {_crypt.Wave + 1}   ·   {_crypt.NextWaveSize} Hollows";
                 start.Disabled = left != 0;
+                var auto = ActionButton(_page, "AutoWaves", 450, 365, 270, () =>
+                {
+                    _crypt.SetAutoWaves(!_crypt.AutoWaves);
+                    Refresh(_crypt.AutoWaves ? "Auto waves enabled. Leave to resume." : "Auto waves disabled.");
+                }, _crypt.AutoWaves);
+                auto.Text = $"Auto waves   ·   {(_crypt.AutoWaves ? "On" : "Off")}   ·   {Crypt.WaveDelay}s";
             }
             return;
         }
@@ -228,7 +234,27 @@ public partial class ServicePanel : ColorRect
 
     private void ItemGrid()
     {
-        var confirm = ActionButton(_page, "ConfirmTrade", 35, 392, 750, Commit, true);
+        bool selling = _mode is Mode.Sell or Mode.QuickSell;
+        bool bulk = false;
+        var confirm = ActionButton(_page, "ConfirmTrade", 35, 392, selling ? 550 : 750, () =>
+        {
+            if (bulk) Refresh($"Sold spare gear for {Build.SellAll()} gold.");
+            else Commit();
+        }, true);
+        if (selling)
+        {
+            var sale = Build.SalePreview();
+            var all = ActionButton(_page, "SellAll", 600, 392, 185, () =>
+            {
+                bulk = true;
+                _selected = null;
+                confirm.Disabled = false;
+                confirm.Text = $"Confirm sale of {sale.Count} items for {sale.Gold} gold";
+                _message.Text = "Includes all unequipped rarities. Equipped gear stays.";
+            });
+            all.Text = "Sell All";
+            all.Disabled = sale.Count == 0;
+        }
         confirm.Text = _mode switch
         {
             Mode.QuickSell => "Quick Sell active   ·   One click sells immediately",
@@ -248,6 +274,8 @@ public partial class ServicePanel : ColorRect
                     if (Build.Sell(item)) Refresh($"Sold {item.Name} for {Trade.Value(item)} gold.");
                     return;
                 }
+                bulk = false;
+                _message.Text = "";
                 _selected = item;
                 confirm.Disabled = false;
                 confirm.Text = _mode switch

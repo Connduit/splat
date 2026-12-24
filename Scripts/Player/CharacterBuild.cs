@@ -150,6 +150,21 @@ public sealed class CharacterBuild
         return true;
     }
 
+    public (int Count, int Gold) SalePreview()
+    {
+        var spare = _items.Where(item => !Equipped(item)).ToArray();
+        return (spare.Length, spare.Sum(Trade.Value));
+    }
+
+    public int SellAll()
+    {
+        var sale = SalePreview();
+        if (sale.Count == 0) return 0;
+        _items.RemoveAll(item => !Equipped(item));
+        CollectGold(sale.Gold);
+        return sale.Gold;
+    }
+
     public bool Sell(Gear item)
     {
         if (Equipped(item) || !_items.Remove(item)) return false;

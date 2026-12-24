@@ -18,7 +18,7 @@ Alternatively open the project with `godot-mono --editor --path .` and press F5.
 
 ## Campaign
 
-The Sunless Crypt is a separate prologue. Clear the opening patrol and speak to Vey in the west to begin Act I or practice with optional waves. Only the crypt has waves. Each campaign area has a single encounter. Clear it and return to Vey to travel.
+The Sunless Crypt is a separate prologue. Clear the opening patrol and speak to Vey in the west to begin Act I or practice with optional waves. Only the crypt has waves. Toggle **Auto waves** at Vey to start the next wave five seconds after a clear. The HUD shows the countdown. Menus pause it. Toggle it off at Vey or travel to Act I to stop it. Each campaign area has a single encounter. Clear it and return to Vey to travel.
 
 | Act | First area | Second area | Final area | Guardian |
 | --- | --- | --- | --- | --- |
@@ -90,7 +90,7 @@ In **Mara → Skills**, click **Link support** next to a learned ability to cycl
 
 ### Selling and crafting
 
-At Mara, **Quick Sell** immediately sells each clicked item for the displayed price. Leave the shop or switch tabs to end quick selling. Use **Sell** for a confirmation step. Equipped items cannot be sold or recycled.
+At Mara, **Quick Sell** immediately sells each clicked item for the displayed price. Leave the shop or switch tabs to end quick selling. Use **Sell** for a confirmation step. Both tabs offer **Sell All**. Review the count and gold total, then confirm to sell every unequipped item, including rares. Equipped items cannot be sold or recycled.
 
 At Bram, choose **Recycle**, select spare gear and confirm its destruction. **Craft** lets you choose a quality and click a recipe to spend materials immediately. Iron and dust stack outside the backpack and last for the run.
 

@@ -153,7 +153,19 @@ public partial class MenuTest : Node
                 last.TakeHit(1);
                 await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
                 Talk("Caller");
-                Click("StartWave");
+                if (wave == 2)
+                {
+                    Click("AutoWaves");
+                    Click("Leave");
+                    for (int frame = 0; frame < 330; frame++)
+                        await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+                    if (!crypt.AutoWaves) throw new Exception("Auto waves disabled");
+                    Talk("Caller");
+                    Click("AutoWaves");
+                    Click("Leave");
+                    if (crypt.AutoWaves) throw new Exception("Auto waves did not stop");
+                }
+                else Click("StartWave");
                 if (GetTree().Paused || crypt.Wave != wave || crypt.Remaining != Math.Min(25, 2 * wave + 1) ||
                     crypt.GetNode<Hollow>("North").MaxHealth != 66 + 3 * (wave - 1) ||
                     crypt.GetNode<Hollow>("East").Damage != 11 + (wave - 1) / 2 || player.Build.Gold != 9 ||
@@ -242,6 +254,18 @@ public partial class MenuTest : Node
             if (player.Build.Skills[0] != Skill.Lance || player.Build.Skills[1] != Skill.Frost)
                 throw new Exception("Skill assignment failed");
             Click("Leave");
+            Talk("Merchant");
+            Click("QuickSell");
+            int beforeSale = player.Build.Gold;
+            int expected = player.Build.Items.Where(item => !player.Build.Equipped(item)).Sum(Trade.Value);
+            Click("SellAll");
+            if (expected <= 0 || player.Build.Gold != beforeSale) throw new Exception("Bulk preview failed");
+            Click("ConfirmTrade");
+            if (player.Build.Gold != beforeSale + expected || !Find("SellAll").Disabled ||
+                player.Build.Items.Count == 0 || !player.Build.Items.All(player.Build.Equipped))
+                throw new Exception("Bulk sale failed");
+            Click("Leave");
+            crypt.SetAutoWaves(true);
             for (int area = 0; area <= 9; area++)
             {
                 if (crypt.AreaIndex != area || crypt.Advance() || crypt.Remaining == 0)
@@ -272,7 +296,7 @@ public partial class MenuTest : Node
                     mob.TakeHit(mob.MaxHealth);
                 }
                 await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
-                if (area > 0 && crypt.StartNextWave()) throw new Exception("Waves outside prologue");
+                if (area > 0 && (crypt.AutoWaves || crypt.StartNextWave())) throw new Exception("Waves outside prologue");
                 player.Position = new(-900, 0);
                 player.GetNode<Camera2D>("Camera2D").ForceUpdateScroll();
                 Talk("Caller");

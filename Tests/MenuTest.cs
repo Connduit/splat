@@ -138,10 +138,22 @@ public partial class MenuTest : Node
             if (!Find("StartWave").Disabled || crypt.StartNextWave())
                 throw new Exception("Overlapping waves allowed");
             Click("Leave");
-            if (crypt.Remaining != 3) throw new Exception("Opening patrol size");
+            if (crypt.Remaining != 5 || crypt.Incoming != 2) throw new Exception("Opening patrol size");
             for (int wave = 2; wave <= 4; wave++)
             {
-                var last = crypt.GetNode<Hollow>("North");
+                if (wave == 2)
+                {
+                    foreach (var enemy in crypt.GetChildren().OfType<Hollow>()) enemy.TakeHit(enemy.MaxHealth);
+                    for (int frame = 0; frame < 315; frame++)
+                        await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+                    if (crypt.Wave != 1 || crypt.Remaining != 2 || crypt.StartNextWave() ||
+                        Find("WaveOptions").IsVisibleInTree()) throw new Exception("Premature break");
+                    for (int frame = 0; frame < 110; frame++)
+                        await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+                }
+                else crypt._PhysicsProcess(7);
+                if (crypt.Incoming != 0) throw new Exception("Reinforcements missing");
+                var last = crypt.GetChildren().OfType<Hollow>().First();
                 foreach (var mob in crypt.GetChildren().OfType<Hollow>())
                     if (mob != last) mob.TakeHit(mob.MaxHealth);
                 last.TakeHit(last.MaxHealth - 1);
@@ -166,7 +178,7 @@ public partial class MenuTest : Node
                     if (crypt.AutoWaves) throw new Exception("Auto waves did not stop");
                 }
                 else Click("StartWave");
-                if (GetTree().Paused || crypt.Wave != wave || crypt.Remaining != Math.Min(25, 2 * wave + 1) ||
+                if (GetTree().Paused || crypt.Wave != wave || crypt.Remaining != Math.Min(25, 2 * wave + 1) + 2 + wave / 2 ||
                     crypt.GetNode<Hollow>("North").MaxHealth != 66 + 3 * (wave - 1) ||
                     crypt.GetNode<Hollow>("East").Damage != 11 + (wave - 1) / 2 || player.Build.Gold != 9 ||
                     player.Build.Damage != 11 || player.Health.Current != 82)
@@ -269,10 +281,13 @@ public partial class MenuTest : Node
             for (int wave = 4; wave <= 15; wave++)
             {
                 if (!player.Build.Items.SequenceEqual(equipped) || !equipped.All(player.Build.Equipped) ||
-                    crypt.Wave != wave || crypt.Remaining != Math.Min(25, 2 * wave + 1) ||
+                    crypt.Wave != wave || crypt.Remaining != Math.Min(25, 2 * wave + 1) + 2 + wave / 2 ||
                     player.Build.Skills[0] != Skill.Lance || player.Build.Skills.Linked(Skill.Lance) != Support.Thrift)
                     throw new Exception("Wave size or build persistence failed");
+                int expectedMobs = crypt.Remaining;
+                crypt._PhysicsProcess(7);
                 var mobs = crypt.GetChildren().OfType<Hollow>().ToArray();
+                if (mobs.Length != expectedMobs || crypt.Incoming != 0) throw new Exception("Wave spawn total");
                 if (mobs.Count(m => m.Guardian != null) != (wave % 5 == 0 ? 1 : 0))
                     throw new Exception("Guardian placement failed");
                 foreach (var mob in mobs)

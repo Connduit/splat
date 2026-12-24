@@ -37,6 +37,8 @@ public partial class GameHud : Control
             string goal = left > 0 ? $"Hollows remaining   ·   {left}"
                 : crypt.AutoWaves ? $"Next wave in {Mathf.CeilToInt(crypt.WaveCountdown)}s"
                 : "Wave cleared   ·   Choose Wave Options";
+            if (crypt.Incoming > 0)
+                goal = $"{left - crypt.Incoming} active   ·   {crypt.Incoming} arriving in {Mathf.CeilToInt(crypt.ArrivalTime)}s";
             var guardian = Crypt.GuardianName(crypt.Wave);
             mission.Text = $"{crypt.Location}\n{goal}" + (guardian == null ? "" : $"\n{guardian}");
         }

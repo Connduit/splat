@@ -60,7 +60,7 @@ Click a resident or their nameplate, or press **Space** within 82 pixels. Conver
 
 | Resident | Service |
 | --- | --- |
-| Vey, far west corner | Toggle Auto waves or start the next wave manually after a clear. Each wave adds two enemies up to 25. Each cleared wave adds 3 health to future Hollows and every two add 1 damage. Character progress and uncollected loot carry over. |
+| Vey, far west corner | Toggle Auto waves or start the next wave manually after a clear. Opening groups grow from 3 to 25. Seven seconds into each wave, 2 to 9 more Hollows arrive from the flanks, even with Auto waves off. Clear both groups to earn the break. Each cleared wave adds 3 health to future Hollows and every two add 1 damage. Character progress and uncollected loot carry over. |
 | Mara, west corner (upper) | Buy potions for 3 gold or Magic gear for 10–15. Select Sell, choose spare gear, then confirm. Common, Magic and Rare gear sell for 2, 5 and 8 gold. Equipped items are protected. |
 | Bram, west corner (lower) | Preview and confirm an upgrade from Common to Magic for 6 gold or Magic to Rare for 12. Equipped items stay equipped. |
 

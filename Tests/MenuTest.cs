@@ -138,7 +138,8 @@ public partial class MenuTest : Node
             if (!Find("StartWave").Disabled || crypt.StartNextWave())
                 throw new Exception("Overlapping waves allowed");
             Click("Leave");
-            for (int wave = 2; wave <= 3; wave++)
+            if (crypt.Remaining != 3) throw new Exception("Opening patrol size");
+            for (int wave = 2; wave <= 13; wave++)
             {
                 var last = crypt.GetNode<Hollow>("North");
                 foreach (var mob in crypt.GetChildren().OfType<Hollow>())
@@ -153,8 +154,9 @@ public partial class MenuTest : Node
                 await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
                 Talk("Caller");
                 Click("StartWave");
-                if (GetTree().Paused || crypt.Wave != wave || crypt.Remaining != 5 ||
-                    crypt.GetNode<Hollow>("North").MaxHealth != 66 || player.Build.Gold != 9 ||
+                if (GetTree().Paused || crypt.Wave != wave || crypt.Remaining != Math.Min(25, 2 * wave + 1) ||
+                    crypt.GetNode<Hollow>("North").MaxHealth != 66 + 3 * (wave - 1) ||
+                    crypt.GetNode<Hollow>("East").Damage != 11 + (wave - 1) / 2 || player.Build.Gold != 9 ||
                     player.Build.Damage != 11 || player.Health.Current != 82)
                     throw new Exception("Wave restart failed");
             }

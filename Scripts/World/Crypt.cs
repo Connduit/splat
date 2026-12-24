@@ -9,28 +9,39 @@ public partial class Crypt : Node2D
 
     private (StringName Name, Vector2 Position, MonsterRank Rank)[] _spawns = [];
     public int Wave { get; private set; } = 1;
+    private static readonly int[] FormationOffsets = [0, -50, 50, -100, 100];
+    public int NextWaveSize => Mathf.Min(3 + 2 * Wave, _spawns.Length * FormationOffsets.Length);
     public int Remaining => GetChildren().OfType<Hollow>().Count();
 
     public bool StartNextWave()
     {
         if (Remaining != 0 || _spawns.Length == 0) return false;
         var scene = GD.Load<PackedScene>("res://Scenes/Enemies/Hollow.tscn");
-        foreach (var spawn in _spawns)
+        int count = NextWaveSize;
+        Wave++;
+        // Fill each patrol once before widening the formations.
+        for (int i = 0; i < count; i++)
         {
+            var spawn = _spawns[i % _spawns.Length];
+            int row = i / _spawns.Length;
             var mob = scene.Instantiate<Hollow>();
-            mob.Name = spawn.Name;
-            mob.Position = spawn.Position;
-            mob.Rank = spawn.Rank;
+            mob.Name = row == 0 ? spawn.Name : $"{spawn.Name}_{row}";
+            mob.Position = spawn.Position + Vector2.Right * FormationOffsets[row];
+            mob.Rank = row == 0 ? spawn.Rank : MonsterRank.Common;
             AddChild(mob);
         }
-        Wave++;
         return true;
     }
 
     public override void _Ready()
     {
         // Reuse the authored encounter before patrols move away from their posts.
-        _spawns = GetChildren().OfType<Hollow>().Select(m => (m.Name, m.Position, m.Rank)).ToArray();
+        _spawns =
+        [
+            .. GetChildren().OfType<Hollow>().Select(m => (m.Name, m.Position, m.Rank)),
+            ("SouthWest", new(-155, 365), MonsterRank.Elite),
+            ("SouthEast", new(155, 365), MonsterRank.Elite)
+        ];
 
         // Y-sort actors and masonry only. Ground must stay below negative-Y positions too.
         var floor = new Node2D { Name = "Floor", ZIndex = -1 };

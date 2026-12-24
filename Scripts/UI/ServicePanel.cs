@@ -74,7 +74,7 @@ public partial class ServicePanel : ColorRect
             {
                 if (_crypt.StartNextWave()) Close();
             }, true);
-            start.Text = $"Start wave {_crypt.Wave + 1}";
+            start.Text = $"Start wave {_crypt.Wave + 1}   ·   {_crypt.NextWaveSize} Hollows";
             start.Disabled = left != 0;
             return;
         }

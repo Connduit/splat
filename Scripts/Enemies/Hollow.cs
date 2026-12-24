@@ -24,9 +24,11 @@ public partial class Hollow : CharacterBody2D
 
     public override void _Ready()
     {
-        Tier = Loot.Tier(GetParent<Crypt>().Difficulty, Rank);
-        MaxHealth += Tier * 12;
-        Damage += Tier * 3;
+        var crypt = GetParent<Crypt>();
+        int cleared = crypt.Wave - 1;
+        Tier = Loot.Tier(crypt.Difficulty, Rank);
+        MaxHealth += Tier * 12 + cleared * 3;
+        Damage += Tier * 3 + cleared / 2;
         Health = new(MaxHealth);
         _agent = GetNode<NavigationAgent2D>("Navigation");
         _player = GetNode<Player>("../Player");

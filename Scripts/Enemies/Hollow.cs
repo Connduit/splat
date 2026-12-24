@@ -3,6 +3,7 @@ using Godot;
 public partial class Hollow : CharacterBody2D
 {
     [Export] public MonsterRank Rank { get; set; }
+    public string? Guardian { get; set; }
     public int Tier { get; private set; }
     [Export] public int MaxHealth { get; set; } = 30;
     [Export] public int Damage { get; set; } = 8;
@@ -25,7 +26,7 @@ public partial class Hollow : CharacterBody2D
     public override void _Ready()
     {
         var crypt = GetParent<Crypt>();
-        int cleared = crypt.Wave - 1;
+        int cleared = crypt.InPrologue ? crypt.Wave - 1 : crypt.AreaIndex;
         Tier = Loot.Tier(crypt.Difficulty, Rank);
         MaxHealth += Tier * 12 + cleared * 3;
         Damage += Tier * 3 + cleared / 2;

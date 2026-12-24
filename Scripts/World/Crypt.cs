@@ -8,6 +8,13 @@ public partial class Crypt : Node2D
     private static Vector2 Tile(int x, int y) => new((x - y) * 64, (x + y) * 32);
 
     private (StringName Name, Vector2 Position, MonsterRank Rank)[] _spawns = [];
+    public int AreaIndex { get; private set; }
+    public bool InPrologue => AreaIndex == 0;
+    public CampaignArea Area => CampaignArea.Route[AreaIndex];
+    public CampaignArea? NextArea => CampaignArea.Route.ElementAtOrDefault(AreaIndex + 1);
+    public string Location => InPrologue ? $"Prologue   ·   {Area.Name}   ·   Wave {Wave}"
+        : $"Act {(AreaIndex + 2) / 3}   ·   {(AreaIndex - 1) % 3 + 1}/3   ·   {Area.Name}";
+    public bool Complete => NextArea == null && Remaining == 0;
     public int Wave { get; private set; } = 1;
     private static readonly int[] FormationOffsets = [0, -50, 50, -100, 100];
     public int NextWaveSize => Mathf.Min(3 + 2 * Wave, _spawns.Length * FormationOffsets.Length);
@@ -15,7 +22,7 @@ public partial class Crypt : Node2D
 
     public bool StartNextWave()
     {
-        if (Remaining != 0 || _spawns.Length == 0) return false;
+        if (!InPrologue || Remaining != 0 || _spawns.Length == 0) return false;
         var scene = GD.Load<PackedScene>("res://Scenes/Enemies/Hollow.tscn");
         int count = NextWaveSize;
         Wave++;
@@ -43,6 +50,53 @@ public partial class Crypt : Node2D
             ("SouthEast", new(155, 365), MonsterRank.Elite)
         ];
 
+        BuildMap();
+    }
+
+    public bool Advance()
+    {
+        if (Remaining != 0 || NextArea == null) return false;
+        foreach (var child in GetChildren())
+        {
+            if (child is not (Masonry or LootDrop) && child.Name != "Floor") continue;
+            RemoveChild(child);
+            child.QueueFree();
+        }
+        AreaIndex++;
+        GetNode<Player>("Player").EnterArea();
+        GetNodeOrNull<Resident>("Caller")?.BecomeGuide();
+        BuildMap();
+        var scene = GD.Load<PackedScene>("res://Scenes/Enemies/Hollow.tscn");
+        for (int i = 0; i < Area.Patrols.Length; i++)
+        {
+            var rank = i % 3 == 1 ? MonsterRank.Elite : MonsterRank.Common;
+            foreach (var point in Mirror(Area.Patrols[i]))
+                AddChild(CreateEnemy(point, rank));
+        }
+        if (Area.Guardian != null)
+        {
+            var boss = CreateEnemy(new(0,-352), MonsterRank.Rare);
+            boss.Guardian = Area.Guardian;
+            boss.MaxHealth += 30 * AreaIndex;
+            boss.Damage += AreaIndex;
+            boss.Speed += 25;
+            AddChild(boss);
+        }
+        return true;
+
+        Hollow CreateEnemy(Vector2 position, MonsterRank rank)
+        {
+            var enemy = scene.Instantiate<Hollow>();
+            enemy.Position = position;
+            enemy.Rank = rank;
+            return enemy;
+        }
+    }
+
+    private static Vector2[] Mirror(Vector2 point) => [point, new(-point.X, point.Y)];
+
+    private void BuildMap()
+    {
         // Y-sort actors and masonry only. Ground must stay below negative-Y positions too.
         var floor = new Node2D { Name = "Floor", ZIndex = -1 };
         floor.Draw += () => DrawFloor(floor);
@@ -56,9 +110,8 @@ public partial class Crypt : Node2D
                 AddBlock(Tile(x, y), false);
         }
 
-        foreach (var cell in new Vector2I[] { new(0, 0), new(-4, 0), new(0, -4),
-                     new(5, 1), new(1, 5), new(5, 5), new(-5, -5) })
-            AddBlock(Tile(cell.X, cell.Y), true);
+        foreach (var point in InPrologue ? Area.Pillars : Area.Pillars.SelectMany(Mirror))
+            AddBlock(point, true);
 
         void AddBlock(Vector2 position, bool pillar)
         {
@@ -74,10 +127,12 @@ public partial class Crypt : Node2D
         mesh.AddOutline([Tile(-Radius,-Radius), Tile(Radius,-Radius),
             Tile(Radius,Radius), Tile(-Radius,Radius)]);
         NavigationServer2D.BakeFromSourceGeometryData(mesh, obstacles);
-        AddChild(new NavigationRegion2D { NavigationPolygon = mesh });
+        var region = GetNodeOrNull<NavigationRegion2D>("NavigationRegion");
+        if (region == null) AddChild(new NavigationRegion2D { Name = "NavigationRegion", NavigationPolygon = mesh });
+        else region.NavigationPolygon = mesh;
     }
 
-    private static void DrawFloor(Node2D floor)
+    private void DrawFloor(Node2D floor)
     {
         var random = new RandomNumberGenerator { Seed = 42 };
         for (int x = -Radius; x <= Radius; x++)
@@ -85,7 +140,7 @@ public partial class Crypt : Node2D
         {
             Vector2 center = Tile(x, y);
             floor.DrawSetTransform(center);
-            var stone = new Color("30303d").Lightened(random.RandfRange(0, .055f));
+            var stone = new Color(Area.Stone).Lightened(random.RandfRange(0, .055f));
             floor.DrawColoredPolygon([new(-62, 0), new(0, -31), new(62, 0), new(0, 31)], stone);
             floor.DrawLine(new(-61, 0), new(0, -30), new Color("555461"));
             if ((x + y) % 4 == 0 && (x - y) % 4 == 0)

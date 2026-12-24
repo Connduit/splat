@@ -231,6 +231,40 @@ public partial class MenuTest : Node
             if (player.Build.Skills[0] != Skill.Lance || player.Build.Skills[1] != Skill.Frost)
                 throw new Exception("Skill assignment failed");
             Click("Leave");
+            for (int area = 0; area <= 9; area++)
+            {
+                if (crypt.AreaIndex != area || crypt.Advance() || crypt.Remaining == 0)
+                    throw new Exception($"Invalid campaign gate at {area}");
+                var mobs = crypt.GetChildren().OfType<Hollow>().ToArray();
+                if (mobs.Count(m => m.Guardian != null) != (area > 0 && area % 3 == 0 ? 1 : 0))
+                    throw new Exception("Guardian placement failed");
+                foreach (var mob in mobs)
+                {
+                    var path = NavigationServer2D.MapGetPath(player.GetWorld2D().NavigationMap,
+                        new Vector2(0,96), mob.GlobalPosition, true);
+                    if (path.Length == 0 || path[^1].DistanceTo(mob.GlobalPosition) > 1)
+                        throw new Exception($"Unreachable enemy at {area} {mob.Position} path {string.Join(", ", path)}");
+                    mob.TakeHit(mob.MaxHealth);
+                }
+                await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+                if (area > 0 && crypt.StartNextWave()) throw new Exception("Waves outside prologue");
+                player.Position = new(-900, 0);
+                player.GetNode<Camera2D>("Camera2D").ForceUpdateScroll();
+                Talk("Caller");
+                if (area > 0 && FindChild("StartWave", true, false) != null)
+                    throw new Exception("Wave button outside prologue");
+                if (area == 9)
+                {
+                    if (!crypt.Complete || crypt.Advance()) throw new Exception("Campaign ending failed");
+                    Click("Leave");
+                    break;
+                }
+                Click("Travel");
+                if (GetTree().Paused || player.Position != new Vector2(0,96) || player.Build.Skills[0] != Skill.Lance)
+                    throw new Exception("Area transition failed");
+                for (int frame = 0; frame < 26; frame++)
+                    await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+            }
             player.Position = new(80, 96);
             Escape();
             if (!GetTree().Paused || player.CanProcess()) throw new Exception("Game still running");
@@ -267,7 +301,7 @@ public partial class MenuTest : Node
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
             if (!Find("NewCharacter").IsVisibleInTree() || main.HasNode("Crypt"))
                 throw new Exception("Return failed");
-            GD.Print("PASS quick sell, recycling, crafting, wave caller, trading, smithing, inventory, passives, HUD and menu navigation, name validation, customization, pause, rebinding, settings and exit");
+            GD.Print("PASS nine campaign areas, guardians, navigation, quick sell, recycling, crafting, wave caller, trading, smithing, inventory, passives, HUD and menu navigation, name validation, customization, pause, rebinding, settings and exit");
             GetTree().Quit();
         }
         catch (Exception error)

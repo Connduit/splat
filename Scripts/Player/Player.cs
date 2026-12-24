@@ -32,6 +32,15 @@ public partial class Player : CharacterBody2D
         _input = GetNode<MovementInput>("MovementInput");
     }
 
+    public void EnterArea()
+    {
+        _input.Stop();
+        Velocity = Vector2.Zero;
+        GlobalPosition = _spawn;
+        Health.SetCurrent(Health.Maximum);
+        Mana.SetCurrent(Mana.Maximum);
+    }
+
     public bool CanReach(Hollow mob) => Trace(GlobalPosition, mob.GlobalPosition).Count == 0;
 
     public Godot.Collections.Dictionary Trace(Vector2 from, Vector2 to)

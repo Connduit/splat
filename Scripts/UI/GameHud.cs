@@ -10,6 +10,27 @@ public partial class GameHud : Control
     {
         MouseFilter = MouseFilterEnum.Ignore;
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        var crypt = player.GetParent<Crypt>();
+        var mission = new Label
+        {
+            Name = "Mission", Position = new(850, 18), Size = new(406, 80),
+            HorizontalAlignment = HorizontalAlignment.Right, Modulate = Gold,
+            MouseFilter = MouseFilterEnum.Ignore
+        };
+        mission.AddThemeConstantOverride("outline_size", 5);
+        AddChild(mission);
+        void UpdateMission()
+        {
+            int left = crypt.Remaining;
+            string goal = left > 0 ? $"Hollows remaining   ·   {left}"
+                : crypt.Complete ? "Campaign complete   ·   The bells are silent"
+                : "Area cleared   ·   Speak to Vey in the west";
+            mission.Text = $"{crypt.Location}\n{goal}";
+        }
+        var timer = new Timer { WaitTime = .2, Autostart = true };
+        timer.Timeout += UpdateMission;
+        AddChild(timer);
+        UpdateMission();
         var identity = new Label
         {
             Text = $"{hero.Name}   ·   {hero.Class}      |      C   Stats     I   Inventory     P   Passives     RMB   {player.Attack.Name}      |      Esc   Pause",

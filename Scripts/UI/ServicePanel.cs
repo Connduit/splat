@@ -60,22 +60,36 @@ public partial class ServicePanel : ColorRect
         _frame.AddChild(_page);
         if (_role == Service.Caller)
         {
-            Heading("Vey   /   Wave Caller");
+            Heading(_crypt.InPrologue ? "Vey   /   Wave Caller" : "Vey   /   Guide");
             int left = _crypt.Remaining;
+            var next = _crypt.NextArea;
+            string objective = left > 0 ? $"Defeat the remaining Hollows   ·   {left}"
+                : _crypt.Complete ? "Campaign complete   ·   The bells are silent. The dead can rest."
+                : "Area cleared   ·   Collect your loot before leaving. Travel is one-way.";
             _page.AddChild(new Label
             {
-                Position = new(0,190), Size = new(820,60),
+                Position = new(0,140), Size = new(820,120),
                 HorizontalAlignment = HorizontalAlignment.Center,
-                Text = left == 0
-                    ? $"Wave {_crypt.Wave} cleared. Shall I wake the next patrol?"
-                    : $"Wave {_crypt.Wave}   ·   Hollows remaining: {left}\nClear the crypt before calling another wave."
+                Text = $"{_crypt.Location}\n\n{_crypt.Area.Story}\n\n{objective}"
             });
-            var start = ActionButton(_page, "StartWave", 220, 280, 380, () =>
+            if (next != null)
             {
-                if (_crypt.StartNextWave()) Close();
-            }, true);
-            start.Text = $"Start wave {_crypt.Wave + 1}   ·   {_crypt.NextWaveSize} Hollows";
-            start.Disabled = left != 0;
+                var travel = ActionButton(_page, "Travel", 160, 290, 500, () =>
+                {
+                    if (_crypt.Advance()) Close();
+                }, true);
+                travel.Text = $"Enter Act {_crypt.AreaIndex / 3 + 1}   ·   {next.Name}";
+                travel.Disabled = left != 0;
+            }
+            if (_crypt.InPrologue)
+            {
+                var start = ActionButton(_page, "StartWave", 220, 365, 380, () =>
+                {
+                    if (_crypt.StartNextWave()) Close();
+                });
+                start.Text = $"Start wave {_crypt.Wave + 1}   ·   {_crypt.NextWaveSize} Hollows";
+                start.Disabled = left != 0;
+            }
             return;
         }
         if (_role == Service.Merchant)

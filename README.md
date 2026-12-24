@@ -16,6 +16,18 @@ godot-mono --path .
 
 Alternatively open the project with `godot-mono --editor --path .` and press F5. In the prepared cloud shell, first run `source /workspace/tools/activate` to select the installed tools and bundled Godot package feed.
 
+## Campaign
+
+The Sunless Crypt is a separate prologue. Clear the opening patrol and speak to Vey in the west to begin Act I or practice with optional waves. Only the crypt has waves. Each campaign area has a single encounter. Clear it and return to Vey to travel.
+
+| Act | First area | Second area | Final area | Guardian |
+| --- | --- | --- | --- | --- |
+| I | Mourning Road | Bellfounders’ Court | The First Belfry | Orra the Sexton |
+| II | Brine Steps | Drowned Archive | Tide Chapel | Neris of the Deep |
+| III | Ember March | Cinder Keep | Throne of Ash | The Ash King |
+
+Travel restores health and mana and keeps your build and inventory. Pick up loot before leaving because travel is one-way. Clearing the Throne of Ash completes the campaign. Returning to the title resets the run.
+
 ## Character stats, inventory and passive skills
 
 Press **C** to see attributes, combat stats and level progress. Starting STR / DEX / INT are 15 / 10 / 5 for Warrior, 10 / 15 / 5 for Ranger and 5 / 10 / 15 for Mage. Each point of Strength adds 2 maximum health, Dexterity adds 2 movement speed before percentage bonuses, and Intelligence adds 2 maximum mana.
@@ -46,7 +58,7 @@ Click a resident or their nameplate, or press **Space** within 82 pixels. Conver
 
 | Resident | Service |
 | --- | --- |
-| Vey, far west corner | Clear every Hollow, then choose Start wave. Each wave adds two enemies up to 25. Each cleared wave adds 3 health to future Hollows and every two add 1 damage. Character progress and uncollected loot carry over. |
+| Vey, far west corner | In the prologue, clear every Hollow, then choose Start wave or enter Act I. Each wave adds two enemies up to 25. Each cleared wave adds 3 health to future Hollows and every two add 1 damage. Character progress and uncollected loot carry over. |
 | Mara, west corner (upper) | Buy potions for 3 gold or Magic gear for 10–15. Select Sell, choose spare gear, then confirm. Common, Magic and Rare gear sell for 2, 5 and 8 gold. Equipped items are protected. |
 | Bram, west corner (lower) | Preview and confirm an upgrade from Common to Magic for 6 gold or Magic to Rare for 12. Equipped items stay equipped. |
 

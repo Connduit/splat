@@ -86,11 +86,11 @@ public partial class HollowTest : Node
                     player.Position = new(250,60);
                     break;
                 case 120:
-                    if (!east.WindingUp || player.Health.Current != 100)
+                    if (!east.WindingUp || player.Health.Current != 110)
                         throw new Exception($"Expected chase and windup at {east.Position}");
                     break;
                 case 140:
-                    if (player.Health.Current != 92) throw new Exception("Expected one hit");
+                    if (player.Health.Current != 102) throw new Exception("Expected one hit");
                     Sweep();
                     break;
                 case 141:
@@ -111,7 +111,7 @@ public partial class HollowTest : Node
                     player.Position = GetNode<Hollow>("Crypt/West").Position + new Vector2(24,0);
                     break;
                 case 235:
-                    if (player.Position != new Vector2(0,96) || player.Health.Current != 100)
+                    if (player.Position != new Vector2(0,96) || player.Health.Current != 110)
                         throw new Exception("Respawn failed");
                     Input.ActionPress("move_right");
                     SetSweep(true);

@@ -2,11 +2,12 @@ using Godot;
 
 public partial class Player : CharacterBody2D
 {
-    [Export(PropertyHint.Range, "0,800,1")] public float Speed { get; set; } = 240;
+    [Export(PropertyHint.Range, "0,800,1")] public float Speed { get; set; } = 220;
+    public Hero Character { get; private set; } = Hero.Default;
     public CharacterBuild Build { get; } = new();
-    public float MovementSpeed => Speed * Build.SpeedPercent / 100f;
-    public ResourcePool Health { get; } = new(100);
-    public ResourcePool Mana { get; } = new(50);
+    public float MovementSpeed => (Speed + Character.Stats.BonusSpeed) * Build.SpeedPercent / 100f;
+    public ResourcePool Health { get; } = new(Hero.Default.Stats.MaxHealth);
+    public ResourcePool Mana { get; } = new(Hero.Default.Stats.MaxMana);
     public Vector2 Facing { get; private set; } = Vector2.Down;
     private MovementInput _input = null!;
 
@@ -14,6 +15,9 @@ public partial class Player : CharacterBody2D
 
     public void Configure(Hero hero)
     {
+        Character = hero;
+        Health.Reset(hero.Stats.MaxHealth);
+        Mana.Reset(hero.Stats.MaxMana);
         Attack = BasicAttack.For(hero.Class);
         GetNode<Adventurer>("Adventurer").Apply(hero);
     }

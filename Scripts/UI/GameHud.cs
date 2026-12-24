@@ -12,7 +12,7 @@ public partial class GameHud : Control
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         var identity = new Label
         {
-            Text = $"{hero.Name}   ·   {hero.Class}      |      I   Inventory     P   Passives     RMB   {player.Attack.Name}      |      Esc   Pause",
+            Text = $"{hero.Name}   ·   {hero.Class}      |      C   Stats     I   Inventory     P   Passives     RMB   {player.Attack.Name}      |      Esc   Pause",
             Position = new(24, 18), Modulate = new Color("f5d7a1"),
             MouseFilter = MouseFilterEnum.Ignore
         };

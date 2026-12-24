@@ -50,10 +50,10 @@ public partial class Main : Node
 
     public override void _Input(InputEvent input)
     {
-        if (_panel != null && input is InputEventKey { Pressed: true, Echo: false, PhysicalKeycode: Key.I or Key.P } key)
+        if (_panel != null && input is InputEventKey { Pressed: true, Echo: false, PhysicalKeycode: Key.I or Key.P or Key.C } key)
         {
             GetViewport().SetInputAsHandled();
-            _panel.Open(key.PhysicalKeycode == Key.P);
+            _panel.Open(key.PhysicalKeycode);
             return;
         }
         if (!input.IsActionPressed("ui_cancel")) return;

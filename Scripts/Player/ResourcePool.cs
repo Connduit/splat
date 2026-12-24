@@ -2,14 +2,17 @@ using System;
 
 public sealed class ResourcePool
 {
-    public int Maximum { get; }
+    public int Maximum { get; private set; }
     public int Current { get; private set; }
     public event Action? Changed;
 
-    public ResourcePool(int maximum)
+    public ResourcePool(int maximum) => Reset(maximum);
+
+    public void Reset(int maximum)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maximum);
         Current = Maximum = maximum;
+        Changed?.Invoke();
     }
 
     public void SetCurrent(int value)

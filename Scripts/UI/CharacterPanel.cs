@@ -5,6 +5,8 @@ using static MenuStyle;
 public partial class CharacterPanel : ColorRect
 {
     private readonly InventoryView _inventory = new();
+    private readonly StatsView _sheet = new();
+    private Key _active;
     private readonly Panel _treePanel = new();
     private readonly Control _skills = new();
     private readonly List<Button> _nodes = new();
@@ -33,9 +35,12 @@ public partial class CharacterPanel : ColorRect
         panel.AddChild(_skills);
         _skills.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         AddChild(_inventory);
-        _inventory.Bind(player, Close, () => Open(true));
-        ActionButton(panel, "Inventory   [I]", 32, 24, 210, () => Open(false));
-        ActionButton(panel, "Passive Tree   [P]", 256, 24, 210, () => Open(true));
+        _inventory.Bind(player, Close, () => Open(Key.P));
+        ActionButton(panel, "Inventory   [I]", 32, 24, 210, () => Open(Key.I));
+        ActionButton(panel, "Passive Tree   [P]", 256, 24, 210, () => Open(Key.P));
+        ActionButton(panel, "Stats   [C]", 480, 24, 166, () => Open(Key.C));
+        AddChild(_sheet);
+        _sheet.Bind(player, Close, () => Open(Key.I), () => Open(Key.P));
         ActionButton(panel, "Close", 660, 24, 128, Close);
         _stats = Caption(panel, "", 490);
         BuildTree();
@@ -112,13 +117,16 @@ public partial class CharacterPanel : ColorRect
         _skills.QueueRedraw();
     }
 
-    public void Open(bool skills)
+    public void Open(Key page)
     {
         GetTree().Paused = true;
-        Color = new Color(skills ? "08060bcc" : "08060b66");
+        Color = new Color(page == Key.I ? "08060b66" : "08060bcc");
         Show();
-        _treePanel.Visible = skills;
-        _inventory.Visible = !skills;
+        _active = page;
+        _treePanel.Visible = page == Key.P;
+        _inventory.Visible = page == Key.I;
+        _sheet.Visible = page == Key.C;
+        if (_sheet.Visible) _sheet.Refresh(_player);
         Refresh();
     }
 
@@ -132,11 +140,10 @@ public partial class CharacterPanel : ColorRect
     {
         if (!Visible) return;
         if (input.IsActionPressed("ui_cancel")) Close();
-        else if (input is InputEventKey { Pressed: true, Echo: false, PhysicalKeycode: Key.I or Key.P } key)
+        else if (input is InputEventKey { Pressed: true, Echo: false, PhysicalKeycode: Key.I or Key.P or Key.C } key)
         {
-            bool skills = key.PhysicalKeycode == Key.P;
-            if (skills == _treePanel.Visible) Close();
-            else Open(skills);
+            if (key.PhysicalKeycode == _active) Close();
+            else Open(key.PhysicalKeycode);
         }
         else return;
         GetViewport().SetInputAsHandled();

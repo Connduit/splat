@@ -31,7 +31,12 @@ public partial class AttackTest : Node
                     near.Position = new(120,96);
                     far!.Position = new(300,96);
                     side.Position = new(300,152);
+                    if (player.Character.Stats != new Attributes(15, 10, 5) || player.Health.Maximum != 110)
+                        throw new Exception("Warrior stats failed");
                     player.Configure(Hero.Default with { Class = Archetype.Ranger });
+                    if (player.Character.Stats != new Attributes(10, 15, 5) || player.Health.Maximum != 100 ||
+                        player.Mana.Maximum != 50 || player.MovementSpeed != 250)
+                        throw new Exception("Ranger stats failed");
                     break;
                 case 3:
                     Aim(player, far!.Position);

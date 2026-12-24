@@ -14,6 +14,7 @@ public partial class CharacterMenu : CenterContainer
     private Button _newGame = null!;
     private Button _enter = null!;
     private Label _description = null!;
+    private Label _attributes = null!;
     private static readonly Color Gold = new("edc68e");
 
     public override void _Ready()
@@ -54,6 +55,7 @@ public partial class CharacterMenu : CenterContainer
         _creator.AddChild(_name);
         Caption(_creator, "CLASS", 746, 250);
         _description = Caption(_creator, "", 746, 347, 16);
+        _attributes = Caption(_creator, "", 746, 376, 15);
         var classes = new ButtonGroup();
         foreach (var role in Enum.GetValues<Archetype>())
         {
@@ -100,6 +102,8 @@ public partial class CharacterMenu : CenterContainer
         _preview.Apply(_hero);
         var attack = BasicAttack.For(role);
         _description.Text = $"{attack.Name}   ·   {attack.Description}";
+        var stats = _hero.Stats;
+        _attributes.Text = $"STR  {stats.Strength}       DEX  {stats.Dexterity}       INT  {stats.Intelligence}";
     }
 
     private static void Group(Button button, ButtonGroup group, bool selected)

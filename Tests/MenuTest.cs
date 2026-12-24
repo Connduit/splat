@@ -56,11 +56,11 @@ public partial class MenuTest : Node
             var bar = hud.GetNode<Control>("Bar");
             var health = bar.GetNode("Health").GetChild<Label>(1);
             var mana = bar.GetNode("Mana").GetChild<Label>(1);
-            if (health.Text != "100 / 100" || mana.Text != "50 / 50")
+            if (health.Text != "90 / 90" || mana.Text != "70 / 70")
                 throw new Exception("Wrong starting resources");
             player.Health.SetCurrent(47);
             player.Mana.SetCurrent(-2);
-            if (health.Text != "47 / 100" || mana.Text != "0 / 50")
+            if (health.Text != "47 / 90" || mana.Text != "0 / 70")
                 throw new Exception("Resource display did not update");
             var start = player.Position;
             foreach (char key in "QERF")
@@ -77,6 +77,15 @@ public partial class MenuTest : Node
             if (player.Position != start) throw new Exception("HUD click moved player");
             void Press(Key key) => GetViewport().PushInput(new InputEventKey
                 { PhysicalKeycode = key, Keycode = key, Pressed = true }, true);
+            Press(Key.C);
+            var sheet = (StatsView)main.FindChild("CharacterStats", true, false);
+            if (!GetTree().Paused || !sheet.IsVisibleInTree() || player.Character.Stats != new Attributes(5, 10, 15))
+                throw new Exception("Mage stats failed");
+            Escape();
+            if (GetTree().Paused || sheet.IsVisibleInTree()) throw new Exception("Sheet did not close");
+            Press(Key.P);
+            Press(Key.C);
+            if (!sheet.IsVisibleInTree()) throw new Exception("Cannot switch to stats");
             Press(Key.I);
             if (!GetTree().Paused) throw new Exception("Inventory did not pause");
             Click("Gear6");

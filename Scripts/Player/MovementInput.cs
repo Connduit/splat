@@ -8,18 +8,26 @@ public partial class MovementInput : Node
     private int _next;
     private Vector2? _target;
     private bool _held;
-    private bool _attack;
+    private bool _attackPressed;
+    private bool _attackHeld;
 
     public bool ConsumeAttack()
     {
-        bool requested = _attack;
-        _attack = false;
+        // Keep taps that begin and end between physics ticks.
+        bool requested = _attackPressed || _attackHeld;
+        _attackPressed = false;
         return requested;
     }
 
     public void Stop()
     {
-        _attack = _held = false;
+        _attackPressed = _attackHeld = false;
+        StopMovement();
+    }
+
+    private void StopMovement()
+    {
+        _held = false;
         _target = null;
         _path = [];
         _next = 0;
@@ -38,6 +46,8 @@ public partial class MovementInput : Node
     public override void _Input(InputEvent input)
     {
         // Releases over UI may never reach _UnhandledInput.
+        if (input is InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: false })
+            _attackHeld = false;
         if (input is InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: false })
             _held = false;
     }
@@ -46,7 +56,7 @@ public partial class MovementInput : Node
     {
         if (input is InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true })
         {
-            _attack = true;
+            _attackPressed = _attackHeld = true;
             GetViewport().SetInputAsHandled();
             return;
         }
@@ -61,7 +71,7 @@ public partial class MovementInput : Node
     public override void _Notification(int what)
     {
         if (what == NotificationPaused || what == NotificationApplicationFocusOut)
-            _held = false;
+            _attackPressed = _attackHeld = _held = false;
     }
 
     public Vector2 ReadDirection(float step)
@@ -69,7 +79,7 @@ public partial class MovementInput : Node
         var keys = Input.GetVector("move_left", "move_right", "move_up", "move_down");
         if (!keys.IsZeroApprox())
         {
-            Stop();
+            StopMovement();
             return keys;
         }
 

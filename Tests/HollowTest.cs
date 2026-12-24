@@ -34,11 +34,13 @@ public partial class HollowTest : Node
         }
     }
 
+    private void SetSweep(bool pressed) => GetViewport().PushInput(new InputEventMouseButton
+        { Position = new(640,360), ButtonIndex = MouseButton.Right, Pressed = pressed }, true);
+
     private void Sweep()
     {
-        foreach (bool pressed in new[] { true, false })
-            GetViewport().PushInput(new InputEventMouseButton
-                { Position = new(640,360), ButtonIndex = MouseButton.Right, Pressed = pressed }, true);
+        SetSweep(true);
+        SetSweep(false);
     }
 
     public override void _PhysicsProcess(double delta)
@@ -84,7 +86,26 @@ public partial class HollowTest : Node
                 case 235:
                     if (player.Position != new Vector2(0,96) || player.Health.Current != 100)
                         throw new Exception("Respawn failed");
-                    GD.Print("PASS patrol, chase, windup, damage, sweep cooldown, kill and respawn");
+                    Input.ActionPress("move_right");
+                    SetSweep(true);
+                    break;
+                case 255:
+                    if (player.SweepTime > 0) throw new Exception("Sweep repeated before cooldown");
+                    break;
+                case 262:
+                    if (player.SweepTime <= 0) throw new Exception("Held sweep failed while moving");
+                    Input.ActionRelease("move_right");
+                    SetSweep(false);
+                    break;
+                case 290:
+                    if (player.SweepTime > 0) throw new Exception("Sweep continued after release");
+                    SetSweep(true);
+                    GetTree().Paused = true;
+                    GetTree().Paused = false;
+                    break;
+                case 294:
+                    if (player.SweepTime > 0) throw new Exception("Pause did not cancel sweep");
+                    GD.Print("PASS held sweep, release, pause, patrol, chase, windup, damage, sweep cooldown, kill and respawn");
                     GetTree().Quit();
                     break;
             }

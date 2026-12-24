@@ -40,7 +40,7 @@ public partial class Player : CharacterBody2D
 
         SweepTime -= delta;
         _cooldown -= delta;
-        if (_input.ConsumeAttack() && _cooldown <= 0)
+        if (_input.ConsumeAttack() && _cooldown <= 1e-9)
         {
             _cooldown = .4;
             SweepTime = .2;

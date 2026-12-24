@@ -30,12 +30,7 @@ public partial class ServicePanel : ColorRect
         ActionButton(_frame, "Leave", 650, 470, 135, Close);
         foreach (var role in Enum.GetValues<Service>())
         {
-            var position = role switch
-            {
-                Service.Merchant => new Vector2(-172,125),
-                Service.Healer => new Vector2(0,216),
-                _ => new Vector2(172,125)
-            };
+            var position = new Vector2(-920, role == Service.Merchant ? -88 : 88);
             crypt.AddChild(new Resident { Name = role.ToString(), Role = role, Position = position, Talk = Open });
         }
     }
@@ -58,19 +53,6 @@ public partial class ServicePanel : ColorRect
         _page.QueueFree();
         _page = new Control();
         _frame.AddChild(_page);
-        if (_role == Service.Healer)
-        {
-            Heading("Iona   /   Sanctuary");
-            _page.AddChild(new Label { Position = new(200,208),
-                Text = $"Health   {_player.Health.Current}/{_player.Health.Maximum}          Mana   {_player.Mana.Current}/{_player.Mana.Maximum}" });
-            ActionButton(_page,"Restore",200,268,420,() =>
-            {
-                _player.Health.SetCurrent(_player.Health.Maximum);
-                _player.Mana.SetCurrent(_player.Mana.Maximum);
-                Refresh("Your wounds have closed.");
-            },true).Text = "Restore health and mana    ·    Free";
-            return;
-        }
         if (_role == Service.Merchant)
         {
             Heading("Mara   /   Trade");

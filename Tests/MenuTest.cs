@@ -99,9 +99,15 @@ public partial class MenuTest : Node
                 throw new Exception("Refund failed");
             Escape();
             if (GetTree().Paused) throw new Exception("Panel stuck open");
+            start = player.Position = new Vector2(-900, 0);
+            player.GetNode<Camera2D>("Camera2D").ForceUpdateScroll();
             void Talk(string name)
             {
                 var npc = main.GetNode<Resident>("Crypt/" + name);
+                var path = NavigationServer2D.MapGetPath(player.GetWorld2D().NavigationMap,
+                    new Vector2(0,96), npc.GlobalPosition, true);
+                if (path.Length == 0 || path[^1].DistanceTo(npc.GlobalPosition) > 1 || npc.Position.X > -850)
+                    throw new Exception("Resident unreachable or outside west corner");
                 var point = npc.GetGlobalTransformWithCanvas() * new Vector2(0,-22);
                 foreach (bool pressed in new[] { true, false })
                     GetViewport().PushInput(new InputEventMouseButton
@@ -124,11 +130,6 @@ public partial class MenuTest : Node
             Click("ConfirmTrade");
             if (player.Build.Damage != 13 || player.Build.Gold != 8)
                 throw new Exception("Upgrade failed");
-            Escape();
-            Talk("Healer");
-            Click("Restore");
-            if (player.Health.Current != 100 || player.Mana.Current != 50)
-                throw new Exception("Healing failed");
             Escape();
             await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
             await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
@@ -183,7 +184,7 @@ public partial class MenuTest : Node
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
             if (!Find("NewCharacter").IsVisibleInTree() || main.HasNode("Crypt"))
                 throw new Exception("Return failed");
-            GD.Print("PASS trading, smithing, healing, inventory, passives, HUD and menu navigation, name validation, customization, pause, rebinding, settings and exit");
+            GD.Print("PASS trading, smithing, inventory, passives, HUD and menu navigation, name validation, customization, pause, rebinding, settings and exit");
             GetTree().Quit();
         }
         catch (Exception error)

@@ -1,6 +1,6 @@
 using Godot;
 
-public enum Service { Merchant, Healer, Smith }
+public enum Service { Merchant, Smith }
 
 public partial class Resident : Node2D
 {
@@ -8,7 +8,6 @@ public partial class Resident : Node2D
     public string Title => Role switch
     {
         Service.Merchant => "Mara · Merchant",
-        Service.Healer => "Iona · Healer",
         _ => "Bram · Smith"
     };
     public System.Action<Service>? Talk { get; init; }
@@ -44,7 +43,7 @@ public partial class Resident : Node2D
         var gold = new Color("f5cc88");
         var robe = new Color(Role switch
         {
-            Service.Merchant => "b97937", Service.Healer => "379888", _ => "83628f"
+            Service.Merchant => "b97937", _ => "83628f"
         });
         DrawSetTransform(Vector2.Zero, 0, new(1,.45f));
         DrawCircle(Vector2.Zero, 24, new Color("0e0b13aa"));
@@ -63,8 +62,7 @@ public partial class Resident : Node2D
         else
         {
             DrawLine(new(18,-2),new(18,-40),gold,3);
-            if (Role == Service.Smith) DrawRect(new Rect2(7,-43,23,11),new Color("bdb5c7"));
-            else DrawCircle(new(18,-42),6,new Color("95ffe5"));
+            DrawRect(new Rect2(7,-43,23,11),new Color("bdb5c7"));
         }
         DrawRect(new Rect2(-80,-82,160,26),new Color("110f19de"));
         DrawString(ThemeDB.FallbackFont,new(-80,-64),_near ? $"Space · {Role}" : Title,

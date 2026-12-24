@@ -1,0 +1,95 @@
+using Godot;
+
+// Slots draw in a 48-unit coordinate system so the same art fits both racks.
+public partial class ItemSocket : Button
+{
+    private static readonly Color Brass = new("d5a463");
+    private static readonly Color Steel = new("9cadc2");
+    private static readonly Color Shadow = new("3b4053");
+    public Gear? Item { get; private set; }
+    private bool _equipped;
+
+    public void Display(Gear? item, bool equipped)
+    {
+        Item = item;
+        _equipped = equipped;
+        Disabled = item == null;
+        MouseDefaultCursorShape = Disabled ? CursorShape.Arrow : CursorShape.PointingHand;
+        AccessibilityName = item == null ? "Empty slot" : $"{item.Name}, {item.Quality} {item.Slot}, {item.Bonus.Description}";
+        QueueRedraw();
+    }
+
+    public override void _Draw()
+    {
+        var tint = Item == null ? new Color("514639") : LootDrop.Tint(Item.Quality);
+        var edge = !Disabled && (IsHovered() || HasFocus()) ? Colors.White : tint;
+        var rect = new Rect2(Vector2.Zero, Size);
+        DrawRect(rect, new Color("0b0c12"));
+        DrawRect(rect.Grow(-3), new Color(tint, Disabled ? .04f : .1f));
+        DrawRect(rect.Grow(-1), new Color(edge, Disabled ? .7f : .85f),  false, 1);
+        DrawRect(rect.Grow(-4), new Color(edge,.14f), false);
+        if (Item == null)
+        {
+            DrawCircle(Size/2, 2, tint);
+            return;
+        }
+
+        float scale = (Mathf.Min(Size.X, Size.Y)-8)/56;
+        DrawSetTransform(Size/2, 0, Vector2.One * scale);
+        switch (Item.Slot)
+        {
+            case GearSlot.Weapon:
+                DrawSetTransform(Size/2, .65f, Vector2.One * scale);
+                DrawLine(new(0,21),new(0,-16),new Color("975835"),5);
+                DrawCircle(new(0,21),3,Brass);
+                if (Item.Name.Contains("blade"))
+                {
+                    DrawColoredPolygon([new(-4,8),new(-4,-15),new(0,-25),new(4,-15),new(4,8)],Steel);
+                    DrawColoredPolygon([new(-4,8),new(-4,-15),new(0,-25),new(0,8)],Colors.Ivory);
+                    DrawPolyline([new(-10,5),new(0,9),new(10,5)],Brass,3,true);
+                }
+                else
+                {
+                    DrawColoredPolygon([new(-16,-20),new(10,-15),new(7,-5),new(-16,1),new(-19,-9)],Steel);
+                    DrawPolyline([new(-16,-20),new(-19,-9),new(-16,1)],Colors.Ivory,3,true);
+                    DrawRect(new Rect2(-3,-18,6,16),Brass);
+                }
+                break;
+            case GearSlot.Armor:
+                if (Item.Bonus.Haste > 0)
+                {
+                    DrawColoredPolygon([new(-10,-12),new(0,-20),new(10,-12),new(19,19),new(-19,19)],new Color("548376"));
+                    DrawColoredPolygon([new(0,-12),new(10,17),new(-9,13)],Shadow);
+                }
+                else
+                {
+                    DrawColoredPolygon([new(-17,-15),new(17,-15),new(11,16),new(0,21),new(-11,16)],Steel);
+                    DrawColoredPolygon([new(0,-12),new(15,-12),new(11,16),new(0,21)],Shadow);
+                    foreach (int d in new[] {-1,1})
+                        DrawColoredPolygon([new(7*d,-19),new(18*d,-16),new(22*d,-5),new(11*d,-8)],Brass);
+                    DrawPolyline([new(-12,6),new(0,11),new(12,6)],Brass,3,true);
+                }
+                DrawArc(new(0,-17),7,0,Mathf.Pi,16,Brass,3,true);
+                DrawCircle(new(0,-6),3,new Color("992d40"));
+                break;
+            case GearSlot.Charm:
+                DrawPolyline([new(-15,-17),new(-10,-7),new(0,1),new(10,-7),new(15,-17)],Brass,2,true);
+                if (Item.Name == "Wolf tooth")
+                    DrawColoredPolygon([new(-7,0),new(7,0),new(5,12),new(-6,22),new(-2,11)],Colors.Ivory);
+                else
+                {
+                    DrawCircle(new(0,8),11,Brass);
+                    DrawColoredPolygon([new(0,-2),new(8,8),new(0,18),new(-8,8)],
+                        Item.Bonus.Guard > 0 ? new Color("995170") : new Color("3a999c"));
+                    DrawLine(new(-4,8),new(0,3),Colors.Ivory,2,true);
+                }
+                break;
+        }
+        DrawSetTransform(Vector2.Zero);
+        if (_equipped)
+        {
+            DrawColoredPolygon([new(0,0),new(20,0),new(0,20)],Brass);
+            DrawPolyline([new(3,7),new(6,10),new(11,4)],Colors.Black,2,true);
+        }
+    }
+}

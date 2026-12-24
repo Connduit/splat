@@ -18,7 +18,7 @@ Alternatively open the project with `godot-mono --editor --path .` and press F5.
 
 ## Inventory and passive skills
 
-Press **I** to equip one weapon, armor piece and charm from a 16-slot backpack. Six slots start filled. Equipped items stay in the backpack and show a diamond. Hover to see slot and rarity. Click an equipped item to remove it. Drink a potion to recover up to 35 health. You start with two potions.
+Press **I** to equip one weapon, armor piece and charm from a 16-slot backpack. Six slots start filled. The right-side inventory shows the character above an 8 × 2 backpack. Equipped items stay in the bag with a gold check mark. Hover or focus an item to see quality, sale value and stat changes. Click an item to equip it or click the matching gear slot to remove it. Drink a potion to recover up to 35 health. You start with two potions.
 
 Press **P** to open the shared passive tree. Start with three points. Each node costs one point and requires a connection to the central starting diamond or a learned parent. Any branch can unlock Eclipse. Use **Refund All** to try another build for free.
 

@@ -80,6 +80,15 @@ public partial class MenuTest : Node
             if (!GetTree().Paused) throw new Exception("Inventory did not pause");
             Click("Gear6");
             if (player.Build.Damage != 18) throw new Exception("Loot equip failed");
+            if (((ItemSocket)Find("WornWeapon")).Item != player.Build.Items[6] || !Find("Gear15").Disabled)
+                throw new Exception("Inventory rack or empty slot failed");
+            Find("Gear0").GrabFocus();
+            var comparison = (Label)FindChild("Comparison", true, false);
+            if (!comparison.IsVisibleInTree() || !comparison.Text.Contains("-5 damage"))
+                throw new Exception("Comparison failed: " + comparison.Text);
+            Click("WornWeapon");
+            if (player.Build.Damage != 10 || !Find("WornWeapon").Disabled)
+                throw new Exception("Equipment removal failed");
             Click("Drink");
             Click("Gear0");
             if (player.Health.Current != 82 || player.Build.Potions != 1 || player.Build.Damage != 13)

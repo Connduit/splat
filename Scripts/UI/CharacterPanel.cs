@@ -4,9 +4,9 @@ using static MenuStyle;
 
 public partial class CharacterPanel : ColorRect
 {
-    private readonly Control _inventory = new();
+    private readonly InventoryView _inventory = new();
+    private readonly Panel _treePanel = new();
     private readonly Control _skills = new();
-    private readonly List<Button> _gear = new();
     private readonly List<Button> _nodes = new();
     private readonly Vector2[] _positions =
     [
@@ -17,8 +17,6 @@ public partial class CharacterPanel : ColorRect
     private CharacterBuild Build => _player.Build;
     private Label _stats = null!;
     private Label _points = null!;
-    private Label _bag = null!;
-    private Button _drink = null!;
 
     public void Bind(Player player)
     {
@@ -27,20 +25,19 @@ public partial class CharacterPanel : ColorRect
         Color = new Color("08060bcc");
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         Hide();
-        var panel = new Panel { Size = new(820, 550) };
+        var panel = _treePanel;
+        panel.Size = new(820,550);
         panel.AddThemeStyleboxOverride("panel", Frame("15121c", "bd9058"));
         AddChild(panel);
         panel.SetAnchorsAndOffsetsPreset(LayoutPreset.Center, LayoutPresetMode.KeepSize);
-        foreach (var page in new[] { _inventory, _skills })
-        {
-            panel.AddChild(page);
-            page.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        }
+        panel.AddChild(_skills);
+        _skills.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        AddChild(_inventory);
+        _inventory.Bind(player, Close, () => Open(true));
         ActionButton(panel, "Inventory   [I]", 32, 24, 210, () => Open(false));
         ActionButton(panel, "Passive Tree   [P]", 256, 24, 210, () => Open(true));
         ActionButton(panel, "Close", 660, 24, 128, Close);
         _stats = Caption(panel, "", 490);
-        BuildInventory();
         BuildTree();
     }
 
@@ -53,29 +50,6 @@ public partial class CharacterPanel : ColorRect
         };
         page.AddChild(label);
         return label;
-    }
-
-    private void BuildInventory()
-    {
-        _bag = Caption(_inventory, "", 90);
-        for (int i = 0; i < CharacterBuild.Capacity; i++)
-        {
-            int index = i;
-            var button = ActionButton(_inventory, "Gear" + index, 32 + i % 4 * 191, 130 + i / 4 * 68, 183, () =>
-            {
-                if (index >= Build.Items.Count) return;
-                Build.Toggle(Build.Items[index]);
-                Refresh();
-            });
-            button.AddThemeFontSizeOverride("font_size", 14);
-            button.ToggleMode = true;
-            _gear.Add(button);
-        }
-        _drink = ActionButton(_inventory, "Drink", 170, 410, 480, () =>
-        {
-            Build.Drink(_player.Health);
-            Refresh();
-        }, true);
     }
 
     private void BuildTree()
@@ -123,26 +97,7 @@ public partial class CharacterPanel : ColorRect
     {
         _stats.Text = $"Sweep   {Build.Damage}       ·       Armor   {Build.Armor}       ·       Speed   {_player.MovementSpeed:0}       ·       Health   {_player.Health.Current}/{_player.Health.Maximum}";
         _points.Text = $"PASSIVE TREE    ·    {Build.Points} points available    ·    Follow a gold line to spend one point";
-        _bag.Text = $"Backpack   {Build.Items.Count}/{CharacterBuild.Capacity}     ·     {Build.Gold} gold     ·     Level {Build.Level}     ·     {Build.Experience}/{Build.NextLevel} XP";
-        for (int i = 0; i < _gear.Count; i++)
-        {
-            var button = _gear[i];
-            button.Disabled = i >= Build.Items.Count;
-            if (button.Disabled)
-            {
-                button.Text = "—";
-                continue;
-            }
-            var item = Build.Items[i];
-            bool active = Build.Equipped(item);
-            button.ButtonPressed = active;
-            button.Text = $"{(active ? "◆ " : "")}{item.Name}\n{item.Bonus.Description}";
-            button.TooltipText = $"{item.Quality} {item.Slot}  ·  {(active ? "Unequip" : "Equip")}";
-            button.AddThemeColorOverride("font_color", LootDrop.Tint(item.Quality));
-            button.AddThemeColorOverride("font_pressed_color", LootDrop.Tint(item.Quality));
-        }
-        _drink.Text = $"Drink health potion   (+35)      × {Build.Potions}";
-        _drink.Disabled = Build.Potions == 0 || _player.Health.Current == _player.Health.Maximum;
+        _inventory.Refresh();
         for (int i = 0; i < _nodes.Count; i++)
         {
             var node = CharacterBuild.Tree[i];
@@ -160,8 +115,9 @@ public partial class CharacterPanel : ColorRect
     public void Open(bool skills)
     {
         GetTree().Paused = true;
+        Color = new Color(skills ? "08060bcc" : "08060b66");
         Show();
-        _skills.Visible = skills;
+        _treePanel.Visible = skills;
         _inventory.Visible = !skills;
         Refresh();
     }
@@ -179,7 +135,7 @@ public partial class CharacterPanel : ColorRect
         else if (input is InputEventKey { Pressed: true, Echo: false, PhysicalKeycode: Key.I or Key.P } key)
         {
             bool skills = key.PhysicalKeycode == Key.P;
-            if (skills == _skills.Visible) Close();
+            if (skills == _treePanel.Visible) Close();
             else Open(skills);
         }
         else return;

@@ -90,7 +90,7 @@ At Bram, choose **Recycle**, select spare gear and confirm its destruction. **Cr
 
 Ember blades favor damage, vault plates favor armor and dawn seals favor movement speed. Higher quality raises the base roll. Crafted items can be equipped, sold, recycled or upgraded under the usual rules.
 
-If your backpack fills up, sell spare items and return to any uncollected drops.
+When your backpack fills up, gear stays on the ground marked **Backpack full**. Gold still collects once. Sell or recycle gear and walk back to collect the item before leaving the area.
 
 ## Crypt encounters
 

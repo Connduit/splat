@@ -189,10 +189,18 @@ public partial class MenuTest : Node
                 await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
             if (player.Build.Gold != 20 || player.Build.Buy(Stock.Blade))
                 throw new Exception("Full backpack trade failed");
+            if (!IsInstanceValid(overflow) || !overflow.IsInsideTree() || overflow.Position != start)
+                throw new Exception("Full backpack removed or moved ground loot");
+            player.Position = start + new Vector2(100, 0);
             player.Build.Sell(player.Build.Items[0]);
             await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
             await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
-            if (player.Build.Gold != 22 || player.Build.Items[^1].Name != "Overflow")
+            if (!IsInstanceValid(overflow) || player.Build.Items.Count != CharacterBuild.Capacity - 1)
+                throw new Exception("Ground loot picked up out of range");
+            player.Position = start;
+            await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+            await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+            if (IsInstanceValid(overflow) || player.Build.Gold != 22 || player.Build.Items[^1].Name != "Overflow")
                 throw new Exception("Drop retry lost gear or repeated gold");
             Talk("Merchant");
             Click("QuickSell");

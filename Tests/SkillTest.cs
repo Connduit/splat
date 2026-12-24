@@ -25,9 +25,13 @@ public partial class SkillTest : Node
                 case 0:
                     foreach (var enemy in crypt.GetChildren().OfType<Hollow>()) enemy.SetPhysicsProcess(false);
                     mob!.Position = new(50,96);
+                    mob.Health.Reset(60);
                     if (build.BuySkill(Skill.Mend)) throw new Exception("Bought without gold");
                     if (Enum.GetValues<Skill>().Any(book.Known) || Enumerable.Range(0, SkillBook.Keys.Length).Any(i => book[i] != null))
                         throw new Exception("New character started with skills");
+                    if (book.Power(Skill.Frost, Attributes.For(Archetype.Mage), 10) != 19 ||
+                        book.Power(Skill.Lance, Attributes.For(Archetype.Ranger), 10) != 26)
+                        throw new Exception("Attribute scaling");
                     build.CollectGold(41);
                     foreach (var skill in new[] { Skill.Frost, Skill.Lance, Skill.Mend, Skill.Rush, Skill.Inferno })
                         if (!build.BuySkill(skill)) throw new Exception("Purchase failed");
@@ -37,15 +41,15 @@ public partial class SkillTest : Node
                     Press(Key.Q);
                     break;
                 case 5:
-                    if (!mob!.Chilled || mob.Health.Current != 39 || player.Mana.Current != 38)
+                    if (!mob!.Chilled || mob.Health.Current != 44 || player.Mana.Current != 38)
                         throw new Exception("Frost nova");
                     break;
                 case 122:
-                    if (mob!.Health.Current != 39) throw new Exception("Early repeat");
+                    if (mob!.Health.Current != 44) throw new Exception("Early repeat");
                     break;
                 case 125:
                     Press(Key.Q,false);
-                    if (mob!.Health.Current != 24) throw new Exception("Held skill");
+                    if (mob!.Health.Current != 28) throw new Exception("Held skill");
                     book.Equip(Skill.Frost,1);
                     if (book[0] != Skill.Lance || book.Remaining(Skill.Frost) <= 0) throw new Exception("Swap");
                     Aim(new(300,96));
@@ -59,7 +63,7 @@ public partial class SkillTest : Node
                     Press(Key.R,false);
                     break;
                 case 131:
-                    if (player.Health.Current != 65) throw new Exception("Mend");
+                    if (player.Health.Current != 75) throw new Exception("Mend");
                     book.Equip(Skill.Inferno,1);
                     player.Mana.SetCurrent(0);
                     Press(Key.E);
@@ -78,6 +82,18 @@ public partial class SkillTest : Node
                     break;
                 case 142:
                     if (player.Position.Y is < 32 or > 35) throw new Exception($"Rush collision {player.Position}");
+                    book.Tick(1);
+                    book.CycleLink(Skill.Lance);
+                    var pool = new ResourcePool(5);
+                    if (!book.TrySpend(Skill.Lance, pool) || pool.Current != 0) throw new Exception("Thrift");
+                    book.CycleLink(Skill.Lance);
+                    if (Math.Abs(book.Effective(Skill.Lance).Cooldown - .6) > .001 ||
+                        book.Effective(Skill.Lance).Mana != 11 || book.Remaining(Skill.Lance) <= 0)
+                        throw new Exception("Haste");
+                    book.CycleLink(Skill.Lance);
+                    if (book.Power(Skill.Lance, player.Character.Stats, 10) != 31) throw new Exception("Empower");
+                    book.CycleLink(Skill.Lance);
+                    if (book.Linked(Skill.Lance) != Support.None) throw new Exception("Unlink");
                     GD.Print("PASS skill purchase, swap, cooldown, hold, mana, damage, healing, rush and XP");
                     GetTree().Quit();
                     break;

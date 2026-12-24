@@ -77,6 +77,13 @@ public partial class Crypt : Node2D
         {
             var boss = CreateEnemy(new(0,-352), MonsterRank.Rare);
             boss.Guardian = Area.Guardian;
+            boss.Special = AreaIndex switch
+            {
+                3 => GuardianAttack.Bell,
+                6 => GuardianAttack.Surge,
+                9 => GuardianAttack.Pyre,
+                _ => throw new System.InvalidOperationException("Missing guardian attack")
+            };
             boss.MaxHealth += 30 * AreaIndex;
             boss.Damage += AreaIndex;
             boss.Speed += 25;

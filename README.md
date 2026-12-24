@@ -26,6 +26,8 @@ The Sunless Crypt is a separate prologue. Clear the opening patrol and speak to 
 | II | Brine Steps | Drowned Archive | Tide Chapel | Neris of the Deep |
 | III | Ember March | Cinder Keep | Throne of Ash | The Ash King |
 
+Each guardian gives one second of warning before a special attack. Back away from Orra’s bell shockwave, sidestep Neris’s blue surge, and move out of the Ash King’s three fire circles. Pillars provide cover. Specials deal 150% melee damage before armor and have a four-second recovery during which the boss can still attack normally.
+
 Travel restores health and mana and keeps your build and inventory. Pick up loot before leaving because travel is one-way. Clearing the Throne of Ash completes the campaign. Returning to the title resets the run.
 
 ## Character stats, inventory and passive skills
@@ -75,6 +77,16 @@ Tap or hold **Q, E, R, F** to cast. Aim with the mouse. The HUD shows cooldowns 
 | Mend | 8 | 18 | 5s | Recover 35 HP, skipped at full health |
 | Shadow Rush | 10 | 8 | 1.2s | Dash up to 180 pixels toward the cursor, stopping at obstacles |
 | Inferno | 12 | 20 | 2.5s | 300% damage around the cursor within 420 pixels |
+
+The table shows base effects. Each point of the associated attribute adds 2% to the effect, rounded down after all modifiers. Intelligence boosts Frost Nova and Inferno damage. Dexterity boosts Storm Lance damage and Shadow Rush distance. Strength boosts Mend healing.
+
+In **Mara → Skills**, click **Link support** next to a learned ability to cycle through one free support at a time. Click again after Empower to unlink. Links follow the skill when you swap keys and preserve active cooldowns. Hover a HUD slot to see the resulting stats.
+
+| Support | Effect |
+| --- | --- |
+| Thrift | Halve mana cost, rounded up |
+| Haste | Reduce cooldown by 25% for 2 extra mana |
+| Empower | Increase damage, healing or dash distance by 30% for 4 extra mana |
 
 ### Selling and crafting
 

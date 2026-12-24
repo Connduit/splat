@@ -5,6 +5,8 @@ public partial class SkillSlot : Control
     public int Index { get; init; }
     public Player Player { get; init; } = null!;
     private Skill? _skill;
+    private Support _link;
+    private int _damage;
     private int _tenths = -1;
     private bool _emptyMana;
     private static readonly Color Brass = new("deb379");
@@ -14,15 +16,18 @@ public partial class SkillSlot : Control
         var book = Player.Build.Skills;
         var next = book[Index];
         int time = next is Skill skill ? Mathf.CeilToInt(book.Remaining(skill) * 10) : 0;
-        bool low = next is Skill known && Player.Mana.Current < SkillBook.Info(known).Mana;
-        if (_skill == next && time == _tenths && low == _emptyMana) return;
+        bool low = next is Skill known && Player.Mana.Current < book.Effective(known).Mana;
+        var link = next.HasValue ? book.Linked(next.Value) : Support.None;
+        if (_skill == next && time == _tenths && low == _emptyMana && _link == link && _damage == Player.Build.Damage) return;
+        _link = link;
+        _damage = Player.Build.Damage;
         _tenths = time;
         _emptyMana = low;
         _skill = next;
         if (next is Skill selected)
         {
-            var info = SkillBook.Info(selected);
-            TooltipText = $"{info.Name}   ·   {info.Mana} mana   ·   {info.Cooldown}s\n{info.Description}";
+            var info = book.Effective(selected);
+            TooltipText = $"{info.Name}   ·   {info.Mana} mana   ·   {info.Cooldown:0.##}s\n{info.Description}\n{book.Preview(selected, Player.Character.Stats, _damage)}   ·   Support: {link}";
         }
         else TooltipText = "Visit Mara → Skills to learn an ability.";
         QueueRedraw();
@@ -34,6 +39,8 @@ public partial class SkillSlot : Control
         DrawRect(new Rect2(0,0,62,56), new Color("15121c"));
         DrawRect(new Rect2(1,1,60,54), tint.Darkened(.35f), false);
         DrawCircle(new(31,21),17,new Color(tint,.13f));
+        if (_link != Support.None)
+            DrawString(ThemeDB.FallbackFont, new(46,15), _link.ToString()[..1], fontSize: 13, modulate: Brass);
         DrawSetTransform(new(31,21));
         switch (_skill)
         {

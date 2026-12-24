@@ -145,15 +145,15 @@ public partial class ServicePanel : ColorRect
     private void SkillShop()
     {
         var book = Build.Skills;
-        _page.AddChild(new Label { Position = new(35,105), Text = "Buy once per run. Choose a key to assign or swap a learned skill." });
+        _page.AddChild(new Label { Position = new(35,105), Text = "Click a link to cycle supports. Each attribute point adds 2% power." });
         foreach (var skill in Enum.GetValues<Skill>())
         {
             int y = 143 + (int)skill * 64;
-            var info = SkillBook.Info(skill);
+            var info = book.Effective(skill);
             var text = new Label
             {
                 Position = new(35,y+3), Modulate = new Color(info.Color),
-                Text = $"{info.Name}     ·     {info.Mana} mana     ·     {info.Cooldown:0.##}s\n{info.Description}"
+                Text = $"{info.Name}     ·     {info.Mana} mana     ·     {info.Cooldown:0.##}s\n{book.Preview(skill, _player.Character.Stats, Build.Damage)}   ·   {info.Description}"
             };
             text.AddThemeFontSizeOverride("font_size", 14);
             _page.AddChild(text);
@@ -168,6 +168,18 @@ public partial class ServicePanel : ColorRect
                 buy.Disabled = Build.Gold < info.Price;
                 continue;
             }
+            var link = ActionButton(_page, "Link" + skill, 408, y, 132, () =>
+            {
+                book.CycleLink(skill);
+                Refresh(book.Linked(skill) switch
+                {
+                    Support.Thrift => "Thrift halves mana cost, rounded up.",
+                    Support.Haste => "Haste reduces cooldown by 25% for 2 extra mana.",
+                    Support.Empower => "Empower adds 30% power for 4 extra mana.",
+                    _ => "Support removed."
+                });
+            });
+            link.Text = book.Linked(skill) == Support.None ? "Link support" : book.Linked(skill).ToString();
             for (int i = 0; i < SkillBook.Keys.Length; i++)
             {
                 int index = i;

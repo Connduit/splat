@@ -112,29 +112,30 @@ public partial class Player : CharacterBody2D
         if (skill == Skill.Rush && aim.IsEqualApprox(GlobalPosition)) return;
         if (!Build.Skills.TrySpend(skill, Mana)) return;
 
+        int power = Build.Skills.Power(skill, Character.Stats, Build.Damage);
         Vector2 start = Position;
         Vector2 end = GlobalPosition;
         BasicAttack shape = BasicAttack.Burst;
         switch (skill)
         {
             case Skill.Frost:
-                Strike(shape, end, Build.Damage * 3 / 2, true);
+                Strike(shape, end, power, true);
                 break;
             case Skill.Lance:
                 shape = BasicAttack.Pierce;
                 end = shape.EndPoint(this, aim);
-                Strike(shape, end, Build.Damage * 2);
+                Strike(shape, end, power);
                 break;
             case Skill.Inferno:
                 end = shape.EndPoint(this, aim);
-                Strike(shape, end, Build.Damage * 3);
+                Strike(shape, end, power);
                 break;
             case Skill.Mend:
-                Health.SetCurrent(Health.Current + 35);
+                Health.SetCurrent(Health.Current + power);
                 break;
             case Skill.Rush:
                 _input.StopMovement();
-                MoveAndCollide((aim - GlobalPosition).LimitLength(180));
+                MoveAndCollide((aim - GlobalPosition).LimitLength(power));
                 end = GlobalPosition;
                 shape = BasicAttack.Pierce;
                 break;

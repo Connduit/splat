@@ -235,7 +235,10 @@ public partial class MenuTest : Node
             Click("LearnLance");
             if (player.Build.Gold != 13 || player.Build.Skills[1] != Skill.Lance ||
                 player.Build.BuySkill(Skill.Lance)) throw new Exception("Skill purchase failed");
+            Click("LinkLance");
             Click("LanceQ");
+            if (player.Build.Skills.Effective(Skill.Lance).Mana != 5)
+                throw new Exception("Support lost during assignment");
             if (player.Build.Skills[0] != Skill.Lance || player.Build.Skills[1] != Skill.Frost)
                 throw new Exception("Skill assignment failed");
             Click("Leave");
@@ -252,6 +255,20 @@ public partial class MenuTest : Node
                         new Vector2(0,96), mob.GlobalPosition, true);
                     if (path.Length == 0 || path[^1].DistanceTo(mob.GlobalPosition) > 1)
                         throw new Exception($"Unreachable enemy at {area} {mob.Position} path {string.Join(", ", path)}");
+                    if (mob.Guardian != null)
+                    {
+                        mob.SetPhysicsProcess(false);
+                        mob.Position = new(0, -96);
+                        player.Position = new(0, -176);
+                        int before = player.Health.Current;
+                        mob._PhysicsProcess(.01);
+                        if (mob.Warnings.Length != (area == 9 ? 3 : 1) || player.Health.Current != before)
+                            throw new Exception("Missing boss warning");
+                        if (area == 6) player.Position = new(80, -176);
+                        mob._PhysicsProcess(1.01);
+                        if ((player.Health.Current == before) != (area == 6) || mob.Warnings.Length != 0)
+                            throw new Exception($"Boss hit or dodge failed in {area}");
+                    }
                     mob.TakeHit(mob.MaxHealth);
                 }
                 await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);

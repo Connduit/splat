@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 
+public enum Support { None, Thrift, Haste, Empower }
 public enum Skill { Frost, Lance, Mend, Rush, Inferno }
 
 public sealed record SkillInfo(string Name, string Description, int Price, int Mana, double Cooldown, string Color);
@@ -10,11 +11,11 @@ public sealed class SkillBook
     public const string Keys = "QERF";
     public static SkillInfo Info(Skill skill) => skill switch
     {
-        Skill.Frost => new("Frost Nova", "Nearby foes take 150% damage and move at half speed for 2s.", 5, 12, 2, "83dfff"),
-        Skill.Lance => new("Storm Lance", "Pierce enemies in a line for 200% damage.", 6, 9, .8, "ffd468"),
-        Skill.Mend => new("Mend", "Restore up to 35 health.", 8, 18, 5, "82e9a1"),
-        Skill.Rush => new("Shadow Rush", "Dash up to 180 pixels toward the cursor.", 10, 8, 1.2, "ce9aff"),
-        Skill.Inferno => new("Inferno", "Blast the cursor area for 300% damage.", 12, 20, 2.5, "ff8056"),
+        Skill.Frost => new("Frost Nova", "Chill nearby foes for 2s.", 5, 12, 2, "83dfff"),
+        Skill.Lance => new("Storm Lance", "Pierce foes in a line.", 6, 9, .8, "ffd468"),
+        Skill.Mend => new("Mend", "Restore health.", 8, 18, 5, "82e9a1"),
+        Skill.Rush => new("Shadow Rush", "Dash toward the cursor.", 10, 8, 1.2, "ce9aff"),
+        Skill.Inferno => new("Inferno", "Blast the cursor area.", 12, 20, 2.5, "ff8056"),
         _ => throw new ArgumentOutOfRangeException(nameof(skill))
     };
 
@@ -25,6 +26,54 @@ public sealed class SkillBook
     public bool Known(Skill skill) => _timers.ContainsKey(skill);
     public int SlotOf(Skill skill) => Array.IndexOf(_slots, skill);
     public double Remaining(Skill skill) => _timers.GetValueOrDefault(skill);
+
+    private readonly Dictionary<Skill, Support> _links = new();
+    public Support Linked(Skill skill) => _links.GetValueOrDefault(skill);
+
+    public void CycleLink(Skill skill)
+    {
+        if (!Known(skill)) return;
+        _links[skill] = (Support)(((int)Linked(skill) + 1) % Enum.GetValues<Support>().Length);
+    }
+
+    public SkillInfo Effective(Skill skill)
+    {
+        var info = Info(skill);
+        return Linked(skill) switch
+        {
+            Support.Thrift => info with { Mana = (info.Mana + 1) / 2 },
+            Support.Haste => info with { Cooldown = info.Cooldown * .75, Mana = info.Mana + 2 },
+            Support.Empower => info with { Mana = info.Mana + 4 },
+            _ => info
+        };
+    }
+
+    public static string Scaling(Skill skill) => skill switch
+    {
+        Skill.Mend => "STR",
+        Skill.Lance or Skill.Rush => "DEX",
+        _ => "INT"
+    };
+
+    public int Power(Skill skill, Attributes stats, int damage)
+    {
+        var (baseValue, points) = skill switch
+        {
+            Skill.Mend => (35, stats.Strength),
+            Skill.Rush => (180, stats.Dexterity),
+            Skill.Lance => (damage * 2, stats.Dexterity),
+            Skill.Frost => (damage * 1.5, stats.Intelligence),
+            Skill.Inferno => (damage * 3, stats.Intelligence),
+            _ => throw new ArgumentOutOfRangeException(nameof(skill))
+        };
+        return (int)(baseValue * (100 + 2 * points) * (Linked(skill) == Support.Empower ? 1.3 : 1) / 100);
+    }
+
+    public string Preview(Skill skill, Attributes stats, int damage)
+    {
+        var unit = skill switch { Skill.Mend => "HP", Skill.Rush => "px", _ => "damage" };
+        return $"{Scaling(skill)}  ·  {Power(skill, stats, damage)} {unit}";
+    }
 
     internal void Learn(Skill skill)
     {
@@ -50,7 +99,7 @@ public sealed class SkillBook
     public bool TrySpend(Skill skill, ResourcePool mana)
     {
         if (SlotOf(skill) < 0 || Remaining(skill) > 1e-9) return false;
-        var info = Info(skill);
+        var info = Effective(skill);
         if (mana.Current < info.Mana) return false;
         _timers[skill] = info.Cooldown;
         mana.SetCurrent(mana.Current - info.Mana);

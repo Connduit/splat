@@ -4,6 +4,9 @@ public partial class Hollow : CharacterBody2D
 {
     [Export] public MonsterRank Rank { get; set; }
     public string? Guardian { get; set; }
+    public GuardianAttack? Special { get; set; }
+    public WarningZone[] Warnings { get; private set; } = [];
+    private double _warningTime, _specialCooldown;
     public int Tier { get; private set; }
     [Export] public int MaxHealth { get; set; } = 30;
     [Export] public int Damage { get; set; } = 8;
@@ -56,6 +59,8 @@ public partial class Hollow : CharacterBody2D
         GlobalPosition = _home;
         Velocity = Vector2.Zero;
         _chasing = _provoked = false;
+        Warnings = [];
+        _warningTime = _specialCooldown = 0;
         _chill = _windup = _cooldown = _repath = 0;
     }
 
@@ -80,6 +85,8 @@ public partial class Hollow : CharacterBody2D
             return;
         }
 
+        if (Special is GuardianAttack attack && UseSpecial(attack, distance, delta)) return;
+
         bool pursue = _provoked || distance <= Sight * (_chasing ? 1.4f : 1);
         if (pursue != _chasing) _repath = 0;
         _chasing = pursue;
@@ -100,5 +107,27 @@ public partial class Hollow : CharacterBody2D
         if (_agent.IsNavigationFinished()) return;
         Velocity = GlobalPosition.DirectionTo(next) * (_chasing ? Speed : Speed * .4f) * (Chilled ? .5f : 1);
         MoveAndSlide();
+    }
+
+    private bool UseSpecial(GuardianAttack attack, float distance, double delta)
+    {
+        _specialCooldown -= delta;
+        var offset = _player.GlobalPosition - GlobalPosition;
+        if (Warnings.Length == 0)
+        {
+            float range = attack == GuardianAttack.Bell ? 115 : Sight;
+            if (_specialCooldown > 0 || distance > range || !_player.CanReach(this)) return false;
+            Warnings = WarningZone.Pattern(attack, offset);
+            _warningTime = 1;
+            return true;
+        }
+        _warningTime -= delta;
+        if (_warningTime > 0) return true;
+        if (System.Array.Exists(Warnings, zone => zone.Contains(offset)) && _player.CanReach(this))
+            _player.Health.SetCurrent(_player.Health.Current - Mathf.Max(1, Damage * 3 / 2 - _player.Build.Armor));
+        Warnings = [];
+        _specialCooldown = 4;
+        _cooldown = .8;
+        return true;
     }
 }

@@ -15,6 +15,20 @@ public partial class HollowView : Node2D
 
     public override void _Draw()
     {
+        var warning = new Color(_mob.Special == GuardianAttack.Surge ? "69ddff" : "ff653e");
+        foreach (var zone in _mob.Warnings)
+        {
+            if (zone.Start != zone.End)
+            {
+                DrawLine(zone.Start, zone.End, new Color(warning, .32f), zone.Radius * 2);
+                var edge = (zone.End - zone.Start).Normalized().Orthogonal() * zone.Radius;
+                DrawLine(zone.Start + edge, zone.End + edge, warning, 2);
+                DrawLine(zone.Start - edge, zone.End - edge, warning, 2);
+            }
+            DrawCircle(zone.Start, zone.Radius, new Color(warning, .32f));
+            DrawArc(zone.Start, zone.Radius, 0, Mathf.Tau, 64, warning, 2, true);
+            if (zone.Start != zone.End) DrawCircle(zone.End, zone.Radius, new Color(warning, .32f));
+        }
         var bone = new Color("dfd3aa");
         if (_mob.Rank != MonsterRank.Common)
         {

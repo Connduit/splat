@@ -1,0 +1,74 @@
+using Godot;
+
+public partial class SkillSlot : Control
+{
+    public int Index { get; init; }
+    public Player Player { get; init; } = null!;
+    private Skill? _skill;
+    private int _tenths = -1;
+    private bool _emptyMana;
+    private static readonly Color Brass = new("deb379");
+
+    public override void _Process(double delta)
+    {
+        var book = Player.Build.Skills;
+        var next = book[Index];
+        int time = next is Skill skill ? Mathf.CeilToInt(book.Remaining(skill) * 10) : 0;
+        bool low = next is Skill known && Player.Mana.Current < SkillBook.Info(known).Mana;
+        if (_skill == next && time == _tenths && low == _emptyMana) return;
+        _tenths = time;
+        _emptyMana = low;
+        _skill = next;
+        if (next is Skill selected)
+        {
+            var info = SkillBook.Info(selected);
+            TooltipText = $"{info.Name}   ·   {info.Mana} mana   ·   {info.Cooldown}s\n{info.Description}";
+        }
+        else TooltipText = "Visit Mara → Skills to learn an ability.";
+        QueueRedraw();
+    }
+
+    public override void _Draw()
+    {
+        var tint = _skill is Skill skill ? new Color(SkillBook.Info(skill).Color) : Brass;
+        DrawRect(new Rect2(0,0,62,56), new Color("15121c"));
+        DrawRect(new Rect2(1,1,60,54), tint.Darkened(.35f), false);
+        DrawCircle(new(31,21),17,new Color(tint,.13f));
+        DrawSetTransform(new(31,21));
+        switch (_skill)
+        {
+            case Skill.Frost:
+                for (int i = 0; i < 6; i++)
+                {
+                    var ray = Vector2.Up.Rotated(i*Mathf.Tau/6);
+                    DrawLine(Vector2.Zero,ray*15,tint,2,true);
+                    DrawLine(ray*8,ray*11+ray.Orthogonal()*4,tint,2,true);
+                }
+                break;
+            case Skill.Lance:
+                DrawColoredPolygon([new(8,-16),new(-11,2),new(-2,2),new(-7,16),new(11,-3),new(2,-3)],tint);
+                break;
+            case Skill.Rush:
+                for (int i = -1; i <= 1; i++)
+                    DrawPolyline([new(i*9-4,-10),new(i*9+4,0),new(i*9-4,10)],tint,3,true);
+                break;
+            case Skill.Inferno:
+                DrawColoredPolygon([new(-11,6),new(-8,-7),new(-3,-1),new(2,-16),new(11,4),new(7,12),new(-5,13)],tint);
+                DrawCircle(new(0,7),5,Colors.Ivory);
+                break;
+            default:
+                DrawLine(new(-10,0),new(10,0),tint,_skill == null ? 2 : 6);
+                DrawLine(new(0,-10),new(0,10),tint,_skill == null ? 2 : 6);
+                break;
+        }
+        DrawSetTransform(Vector2.Zero);
+        if (_tenths > 0 || _emptyMana)
+        {
+            DrawRect(new Rect2(1,1,60,38),new Color("100c18ce"));
+            DrawString(ThemeDB.FallbackFont,new(0,26),_tenths > 0 ? $"{_tenths/10f:0.0}" : "Mana",
+                HorizontalAlignment.Center,62,14,_tenths > 0 ? Colors.White : Colors.SkyBlue);
+        }
+        DrawRect(new Rect2(17,39,28,22),new Color("100e16"));
+        DrawRect(new Rect2(17,39,28,22),Brass,false);
+    }
+}

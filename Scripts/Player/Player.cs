@@ -19,7 +19,7 @@ public partial class Player : CharacterBody2D
     }
 
     public double SweepTime { get; private set; }
-    private double _cooldown;
+    private double _cooldown, _manaCredit;
     private Vector2 _spawn;
 
     public override void _Ready()
@@ -62,17 +62,75 @@ public partial class Player : CharacterBody2D
                     Position = Position, Offset = end - GlobalPosition, Attack = Attack, ZIndex = 1
                 });
             }
-            foreach (var child in GetParent().GetChildren())
-            {
-                if (child is not Hollow mob || !Attack.Hits(this, end, mob)) continue;
-                if (!mob.TakeHit(Build.Damage)) continue;
-                Build.RewardKill(mob.Tier);
-                var loot = Loot.Roll(mob.Tier, System.Random.Shared);
-                if (loot.Item != null || loot.Gold > 0)
-                    GetParent().AddChild(new LootDrop { Position = mob.Position, Contents = loot });
-            }
+            Strike(Attack, end, Build.Damage);
         }
+
+        Build.Skills.Tick(delta);
+        _manaCredit += delta * 5;
+        if (_manaCredit >= 1)
+        {
+            int restored = (int)_manaCredit;
+            Mana.SetCurrent(Mana.Current + restored);
+            _manaCredit -= restored;
+        }
+        for (int i = 0; i < SkillBook.Keys.Length; i++)
+            if (_input.ConsumeSkill(i) && Build.Skills[i] is Skill skill)
+                Cast(skill, _input.Aim);
         Move(_input.ReadDirection(MovementSpeed * (float)delta));
+    }
+
+    private void Strike(BasicAttack attack, Vector2 end, int damage, bool chill = false)
+    {
+        foreach (var child in GetParent().GetChildren())
+        {
+            if (child is not Hollow mob || mob.IsQueuedForDeletion() || !attack.Hits(this, end, mob)) continue;
+            if (chill) mob.Chill();
+            if (!mob.TakeHit(damage)) continue;
+            Build.RewardKill(mob.Tier);
+            var loot = Loot.Roll(mob.Tier, System.Random.Shared);
+            if (loot.Item != null || loot.Gold > 0)
+                GetParent().AddChild(new LootDrop { Position = mob.Position, Contents = loot });
+        }
+    }
+
+    private void Cast(Skill skill, Vector2 aim)
+    {
+        if (skill == Skill.Mend && Health.Current == Health.Maximum) return;
+        if (skill == Skill.Rush && aim.IsEqualApprox(GlobalPosition)) return;
+        if (!Build.Skills.TrySpend(skill, Mana)) return;
+
+        Vector2 start = Position;
+        Vector2 end = GlobalPosition;
+        BasicAttack shape = BasicAttack.Burst;
+        switch (skill)
+        {
+            case Skill.Frost:
+                Strike(shape, end, Build.Damage * 3 / 2, true);
+                break;
+            case Skill.Lance:
+                shape = BasicAttack.Pierce;
+                end = shape.EndPoint(this, aim);
+                Strike(shape, end, Build.Damage * 2);
+                break;
+            case Skill.Inferno:
+                end = shape.EndPoint(this, aim);
+                Strike(shape, end, Build.Damage * 3);
+                break;
+            case Skill.Mend:
+                Health.SetCurrent(Health.Current + 35);
+                break;
+            case Skill.Rush:
+                _input.StopMovement();
+                MoveAndCollide((aim - GlobalPosition).LimitLength(180));
+                end = GlobalPosition;
+                shape = BasicAttack.Pierce;
+                break;
+        }
+        GetParent().AddChild(new AttackEffect
+        {
+            Position = start, Offset = GetParent<Node2D>().ToLocal(end) - start,
+            Attack = shape, ZIndex = 1, Tint = new Color(SkillBook.Info(skill).Color)
+        });
     }
 
     public void Move(Vector2 direction)

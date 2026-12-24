@@ -208,6 +208,15 @@ public partial class MenuTest : Node
             if (player.Build.Items[^1].Name != "Ember blade" || player.Build.Materials != default ||
                 player.Build.Items.Count != 14) throw new Exception("Craft failed");
             Click("Leave");
+            Talk("Merchant");
+            Click("Skills");
+            Click("LearnLance");
+            if (player.Build.Gold != 18 || player.Build.Skills[1] != Skill.Lance ||
+                player.Build.BuySkill(Skill.Lance)) throw new Exception("Skill purchase failed");
+            Click("LanceQ");
+            if (player.Build.Skills[0] != Skill.Lance || player.Build.Skills[1] != Skill.Frost)
+                throw new Exception("Skill assignment failed");
+            Click("Leave");
             player.Position = new(80, 96);
             Escape();
             if (!GetTree().Paused || player.CanProcess()) throw new Exception("Game still running");

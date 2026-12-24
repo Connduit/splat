@@ -48,6 +48,20 @@ Click a resident or their nameplate, or press **Space** within 82 pixels. Conver
 | Mara, west corner (upper) | Buy potions for 3 gold or Magic gear for 10–15. Select Sell, choose spare gear, then confirm. Common, Magic and Rare gear sell for 2, 5 and 8 gold. Equipped items are protected. |
 | Bram, west corner (lower) | Preview and confirm an upgrade from Common to Magic for 6 gold or Magic to Rare for 12. Equipped items stay equipped. |
 
+### Active skills
+
+Every class starts with Frost Nova on **Q**. Visit **Mara → Skills** to purchase more with gold. New skills fill the first free slot. Use the key buttons in the shop to move or swap skills, or replace one when all four slots are filled. A replaced skill stays learned for this run. Reassignment keeps cooldowns intact.
+
+Tap or hold **Q, E, R, F** to cast. Aim with the mouse. The HUD shows cooldowns and insufficient mana. Mana regenerates at 5 per second during play. Damage scales with your character’s attack damage.
+
+| Skill | Gold | Mana | Cooldown | Effect |
+| --- | ---: | ---: | ---: | --- |
+| Frost Nova | Free | 12 | 2s | 150% damage around you and half movement speed for 2 seconds |
+| Storm Lance | 6 | 9 | 0.8s | 200% damage in a piercing line |
+| Mend | 8 | 18 | 5s | Recover 35 HP, skipped at full health |
+| Shadow Rush | 10 | 8 | 1.2s | Dash up to 180 pixels toward the cursor, stopping at obstacles |
+| Inferno | 12 | 20 | 2.5s | 300% damage around the cursor within 420 pixels |
+
 ### Selling and crafting
 
 At Mara, **Quick Sell** immediately sells each clicked item for the displayed price. Leave the shop or switch tabs to end quick selling. Use **Sell** for a confirmation step. Equipped items cannot be sold or recycled.
@@ -80,7 +94,7 @@ At zero health you return to the entrance with full health. Surviving Hollows re
 
 The main scene is Scenes/UI/Main.tscn. Choose **New Character**, enter a name (1–18 characters), select Warrior, Ranger or Mage, and pick a mantle color. The preview and player share the Adventurer renderer. All classes share the same equipment options and passive tree.
 
-**Enter Crypt** starts at the spawn point. The bottom HUD shows current and maximum health (100) and mana (50). Hover over the four empty ability slots (Q, E, R, F) to check their assignment. Clicking a slot does not move your character.
+**Enter Crypt** starts at the spawn point. The bottom HUD shows current and maximum health (100) and mana (50). Hover over the four ability slots (Q, E, R, F) to check their assignment. Clicking a slot does not move your character.
 
 **Esc** pauses the game. Press it again or choose Resume to continue in place. In submenus, Esc goes back.
 
@@ -104,6 +118,7 @@ godot-mono --headless res://Tests/MenuTest.tscn
 godot-mono --headless --fixed-fps 60 res://Tests/MovementTest.tscn
 godot-mono --headless --fixed-fps 60 res://Tests/HollowTest.tscn
 godot-mono --headless --fixed-fps 60 res://Tests/AttackTest.tscn
+godot-mono --headless --fixed-fps 60 res://Tests/SkillTest.tscn
 ```
 
 Expect a PASS line and exit code zero from each test. Manually check key responsiveness, camera tracking, visibility behind pillars and sliding along the perimeter. Check the warning circle and attack timing in a live encounter. Next, add directional idle and walk animations and tune movement through playtesting.

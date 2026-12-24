@@ -12,7 +12,7 @@ public partial class ServicePanel : ColorRect
     private readonly Label _message = new() { Position = new(35,488) };
     private Control _page = new();
     private Service _role;
-    private enum Mode { Buy, Sell, QuickSell, Upgrade, Recycle, Craft }
+    private enum Mode { Buy, Sell, QuickSell, Skills, Upgrade, Recycle, Craft }
     private Mode _mode;
     private Quality _quality;
     private Gear? _selected;
@@ -81,7 +81,12 @@ public partial class ServicePanel : ColorRect
         if (_role == Service.Merchant)
         {
             Heading("Mara   /   Trade");
-            Tabs(Mode.Buy, Mode.Sell, Mode.QuickSell);
+            Tabs(Mode.Buy, Mode.Sell, Mode.QuickSell, Mode.Skills);
+            if (_mode == Mode.Skills)
+            {
+                SkillShop();
+                return;
+            }
             if (_mode == Mode.Buy)
             {
                 foreach (var stock in Enum.GetValues<Stock>())
@@ -117,9 +122,50 @@ public partial class ServicePanel : ColorRect
         for (int i = 0; i < modes.Length; i++)
         {
             var mode = modes[i];
-            var tab = ActionButton(_page, mode.ToString(), 330 + i * 155, 15, 145,
+            var tab = ActionButton(_page, mode.ToString(), 250 + i * 137, 15, 128,
                 () => { _mode = mode; Refresh(); }, _mode == mode);
             if (mode == Mode.QuickSell) tab.Text = "Quick Sell";
+        }
+    }
+
+    private void SkillShop()
+    {
+        var book = Build.Skills;
+        _page.AddChild(new Label { Position = new(35,105), Text = "Buy once per run. Choose a key to assign or swap a learned skill." });
+        foreach (var skill in Enum.GetValues<Skill>())
+        {
+            int y = 143 + (int)skill * 64;
+            var info = SkillBook.Info(skill);
+            var text = new Label
+            {
+                Position = new(35,y+3), Modulate = new Color(info.Color),
+                Text = $"{info.Name}     ·     {info.Mana} mana     ·     {info.Cooldown:0.##}s\n{info.Description}"
+            };
+            text.AddThemeFontSizeOverride("font_size", 14);
+            _page.AddChild(text);
+            if (!book.Known(skill))
+            {
+                var buy = ActionButton(_page, "Learn" + skill, 550, y, 232, () =>
+                {
+                    if (Build.BuySkill(skill))
+                        Refresh(book.SlotOf(skill) < 0 ? "Learned. Choose a key to replace a skill." : $"Learned {info.Name}.");
+                });
+                buy.Text = $"Learn   ·   {info.Price} gold";
+                buy.Disabled = Build.Gold < info.Price;
+                continue;
+            }
+            for (int i = 0; i < SkillBook.Keys.Length; i++)
+            {
+                int index = i;
+                string key = SkillBook.Keys[i].ToString();
+                var button = ActionButton(_page, skill + key, 550 + i*59, y, 54, () =>
+                {
+                    book.Equip(skill, index);
+                    Refresh($"{info.Name} assigned to {key}.");
+                }, book[index] == skill);
+                button.Text = key;
+                button.Size = new(54,52);
+            }
         }
     }
 

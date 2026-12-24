@@ -59,26 +59,16 @@ public partial class GameHud : Control
         AddOrb(bar, "Health", player.Health, 0, new Color("d32842"));
         AddOrb(bar, "Mana", player.Mana, 436, new Color("237dea"));
 
-        const string keys = "QERF";
+        const string keys = SkillBook.Keys;
         for (int i = 0; i < keys.Length; i++)
         {
             string key = keys[i].ToString();
-            var slot = new Control
+            var slot = new SkillSlot
             {
                 Name = "Slot" + key, Position = new(138 + i * 74, 41), Size = new(62, 61),
-                TooltipText = $"{key}  ·  No ability assigned"
+                Player = player, Index = i
             };
             bar.AddChild(slot);
-            slot.Draw += () =>
-            {
-                slot.DrawStyleBox(MenuStyle.Frame("211c27","956f48"), new Rect2(0,0,62,56));
-                slot.DrawPolyline([new(31,6),new(44,21),new(31,36),new(18,21),new(31,6)],
-                    new Color("73614e"), 1, true);
-                slot.DrawLine(new(26,21),new(36,21),Gold,2);
-                slot.DrawLine(new(31,16),new(31,26),Gold,2);
-                slot.DrawRect(new Rect2(17,39,28,22), Ink);
-                slot.DrawRect(new Rect2(17,39,28,22), Bronze, false);
-            };
             AddText(slot, key, 39, 15);
         }
     }

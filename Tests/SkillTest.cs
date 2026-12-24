@@ -1,0 +1,90 @@
+using Godot;
+using System;
+using System.Linq;
+
+public partial class SkillTest : Node
+{
+    private int _tick;
+
+    private void Press(Key key, bool down = true) => GetViewport().PushInput(
+        new InputEventKey { Keycode = key, PhysicalKeycode = key, Pressed = down }, true);
+
+    public override void _PhysicsProcess(double delta)
+    {
+        try
+        {
+            var crypt = GetNode<Crypt>("Crypt");
+            var player = crypt.GetNode<Player>("Player");
+            var build = player.Build;
+            var book = build.Skills;
+            var mob = crypt.GetNodeOrNull<Hollow>("North");
+            void Aim(Vector2 point) => GetViewport().PushInput(new InputEventMouseMotion
+                { Position = player.GetCanvasTransform() * point }, true);
+            switch (_tick++)
+            {
+                case 0:
+                    foreach (var enemy in crypt.GetChildren().OfType<Hollow>()) enemy.SetPhysicsProcess(false);
+                    mob!.Position = new(50,96);
+                    if (build.BuySkill(Skill.Mend)) throw new Exception("Bought without gold");
+                    build.CollectGold(36);
+                    foreach (var skill in new[] { Skill.Lance, Skill.Mend, Skill.Rush, Skill.Inferno })
+                        if (!build.BuySkill(skill)) throw new Exception("Purchase failed");
+                    if (build.Gold != 0 || book.SlotOf(Skill.Inferno) != -1) throw new Exception("Full bar");
+                    break;
+                case 3:
+                    Press(Key.Q);
+                    break;
+                case 5:
+                    if (!mob!.Chilled || mob.Health.Current != 39 || player.Mana.Current != 38)
+                        throw new Exception("Frost nova");
+                    break;
+                case 122:
+                    if (mob!.Health.Current != 39) throw new Exception("Early repeat");
+                    break;
+                case 125:
+                    Press(Key.Q,false);
+                    if (mob!.Health.Current != 24) throw new Exception("Held skill");
+                    book.Equip(Skill.Frost,1);
+                    if (book[0] != Skill.Lance || book.Remaining(Skill.Frost) <= 0) throw new Exception("Swap");
+                    Aim(new(300,96));
+                    Press(Key.Q);
+                    Press(Key.Q,false);
+                    break;
+                case 128:
+                    if (mob!.Health.Current != 4) throw new Exception("Lance");
+                    player.Health.SetCurrent(30);
+                    Press(Key.R);
+                    Press(Key.R,false);
+                    break;
+                case 131:
+                    if (player.Health.Current != 65) throw new Exception("Mend");
+                    book.Equip(Skill.Inferno,1);
+                    player.Mana.SetCurrent(0);
+                    Press(Key.E);
+                    break;
+                case 135:
+                    if (mob == null || book.Remaining(Skill.Inferno) > 0) throw new Exception("Mana gate");
+                    player.Mana.SetCurrent(50);
+                    Aim(mob.Position);
+                    break;
+                case 139:
+                    Press(Key.E,false);
+                    if (mob != null || build.Experience != 70) throw new Exception("Inferno rewards");
+                    Aim(new(0,-80));
+                    Press(Key.F);
+                    Press(Key.F,false);
+                    break;
+                case 142:
+                    if (player.Position.Y is < 32 or > 35) throw new Exception($"Rush collision {player.Position}");
+                    GD.Print("PASS skill purchase, swap, cooldown, hold, mana, damage, healing, rush and XP");
+                    GetTree().Quit();
+                    break;
+            }
+        }
+        catch (Exception error)
+        {
+            GD.PushError(error.ToString());
+            GetTree().Quit(1);
+        }
+    }
+}

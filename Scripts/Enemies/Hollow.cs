@@ -10,6 +10,9 @@ public partial class Hollow : CharacterBody2D
     [Export] public float Sight { get; set; } = 240;
     public ResourcePool Health { get; private set; } = null!;
     public bool WindingUp => _windup > 0;
+    private double _chill;
+    public bool Chilled => _chill > 0;
+    public void Chill() => _chill = 2;
     public bool Hit => _flash > 0;
     private NavigationAgent2D _agent = null!;
     private Player _player = null!;
@@ -50,12 +53,13 @@ public partial class Hollow : CharacterBody2D
         GlobalPosition = _home;
         Velocity = Vector2.Zero;
         _chasing = _provoked = false;
-        _windup = _cooldown = _repath = 0;
+        _chill = _windup = _cooldown = _repath = 0;
     }
 
     public override void _PhysicsProcess(double delta)
     {
         if (IsQueuedForDeletion() || NavigationServer2D.MapGetIterationId(_agent.GetNavigationMap()) == 0) return;
+        _chill -= delta;
         _flash -= delta;
         _cooldown -= delta;
         _repath -= delta;
@@ -91,7 +95,7 @@ public partial class Hollow : CharacterBody2D
         }
         var next = _agent.GetNextPathPosition();
         if (_agent.IsNavigationFinished()) return;
-        Velocity = GlobalPosition.DirectionTo(next) * (_chasing ? Speed : Speed * .4f);
+        Velocity = GlobalPosition.DirectionTo(next) * (_chasing ? Speed : Speed * .4f) * (Chilled ? .5f : 1);
         MoveAndSlide();
     }
 }

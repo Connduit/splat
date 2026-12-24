@@ -24,6 +24,7 @@ public partial class HollowView : Node2D
         }
         var ember = new Color("ff5936");
         var dark = new Color("16101f");
+        if (_mob.Chilled) DrawArc(Vector2.Zero, 20, 0, Mathf.Tau, 32, new Color("83dfff"), 3, true);
         if (_mob.WindingUp)
         {
             DrawCircle(Vector2.Zero, 44, new Color("ff3d212a"));

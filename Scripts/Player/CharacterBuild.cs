@@ -125,6 +125,18 @@ public sealed class CharacterBuild
         return true;
     }
 
+    public SkillBook Skills { get; } = new();
+
+    public bool BuySkill(Skill skill)
+    {
+        int cost = SkillBook.Info(skill).Price;
+        if (Skills.Known(skill) || Gold < cost) return false;
+        Gold -= cost;
+        Skills.Learn(skill);
+        Rewarded?.Invoke($"Learned {SkillBook.Info(skill).Name}  −{cost} gold");
+        return true;
+    }
+
     public bool Buy(Stock stock)
     {
         int cost = Trade.Price(stock);

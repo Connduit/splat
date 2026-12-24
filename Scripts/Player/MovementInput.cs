@@ -10,6 +10,24 @@ public partial class MovementInput : Node
     private bool _held;
     private bool _attackPressed;
     private bool _attackHeld;
+    private readonly bool[] _heldSkills = new bool[SkillBook.Keys.Length];
+    private readonly bool[] _pressedSkills = new bool[SkillBook.Keys.Length];
+    public static int SkillSlot(Key key) => key is >= Key.A and <= Key.Z ? SkillBook.Keys.IndexOf((char)key) : -1;
+
+    public bool ConsumeSkill(int slot)
+    {
+        bool cast = _heldSkills[slot] || _pressedSkills[slot];
+        _pressedSkills[slot] = false;
+        return cast;
+    }
+
+    private void ClearActions()
+    {
+        _attackPressed = _attackHeld = _held = false;
+        System.Array.Clear(_heldSkills);
+        System.Array.Clear(_pressedSkills);
+    }
+
     private Vector2 _cursor;
     public Vector2 Aim => _player.GetCanvasTransform().AffineInverse() * _cursor;
 
@@ -23,11 +41,11 @@ public partial class MovementInput : Node
 
     public void Stop()
     {
-        _attackPressed = _attackHeld = false;
+        ClearActions();
         StopMovement();
     }
 
-    private void StopMovement()
+    public void StopMovement()
     {
         _held = false;
         _target = null;
@@ -47,6 +65,11 @@ public partial class MovementInput : Node
 
     public override void _Input(InputEvent input)
     {
+        if (input is InputEventKey { Pressed: false } key)
+        {
+            int index = SkillSlot(key.PhysicalKeycode);
+            if (index >= 0) _heldSkills[index] = false;
+        }
         if (input is InputEventMouseMotion motion) _cursor = motion.Position;
         // Releases over UI may never reach _UnhandledInput.
         if (input is InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: false })
@@ -57,6 +80,14 @@ public partial class MovementInput : Node
 
     public override void _UnhandledInput(InputEvent input)
     {
+        if (input is InputEventKey { Pressed: true, Echo: false } key)
+        {
+            int index = SkillSlot(key.PhysicalKeycode);
+            if (index < 0) return;
+            _heldSkills[index] = _pressedSkills[index] = true;
+            GetViewport().SetInputAsHandled();
+            return;
+        }
         if (input is InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true } attack)
         {
             _cursor = attack.Position;
@@ -75,7 +106,7 @@ public partial class MovementInput : Node
     public override void _Notification(int what)
     {
         if (what == NotificationPaused || what == NotificationApplicationFocusOut)
-            _attackPressed = _attackHeld = _held = false;
+            ClearActions();
     }
 
     public Vector2 ReadDirection(float step)

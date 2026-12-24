@@ -31,8 +31,8 @@ public partial class Adventurer : Node2D
         {
             float progress = 1 - (float)_player.SweepTime / .2f;
             float angle = progress * Mathf.Tau;
-            DrawArc(Vector2.Zero, Player.SweepRadius, 0, Mathf.Tau, 64, new Color("ffd27e60"), 2, true);
-            DrawArc(Vector2.Zero, Player.SweepRadius - 5, angle - 2, angle, 32, new Color("ffe6aa"), 5, true);
+            DrawArc(Vector2.Zero, BasicAttack.Sweep.Radius, 0, Mathf.Tau, 64, new Color("ffd27e60"), 2, true);
+            DrawArc(Vector2.Zero, BasicAttack.Sweep.Radius - 5, angle - 2, angle, 32, new Color("ffe6aa"), 5, true);
         }
         DrawSetTransform(Vector2.Zero, 0, new Vector2(1, .5f));
         DrawCircle(Vector2.Zero, 21, new Color("090710aa"));
@@ -44,7 +44,7 @@ public partial class Adventurer : Node2D
         var brass = new Color("edc27e");
         switch (Appearance.Class)
         {
-            case Archetype.Warden:
+            case Archetype.Warrior:
                 DrawColoredPolygon([new(-16,-34), new(-23,-29), new(-10,-24),
                     new(0,-27), new(10,-24), new(23,-29), new(16,-34)], brass);
                 break;
@@ -52,7 +52,7 @@ public partial class Adventurer : Node2D
                 DrawColoredPolygon([new(-10,-41), new(-16,-57), new(8,-46)], Appearance.Mantle);
                 DrawLine(new(-10,-29), new(11,-11), new Color("643f2d"), 4);
                 break;
-            case Archetype.Mystic:
+            case Archetype.Mage:
                 DrawArc(new(0,-38), 16, Mathf.Pi, Mathf.Tau, 32, brass, 1, true);
                 DrawCircle(new(0,-57), 3, brass);
                 break;

@@ -10,7 +10,14 @@ public partial class Player : CharacterBody2D
     public Vector2 Facing { get; private set; } = Vector2.Down;
     private MovementInput _input = null!;
 
-    public const float SweepRadius = 78;
+    public BasicAttack Attack { get; private set; } = BasicAttack.Sweep;
+
+    public void Configure(Hero hero)
+    {
+        Attack = BasicAttack.For(hero.Class);
+        GetNode<Adventurer>("Adventurer").Apply(hero);
+    }
+
     public double SweepTime { get; private set; }
     private double _cooldown;
     private Vector2 _spawn;
@@ -21,10 +28,12 @@ public partial class Player : CharacterBody2D
         _input = GetNode<MovementInput>("MovementInput");
     }
 
-    public bool CanReach(Hollow mob)
+    public bool CanReach(Hollow mob) => Trace(GlobalPosition, mob.GlobalPosition).Count == 0;
+
+    public Godot.Collections.Dictionary Trace(Vector2 from, Vector2 to)
     {
-        var ray = PhysicsRayQueryParameters2D.Create(GlobalPosition, mob.GlobalPosition, 1, [GetRid()]);
-        return GetWorld2D().DirectSpaceState.IntersectRay(ray).Count == 0;
+        var ray = PhysicsRayQueryParameters2D.Create(from, to, 1, [GetRid()]);
+        return GetWorld2D().DirectSpaceState.IntersectRay(ray);
     }
 
     public override void _PhysicsProcess(double delta)
@@ -42,12 +51,21 @@ public partial class Player : CharacterBody2D
         _cooldown -= delta;
         if (_input.ConsumeAttack() && _cooldown <= 1e-9)
         {
-            _cooldown = .4;
-            SweepTime = .2;
+            _cooldown = Attack.Cooldown;
+            var end = Attack.EndPoint(this, _input.Aim);
+            if (Attack == BasicAttack.Sweep) SweepTime = .2;
+            else
+            {
+                if (end != GlobalPosition) Facing = GlobalPosition.DirectionTo(end);
+                GetParent().AddChild(new AttackEffect
+                {
+                    Position = Position, Offset = end - GlobalPosition, Attack = Attack, ZIndex = 1
+                });
+            }
             foreach (var child in GetParent().GetChildren())
             {
-                if (child is not Hollow mob || GlobalPosition.DistanceTo(mob.GlobalPosition) > SweepRadius) continue;
-                if (!CanReach(mob) || !mob.TakeHit(Build.Damage)) continue;
+                if (child is not Hollow mob || !Attack.Hits(this, end, mob)) continue;
+                if (!mob.TakeHit(Build.Damage)) continue;
                 Build.RewardKill(mob.Tier);
                 var loot = Loot.Roll(mob.Tier, System.Random.Shared);
                 if (loot.Item != null || loot.Gold > 0)

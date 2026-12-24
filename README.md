@@ -22,7 +22,7 @@ Press **I** to equip one weapon, armor piece and charm from a 16-slot backpack. 
 
 Press **P** to open the shared passive tree. Start with three points. Each node costs one point and requires a connection to the central starting diamond or a learned parent. Any branch can unlock Eclipse. Use **Refund All** to try another build for free.
 
-Each kill grants XP and a potion. Earn one passive point per level. Level 2 takes 100 XP and each following level requires 50 more than the previous one. Excess XP carries forward. Damage bonuses increase each sweep, armor reduces each hit to a minimum of one damage, and speed bonuses add together. Both panels pause gameplay. Esc closes them. Gear, potions and skills survive respawns and reset when you leave the run. I and P are reserved for these panels.
+Each kill grants XP and a potion. Earn one passive point per level. Level 2 takes 100 XP and each following level requires 50 more than the previous one. Excess XP carries forward. Damage bonuses increase every default attack, armor reduces each hit to a minimum of one damage, and speed bonuses add together. Both panels pause gameplay. Esc closes them. Gear, potions and skills survive respawns and reset when you leave the run. I and P are reserved for these panels.
 
 ## Difficulty and loot
 
@@ -66,15 +66,21 @@ If your backpack fills up, sell spare items and return to any uncollected drops.
 
 ## Crypt encounters
 
-Five skeletal Hollows patrol the crypt and chase nearby players. Damaging a Hollow makes it pursue you regardless of distance until it dies or you respawn. A red circle warns of a strike. Leave the circle within 0.45 seconds to avoid taking 8 base damage. Tap right-click once or hold it to repeatedly sweep around your character for 10 base damage per hit, with 0.4 seconds between swings. Common Hollows on Normal have 30 health. Pillars block melee hits.
+Five skeletal Hollows patrol the crypt and chase nearby players. Damaging a Hollow makes it pursue you regardless of distance until it dies or you respawn. A red circle warns of a strike. Leave the circle within 0.45 seconds to avoid taking 8 base damage. Common Hollows on Normal have 30 health. Tap or hold right-click to use your class attack. Each deals 10 base damage, costs no mana and respects pillar cover. Aim at enemies' feet for ranged attacks.
+
+| Class | Default attack | Targeting | Cooldown |
+| --- | --- | --- | --- |
+| Warrior | Sweep | All enemies within 78 pixels | 0.4 s |
+| Ranger | Piercing Shot | A line toward the cursor, up to 560 pixels | 0.45 s |
+| Mage | Arcane Burst | An 85-pixel radius at the cursor, up to 420 pixels away | 0.65 s |
 
 At zero health you return to the entrance with full health. Surviving Hollows return to their patrols. Defeated Hollows stay gone until you call another wave or start a new run.
 
 ## Design and status
 
-The main scene is Scenes/UI/Main.tscn. Choose **New Character**, enter a name (1–18 characters), select Warden, Ranger or Mystic, and pick a mantle color. The preview and player share the Adventurer renderer. Classes are cosmetic and leave movement unchanged.
+The main scene is Scenes/UI/Main.tscn. Choose **New Character**, enter a name (1–18 characters), select Warrior, Ranger or Mage, and pick a mantle color. The preview and player share the Adventurer renderer. All classes share the same equipment options and passive tree.
 
-**Enter Crypt** starts at the spawn point. The bottom HUD shows current and maximum health (100) and mana (50). Hover over the four empty ability slots (Q, E, R, F) to check their assignment. The basic melee sweep uses the right mouse button and costs no mana. Clicking a slot does not move your character.
+**Enter Crypt** starts at the spawn point. The bottom HUD shows current and maximum health (100) and mana (50). Hover over the four empty ability slots (Q, E, R, F) to check their assignment. Clicking a slot does not move your character.
 
 **Esc** pauses the game. Press it again or choose Resume to continue in place. In submenus, Esc goes back.
 
@@ -97,6 +103,7 @@ godot-mono --headless --quit-after 10
 godot-mono --headless res://Tests/MenuTest.tscn
 godot-mono --headless --fixed-fps 60 res://Tests/MovementTest.tscn
 godot-mono --headless --fixed-fps 60 res://Tests/HollowTest.tscn
+godot-mono --headless --fixed-fps 60 res://Tests/AttackTest.tscn
 ```
 
 Expect a PASS line and exit code zero from each test. Manually check key responsiveness, camera tracking, visibility behind pillars and sliding along the perimeter. Check the warning circle and attack timing in a live encounter. Next, add directional idle and walk animations and tune movement through playtesting.

@@ -149,7 +149,7 @@ public partial class PauseMenu : ColorRect
 
     private void RefreshKeys()
     {
-        if (_capture < 0) _hint.Text = "Left click moves. Hold right click to repeat sweeps.";
+        if (_capture < 0) _hint.Text = "Left click moves. Hold right click to repeat attacks.";
         for (int i = 0; i < _keys.Length; i++)
             _bindings[i].Text = i == _capture ? "Listening..." :
                 $"Move {_directions[i]}     ·     {OS.GetKeycodeString(_keys[i])} / {_directions[i]} arrow";

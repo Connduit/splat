@@ -95,7 +95,7 @@ public partial class CharacterPanel : ColorRect
 
     private void Refresh()
     {
-        _stats.Text = $"Sweep   {Build.Damage}       ·       Armor   {Build.Armor}       ·       Speed   {_player.MovementSpeed:0}       ·       Health   {_player.Health.Current}/{_player.Health.Maximum}";
+        _stats.Text = $"Damage   {Build.Damage}       ·       Armor   {Build.Armor}       ·       Speed   {_player.MovementSpeed:0}       ·       Health   {_player.Health.Current}/{_player.Health.Maximum}";
         _points.Text = $"PASSIVE TREE    ·    {Build.Points} points available    ·    Follow a gold line to spend one point";
         _inventory.Refresh();
         for (int i = 0; i < _nodes.Count; i++)

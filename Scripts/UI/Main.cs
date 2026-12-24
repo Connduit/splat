@@ -26,7 +26,7 @@ public partial class Main : Node
         _menu.Hide();
         _crypt = GD.Load<PackedScene>("res://Scenes/Environment/Crypt.tscn").Instantiate<Crypt>();
         _crypt.Difficulty = hero.Difficulty;
-        _crypt.GetNode<Adventurer>("Player/Adventurer").Apply(hero);
+        _crypt.GetNode<Player>("Player").Configure(hero);
         AddChild(_crypt);
         _hud = new GameHud { Name = "GameHud" };
         _interface.AddChild(_hud);

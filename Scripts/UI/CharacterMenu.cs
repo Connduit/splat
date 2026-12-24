@@ -79,7 +79,7 @@ public partial class CharacterMenu : CenterContainer
         }
         var difficulty = ActionButton(_creator, "Difficulty", 746, 510, 448, null);
         difficulty.Text = "Difficulty     Normal";
-        difficulty.TooltipText = "Cycle difficulty for stronger enemies and better loot. Class is cosmetic.";
+        difficulty.TooltipText = "Cycle difficulty for stronger enemies and better loot.";
         difficulty.Pressed += () =>
         {
             var next = (Difficulty)(((int)_hero.Difficulty + 1) % 3);
@@ -98,12 +98,8 @@ public partial class CharacterMenu : CenterContainer
     {
         _hero = _hero with { Class = role };
         _preview.Apply(_hero);
-        _description.Text = role switch
-        {
-            Archetype.Warden => "A sworn guardian in a gilded mantle.",
-            Archetype.Ranger => "A trailfinder in a peaked hood.",
-            _ => "A keeper of the last light, crowned in gold."
-        };
+        var attack = BasicAttack.For(role);
+        _description.Text = $"{attack.Name}   ·   {attack.Description}";
     }
 
     private static void Group(Button button, ButtonGroup group, bool selected)

@@ -10,6 +10,8 @@ public partial class MovementInput : Node
     private bool _held;
     private bool _attackPressed;
     private bool _attackHeld;
+    private Vector2 _cursor;
+    public Vector2 Aim => _player.GetCanvasTransform().AffineInverse() * _cursor;
 
     public bool ConsumeAttack()
     {
@@ -45,6 +47,7 @@ public partial class MovementInput : Node
 
     public override void _Input(InputEvent input)
     {
+        if (input is InputEventMouseMotion motion) _cursor = motion.Position;
         // Releases over UI may never reach _UnhandledInput.
         if (input is InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: false })
             _attackHeld = false;
@@ -54,8 +57,9 @@ public partial class MovementInput : Node
 
     public override void _UnhandledInput(InputEvent input)
     {
-        if (input is InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true })
+        if (input is InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true } attack)
         {
+            _cursor = attack.Position;
             _attackPressed = _attackHeld = true;
             GetViewport().SetInputAsHandled();
             return;

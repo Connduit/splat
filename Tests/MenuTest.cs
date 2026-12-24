@@ -30,17 +30,18 @@ public partial class MenuTest : Node
             if (!Find("EnterCrypt").Disabled) throw new Exception("Blank name accepted");
             field.Text = " Ash ";
             field.EmitSignal(LineEdit.SignalName.TextChanged, field.Text);
-            Click("Mystic");
+            Click("Mage");
             Click("Frost");
             Click("Difficulty");
             Click("EnterCrypt");
             var main = GetNode<Main>("Main");
             var avatar = main.GetNode<Adventurer>("Crypt/Player/Adventurer");
-            if (avatar.Appearance != new Hero("Ash", Archetype.Mystic, new Color("568ac2"), Difficulty.Hard))
+            if (avatar.Appearance != new Hero("Ash", Archetype.Mage, new Color("568ac2"), Difficulty.Hard))
                 throw new Exception("Appearance mismatch");
             void Escape() => GetViewport().PushInput(new InputEventKey
                 { Keycode = Key.Escape, PhysicalKeycode = Key.Escape, Pressed = true }, true);
             var player = avatar.GetParent<Player>();
+            if (player.Attack != BasicAttack.Burst) throw new Exception("Mage default attack missing");
             if (main.GetNode<Hollow>("Crypt/North").MaxHealth != 66 ||
                 main.GetNode<Hollow>("Crypt/East").Damage != 11)
                 throw new Exception("Difficulty or rank scaling failed");

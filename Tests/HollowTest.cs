@@ -44,6 +44,8 @@ public partial class HollowTest : Node
                     break;
                 case 196:
                     if (east != null) throw new Exception("Dead Hollow still present");
+                    if (player.Build.Points != 4 || player.Build.Potions != 3)
+                        throw new Exception("Kill rewards missing");
                     player.Health.SetCurrent(1);
                     player.Position = GetNode<Hollow>("Crypt/West").Position + new Vector2(24,0);
                     break;

@@ -24,11 +24,13 @@ public partial class Hollow : CharacterBody2D
         _home = GlobalPosition;
     }
 
-    public void TakeHit(int damage)
+    public bool TakeHit(int damage)
     {
         Health.SetCurrent(Health.Current - damage);
         _flash = .12;
-        if (Health.Current == 0) QueueFree();
+        if (Health.Current > 0) return false;
+        QueueFree();
+        return true;
     }
 
     public void ResetPatrol()
@@ -54,7 +56,7 @@ public partial class Hollow : CharacterBody2D
             {
                 _cooldown = 1;
                 if (distance <= 44 && _player.CanReach(this))
-                    _player.Health.SetCurrent(_player.Health.Current - Damage);
+                    _player.Health.SetCurrent(_player.Health.Current - Mathf.Max(1, Damage - _player.Build.Armor));
             }
             return;
         }

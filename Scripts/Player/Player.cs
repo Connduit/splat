@@ -3,6 +3,8 @@ using Godot;
 public partial class Player : CharacterBody2D
 {
     [Export(PropertyHint.Range, "0,800,1")] public float Speed { get; set; } = 240;
+    public CharacterBuild Build { get; } = new();
+    public float MovementSpeed => Speed * Build.SpeedPercent / 100f;
     public ResourcePool Health { get; } = new(100);
     public ResourcePool Mana { get; } = new(50);
     public Vector2 Facing { get; private set; } = Vector2.Down;
@@ -43,16 +45,18 @@ public partial class Player : CharacterBody2D
             _cooldown = .4;
             SweepTime = .2;
             foreach (var child in GetParent().GetChildren())
-                if (child is Hollow mob && GlobalPosition.DistanceTo(mob.GlobalPosition) <= SweepRadius && CanReach(mob))
-                    mob.TakeHit(10);
+            {
+                if (child is not Hollow mob || GlobalPosition.DistanceTo(mob.GlobalPosition) > SweepRadius) continue;
+                if (CanReach(mob) && mob.TakeHit(Build.Damage)) Build.RewardKill();
+            }
         }
-        Move(_input.ReadDirection(Speed * (float)delta));
+        Move(_input.ReadDirection(MovementSpeed * (float)delta));
     }
 
     public void Move(Vector2 direction)
     {
         // Screen-relative steering keeps every compass direction equally fast.
-        Velocity = direction.LimitLength() * Speed;
+        Velocity = direction.LimitLength() * MovementSpeed;
         if (!direction.IsZeroApprox())
             Facing = direction.Normalized();
         MoveAndSlide();

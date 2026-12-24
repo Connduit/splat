@@ -179,6 +179,11 @@ public partial class PauseMenu : ColorRect
             _hint.Text = "Use a letter or number. Esc cancels.";
             return;
         }
+        if (code is Key.I or Key.P)
+        {
+            _hint.Text = "I and P open character panels. Try another key.";
+            return;
+        }
         int used = Array.IndexOf(_keys, code);
         if (used >= 0 && used != _capture)
         {

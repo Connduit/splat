@@ -16,9 +16,17 @@ godot-mono --path .
 
 Alternatively open the project with `godot-mono --editor --path .` and press F5. In the prepared cloud shell, first run `source /workspace/tools/activate` to select the installed tools and bundled Godot package feed.
 
+## Inventory and passive skills
+
+Press **I** to equip one weapon, armor piece and charm from six starter items. Click an equipped item to remove it. Drink a potion to recover up to 35 health. You start with two potions.
+
+Press **P** to open the shared passive tree. Start with three points. Each node costs one point and requires a connection to the central starting diamond or a learned parent. Any branch can unlock Eclipse. Use **Refund All** to try another build for free.
+
+Each Hollow grants one point and one potion. Damage bonuses increase each sweep, armor reduces each hit to a minimum of one damage, and speed bonuses add together. Both panels pause gameplay. Esc closes them. Gear, potions and skills survive respawns and reset when you leave the run. I and P are reserved for these panels.
+
 ## Crypt encounters
 
-Five skeletal Hollows patrol the crypt and chase nearby players. A red circle warns of a strike. Leave the circle within 0.45 seconds to avoid losing 8 health. Right-click to sweep around your character for 10 damage per hit, with 0.4 seconds between swings. Each Hollow has 30 health. Pillars block melee hits.
+Five skeletal Hollows patrol the crypt and chase nearby players. A red circle warns of a strike. Leave the circle within 0.45 seconds to avoid taking 8 base damage. Right-click to sweep around your character for 10 base damage per hit, with 0.4 seconds between swings. Each Hollow has 30 health. Pillars block melee hits.
 
 At zero health you return to the entrance with full health. Surviving Hollows return to their patrols. Defeated ones stay gone until you start another run.
 

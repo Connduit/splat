@@ -6,6 +6,7 @@ public partial class Main : Node
     private readonly CharacterMenu _menu = new();
     private readonly PauseMenu _pause = new();
     private Crypt? _crypt;
+    private CharacterPanel? _panel;
     private GameHud? _hud;
 
     public override void _Ready()
@@ -27,6 +28,9 @@ public partial class Main : Node
         AddChild(_crypt);
         _hud = new GameHud { Name = "GameHud" };
         _interface.AddChild(_hud);
+        _panel = new CharacterPanel();
+        _interface.AddChild(_panel);
+        _panel.Bind(_crypt.GetNode<Player>("Player"));
         _interface.MoveChild(_pause, -1);
         _hud.Bind(_crypt.GetNode<Player>("Player"), hero);
         ApplySettings();
@@ -41,6 +45,12 @@ public partial class Main : Node
 
     public override void _Input(InputEvent input)
     {
+        if (_panel != null && input is InputEventKey { Pressed: true, Echo: false, PhysicalKeycode: Key.I or Key.P } key)
+        {
+            GetViewport().SetInputAsHandled();
+            _panel.Open(key.PhysicalKeycode == Key.P);
+            return;
+        }
         if (!input.IsActionPressed("ui_cancel")) return;
         GetViewport().SetInputAsHandled();
         if (_crypt == null) _menu.ShowTitle();
@@ -51,6 +61,8 @@ public partial class Main : Node
     {
         _crypt?.QueueFree();
         _crypt = null;
+        _panel?.QueueFree();
+        _panel = null;
         _hud?.QueueFree();
         _hud = null;
         _menu.ShowTitle();

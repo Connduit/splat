@@ -8,10 +8,44 @@ public partial class Player : CharacterBody2D
     public Vector2 Facing { get; private set; } = Vector2.Down;
     private MovementInput _input = null!;
 
-    public override void _Ready() => _input = GetNode<MovementInput>("MovementInput");
+    public const float SweepRadius = 78;
+    public double SweepTime { get; private set; }
+    private double _cooldown;
+    private Vector2 _spawn;
+
+    public override void _Ready()
+    {
+        _spawn = GlobalPosition;
+        _input = GetNode<MovementInput>("MovementInput");
+    }
+
+    public bool CanReach(Hollow mob)
+    {
+        var ray = PhysicsRayQueryParameters2D.Create(GlobalPosition, mob.GlobalPosition, 1, [GetRid()]);
+        return GetWorld2D().DirectSpaceState.IntersectRay(ray).Count == 0;
+    }
 
     public override void _PhysicsProcess(double delta)
     {
+        if (Health.Current == 0)
+        {
+            _input.Stop();
+            GlobalPosition = _spawn;
+            Health.SetCurrent(Health.Maximum);
+            foreach (var child in GetParent().GetChildren())
+                if (child is Hollow mob) mob.ResetPatrol();
+        }
+
+        SweepTime -= delta;
+        _cooldown -= delta;
+        if (_input.ConsumeAttack() && _cooldown <= 0)
+        {
+            _cooldown = .4;
+            SweepTime = .2;
+            foreach (var child in GetParent().GetChildren())
+                if (child is Hollow mob && GlobalPosition.DistanceTo(mob.GlobalPosition) <= SweepRadius && CanReach(mob))
+                    mob.TakeHit(10);
+        }
         Move(_input.ReadDirection(Speed * (float)delta));
     }
 

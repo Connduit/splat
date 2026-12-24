@@ -3,6 +3,7 @@ using Godot;
 public partial class Adventurer : Node2D
 {
     private Player? _player;
+    private bool _sweeping;
     private Vector2 _facing = Vector2.Down;
     public Hero Appearance { get; private set; } = Hero.Default;
 
@@ -16,13 +17,23 @@ public partial class Adventurer : Node2D
 
     public override void _Process(double delta)
     {
-        if (_player == null || _facing == _player.Facing) return;
+        if (_player == null) return;
+        bool active = _player.SweepTime > 0;
+        if (!active && !_sweeping && _facing == _player.Facing) return;
+        _sweeping = active;
         _facing = _player.Facing;
         QueueRedraw();
     }
 
     public override void _Draw()
     {
+        if (_sweeping && _player != null)
+        {
+            float progress = 1 - (float)_player.SweepTime / .2f;
+            float angle = progress * Mathf.Tau;
+            DrawArc(Vector2.Zero, Player.SweepRadius, 0, Mathf.Tau, 64, new Color("ffd27e60"), 2, true);
+            DrawArc(Vector2.Zero, Player.SweepRadius - 5, angle - 2, angle, 32, new Color("ffe6aa"), 5, true);
+        }
         DrawSetTransform(Vector2.Zero, 0, new Vector2(1, .5f));
         DrawCircle(Vector2.Zero, 21, new Color("090710aa"));
         DrawArc(Vector2.Zero, 21, 0, Mathf.Tau, 48, new Color("be9357"), 2, true);

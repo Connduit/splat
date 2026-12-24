@@ -12,4 +12,4 @@ Build an original isometric dark fantasy action RPG in Godot 4 .NET. Keep gamepl
 
 ## Direction
 
-The current milestone is eight-way exploration. Next refine directional animation and feel. Longer term, aim for weapon-specific combinations, dodging, blocking, heavy attacks and active abilities. Support flexible builds through attributes, skill trees, weapon mastery and randomized equipment with rarities and affixes. Plan for a handcrafted campaign and procedural endgame maps. These are future goals, not authorization to implement them now.
+The prototype includes exploration and basic melee encounters. Next refine directional animation and feel. Longer term, aim for weapon-specific combinations, dodging, blocking, heavy attacks and active abilities. Support flexible builds through attributes, skill trees, weapon mastery and randomized equipment with rarities and affixes. Plan for a handcrafted campaign and procedural endgame maps. These are future goals, not authorization to implement them now.

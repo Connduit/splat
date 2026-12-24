@@ -1,0 +1,27 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Enemies/Hollow.cs" id="1"]
+[ext_resource type="Script" path="res://Scripts/Enemies/HollowView.cs" id="2"]
+
+[sub_resource type="CircleShape2D" id="feet"]
+radius = 11.0
+
+[node name="Hollow" type="CharacterBody2D"]
+motion_mode = 1
+collision_layer = 2
+collision_mask = 3
+script = ExtResource("1")
+MaxHealth = 30
+Damage = 8
+Speed = 90.0
+Sight = 240.0
+
+[node name="Feet" type="CollisionShape2D" parent="."]
+shape = SubResource("feet")
+
+[node name="Navigation" type="NavigationAgent2D" parent="."]
+path_desired_distance = 3.0
+target_desired_distance = 3.0
+
+[node name="Body" type="Node2D" parent="."]
+script = ExtResource("2")

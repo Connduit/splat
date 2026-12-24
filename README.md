@@ -16,11 +16,17 @@ godot-mono --path .
 
 Alternatively open the project with `godot-mono --editor --path .` and press F5. In the prepared cloud shell, first run `source /workspace/tools/activate` to select the installed tools and bundled Godot package feed.
 
+## Crypt encounters
+
+Five skeletal Hollows patrol the crypt and chase nearby players. A red circle warns of a strike. Leave the circle within 0.45 seconds to avoid losing 8 health. Right-click to sweep around your character for 10 damage per hit, with 0.4 seconds between swings. Each Hollow has 30 health. Pillars block melee hits.
+
+At zero health you return to the entrance with full health. Surviving Hollows return to their patrols. Defeated ones stay gone until you start another run.
+
 ## Design and status
 
 The main scene is Scenes/UI/Main.tscn. Choose **New Character**, enter a name (1–18 characters), select Warden, Ranger or Mystic, and pick a mantle color. The preview and player share the Adventurer renderer. Classes are cosmetic and leave movement unchanged.
 
-**Enter Crypt** starts at the spawn point. The bottom HUD shows current and maximum health (100) and mana (50). Hover over the four empty ability slots (Q, E, R, F) to check their assignment. Casting and combat are still planned. Clicking a slot does not move your character.
+**Enter Crypt** starts at the spawn point. The bottom HUD shows current and maximum health (100) and mana (50). Hover over the four empty ability slots (Q, E, R, F) to check their assignment. The basic melee sweep uses the right mouse button and costs no mana. Clicking a slot does not move your character.
 
 **Esc** pauses the game. Press it again or choose Resume to continue in place. In submenus, Esc goes back.
 
@@ -42,6 +48,7 @@ After building, run the main scene briefly and exercise the real player and leve
 godot-mono --headless --quit-after 10
 godot-mono --headless res://Tests/MenuTest.tscn
 godot-mono --headless --fixed-fps 60 res://Tests/MovementTest.tscn
+godot-mono --headless --fixed-fps 60 res://Tests/HollowTest.tscn
 ```
 
-Expect a PASS line and exit code zero from each test. Manually check key responsiveness, camera tracking, visibility behind pillars and sliding along the perimeter. The scene currently supports exploration only. Next, add directional idle and walk animations and tune movement through playtesting.
+Expect a PASS line and exit code zero from each test. Manually check key responsiveness, camera tracking, visibility behind pillars and sliding along the perimeter. Check the warning circle and attack timing in a live encounter. Next, add directional idle and walk animations and tune movement through playtesting.

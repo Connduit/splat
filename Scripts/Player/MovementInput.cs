@@ -8,6 +8,23 @@ public partial class MovementInput : Node
     private int _next;
     private Vector2? _target;
     private bool _held;
+    private bool _attack;
+
+    public bool ConsumeAttack()
+    {
+        bool requested = _attack;
+        _attack = false;
+        return requested;
+    }
+
+    public void Stop()
+    {
+        _attack = _held = false;
+        _target = null;
+        _path = [];
+        _next = 0;
+        _marker.Hide();
+    }
     private ulong _refresh;
 
     public override void _Ready()
@@ -27,6 +44,12 @@ public partial class MovementInput : Node
 
     public override void _UnhandledInput(InputEvent input)
     {
+        if (input is InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true })
+        {
+            _attack = true;
+            GetViewport().SetInputAsHandled();
+            return;
+        }
         if (input is not InputEventMouseButton { ButtonIndex: MouseButton.Left } click) return;
         _held = click.Pressed;
         if (!_held) return;
@@ -46,11 +69,7 @@ public partial class MovementInput : Node
         var keys = Input.GetVector("move_left", "move_right", "move_up", "move_down");
         if (!keys.IsZeroApprox())
         {
-            _held = false;
-            _target = null;
-            _path = [];
-            _next = 0;
-            _marker.Hide();
+            Stop();
             return keys;
         }
 

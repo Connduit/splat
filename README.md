@@ -18,15 +18,29 @@ Alternatively open the project with `godot-mono --editor --path .` and press F5.
 
 ## Inventory and passive skills
 
-Press **I** to equip one weapon, armor piece and charm from six starter items. Click an equipped item to remove it. Drink a potion to recover up to 35 health. You start with two potions.
+Press **I** to equip one weapon, armor piece and charm from a 16-slot backpack. Six slots start filled. Equipped items stay in the backpack and show a diamond. Hover to see slot and rarity. Click an equipped item to remove it. Drink a potion to recover up to 35 health. You start with two potions.
 
 Press **P** to open the shared passive tree. Start with three points. Each node costs one point and requires a connection to the central starting diamond or a learned parent. Any branch can unlock Eclipse. Use **Refund All** to try another build for free.
 
-Each Hollow grants one point and one potion. Damage bonuses increase each sweep, armor reduces each hit to a minimum of one damage, and speed bonuses add together. Both panels pause gameplay. Esc closes them. Gear, potions and skills survive respawns and reset when you leave the run. I and P are reserved for these panels.
+Each kill grants XP and a potion. Earn one passive point per level. Level 2 takes 100 XP and each following level requires 50 more than the previous one. Excess XP carries forward. Damage bonuses increase each sweep, armor reduces each hit to a minimum of one damage, and speed bonuses add together. Both panels pause gameplay. Esc closes them. Gear, potions and skills survive respawns and reset when you leave the run. I and P are reserved for these panels.
+
+## Difficulty and loot
+
+Click Difficulty during character creation to cycle Normal, Hard and Nightmare. Common Hollows have no label. Elite and Rare Hollows have blue and gold labels. Each step in difficulty or rank adds one tier. Each tier adds 12 health, 3 attack damage and 15 XP to the base 40 XP.
+
+| Tier | Gold chance | Gold per drop | Gear chance | Magic or better given gear | Rare given gear |
+| --- | --- | --- | --- | --- | --- |
+| 0 | 60% | 4–9 | 35% | 30% | 5% |
+| 1 | 69% | 8–18 | 48% | 45% | 13% |
+| 2 | 78% | 12–27 | 61% | 60% | 21% |
+| 3 | 87% | 16–36 | 74% | 75% | 29% |
+| 4 | 96% | 20–45 | 87% | 90% | 37% |
+
+Walk within 54 pixels to pick up drops automatically. Gold rolls independently of gear and uses no backpack space. White, blue and gold gear names indicate Common, Magic and Rare quality. Higher quality grants larger bonuses. Gold has no spending system yet. XP, gold and equipment last for the current run.
 
 ## Crypt encounters
 
-Five skeletal Hollows patrol the crypt and chase nearby players. A red circle warns of a strike. Leave the circle within 0.45 seconds to avoid taking 8 base damage. Right-click to sweep around your character for 10 base damage per hit, with 0.4 seconds between swings. Each Hollow has 30 health. Pillars block melee hits.
+Five skeletal Hollows patrol the crypt and chase nearby players. A red circle warns of a strike. Leave the circle within 0.45 seconds to avoid taking 8 base damage. Right-click to sweep around your character for 10 base damage per hit, with 0.4 seconds between swings. Common Hollows on Normal have 30 health. Pillars block melee hits.
 
 At zero health you return to the entrance with full health. Surviving Hollows return to their patrols. Defeated ones stay gone until you start another run.
 

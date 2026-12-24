@@ -18,10 +18,13 @@ position = Vector2(-365, 60)
 position = Vector2(365, 60)
 
 [node name="North" parent="." instance=ExtResource("3")]
+Rank = 2
 position = Vector2(0, -235)
 
 [node name="SouthWest" parent="." instance=ExtResource("3")]
+Rank = 1
 position = Vector2(-155, 365)
 
 [node name="SouthEast" parent="." instance=ExtResource("3")]
+Rank = 1
 position = Vector2(155, 365)

@@ -2,6 +2,8 @@ using Godot;
 
 public partial class Hollow : CharacterBody2D
 {
+    [Export] public MonsterRank Rank { get; set; }
+    public int Tier { get; private set; }
     [Export] public int MaxHealth { get; set; } = 30;
     [Export] public int Damage { get; set; } = 8;
     [Export] public float Speed { get; set; } = 90;
@@ -18,6 +20,9 @@ public partial class Hollow : CharacterBody2D
 
     public override void _Ready()
     {
+        Tier = Loot.Tier(GetParent<Crypt>().Difficulty, Rank);
+        MaxHealth += Tier * 12;
+        Damage += Tier * 3;
         Health = new(MaxHealth);
         _agent = GetNode<NavigationAgent2D>("Navigation");
         _player = GetNode<Player>("../Player");

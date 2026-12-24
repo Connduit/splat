@@ -32,14 +32,25 @@ public partial class MenuTest : Node
             field.EmitSignal(LineEdit.SignalName.TextChanged, field.Text);
             Click("Mystic");
             Click("Frost");
+            Click("Difficulty");
             Click("EnterCrypt");
             var main = GetNode<Main>("Main");
             var avatar = main.GetNode<Adventurer>("Crypt/Player/Adventurer");
-            if (avatar.Appearance != new Hero("Ash", Archetype.Mystic, new Color("568ac2")))
+            if (avatar.Appearance != new Hero("Ash", Archetype.Mystic, new Color("568ac2"), Difficulty.Hard))
                 throw new Exception("Appearance mismatch");
             void Escape() => GetViewport().PushInput(new InputEventKey
                 { Keycode = Key.Escape, PhysicalKeycode = Key.Escape, Pressed = true }, true);
             var player = avatar.GetParent<Player>();
+            if (main.GetNode<Hollow>("Crypt/North").MaxHealth != 66 ||
+                main.GetNode<Hollow>("Crypt/East").Damage != 11)
+                throw new Exception("Difficulty or rank scaling failed");
+            var drop = new LootDrop { Position = player.Position,
+                Contents = new Loot(9, new Gear("Test axe", GearSlot.Weapon, new(Power: 8), Quality.Rare)) };
+            main.GetNode("Crypt").AddChild(drop);
+            for (int frame = 0; frame < 26; frame++)
+                await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+            if (player.Build.Gold != 9 || player.Build.Items.Count != 7 || IsInstanceValid(drop))
+                throw new Exception("Pickup failed");
             var hud = (GameHud)main.FindChild("GameHud", true, false);
             var bar = hud.GetNode<Control>("Bar");
             var health = bar.GetNode("Health").GetChild<Label>(1);
@@ -67,6 +78,8 @@ public partial class MenuTest : Node
                 { PhysicalKeycode = key, Keycode = key, Pressed = true }, true);
             Press(Key.I);
             if (!GetTree().Paused) throw new Exception("Inventory did not pause");
+            Click("Gear6");
+            if (player.Build.Damage != 18) throw new Exception("Loot equip failed");
             Click("Drink");
             Click("Gear0");
             if (player.Health.Current != 82 || player.Build.Potions != 1 || player.Build.Damage != 13)

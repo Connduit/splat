@@ -5,6 +5,35 @@ public partial class HollowTest : Node
 {
     private int _tick;
 
+    private static void CheckProgression()
+    {
+        var build = new CharacterBuild();
+        build.Learn(0);
+        for (int i = 0; i < 3; i++) build.RewardKill(0);
+        if (build.Level != 2 || build.Experience != 20 || build.Points != 3)
+            throw new Exception("XP carryover or point allocation failed");
+        build.Reset();
+        if (build.Points != 4) throw new Exception("Refund lost level points");
+
+        int lastGold = 0, lastGear = 0, lastRare = 0;
+        for (int tier = 0; tier <= 4; tier++)
+        {
+            var random = new Random(42);
+            int gold = 0, gear = 0, rare = 0;
+            for (int i = 0; i < 5000; i++)
+            {
+                var loot = Loot.Roll(tier, random);
+                gold += loot.Gold;
+                if (loot.Item == null) continue;
+                gear++;
+                if (loot.Item.Quality == Quality.Rare) rare++;
+            }
+            if (gold <= lastGold || gear <= lastGear || rare <= lastRare)
+                throw new Exception("Loot scaling failed");
+            (lastGold, lastGear, lastRare) = (gold, gear, rare);
+        }
+    }
+
     private void Sweep()
     {
         foreach (bool pressed in new[] { true, false })
@@ -20,6 +49,9 @@ public partial class HollowTest : Node
             var east = GetNodeOrNull<Hollow>("Crypt/East");
             switch (_tick++)
             {
+                case 0:
+                    CheckProgression();
+                    break;
                 case 30:
                     if (east.Position.X <= 365) throw new Exception("Patrol did not start");
                     player.Position = new(250,60);
@@ -44,7 +76,7 @@ public partial class HollowTest : Node
                     break;
                 case 196:
                     if (east != null) throw new Exception("Dead Hollow still present");
-                    if (player.Build.Points != 4 || player.Build.Potions != 3)
+                    if (player.Build.Experience != 40 || player.Build.Points != 3 || player.Build.Potions != 3)
                         throw new Exception("Kill rewards missing");
                     player.Health.SetCurrent(1);
                     player.Position = GetNode<Hollow>("Crypt/West").Position + new Vector2(24,0);

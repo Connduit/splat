@@ -17,6 +17,7 @@ public partial class CharacterPanel : ColorRect
     private CharacterBuild Build => _player.Build;
     private Label _stats = null!;
     private Label _points = null!;
+    private Label _bag = null!;
     private Button _drink = null!;
 
     public void Bind(Player player)
@@ -56,18 +57,17 @@ public partial class CharacterPanel : ColorRect
 
     private void BuildInventory()
     {
-        Caption(_inventory, "INVENTORY    ·    Choose one item per row. Click again to remove.", 94);
-        foreach (var item in Build.Items)
+        _bag = Caption(_inventory, "", 90);
+        for (int i = 0; i < CharacterBuild.Capacity; i++)
         {
-            int index = _gear.Count;
-            int y = 148 + index / 2 * 84;
-            if (index % 2 == 0)
-                _inventory.AddChild(new Label { Text = item.Slot.ToString(), Position = new(40,y+15) });
-            var button = ActionButton(_inventory, "Gear" + index, 130 + index % 2 * 334, y, 322, () =>
+            int index = i;
+            var button = ActionButton(_inventory, "Gear" + index, 32 + i % 4 * 191, 130 + i / 4 * 68, 183, () =>
             {
-                Build.Toggle(item);
+                if (index >= Build.Items.Count) return;
+                Build.Toggle(Build.Items[index]);
                 Refresh();
             });
+            button.AddThemeFontSizeOverride("font_size", 14);
             button.ToggleMode = true;
             _gear.Add(button);
         }
@@ -123,12 +123,23 @@ public partial class CharacterPanel : ColorRect
     {
         _stats.Text = $"Sweep   {Build.Damage}       ·       Armor   {Build.Armor}       ·       Speed   {_player.MovementSpeed:0}       ·       Health   {_player.Health.Current}/{_player.Health.Maximum}";
         _points.Text = $"PASSIVE TREE    ·    {Build.Points} points available    ·    Follow a gold line to spend one point";
+        _bag.Text = $"Backpack   {Build.Items.Count}/{CharacterBuild.Capacity}     ·     {Build.Gold} gold     ·     Level {Build.Level}     ·     {Build.Experience}/{Build.NextLevel} XP";
         for (int i = 0; i < _gear.Count; i++)
         {
+            var button = _gear[i];
+            button.Disabled = i >= Build.Items.Count;
+            if (button.Disabled)
+            {
+                button.Text = "—";
+                continue;
+            }
             var item = Build.Items[i];
             bool active = Build.Equipped(item);
-            _gear[i].ButtonPressed = active;
-            _gear[i].Text = $"{item.Name}{(active ? "   [Equipped]" : "")}\n{item.Bonus.Description}";
+            button.ButtonPressed = active;
+            button.Text = $"{(active ? "◆ " : "")}{item.Name}\n{item.Bonus.Description}";
+            button.TooltipText = $"{item.Quality} {item.Slot}  ·  {(active ? "Unequip" : "Equip")}";
+            button.AddThemeColorOverride("font_color", LootDrop.Tint(item.Quality));
+            button.AddThemeColorOverride("font_pressed_color", LootDrop.Tint(item.Quality));
         }
         _drink.Text = $"Drink health potion   (+35)      × {Build.Potions}";
         _drink.Disabled = Build.Potions == 0 || _player.Health.Current == _player.Health.Maximum;

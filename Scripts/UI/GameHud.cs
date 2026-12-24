@@ -18,6 +18,30 @@ public partial class GameHud : Control
         };
         identity.AddThemeConstantOverride("outline_size", 5);
         AddChild(identity);
+        var progress = new Label { Position = new(24, 47), MouseFilter = MouseFilterEnum.Ignore };
+        progress.AddThemeConstantOverride("outline_size", 4);
+        AddChild(progress);
+        var build = player.Build;
+        void UpdateProgress()
+        {
+            progress.Text = $"{hero.Difficulty}     Level {build.Level}     {build.Experience} / {build.NextLevel} XP     {build.Gold} gold";
+        }
+        var rewards = new VBoxContainer { Position = new(24, 77), MouseFilter = MouseFilterEnum.Ignore };
+        AddChild(rewards);
+        void ShowReward(string message)
+        {
+            UpdateProgress();
+            var notice = new Label { Text = message, Modulate = Gold, MouseFilter = MouseFilterEnum.Ignore };
+            notice.AddThemeConstantOverride("outline_size", 4);
+            rewards.AddChild(notice);
+            var fade = notice.CreateTween();
+            fade.TweenInterval(2);
+            fade.TweenProperty(notice, "modulate:a", 0, .4);
+            fade.TweenCallback(Callable.From(notice.QueueFree));
+        }
+        UpdateProgress();
+        build.Rewarded += ShowReward;
+        TreeExiting += () => build.Rewarded -= ShowReward;
 
         var bar = new Control { Name = "Bar", Size = new(560, 124), MouseFilter = MouseFilterEnum.Ignore };
         AddChild(bar);

@@ -47,7 +47,11 @@ public partial class Player : CharacterBody2D
             foreach (var child in GetParent().GetChildren())
             {
                 if (child is not Hollow mob || GlobalPosition.DistanceTo(mob.GlobalPosition) > SweepRadius) continue;
-                if (CanReach(mob) && mob.TakeHit(Build.Damage)) Build.RewardKill();
+                if (!CanReach(mob) || !mob.TakeHit(Build.Damage)) continue;
+                Build.RewardKill(mob.Tier);
+                var loot = Loot.Roll(mob.Tier, System.Random.Shared);
+                if (loot.Item != null || loot.Gold > 0)
+                    GetParent().AddChild(new LootDrop { Position = mob.Position, Contents = loot });
             }
         }
         Move(_input.ReadDirection(MovementSpeed * (float)delta));

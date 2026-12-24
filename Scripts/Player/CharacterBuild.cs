@@ -13,12 +13,20 @@ public sealed record Bonus(int Power = 0, int Guard = 0, int Haste = 0)
     }.Where(text => text.Length > 0));
 }
 
-public sealed record Gear(string Name, GearSlot Slot, Bonus Bonus);
+public sealed class Gear(string name, GearSlot slot, Bonus bonus, Quality quality = Quality.Common)
+{
+    public string Name { get; } = name;
+    public GearSlot Slot { get; } = slot;
+    public Bonus Bonus { get; } = bonus;
+    public Quality Quality { get; } = quality;
+}
 public sealed record Passive(string Name, Bonus Bonus, params int[] Parents);
 
 public sealed class CharacterBuild
 {
-    public IReadOnlyList<Gear> Items { get; } = new Gear[]
+    public const int Capacity = 16;
+    public IReadOnlyList<Gear> Items => _items;
+    private readonly List<Gear> _items = new(Capacity)
     {
         new("Iron cleaver", GearSlot.Weapon, new(Power: 3)),
         new("Duelist blade", GearSlot.Weapon, new(Power: 1, Haste: 8)),
@@ -42,8 +50,12 @@ public sealed class CharacterBuild
 
     private readonly Dictionary<GearSlot, Gear> _equipped = new();
     private readonly HashSet<int> _learned = new();
-    private int _earned = 3;
-    public int Points => _earned - _learned.Count;
+    public int Level { get; private set; } = 1;
+    public int Experience { get; private set; }
+    public int NextLevel => 100 + 50 * (Level - 1);
+    public int Gold { get; private set; }
+    public int Points => 3 + (Level - 1) - _learned.Count;
+    public event System.Action<string>? Rewarded;
     public int Potions { get; private set; } = 2;
     public int Damage { get; private set; } = 10;
     public int Armor { get; private set; }
@@ -85,10 +97,32 @@ public sealed class CharacterBuild
         Recalculate();
     }
 
-    public void RewardKill()
+    public void RewardKill(int tier)
     {
-        _earned++;
+        int xp = Loot.Experience(tier);
+        int previous = Level;
+        Experience += xp;
+        while (Experience >= NextLevel)
+        {
+            Experience -= NextLevel;
+            Level++;
+        }
         Potions++;
+        Rewarded?.Invoke($"+{xp} XP   +1 potion" + (Level > previous ? $"   Level {Level}  +1 skill point" : ""));
+    }
+
+    public void CollectGold(int amount)
+    {
+        Gold += amount;
+        Rewarded?.Invoke($"+{amount} gold");
+    }
+
+    public bool Store(Gear item)
+    {
+        if (_items.Count >= Capacity || _items.Contains(item)) return false;
+        _items.Add(item);
+        Rewarded?.Invoke($"{item.Quality} {item.Name}");
+        return true;
     }
 
     public void Drink(ResourcePool health)

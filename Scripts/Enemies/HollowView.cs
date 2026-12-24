@@ -16,6 +16,12 @@ public partial class HollowView : Node2D
     public override void _Draw()
     {
         var bone = new Color("dfd3aa");
+        if (_mob.Rank != MonsterRank.Common)
+        {
+            var color = _mob.Rank == MonsterRank.Rare ? new Color("ffd168") : new Color("86caff");
+            DrawString(ThemeDB.FallbackFont, new(-50,-60), _mob.Rank.ToString(), HorizontalAlignment.Center, 100, 14, color);
+            bone = color;
+        }
         var ember = new Color("ff5936");
         var dark = new Color("16101f");
         if (_mob.WindingUp)

@@ -2,6 +2,7 @@ using Godot;
 
 public partial class Crypt : Node2D
 {
+    public Difficulty Difficulty { get; set; }
     private const int Radius = 10;
     private static Vector2 Tile(int x, int y) => new((x - y) * 64, (x + y) * 32);
 

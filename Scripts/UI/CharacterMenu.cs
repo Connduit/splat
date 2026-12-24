@@ -77,7 +77,15 @@ public partial class CharacterMenu : CenterContainer
             Group(button, colors, dye == _hero.Mantle);
             button.AddThemeColorOverride("font_color", dye.Lightened(.45f));
         }
-        Caption(_creator, "Class changes your look only.", 746, 516, 15);
+        var difficulty = ActionButton(_creator, "Difficulty", 746, 510, 448, null);
+        difficulty.Text = "Difficulty     Normal";
+        difficulty.TooltipText = "Cycle difficulty for stronger enemies and better loot. Class is cosmetic.";
+        difficulty.Pressed += () =>
+        {
+            var next = (Difficulty)(((int)_hero.Difficulty + 1) % 3);
+            _hero = _hero with { Difficulty = next };
+            difficulty.Text = $"Difficulty     {next}";
+        };
         ActionButton(_creator, "Back", 746, 580, 128, ShowTitle);
         _enter = ActionButton(_creator, "Enter Crypt", 886, 580, 308, () =>
         {

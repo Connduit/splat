@@ -40,6 +40,12 @@ public partial class Main : Node
         _services.Bind(_crypt);
         _interface.MoveChild(_pause, -1);
         _hud.Bind(_crypt.GetNode<Player>("Player"), hero, _services);
+        if (TouchControls.Enabled)
+        {
+            var controls = new TouchControls();
+            _hud.AddChild(controls);
+            controls.Bind(_hud, _crypt.GetNode<Player>("Player"), _panel, _pause);
+        }
         ApplySettings();
     }
 
@@ -110,6 +116,18 @@ public partial class Main : Node
         if (_hud == null || _crypt == null) return;
         _hud.Visible = _pause.ShowHud;
         _crypt.GetNode<Camera2D>("Player/Camera2D").Zoom = Vector2.One * _pause.Zoom;
+    }
+
+    public override void _Notification(int what)
+    {
+        if (!IsInsideTree() || !TouchControls.Enabled) return;
+        if (what == NotificationWMGoBackRequest)
+        {
+            foreach (bool down in new[] { true, false })
+                GetViewport().PushInput(new InputEventKey { Keycode = Key.Escape, PhysicalKeycode = Key.Escape, Pressed = down }, true);
+        }
+        if ((what == NotificationApplicationPaused || what == NotificationApplicationFocusOut) &&
+            _crypt != null && !_crypt.Finished && !GetTree().Paused) _pause.Open();
     }
 
     public override void _Input(InputEvent input)

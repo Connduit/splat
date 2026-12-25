@@ -25,10 +25,16 @@ public sealed record Bonus(int Power = 0, int Guard = 0, int Haste = 0,
 
 public sealed class Gear(string name, GearSlot slot, Bonus bonus, Quality quality = Quality.Common, int requiredLevel = 1)
 {
+    public static Gear FromRolls(string name, GearSlot slot, Quality quality, int level, IReadOnlyList<GearRoll> rolls) =>
+        new(name, slot, GearRoll.Total(rolls), quality, level) { Rolls = rolls };
+
+    public IReadOnlyList<GearRoll> Rolls { get; private init; } = GearRoll.FixedStats(bonus);
+    public string Ranges => Identified ? string.Join("\n", Rolls) : "Unidentified";
     public string Name { get; } = name;
     public GearSlot Slot { get; internal set; } = slot;
     public int RequiredLevel { get; } = requiredLevel;
-    public string Details => $"{Name} · {Quality} {Crafting.Label(Slot)} · Lv {RequiredLevel}\n{Bonus.Description}";
+    public bool Identified { get; internal set; } = true;
+    public string Details => $"{Name} · {Quality} {Crafting.Label(Slot)} · Lv {RequiredLevel}\n{(Identified ? Bonus.Description : "Unidentified · use a scroll in your bag")}";
     public Bonus Bonus { get; } = bonus;
     public Quality Quality { get; } = quality;
     internal Gem?[] Sockets { get; } = new Gem?[Crafting.Base(slot) == GearSlot.Flask ? 0 : 3 + (int)quality];
@@ -83,7 +89,7 @@ public sealed partial class CharacterBuild
 
     public bool Toggle(Gear item)
     {
-        if (Level < item.RequiredLevel) return false;
+        if (!item.Identified || Level < item.RequiredLevel) return false;
         int index = _items.IndexOf(item);
         if (index >= 0) item.Slot = Target(item);
         var previous = Worn(item.Slot);
@@ -259,7 +265,7 @@ public sealed partial class CharacterBuild
         if (item != null && _items.Count >= Capacity) return false;
         Gold -= cost;
         if (item == null) Potions++;
-        else _items.Add(new Gear(item.Name, item.Slot, item.Bonus, item.Quality, item.RequiredLevel));
+        else _items.Add(Gear.FromRolls(item.Name, item.Slot, item.Quality, item.RequiredLevel, item.Rolls));
         Rewarded?.Invoke($"Bought {item?.Name ?? "potion"}  −{cost} gold");
         return true;
     }
@@ -282,6 +288,25 @@ public sealed partial class CharacterBuild
     {
         if (Equipped(item) || !_items.Remove(item)) return false;
         CollectGold(Trade.Value(item));
+        return true;
+    }
+
+    public int Scrolls { get; private set; }
+    public static readonly Materials ScrollCost = new(2, 0);
+
+    public bool MakeScroll()
+    {
+        if (!Materials.Covers(ScrollCost)) return false;
+        Materials -= ScrollCost;
+        Scrolls++;
+        return true;
+    }
+
+    public bool Identify(Gear item)
+    {
+        if (item.Identified || Scrolls == 0 || !_items.Contains(item)) return false;
+        item.Identified = true;
+        Scrolls--;
         return true;
     }
 
@@ -319,7 +344,7 @@ public sealed partial class CharacterBuild
     {
         int index = _items.IndexOf(item);
         int cost = Trade.ForgeCost(item);
-        if ((index < 0 && !Equipped(item)) || item.Quality == Quality.Rare || Gold < cost) return false;
+        if ((index < 0 && !Equipped(item)) || !item.Identified || item.Quality == Quality.Rare || Gold < cost) return false;
         var improved = Trade.Improve(item);
         Gold -= cost;
         Replace(item, improved, index);

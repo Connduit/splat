@@ -7,6 +7,7 @@ public partial class ItemSocket : Button
     private static readonly Color Steel = new("9cadc2");
     private static readonly Color Shadow = new("3b4053");
     public Gear? Item { get; private set; }
+    public GearSlot? Placeholder { get; set; }
     private bool _equipped;
 
     public void Display(Gear? item, bool equipped)
@@ -15,7 +16,7 @@ public partial class ItemSocket : Button
         _equipped = equipped;
         Disabled = item == null;
         MouseDefaultCursorShape = Disabled ? CursorShape.Arrow : CursorShape.PointingHand;
-        AccessibilityName = item == null ? "Empty slot" : $"{item.Name}, {item.Quality} {item.Slot}, {item.Bonus.Description}";
+        AccessibilityName = item?.Details ?? (Placeholder is GearSlot slot ? $"Empty {Crafting.Label(slot)}" : "Empty slot");
         QueueRedraw();
     }
 
@@ -28,21 +29,26 @@ public partial class ItemSocket : Button
         DrawRect(rect.Grow(-3), new Color(tint, Disabled ? .04f : .1f));
         DrawRect(rect.Grow(-1), new Color(edge, Disabled ? .7f : .85f),  false, 1);
         DrawRect(rect.Grow(-4), new Color(edge,.14f), false);
-        if (Item == null)
+        if (Item == null && Placeholder == null)
         {
             DrawCircle(Size/2, 2, tint);
             return;
         }
 
+        if (Item is { Identified: false })
+        {
+            DrawString(ThemeDB.FallbackFont, new(0, Size.Y/2 + 9), "?", HorizontalAlignment.Center, Size.X, 28, tint);
+            return;
+        }
         float scale = (Mathf.Min(Size.X, Size.Y)-8)/56;
         DrawSetTransform(Size/2, 0, Vector2.One * scale);
-        switch (Crafting.Base(Item.Slot))
+        switch (Crafting.Base(Item?.Slot ?? Placeholder!.Value))
         {
             case GearSlot.Weapon:
                 DrawSetTransform(Size/2, .65f, Vector2.One * scale);
                 DrawLine(new(0,21),new(0,-16),new Color("975835"),5);
                 DrawCircle(new(0,21),3,Brass);
-                if (Item.Name.Contains("blade"))
+                if (Item == null || Item.Name.Contains("blade"))
                 {
                     DrawColoredPolygon([new(-4,8),new(-4,-15),new(0,-25),new(4,-15),new(4,8)],Steel);
                     DrawColoredPolygon([new(-4,8),new(-4,-15),new(0,-25),new(0,8)],Colors.Ivory);
@@ -56,7 +62,7 @@ public partial class ItemSocket : Button
                 }
                 break;
             case GearSlot.Armor:
-                if (Item.Bonus.Haste > 0)
+                if (Item?.Bonus.Haste > 0)
                 {
                     DrawColoredPolygon([new(-10,-12),new(0,-20),new(10,-12),new(19,19),new(-19,19)],new Color("548376"));
                     DrawColoredPolygon([new(0,-12),new(10,17),new(-9,13)],Shadow);
@@ -109,18 +115,19 @@ public partial class ItemSocket : Button
                 break;
             case GearSlot.Charm:
                 DrawPolyline([new(-15,-17),new(-10,-7),new(0,1),new(10,-7),new(15,-17)],Brass,2,true);
-                if (Item.Name == "Wolf tooth")
+                if (Item?.Name == "Wolf tooth")
                     DrawColoredPolygon([new(-7,0),new(7,0),new(5,12),new(-6,22),new(-2,11)],Colors.Ivory);
                 else
                 {
                     DrawCircle(new(0,8),11,Brass);
                     DrawColoredPolygon([new(0,-2),new(8,8),new(0,18),new(-8,8)],
-                        Item.Bonus.Guard > 0 ? new Color("995170") : new Color("3a999c"));
+                        Item?.Bonus.Guard > 0 ? new Color("995170") : new Color("3a999c"));
                     DrawLine(new(-4,8),new(0,3),Colors.Ivory,2,true);
                 }
                 break;
         }
         DrawSetTransform(Vector2.Zero);
+        if (Item == null) DrawRect(rect.Grow(-2), new Color("110d16ba"));
         if (_equipped)
         {
             DrawColoredPolygon([new(0,0),new(20,0),new(0,20)],Brass);

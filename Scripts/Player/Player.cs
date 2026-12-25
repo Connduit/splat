@@ -102,7 +102,7 @@ public partial class Player : CharacterBody2D
         if (_input.ConsumeAttack() && _cooldown <= 1e-9)
         {
             _cooldown = Attack.Cooldown * 100 / Build.Effects.AttackRate;
-            var end = Attack.EndPoint(this, _input.Aim);
+            var end = Attack.EndPoint(this, _input.AimFor(-1));
             if (Attack == BasicAttack.Sweep) SweepTime = .2;
             else
             {
@@ -124,8 +124,9 @@ public partial class Player : CharacterBody2D
             _manaCredit -= restored;
         }
         for (int i = 0; i < SkillBook.Keys.Length; i++)
-            if (_input.ConsumeSkill(i) && Build.Skills[i] is Skill skill)
-                Cast(skill, _input.Aim);
+            if (_input.ConsumeSkill(i) && Build.Skills[i] is Skill skill && Build.Skills.Remaining(skill) <= 1e-9 &&
+                Mana.Current >= Build.Skills.Effective(skill).Mana)
+                Cast(skill, _input.AimFor(i));
         Move(_input.ReadDirection(MovementSpeed * (float)delta));
     }
 

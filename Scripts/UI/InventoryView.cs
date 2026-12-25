@@ -11,6 +11,9 @@ public partial class InventoryView : Panel
     private Player _player = null!;
     private CharacterBuild Build => _player.Build;
     private Button _swap = null!;
+    private Button _ranges = null!;
+    private bool _shift;
+    private Button _scroll = null!;
     private Button _drink = null!;
     private Label _level = null!, _space = null!, _stats = null!, _title = null!, _detail = null!;
     private ItemSocket? _inspected;
@@ -30,24 +33,45 @@ public partial class InventoryView : Panel
         exit.Size = new(42,38);
         exit.Name = "CloseBag";
         exit.TooltipText = "Close (Esc)";
-        GearSlot[] layout = [
-            GearSlot.Weapon, GearSlot.Helmet, GearSlot.Armor, GearSlot.Charm, GearSlot.Offhand,
-            GearSlot.Gloves, GearSlot.Ring, GearSlot.Belt, GearSlot.Ring2, GearSlot.Boots,
-            GearSlot.Flask, GearSlot.Flask2, GearSlot.Flask3, GearSlot.Flask4, GearSlot.Flask5
-        ];
-        for (int i = 0; i < layout.Length; i++)
+        void Wear(GearSlot slot, int center, int top, int width, int height)
         {
-            var type = layout[i];
-            int x = 47 + i % 5 * 98, y = 89 + i / 5 * 78;
-            _rack[(int)type] = Socket("Worn" + type, x, y, 50);
-            var caption = TextLine(this, Crafting.Label(type), y + 50, 13);
-            caption.Size = new(96,20);
-            caption.Position = new(x - 23, y + 50);
+            var socket = Socket("Worn" + slot, center - width / 2, top, width);
+            socket.Size = new(width,height);
+            socket.Placeholder = slot;
+            _rack[(int)slot] = socket;
+            if (Crafting.Base(slot) == GearSlot.Flask) return;
+            var caption = TextLine(this, Crafting.Label(slot), top + height, 12);
+            caption.Size = new(92,18);
+            caption.Position = new(center - 46, top + height);
         }
+        Wear(GearSlot.Helmet, 268, 76, 58, 48);
+        Wear(GearSlot.Armor, 268, 144, 82, 70);
+        Wear(GearSlot.Belt, 268, 234, 96, 36);
+        Wear(GearSlot.Charm, 356, 88, 44, 44);
+        Wear(GearSlot.Weapon, 71, 98, 76, 132);
+        Wear(GearSlot.Offhand, 465, 98, 76, 132);
+        Wear(GearSlot.Ring, 174, 151, 44, 44);
+        Wear(GearSlot.Ring2, 362, 151, 44, 44);
+        Wear(GearSlot.Gloves, 153, 220, 60, 56);
+        Wear(GearSlot.Boots, 383, 220, 60, 56);
+        GearSlot[] flasks = [GearSlot.Flask, GearSlot.Flask2, GearSlot.Flask3, GearSlot.Flask4, GearSlot.Flask5];
+        for (int i = 0; i < flasks.Length; i++) Wear(flasks[i], 164 + i * 52, 300, 46, 46);
+        var flaskLabel = TextLine(this, "FLASKS", 314, 12);
+        flaskLabel.Position = new(34,314);
+        flaskLabel.Size = new(90,20);
         _swap = ActionButton(this, "SwapHands", 18, 14, 136, () => { Build.SwapHands(); Refresh(); });
         _swap.Size = new(136,34);
         _swap.AddThemeFontSizeOverride("font_size", 13);
-        _stats = TextLine(this, "", 333, 15);
+        _ranges = ActionButton(this, "Ranges", 368, 14, 92, null);
+        _ranges.Size = new(92,34);
+        _ranges.ToggleMode = true;
+        _ranges.TooltipText = "Inspect roll ranges without equipping. Hold Shift for a quick look.";
+        _ranges.Toggled += on =>
+        {
+            _ranges.Text = on ? "Inspecting" : "Ranges";
+            if (_inspected != null) Inspect(_inspected);
+        };
+        _stats = TextLine(this, "", 351, 15);
         _space = TextLine(this, "", 382, 15);
         for (int i = 0; i < _bag.Length; i++)
             _bag[i] = Socket("Gear" + i, 22 + i%8*62, 420 + i/8*62, 58);
@@ -58,7 +82,16 @@ public partial class InventoryView : Panel
             Refresh();
         }, true);
         ActionButton(this, "Passives [P]", 296, 570, 218, passives);
-        TextLine(this, "Hover to compare   ·   Click to equip or remove", 636, 14);
+        _scroll = ActionButton(this, "MakeScroll", 22, 633, 266, () =>
+        {
+            Build.MakeScroll();
+            Refresh();
+        });
+        _scroll.Size = new(266,36);
+        _scroll.AddThemeFontSizeOverride("font_size", 14);
+        var hint = TextLine(this, "Tap ? gear to identify", 640, 14);
+        hint.Position = new(296,640);
+        hint.Size = new(218,22);
         AddChild(_card);
         _title = TextLine(_card, "", 16, 20);
         _detail = TextLine(_card, "", 52, 15);
@@ -68,7 +101,9 @@ public partial class InventoryView : Panel
         {
             if (!IsVisibleInTree())
             {
+                _shift = false;
                 _inspected = null;
+                _ranges.ButtonPressed = false;
                 _card.Hide();
             }
         };
@@ -91,7 +126,22 @@ public partial class InventoryView : Panel
         socket.Pressed += () =>
         {
             if (socket.Item == null) return;
+            if (_ranges.ButtonPressed)
+            {
+                Inspect(socket);
+                return;
+            }
             var item = socket.Item;
+            if (!item.Identified)
+            {
+                if (Build.Identify(item))
+                {
+                    Refresh();
+                    Inspect(socket);
+                }
+                else _space.Text = "Make a scroll with 2 iron. Recycle gear at the forge.";
+                return;
+            }
             bool changed = Build.Toggle(item);
             Refresh();
             if (!changed) _space.Text = Build.Level < item.RequiredLevel ? $"Requires level {item.RequiredLevel}" : "Backpack full. Free a slot or swap gear directly.";
@@ -117,11 +167,24 @@ public partial class InventoryView : Panel
             Dismiss(socket);
             return;
         }
+        if (Input.IsKeyPressed(Key.Shift)) _shift = true;
         _inspected = socket;
         var tint = LootDrop.Tint(item.Quality);
         _card.AddThemeStyleboxOverride("panel", Frame("100f16", tint.ToHtml(false)));
         _title.Text = item.Name;
         _title.Modulate = tint;
+        if (!item.Identified)
+        {
+            _detail.Text = $"{item.Quality} {Crafting.Label(item.Slot)}   ·   Requires level {item.RequiredLevel}\n\nUnidentified\nTap to spend one identification scroll.\n\nRecycle common items at the forge for iron.";
+            _card.Show();
+            return;
+        }
+        if (_shift || _ranges.ButtonPressed)
+        {
+            _detail.Text = $"{item.Quality} {Crafting.Label(item.Slot)}   ·   Level {item.RequiredLevel}\n\n{item.Ranges}";
+            _card.Show();
+            return;
+        }
         var worn = Build.Worn(Build.Target(item));
         bool active = worn == item;
         var before = worn?.Bonus ?? new Bonus();
@@ -146,6 +209,8 @@ public partial class InventoryView : Panel
         _level.Text = $"{hero.Name}   ·   {hero.Class}   ·   Level {Build.Level}   ·   {Build.Experience}/{Build.NextLevel} XP";
         _stats.Text = $"Damage  {_player.AttackDamage:0.##}     /     Armor  {Build.Armor}     /     Speed  {_player.MovementSpeed:0}     /     HP  {_player.Health.Current}/{_player.Health.Maximum}";
         _space.Text = $"B A C K P A C K     {Build.Items.Count} / {_bag.Length}    ·    {Build.Gold} gold    ·    {Build.Materials}";
+        _scroll.Text = $"Make scroll · 2 iron     Owned ×{Build.Scrolls}";
+        _scroll.Disabled = !Build.Materials.Covers(CharacterBuild.ScrollCost);
         _drink.Text = $"Health potion   ×{Build.Potions}    (+35)";
         _drink.Disabled = Build.Potions == 0 || _player.Health.Current == _player.Health.Maximum;
         foreach (var slot in Enum.GetValues<GearSlot>())
@@ -159,11 +224,27 @@ public partial class InventoryView : Panel
         if (_inspected != null) Inspect(_inspected);
     }
 
+    public override void _Input(InputEvent input)
+    {
+        if (!IsVisibleInTree() || input is not InputEventKey key || key.Echo ||
+            (key.Keycode != Key.Shift && key.PhysicalKeycode != Key.Shift)) return;
+        _shift = key.Pressed;
+        if (_inspected != null) Inspect(_inspected);
+    }
+
     public override void _Draw()
     {
         var brass = new Color("80603f");
         DrawRect(new Rect2(7,7,522,674),brass,false);
-        foreach (int y in new[] { 83, 319, 368, 554 })
+        DrawCircle(new(268,185), 105, new Color("211b24"));
+        DrawArc(new(268,185), 105, 0, Mathf.Tau, 96, new Color("564330"), 1, true);
+        foreach (int side in new[] {-1,1})
+        {
+            DrawPolyline([new(268,105),new(268+side*110,174),new(268+side*115,245)],
+                new Color("684d35"),2,true);
+            DrawLine(new(268+side*110,174), new(268+side*196,174), brass);
+        }
+        foreach (int y in new[] { 375, 554 })
         {
             DrawLine(new(24,y),new(206,y),brass);
             DrawLine(new(330,y),new(512,y),brass);

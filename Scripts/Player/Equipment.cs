@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
+public enum Currency { Gold, Iron, Dust, Scroll, Transmutation, Alteration, Alchemy, Regal, Chaos }
+
 public sealed partial class CharacterBuild
 {
     private readonly Dictionary<GearSlot, Gear> _reserve = new();
@@ -56,10 +58,8 @@ public sealed partial class CharacterBuild
     public const int StashCapacity = 32;
     private readonly List<Gear> _stash = new();
     public IReadOnlyList<Gear> Stash => _stash;
-    public Materials StoredMaterials { get; private set; }
     private readonly int[] _orbs = new int[Enum.GetValues<Orb>().Length];
-    private readonly int[] _storedOrbs = new int[Enum.GetValues<Orb>().Length];
-    public int Count(Orb orb, bool stored = false) => (stored ? _storedOrbs : _orbs)[(int)orb];
+    public int Count(Orb orb) => _orbs[(int)orb];
 
     public bool Transfer(Gear item, bool deposit)
     {
@@ -70,18 +70,41 @@ public sealed partial class CharacterBuild
         return true;
     }
 
+    private readonly Dictionary<Currency,int> _stored = new();
+    public int Amount(Currency currency, bool stored = false)
+    {
+        if (stored) return _stored.GetValueOrDefault(currency);
+        return currency switch
+        {
+            Currency.Gold => Gold,
+            Currency.Iron => Materials.Iron,
+            Currency.Dust => Materials.Dust,
+            Currency.Scroll => Scrolls,
+            _ => Count(Enum.Parse<Orb>(currency.ToString()))
+        };
+    }
+
+    public void MoveCurrency(Currency currency, bool deposit, int limit = int.MaxValue)
+    {
+        int count = Math.Min(limit, Amount(currency, !deposit));
+        if (count <= 0) return;
+        int change = deposit ? -count : count;
+        switch (currency)
+        {
+            case Currency.Gold: Gold += change; break;
+            case Currency.Iron: Materials += new Materials(change, 0); break;
+            case Currency.Dust: Materials += new Materials(0, change); break;
+            case Currency.Scroll: Scrolls += change; break;
+            default: _orbs[(int)Enum.Parse<Orb>(currency.ToString())] += change; break;
+        }
+        _stored[currency] = Amount(currency, true) - change;
+        if (currency == Currency.Gold) Rewarded?.Invoke($"{(deposit ? "Stored" : "Withdrew")} {count} gold");
+    }
+
     public void TransferSupplies(bool deposit)
     {
-        var total = Materials + StoredMaterials;
-        Materials = deposit ? default : total;
-        StoredMaterials = deposit ? total : default;
-        foreach (var orb in Enum.GetValues<Orb>())
-        {
-            int i = (int)orb;
-            int count = _orbs[i] + _storedOrbs[i];
-            _orbs[i] = deposit ? 0 : count;
-            _storedOrbs[i] = deposit ? count : 0;
-        }
+        foreach (var currency in Enum.GetValues<Currency>())
+            if (currency != Currency.Gold) MoveCurrency(currency, deposit);
     }
 
     public bool MakeOrb(Orb orb)
@@ -96,7 +119,7 @@ public sealed partial class CharacterBuild
     public bool ApplyOrb(Orb orb, Gear item)
     {
         int index = _items.IndexOf(item);
-        if (Count(orb) == 0 || (index < 0 && !Equipped(item)) || item.Quality != Crafting.Requires(orb))
+        if (!item.Identified || Count(orb) == 0 || (index < 0 && !Equipped(item)) || item.Quality != Crafting.Requires(orb))
             return false;
         var next = Crafting.Reforge(item, orb, Random.Shared);
         Replace(item, next, index);

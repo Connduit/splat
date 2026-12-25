@@ -16,6 +16,35 @@ public partial class MenuTest : Node
                 { Position = point, ButtonIndex = MouseButton.Left, Pressed = pressed }, true);
     }
 
+    private void CheckTouch(Main main, Player player)
+    {
+        var controls = (TouchControls)main.FindChild("TouchControls", true, false);
+        var movement = player.GetNode<MovementInput>("MovementInput");
+        Vector2 Center(string name) => ((Control)main.FindChild(name, true, false)).GetGlobalRect().GetCenter();
+        void Finger(int finger, Vector2 pos, bool down) => GetViewport().PushInput(
+            new InputEventScreenTouch { Index = finger, Position = pos, Pressed = down }, true);
+        var stick = Center("Stick") + Vector2.Right * 68;
+        var attack = controls.GetNode<Control>("Attack").GetGlobalRect().GetCenter();
+        Finger(0, stick, true);
+        Finger(1, attack, true);
+        Finger(2, Center("SlotQ"), true);
+        if (movement.Stick.X < .99f || !movement.ConsumeAttack() || !movement.ConsumeSkill(0))
+            throw new Exception("Multi-touch failed");
+        GetViewport().PushInput(new InputEventScreenDrag { Index = 1, Position = attack + new Vector2(0,-50) }, true);
+        if (movement.AimFor(-1) != player.GlobalPosition + new Vector2(0,-200))
+            throw new Exception("Manual aim failed");
+        Finger(1, attack, false);
+        if (movement.ConsumeAttack() || !movement.ConsumeSkill(0)) throw new Exception("Finger release failed");
+        main._Notification((int)NotificationApplicationPaused);
+        if (!GetTree().Paused || movement.Stick != Vector2.Zero || movement.ConsumeSkill(0))
+            throw new Exception("Background pause failed");
+        main._Notification((int)NotificationWMGoBackRequest);
+        if (GetTree().Paused) throw new Exception("Android Back failed");
+        Click("TouchBag");
+        if (!GetTree().Paused) throw new Exception("Touch inventory failed");
+        Click("CloseBag");
+    }
+
     public override async void _Ready()
     {
         try
@@ -40,6 +69,7 @@ public partial class MenuTest : Node
             void Escape() => GetViewport().PushInput(new InputEventKey
                 { Keycode = Key.Escape, PhysicalKeycode = Key.Escape, Pressed = true }, true);
             var player = avatar.GetParent<Player>();
+            if (TouchControls.Enabled) CheckTouch(main, player);
             if (player.Attack != BasicAttack.Burst) throw new Exception("Mage default attack missing");
             if (main.GetNode<Hollow>("Crypt/North").MaxHealth != 66 ||
                 main.GetNode<Hollow>("Crypt/East").Damage != 11)
@@ -324,6 +354,8 @@ public partial class MenuTest : Node
             if (IsInstanceValid(overflow) || player.Build.Gold != 22 || player.Build.Items[^1].Name != "Overflow")
                 throw new Exception("Drop retry lost gear or repeated gold");
             Talk("Merchant");
+            Click("Sell");
+            if (!Find("QuickSell").Text.EndsWith("Off")) throw new Exception("Quick Sell persisted between visits");
             Click("QuickSell");
             if (player.Build.Sell(weapon)) throw new Exception("Equipped gear sold");
             Click("Item15");
@@ -376,6 +408,8 @@ public partial class MenuTest : Node
                 throw new Exception("Skill assignment failed");
             Click("Leave");
             Talk("Merchant");
+            Click("Sell");
+            if (!Find("QuickSell").Text.EndsWith("Off")) throw new Exception("Quick Sell persisted between visits");
             Click("QuickSell");
             int beforeSale = player.Build.Gold;
             int expected = player.Build.Items.Where(item => !player.Build.Equipped(item)).Sum(Trade.Value);
@@ -391,6 +425,8 @@ public partial class MenuTest : Node
             int wallet = player.Build.Gold;
             Click("RefreshStock");
             var blade = player.Build.Offer(Stock.Blade)!;
+            if (Find("BuyBlade").GetNode<ItemSocket>("Icon").Item != blade)
+                throw new Exception("Stale vendor icon");
             if (oldBlade.Bonus == blade.Bonus || player.Build.Gold != wallet - 5)
                 throw new Exception("Vendor refresh failed");
             Click("BuyBlade");
@@ -418,14 +454,42 @@ public partial class MenuTest : Node
             player.Build.Store(new Gear("Band", GearSlot.Ring, new(Fire: 20)));
             Talk("Chest");
             Click("Deposit0");
-            Click("Depositmaterials&orbs");
+            Click("Depositsupplies");
             if (player.Build.Materials != default || player.Build.Stash.Count != 1)
                 throw new Exception("Deposit failed");
+            Click("Currency");
+            int goldBefore = player.Build.Gold;
+            Click("TransferQuantity");
+            Click("DepositGold");
+            if (player.Build.Gold != goldBefore - 1 || player.Build.Amount(Currency.Gold, true) != 1)
+                throw new Exception("Currency deposit failed");
+            Click("WithdrawGold");
+            if (player.Build.Gold != goldBefore) throw new Exception("Currency withdrawal failed");
+            Click("Gear");
             Click("Withdraw0");
-            Click("Withdrawmaterials&orbs");
+            Click("Withdrawsupplies");
             if (player.Build.Materials == default || player.Build.Items.Count != 1)
                 throw new Exception("Withdrawal failed");
             Click("Leave");
+            var hidden = Crafting.Roll(GearSlot.Weapon, Quality.Magic, new Random(18), 5);
+            hidden.Identified = false;
+            player.Build.Store(hidden);
+            Press(Key.I);
+            Click("MakeScroll");
+            Click("Gear1");
+            if (!hidden.Identified || player.Build.Scrolls != 0 || player.Build.Equipped(hidden))
+                throw new Exception("Scroll identification failed");
+            void Shift(bool pressed) => GetViewport().PushInput(new InputEventKey
+                { Keycode = Key.Shift, PhysicalKeycode = Key.Shift, Pressed = pressed }, true);
+            Shift(true);
+            if (!comparison.Text.Contains("6–8") || !comparison.Text.Contains("T2"))
+                throw new Exception("Missing tier ranges " + comparison.Text);
+            Shift(false);
+            if (comparison.Text.Contains("6–8")) throw new Exception("Shift stuck");
+            Click("Ranges");
+            Click("Gear1");
+            if (!comparison.Text.Contains("6–8")) throw new Exception("Touch ranges failed");
+            Click("CloseBag");
             for (int wave = 4; wave <= 15; wave++)
             {
                 if (!player.Build.Equipped(weapon) ||
@@ -516,7 +580,7 @@ public partial class MenuTest : Node
             Click("Settings");
             Click("CameraZoom");
             Click("ShowHUD");
-            if (hud.Visible) throw new Exception("HUD did not hide");
+            if (hud.Visible != TouchControls.Enabled) throw new Exception("Unexpected HUD visibility");
             Click("ShowHUD");
             if (!hud.Visible) throw new Exception("HUD did not return");
             if (player.GetNode<Camera2D>("Camera2D").Zoom.X != 1.25f)

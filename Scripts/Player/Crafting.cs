@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Collections.Generic;
 
 public enum Orb { Transmutation, Alteration, Alchemy, Regal, Chaos }
 
@@ -82,51 +83,63 @@ public static class Crafting
     public static Gear Reforge(Gear item, Orb orb, Random random)
     {
         var quality = orb is Orb.Transmutation or Orb.Alteration ? Quality.Magic : Quality.Rare;
-        Bonus bonus;
-        if (orb == Orb.Regal) bonus = AddResistance(item.Bonus, random, 18);
-        else
-        {
-            do bonus = Roll(item.Slot, quality, random, item.RequiredLevel).Bonus;
-            while (bonus == item.Bonus);
-        }
-        return new(item.Name, item.Slot, bonus, quality, item.RequiredLevel);
+        if (orb == Orb.Regal)
+            return Gear.FromRolls(item.Name, item.Slot, quality, item.RequiredLevel,
+                [.. item.Rolls, GearRoll.Fixed(Resistance(random), 18)]);
+        Gear rolled;
+        do rolled = Roll(item.Slot, quality, random, item.RequiredLevel);
+        while (rolled.Bonus == item.Bonus);
+        return Gear.FromRolls(item.Name, item.Slot, quality, item.RequiredLevel, rolled.Rolls);
     }
 
-    private static Bonus AddResistance(Bonus b, Random random, int value) => random.Next(4) switch
-    {
-        0 => b with { Fire = b.Fire + value },
-        1 => b with { Lightning = b.Lightning + value },
-        2 => b with { Cold = b.Cold + value },
-        _ => b with { Chaos = b.Chaos + value }
-    };
+    private static GearStat Resistance(Random random) => GearStat.Fire + random.Next(4);
 
     public static Gear Roll(GearSlot slot, Quality quality, Random random, int level = 1)
     {
-        int tier = (int)quality;
+        int rarity = (int)quality;
         int scaling = (level - 1) / 4;
         var kind = Base(slot);
-        var bonus = kind switch
+        var rolls = new List<GearRoll>();
+        void Add(GearStat stat, int min, int max, int tier)
         {
-            GearSlot.Weapon => new Bonus(Power: random.Next(3,6) + tier * 2 + scaling),
-            GearSlot.Armor => new Bonus(Guard: random.Next(1,3) + tier + scaling),
-            GearSlot.Charm or GearSlot.Boots => new Bonus(Haste: random.Next(6,11) + tier * 4 + scaling),
-            GearSlot.Gloves => new Bonus(Power: 1 + tier + scaling),
-            GearSlot.Offhand or GearSlot.Helmet or GearSlot.Belt => new Bonus(Guard: 1 + tier),
-            _ => new Bonus()
-        };
+            rolls.Add(new GearRoll(stat, random.Next(min, max + 1), min, max, tier));
+        }
+        // Each four-level band raises the base roll. Secondary rolls have their own fixed band.
+        int tier = scaling + 1;
+        int offset = rarity * 2 + scaling;
+        switch (kind)
+        {
+            case GearSlot.Weapon:
+                Add(GearStat.Damage, 3 + offset, 5 + offset, tier);
+                break;
+            case GearSlot.Armor:
+                Add(GearStat.Armor, 1 + rarity + scaling, 2 + rarity + scaling, tier);
+                break;
+            case GearSlot.Charm or GearSlot.Boots:
+                Add(GearStat.Speed, 6 + rarity * 4 + scaling, 10 + rarity * 4 + scaling, tier);
+                break;
+            case GearSlot.Gloves:
+                rolls.Add(GearRoll.Fixed(GearStat.Damage, 1 + rarity + scaling));
+                break;
+            case GearSlot.Offhand or GearSlot.Helmet or GearSlot.Belt:
+                rolls.Add(GearRoll.Fixed(GearStat.Armor, 1 + rarity));
+                break;
+        }
         if (kind is GearSlot.Weapon or GearSlot.Armor or GearSlot.Charm)
         {
-            int first = ((int)kind + random.Next(1,3)) % 3;
-            if (tier > 0 && bonus.Power == 0 && (tier == 2 || first == 0)) bonus = bonus with { Power = random.Next(1,4) };
-            if (tier > 0 && bonus.Guard == 0 && (tier == 2 || first == 1)) bonus = bonus with { Guard = 1 };
-            if (tier > 0 && bonus.Haste == 0 && (tier == 2 || first == 2)) bonus = bonus with { Haste = random.Next(3,9) };
+            var primary = rolls[0].Stat;
+            var extra = (GearStat)(((int)primary + random.Next(1,3)) % 3);
+            bool Include(GearStat stat) => stat != primary && (rarity == 2 || rarity == 1 && stat == extra);
+            if (Include(GearStat.Damage)) Add(GearStat.Damage, 1, 3, 1);
+            if (Include(GearStat.Armor)) rolls.Add(GearRoll.Fixed(GearStat.Armor, 1));
+            if (Include(GearStat.Speed)) Add(GearStat.Speed, 3, 8, 1);
         }
         else
         {
-            int rolls = tier + (kind is GearSlot.Ring or GearSlot.Flask ? 1 : 0);
-            for (int i = 0; i < rolls; i++)
-                bonus = AddResistance(bonus, random, random.Next(7,15) + scaling);
+            int count = rarity + (kind is GearSlot.Ring or GearSlot.Flask ? 1 : 0);
+            for (int i = 0; i < count; i++)
+                Add(Resistance(random), 7 + scaling, 14 + scaling, tier);
         }
-        return new(Name(slot), slot, bonus, quality, level);
+        return Gear.FromRolls(Name(slot), slot, quality, level, rolls);
     }
 }

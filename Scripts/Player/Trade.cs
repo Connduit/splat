@@ -21,12 +21,12 @@ public static class Trade
 
     public static Gear Improve(Gear item)
     {
-        var b = item.Bonus;
-        var improved = b.Power > 0 ? b with { Power = b.Power + 2 } :
-            b.Guard > 0 ? b with { Guard = b.Guard + 1 } : b.Haste > 0 ? b with { Haste = b.Haste + 5 } :
-            b.Fire > 0 ? b with { Fire = b.Fire + 6 } :
-            b.Lightning > 0 ? b with { Lightning = b.Lightning + 6 } :
-            b.Cold > 0 ? b with { Cold = b.Cold + 6 } : b with { Chaos = b.Chaos + 6 };
-        return new(item.Name, item.Slot, improved, item.Quality + 1, item.RequiredLevel);
+        var stat = GearRoll.FixedStats(item.Bonus)[0].Stat;
+        int increase = stat switch
+        {
+            GearStat.Damage => 2, GearStat.Armor => 1, GearStat.Speed => 5, _ => 6
+        };
+        return Gear.FromRolls(item.Name, item.Slot, item.Quality + 1, item.RequiredLevel,
+            [.. item.Rolls, GearRoll.Fixed(stat, increase)]);
     }
 }

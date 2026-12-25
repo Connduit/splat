@@ -16,6 +16,25 @@ godot-mono --path .
 
 Alternatively open the project with `godot-mono --editor --path .` and press F5. In the prepared cloud shell, first run `source /workspace/tools/activate` to select the installed tools and bundled Godot package feed.
 
+## Android test build
+
+The Android preset produces a debug-signed ARM64 APK for landscape play. Godot 4.5.1 marks C# Android export experimental. Install the matching Godot .NET export templates and the .NET 9 SDK alongside .NET 8. The desktop target stays on .NET 8. Use a Java SDK, Android SDK Platform Tools and Build Tools 35.0.0. In Godot's Editor Settings under Export → Android, set the Java SDK path, Android SDK path and local debug keystore. Keep signing credentials outside Git.
+
+With a USB debugging device connected, run these commands from the project root.
+
+```sh
+dotnet --list-sdks
+dotnet build DarkARPG.csproj
+godot-mono --headless --editor --import
+mkdir -p build/android
+DOTNET_NOLOGO=1 godot-mono --headless --export-debug Android build/android/DarkARPG.apk
+adb install -r build/android/DarkARPG.apk
+```
+
+Tap the ground to walk or steer with the left stick. Hold Attack or a skill slot to repeat. The nearest unobstructed enemy is targeted automatically. Drag from a combat button to aim manually. Rush follows movement or facing when used without dragging. Tap Heal to use a potion. The top row opens menus and controls loot visibility. Android Back navigates like Escape. Leaving the game pauses the fight.
+
+Use `godot-mono --path . -- --touch` to preview the layout on desktop. The touch HUD stays enabled so the player can always access the controls. To run the simulated multi-touch checks use `godot-mono --headless --fixed-fps 60 res://Tests/MenuTest.tscn -- --touch`. On a physical phone, check multi-touch, keyboard entry, resuming from background and performance during late waves.
+
 ## Crypt survival
 
 Clear 15 waves on one life. Every enemy hunts you immediately. Kill the entire wave to start a five-second break. Loot stays on the floor across waves. Use **Shop & Skills**, **Forge**, **Chest** or **Wave Options** from anywhere during the break. Menus pause the countdown. Disable **Auto waves** for longer breaks and start the next fight manually when ready.
@@ -109,7 +128,7 @@ Click a resident or their nameplate, or press **Space** within 82 pixels. Conver
 | Mara, west corner (upper) | Buy potions for 3 gold or gear for 10–15. Refresh gear for 5 gold to reroll all three offers with a 20% chance of Rare per item. Select Sell, choose spare gear, then confirm. Common, Magic and Rare gear sell for 2, 5 and 8 gold. Equipped items are protected. |
 | Bram, west corner (lower) | Preview and confirm an upgrade from Common to Magic for 6 gold or Magic to Rare for 12. Equipped items stay equipped. |
 
-Open the **Chest** between Mara and Bram or use the break menu. Click an item to transfer it between your pack and the 32-slot chest. The supply buttons move all iron, dust and orbs together. Stored items are safe from bulk sales and recycling. Withdraw supplies before crafting. The chest resets with the run.
+Open the **Chest** between Mara and Bram or use the break menu. Click an item to transfer it between your pack and the 32-slot chest. The supply buttons move iron, dust, scrolls and orbs together. Open **Currency** for separate stacks, including gold. Choose one unit or the full stack, then tap Pack to deposit or Chest to withdraw. Stored items are safe from bulk sales and recycling. Withdraw supplies before crafting. The chest resets with the run.
 
 ### Active skills
 
@@ -155,9 +174,15 @@ Kills award a random orb with a chance of 15% plus 7 percentage points per loot 
 | Regal | Keep Magic properties and add 18% random resistance, becoming Rare | 2 iron, 2 dust |
 | Chaos | Reroll Rare properties | 1 iron, 1 dust |
 
+### Identification and roll ranges
+
+Magic and Rare drops marked **?** hide their properties until identified. Purchased and crafted gear is already identified. At Bram, recycle two Common (white or gray) items to get two iron. In the bag, choose **Make scroll** and tap a marked item to reveal its stats. Each identification consumes one scroll. Equip it with another tap once you meet the level requirement. Unidentified gear can be sold, stored or recycled, but cannot be equipped, upgraded or modified with orbs.
+
+Hold **Shift** over gear to see the actual rolls and inclusive ranges. On a touchscreen, enable **Ranges** in the bag and tap gear to inspect without changing equipment. Switch it off to resume normal actions. Base rolls use T1 for levels 1–4, T2 for 5–8 and so on. Secondary stats with a single range stay at T1. Repeated rolls of one resistance appear separately. Fixed bonuses have no random range.
+
 ### Selling and crafting
 
-At Mara, **Quick Sell** immediately sells each clicked item for the displayed price. Leave the shop or switch tabs to end quick selling. Use **Sell** for a confirmation step. Both tabs offer **Sell All**. Review the count and gold total, then confirm to sell every unequipped item, including rares. Equipped items cannot be sold or recycled.
+At Mara, open **Sell** and enable **Quick Sell** to immediately sell each clicked item for the displayed price. Switching tabs or leaving resets the toggle. **Sell All** always requires confirmation. Review the count and gold total, then confirm to sell every unequipped item, including rares. Equipped items cannot be sold or recycled.
 
 At Bram, choose **Recycle**, select spare gear and confirm its destruction. **Quick Recycle** dismantles each clicked item immediately. Both tabs offer **Recycle All** with a material preview and confirmation. This includes rare backpack items and excludes equipped gear. **Craft** lets you choose a quality and click a recipe to spend materials immediately. Iron and dust stack outside the backpack and last for the run.
 

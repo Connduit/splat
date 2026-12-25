@@ -61,7 +61,7 @@ public partial class LootDrop : Node2D
     {
         var item = Included ? Contents.Item : null;
         var color = item == null ? new Color("ffcb54") : Tint(item.Quality);
-        string text = item == null ? "" : $"{item.Quality} {item.Name} · Lv {item.RequiredLevel}";
+        string text = item == null ? "" : $"{item.Quality} {item.Name} · Lv {item.RequiredLevel}{(item.Identified ? "" : " · ?")}";
         if (GoldVisible) text += $"  {Contents.Gold} gold";
         if (_full && item != null) text += "  (Backpack full)";
         DrawColoredPolygon([new(-7,0),new(0,-12),new(7,0),new(0,6)], color);

@@ -66,6 +66,13 @@ public partial class GameHud : Control
         TreeExiting += () => crypt.Filter.Changed -= UpdateLootHint;
         UpdateLootHint();
         var build = player.Build;
+        if (TouchControls.Enabled)
+        {
+            identity.Hide();
+            lootHint.Hide();
+            progress.Position = new(28,70);
+            breakMenu.Position = new(238,110);
+        }
         void UpdateProgress()
         {
             progress.Text = $"{hero.Difficulty}     Level {build.Level}     {build.Experience} / {build.NextLevel} XP     {build.Gold} gold     Potions ×{build.Potions}";
@@ -91,6 +98,11 @@ public partial class GameHud : Control
         AddChild(bar);
         bar.SetAnchorsAndOffsetsPreset(LayoutPreset.CenterBottom, LayoutPresetMode.KeepSize);
         bar.Position -= new Vector2(0, 12);
+        if (TouchControls.Enabled)
+        {
+            bar.PivotOffset = new(280,124);
+            bar.Scale = Vector2.One * 1.2f;
+        }
         bar.Draw += () =>
         {
             bar.DrawRect(new Rect2(60, 30, 440, 78), Ink);

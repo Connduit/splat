@@ -64,6 +64,7 @@ public partial class PauseMenu : ColorRect
 
         Heading(_settings, "Settings");
         var hud = Row(_settings, "Show HUD", 0);
+        hud.Disabled = TouchControls.Enabled;
         var zoom = Row(_settings, "Camera Zoom", 1);
         hud.Pressed += ToggleHud;
         void ToggleHud()

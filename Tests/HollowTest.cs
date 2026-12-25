@@ -155,6 +155,45 @@ public partial class HollowTest : Node
         if (!b.Transfer(spare, false) || b.Items[0] != spare) throw new Exception("Withdrawal failed");
     }
 
+    private static void CheckIdentification()
+    {
+        var build = new CharacterBuild();
+        var random = new Random(9);
+        var gear = Crafting.Roll(GearSlot.Ring, Quality.Magic, random);
+        gear.Identified = false;
+        build.Store(gear);
+        build.CollectGold(100);
+        if (build.Toggle(gear) || build.Forge(gear) || build.Identify(gear) || build.MakeScroll() ||
+            gear.Details.Contains(gear.Bonus.Description)) throw new Exception("Unidentified item leak");
+        build.Recycle(build.Items[0]);
+        build.Recycle(build.Items[0]);
+        if (!build.MakeScroll() || build.Materials != default) throw new Exception("Common salvage conversion");
+        build.TransferSupplies(true);
+        if (build.Identify(gear) || build.Amount(Currency.Scroll,true) != 1) throw new Exception("Stored scroll spent");
+        build.TransferSupplies(false);
+        if (!build.Identify(gear) || build.Scrolls != 0 || build.Identify(gear) || !build.Toggle(gear))
+            throw new Exception("Identification cost");
+        foreach (var orb in Enum.GetValues<Orb>())
+        {
+            for (int i = 0; i < 2; i++) build.Store(Crafting.Roll(GearSlot.Ring, Quality.Rare, random));
+            build.RecycleAll();
+            if (!build.MakeOrb(orb)) throw new Exception("Missing supplies");
+            build.TransferSupplies(true);
+            if (build.Count(orb) != 0) throw new Exception("Orb deposit failed");
+            build.TransferSupplies(false);
+            if (build.Count(orb) != 1) throw new Exception("Orb withdrawal failed");
+        }
+        for (int i = 0; i < 300; i++)
+        {
+            var item = Loot.Roll(3, random, 8).Item;
+            if (item == null) continue;
+            if (item.Identified != (item.Quality == Quality.Common) || item.Bonus != GearRoll.Total(item.Rolls))
+                throw new Exception("Drop quality or roll totals");
+            foreach (var roll in item.Rolls)
+                if (roll.Value < roll.Minimum || roll.Value > roll.Maximum) throw new Exception("Roll outside tier");
+        }
+    }
+
     private static void CheckProgression()
     {
         var build = new CharacterBuild();
@@ -230,6 +269,7 @@ public partial class HollowTest : Node
                     CheckSpecializations();
                     CheckProgression();
                     CheckGear();
+                    CheckIdentification();
                     break;
                 case 5:
                     if (west.Position.DistanceTo(player.Position) <= west.Sight * 1.4f)

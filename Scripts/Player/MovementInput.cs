@@ -14,6 +14,48 @@ public partial class MovementInput : Node
     private readonly bool[] _pressedSkills = new bool[SkillBook.Keys.Length];
     public static int SkillSlot(Key key) => key is >= Key.A and <= Key.Z ? SkillBook.Keys.IndexOf((char)key) : -1;
 
+    public Vector2 Stick { get; set; }
+    private readonly Vector2?[] _touchAim = new Vector2?[SkillBook.Keys.Length + 1];
+
+    public void TouchAction(int slot, bool down)
+    {
+        if (down) _touchAim[slot + 1] = Vector2.Zero;
+        if (slot < 0)
+        {
+            _attackHeld = down;
+            _attackPressed |= down;
+        }
+        else
+        {
+            _heldSkills[slot] = down;
+            _pressedSkills[slot] |= down;
+        }
+    }
+
+    public void TouchAim(int slot, Vector2 offset) => _touchAim[slot + 1] = offset;
+
+    // Only resolve targets when an attack is ready. A dragged finger overrides auto-aim.
+    public Vector2 AimFor(int slot)
+    {
+        if (_touchAim[slot + 1] is not Vector2 offset) return Aim;
+        var origin = _player.GlobalPosition;
+        if (slot < 0 && _player.Attack == BasicAttack.Sweep) return origin;
+        if (offset.LengthSquared() > 16 * 16) return origin + (offset * 4).LimitLength(560);
+        if (slot >= 0 && _player.Build.Skills[slot] == Skill.Rush)
+            return origin + (Stick.IsZeroApprox() ? _player.Facing : Stick.Normalized()) * 400;
+        var target = origin + _player.Facing * 400;
+        float best = 560 * 560;
+        foreach (var child in _player.GetParent().GetChildren())
+        {
+            if (child is not Hollow mob || mob.IsQueuedForDeletion() || mob.Health.Current <= 0) continue;
+            float distance = origin.DistanceSquaredTo(mob.GlobalPosition);
+            if (distance >= best || !_player.CanReach(mob)) continue;
+            best = distance;
+            target = mob.GlobalPosition;
+        }
+        return target;
+    }
+
     public bool ConsumeSkill(int slot)
     {
         bool cast = _heldSkills[slot] || _pressedSkills[slot];
@@ -25,6 +67,8 @@ public partial class MovementInput : Node
     {
         _attackPressed = _attackHeld = _held = false;
         System.Array.Clear(_heldSkills);
+        System.Array.Clear(_touchAim);
+        Stick = Vector2.Zero;
         System.Array.Clear(_pressedSkills);
     }
 
@@ -84,6 +128,7 @@ public partial class MovementInput : Node
         {
             int index = SkillSlot(key.PhysicalKeycode);
             if (index < 0) return;
+            _touchAim[index + 1] = null;
             _heldSkills[index] = _pressedSkills[index] = true;
             GetViewport().SetInputAsHandled();
             return;
@@ -91,6 +136,7 @@ public partial class MovementInput : Node
         if (input is InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true } attack)
         {
             _cursor = attack.Position;
+            _touchAim[0] = null;
             _attackPressed = _attackHeld = true;
             GetViewport().SetInputAsHandled();
             return;
@@ -111,6 +157,11 @@ public partial class MovementInput : Node
 
     public Vector2 ReadDirection(float step)
     {
+        if (!Stick.IsZeroApprox())
+        {
+            StopMovement();
+            return Stick;
+        }
         var keys = Input.GetVector("move_left", "move_right", "move_up", "move_down");
         if (!keys.IsZeroApprox())
         {

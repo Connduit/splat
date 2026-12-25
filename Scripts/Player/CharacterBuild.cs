@@ -59,7 +59,7 @@ public sealed class CharacterBuild
     private void Recalculate()
     {
         var bonuses = _equipped.Values.Select(item => item.Bonus).ToArray();
-        Damage = 10 + bonuses.Sum(b => b.Power) + Effects[Trait.Damage] - 3 * Effects[Trait.Harvest];
+        Damage = 10 + bonuses.Sum(b => b.Power) + Effects[Trait.Damage];
         Armor = bonuses.Sum(b => b.Guard) + Effects[Trait.Armor] + 5 * Effects[Trait.Bastion];
         SpeedPercent = 100 + bonuses.Sum(b => b.Haste) + Effects[Trait.Speed] - 25 * Effects[Trait.Bastion];
     }
@@ -92,8 +92,8 @@ public sealed class CharacterBuild
 
     public bool Learned(int index) => _learned.Contains(index);
     public Archetype Origin { get; internal set; } = Archetype.Warrior;
-    public int FirstPath => Origin switch { Archetype.Warrior => 0, Archetype.Mage => 2, _ => 4 };
-    public bool Root(int index) => index == FirstPath * Passive.Columns || index == (FirstPath + 1) * Passive.Columns;
+    public int FirstPath => Origin switch { Archetype.Warrior => 0, Archetype.Mage => 1, _ => 2 };
+    public bool Root(int index) => index == FirstPath * Passive.BranchSize;
 
     public bool Available(int index) => Points > 0 && !Learned(index) &&
         (!Tree[index].Keystone || !HasKeystone) && (Root(index) || Passive.Neighbors(index).Any(Learned));

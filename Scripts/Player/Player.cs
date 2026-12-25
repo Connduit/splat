@@ -90,15 +90,11 @@ public partial class Player : CharacterBody2D
         {
             if (child is not Hollow mob || mob.IsQueuedForDeletion() || !attack.Hits(this, end, mob)) continue;
             var effects = Build.Effects;
-            int hit = effects.Hit(damage, mob.Guardian != null, mob.Chilled);
+            int hit = effects.Hit(damage, mob.Guardian != null);
             if (links.HasFlag(Support.Cull) && mob.Health.Current * 2 < mob.Health.Maximum) hit = hit * 3 / 2;
             if (links.HasFlag(Support.Drain)) Health.SetCurrent(Health.Current + 2);
-            if (links.HasFlag(Support.Rime) || chill || (basic && effects[Trait.Winter] > 0)) mob.Chill();
-            if (basic)
-            {
-                Mana.SetCurrent(Mana.Current + effects[Trait.ManaOnHit]);
-                Health.SetCurrent(Health.Current + effects[Trait.Harvest]);
-            }
+            if (links.HasFlag(Support.Rime) || chill) mob.Chill();
+            if (basic) Mana.SetCurrent(Mana.Current + effects[Trait.ManaOnHit]);
             if (!mob.TakeHit(hit)) continue;
             Health.SetCurrent(Health.Current + effects[Trait.HealthOnKill]);
             Mana.SetCurrent(Mana.Current + effects[Trait.ManaOnKill]);

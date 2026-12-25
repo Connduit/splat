@@ -38,18 +38,13 @@ Press **I** to equip one weapon, armor piece and charm from a 16-slot backpack. 
 
 ### Passive tree
 
-Press **P** to explore 42 passives. Spend three starting points from the gold marker near the center. Warrior starts between Fury and Resolve, Mage between Frost and Arcana, and Ranger between Blood and Hunt. Each node costs one point. Follow gold connections in either direction, including around the inner ring, to reach any branch. Hover for details. Choose one keystone on the outer rim.
+Press **P** to spend your three starting points. Each class starts at the gold marker on its own +3 attribute node. The three starting nodes connect in a triangle. Spend a point on another class’s starting node to mix branches. Each branch has nine nodes and two routes to its keystone. Only one keystone can be active.
 
-| Path | Keystone | Benefit | Cost |
+| Branch | Focus | Keystone | Tradeoff |
 | --- | --- | --- | --- |
-| Fury | Frenzy | +45% basic attack rate | −25% skill power |
-| Resolve | Bastion | +5 armor and +10 STR | −25% movement speed |
-| Frost | Winter | Basic attacks chill for two seconds | −20% basic attack rate |
-| Arcana | Conduit | +40% skill power and −20% skill cooldowns | +5 mana per cast |
-| Blood | Harvest | Recover 1 HP per enemy hit by basic attacks | −3 damage |
-| Hunt | Pursuit | +60% guardian damage | −15% damage against other enemies |
-
-For a hybrid build, take Spark, Well and Focus in Arcana, cross into North Wind and Deep Freeze in Frost, then follow the path to Winter. Your first basic hit chills a target. Subsequent hits against that chilled target deal extra damage. Leech restores mana on basic hits. Skill power affects damage, healing and dash distance.
+| Warrior (STR) | Damage, armor and health on kill | Bastion adds 5 armor and 10 STR | −25% movement speed |
+| Mage (INT) | Mana, skill power and cooldowns | Conduit adds 40% skill power and reduces cooldowns by 20% | +5 mana per cast |
+| Ranger (DEX) | Movement, basic attacks and guardian damage | Pursuit adds 60% guardian damage | −15% damage against other enemies |
 
 Click a learned node to refund it if every dependent node still has a path to your class marker. **Refund All** resets the tree for free. Changing maximum HP or mana never refills a pool. Removing capacity caps the current value at the new maximum.
 

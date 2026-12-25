@@ -134,20 +134,20 @@ public partial class MenuTest : Node
             if (player.Build.Damage != 11 || player.MovementSpeed < 259)
                 throw new Exception("Weapon swap failed");
             Press(Key.P);
-            if (!Find("Passive6").Disabled) throw new Exception("Capstone unlocked early");
-            if (!Find("Passive0").Disabled) throw new Exception("Mage started in Fury");
-            Click("Passive21");
-            Click("Passive22");
-            Click("Passive23");
+            if (!Find("Passive17").Disabled) throw new Exception("Capstone unlocked early");
+            if (!Find("Passive0").Disabled) throw new Exception("Mage started in Warrior branch");
+            Click("Passive9");
+            Click("Passive10");
+            Click("Passive11");
             if (player.Build.Points != 0 || player.Build.Damage != 11 || player.Build.Effects.SkillPower != 110)
                 throw new Exception("Passive chain failed");
             Click("RefundAll");
             if (player.Build.Points != 3 || player.Build.Damage != 11)
                 throw new Exception("Refund failed");
-            Click("Passive21");
+            Click("Passive9");
             if (player.Stats.Intelligence != 18 || player.Mana.Maximum != 76)
                 throw new Exception("Intelligence did not update mana");
-            Click("Passive21");
+            Click("Passive9");
             if (player.Mana.Maximum != 70 || player.Mana.Current != 0 || player.Build.Points != 3)
                 throw new Exception("Passive refund changed current mana or lost points");
             Escape();

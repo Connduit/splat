@@ -11,16 +11,26 @@ public partial class CharacterPanel : ColorRect
     private readonly Panel _treePanel = new();
     private readonly Control _skills = new();
     private readonly List<Button> _nodes = new();
-    private static readonly string[] Accents = ["ff9c81", "e2bc85", "8bdcf5", "beadff", "ff91ae", "9bdeb1"];
+    private static readonly string[] Accents = ["ff9c81", "8bdcf5", "9bdeb1"];
     private Label _detail = null!;
-    private static readonly Vector2 Center = new(610, 348);
-    private static Vector2 Orbit(float path, float depth)
+    private static readonly Vector2[] Side =
+    [
+        new(490,425), new(365,425), new(300,354), new(300,496), new(177,316),
+        new(177,534), new(76,360), new(76,490), new(165,425)
+    ];
+    private static readonly Vector2[] Top =
+    [
+        new(610,342), new(610,272), new(455,263), new(765,263), new(337,205),
+        new(883,205), new(455,151), new(765,151), new(610,151)
+    ];
+    private static Vector2 PositionOf(int i)
     {
-        float angle = Mathf.Pi + path * Mathf.Tau / 6;
-        return Center + new Vector2(Mathf.Cos(angle) * (134 + 65 * depth),
-            Mathf.Sin(angle) * (78 + 27 * depth));
+        int branch = i / Passive.BranchSize;
+        int node = i % Passive.BranchSize;
+        if (branch == 1) return Top[node];
+        var point = Side[node];
+        return branch == 0 ? point : new Vector2(1220 - point.X, point.Y);
     }
-    private static Vector2 PositionOf(int i) => Orbit(i / Passive.Columns, i % Passive.Columns);
 
     private Player _player = null!;
     private CharacterBuild Build => _player.Build;
@@ -75,17 +85,21 @@ public partial class CharacterPanel : ColorRect
         _skills.Draw += DrawConnections;
         for (int row = 0; row < Passive.Paths.Length; row++)
         {
-            var label = new Label { Text = $"{Passive.Paths[row].ToUpperInvariant()}\n{CharacterBuild.Tree[row * Passive.Columns + 6].Name}", Position = Orbit(row, 6) + new Vector2(row is 1 or 5 ? -168 : row is 2 or 4 ? 31 : -72, row is 0 or 3 ? -66 : -20),
-                Size = new(144,44), HorizontalAlignment = HorizontalAlignment.Center,
-                Modulate = new Color(Accents[row]) };
+            var label = new Label
+            {
+                Text = Passive.Paths[row].ToUpperInvariant(),
+                Position = row switch { 0 => new(275, 545), 1 => new(510, 194), _ => new(745, 545) },
+                Size = new(200,32), HorizontalAlignment = HorizontalAlignment.Center,
+                Modulate = new Color(Accents[row])
+            };
             _skills.AddChild(label);
         }
         for (int i = 0; i < CharacterBuild.Tree.Count; i++)
         {
             int index = i;
-            int diameter = CharacterBuild.Tree[i].Keystone ? 38 : 28;
-            var pos = PositionOf(i) - Vector2.One * diameter / 2;
-            var button = ActionButton(_skills, "Passive" + i, (int)pos.X, (int)pos.Y, diameter, () =>
+            var size = new Vector2(104, CharacterBuild.Tree[i].Keystone ? 48 : 38);
+            var pos = PositionOf(i) - size / 2;
+            var button = ActionButton(_skills, "Passive" + i, (int)pos.X, (int)pos.Y, (int)size.X, () =>
             {
                 if (Build.Learned(index)) Build.Refund(index);
                 else Build.Learn(index);
@@ -94,7 +108,7 @@ public partial class CharacterPanel : ColorRect
             });
             button.Text = "";
             button.AddThemeFontSizeOverride("font_size", 12);
-            button.Size = new(diameter, diameter);
+            button.Size = size;
             button.AddThemeStyleboxOverride("hover", Orb("684031", "ffdb91"));
             button.AddThemeStyleboxOverride("pressed", Orb("804328", "ffffff"));
             button.AddThemeStyleboxOverride("focus", Orb("00000000", "ffdb91"));
@@ -113,7 +127,7 @@ public partial class CharacterPanel : ColorRect
     {
         var node = CharacterBuild.Tree[index];
         string state = Build.Learned(index)
-            ? Build.CanRefund(index) ? "Click to refund" : "Refund dependent nodes first"
+            ? Build.CanRefund(index) ? "Click to refund" : "Reconnect or refund dependent nodes first"
             : node.Keystone && Build.HasKeystone ? "Refund your keystone first"
             : Build.Points == 0 ? "No points left"
             : Build.Available(index) ? "Click to learn" : "Connect to a lit node";
@@ -133,48 +147,22 @@ public partial class CharacterPanel : ColorRect
     {
         var gold = new Color("efbe72");
         var muted = new Color("5b4a54");
-        for (int depth = 0; depth <= 6; depth += 2)
-        {
-            Vector2 last = Orbit(0, depth);
-            for (int step = 1; step <= 180; step++)
-            {
-                var point = Orbit(step / 30f, depth);
-                _skills.DrawLine(last, point, new Color("332935"), 1, true);
-                last = point;
-            }
-        }
-        var start = Orbit(Build.FirstPath + .5f, -1.1f);
         for (int i = 0; i < _nodes.Count; i++)
         {
             var pos = PositionOf(i);
-            if (Build.Root(i)) _skills.DrawLine(start, pos, gold, 3, true);
             foreach (int other in Passive.Neighbors(i))
             {
                 if (other <= i) continue;
                 var color = Build.Learned(i) || Build.Learned(other) ? gold : muted;
-                var end = PositionOf(other);
-                if (i % Passive.Columns != other % Passive.Columns)
-                    _skills.DrawLine(pos, end, color, 3, true);
-                else
-                {
-                    float path = i / Passive.Columns;
-                    float direction = other - i == Passive.Columns ? 1 : -1;
-                    for (int j = 1; j <= 24; j++)
-                    {
-                        var next = Orbit(path + direction * j / 24, i % Passive.Columns);
-                        _skills.DrawLine(pos, next, color, 2, true);
-                        pos = next;
-                    }
-                    pos = PositionOf(i);
-                }
+                _skills.DrawLine(pos, PositionOf(other), color, 3, true);
             }
-            float radius = CharacterBuild.Tree[i].Keystone ? 23 : 17;
-            _skills.DrawArc(pos, radius, 0, Mathf.Tau, 48, Build.Learned(i) ? gold : muted, 1, true);
         }
-        _skills.DrawCircle(start, 14, gold);
-        _skills.DrawCircle(start, 10, new Color("71382d"));
-        _skills.DrawString(ThemeDB.FallbackFont, Center + new Vector2(-60,6), Build.Origin.ToString(),
-            HorizontalAlignment.Center, 120, 16, gold);
+        var start = PositionOf(Build.FirstPath * Passive.BranchSize);
+        _skills.DrawString(ThemeDB.FallbackFont, new(510,394), Build.Origin.ToString(),
+            HorizontalAlignment.Center, 200, 16, gold);
+        var marker = start + new Vector2(0, Build.FirstPath == 1 ? -29 : 29);
+        _skills.DrawColoredPolygon([marker + new Vector2(-7,0), marker + new Vector2(0,-7),
+            marker + new Vector2(7,0), marker + new Vector2(0,7)], gold);
     }
 
     private void Refresh()
@@ -191,11 +179,11 @@ public partial class CharacterPanel : ColorRect
             var button = _nodes[i];
             bool learned = Build.Learned(i);
             bool available = Build.Available(i);
-            string accent = Accents[i / Passive.Columns];
-            button.Text = learned ? "✓" : node.Keystone ? "◆" : node.Name[..1];
+            string accent = Accents[i / Passive.BranchSize];
+            button.Text = (learned ? "✓ " : node.Keystone ? "◆ " : "") + node.Summary;
             button.Disabled = !available && !learned;
             button.TooltipText = node.Name + "\n" + (node.Keystone ? node.Detail : node.Summary);
-            button.AddThemeStyleboxOverride("normal", Orb(learned ? "633a29" : "25202b", learned ? "ffc376" : accent));
+            button.AddThemeStyleboxOverride("normal", Orb(learned ? "633a29" : "25202b", learned || Build.Root(i) ? "ffc376" : accent));
             button.AddThemeStyleboxOverride("disabled", Orb("191621", node.Keystone ? "976a44" : accent));
             button.AddThemeColorOverride("font_color", new Color(learned ? "ffe7b7" : accent));
             button.AddThemeColorOverride("font_disabled_color", new Color("ada2b4"));

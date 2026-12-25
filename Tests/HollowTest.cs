@@ -9,43 +9,40 @@ public partial class HollowTest : Node
     {
         var build = new CharacterBuild();
         for (int i = 0; i < 300; i++) build.RewardKill(2);
-        for (int row = 0; row < 6; row++)
+        foreach (var role in new[] { Archetype.Warrior, Archetype.Mage, Archetype.Ranger })
         {
             build.Reset();
-            build.Origin = row < 2 ? Archetype.Warrior : row < 4 ? Archetype.Mage : Archetype.Ranger;
-            for (int column = 0; column < 7; column++)
+            build.Origin = role;
+            int root = role switch { Archetype.Warrior => 0, Archetype.Mage => 9, _ => 18 };
+            for (int i = 0; i < CharacterBuild.Tree.Count; i++)
+                if (build.Available(i) != (i == root)) throw new Exception("Wrong class start");
+            for (int i = root; i < root + Passive.BranchSize; i++)
             {
-                int node = row * 7 + column;
-                if (!build.Available(node)) throw new Exception($"Unreachable passive {node}");
-                build.Learn(node);
+                if (!build.Available(i)) throw new Exception($"Unreachable passive {i}");
+                build.Learn(i);
             }
             var effects = build.Effects;
-            bool valid = row switch
+            bool valid = role switch
             {
-                0 => effects.AttackRate == 170 && effects.SkillPower == 75,
-                1 => build.Armor == 10 && build.SpeedPercent == 75,
-                2 => effects.Hit(100, false, true) == 140 && effects.AttackRate == 80,
-                3 => build.Skills.Effective(Skill.Frost).Mana == 17 &&
-                     build.Skills.Effective(Skill.Frost).Cooldown == 1.4 && effects.SkillPower == 150,
-                4 => build.Damage == 7 && effects[Trait.HealthOnKill] == 3,
-                _ => effects.Hit(100, true, false) == 180 && effects.Hit(100, false, false) == 85
+                Archetype.Warrior => build.Armor == 8 && build.SpeedPercent == 75 && build.Damage == 15,
+                Archetype.Mage => build.Skills.Effective(Skill.Frost).Mana == 17 &&
+                     build.Skills.Effective(Skill.Frost).Cooldown == 1.4 && effects.SkillPower == 165,
+                _ => effects.Hit(100, true) == 180 && effects.Hit(100, false) == 85 && effects.AttackRate == 125
             };
-            if (!valid || !build.HasKeystone) throw new Exception($"Keystone {row} failed");
+            if (!valid || !build.HasKeystone) throw new Exception($"Keystone {role} failed");
+            build.Refund(root + 1);
+            if (!build.Learned(root + 1)) throw new Exception("Detached branch");
+            build.Refund(root + 2);
+            if (build.Learned(root + 2)) throw new Exception("Alternate route blocked");
+            if (build.CanRefund(root + 8)) throw new Exception("Keystone bridge disconnected");
+            build.Learn(root + 2);
+            int other = (root + Passive.BranchSize) % CharacterBuild.Tree.Count;
+            for (int i = other; i < other + Passive.BranchSize; i++) build.Learn(i);
+            if (build.Learned(other + 8) || !build.Learned(other + 7)) throw new Exception("Hybrid path failed");
+            build.Refund(root + 8);
+            build.Learn(other + 8);
+            if (!build.Learned(other + 8)) throw new Exception("Keystone replacement failed");
         }
-        for (int index = 0; index < 7; index++) build.Learn(index);
-        if (build.Learned(6) || !build.Learned(5)) throw new Exception("Second keystone accepted");
-        build.Refund(41);
-        build.Learn(6);
-        if (!build.Learned(6)) throw new Exception("Keystone replacement failed");
-        build.Reset();
-        build.Origin = Archetype.Warrior;
-        foreach (int index in new[] { 0, 1, 2, 9 }) build.Learn(index);
-        build.Refund(1);
-        if (!build.Learned(1) || !build.Learned(9)) throw new Exception("Detached branch");
-        build.Learn(7);
-        build.Learn(8);
-        build.Refund(1);
-        if (build.Learned(1) || !build.Learned(9)) throw new Exception("Alternate route blocked");
     }
 
     private static void CheckProgression()

@@ -173,6 +173,14 @@ public partial class MenuTest : Node
             if (player.Build.Damage != 10 || !Find("WornWeapon").Disabled)
                 throw new Exception("Equipment removal failed");
             Click("CloseBag");
+            if (player.Build.ForgeItems.Any(item => Crafting.Base(item.Slot) == GearSlot.Flask) ||
+                Enumerable.Range(1, 5).Any(i => !Find("Flask" + i).Disabled) || player.Build.CanRefill ||
+                player.Build.UseFlask(0, player.Health, player.Mana)) throw new Exception("Expected empty starting flask belt");
+            foreach (var kind in new[] { FlaskKind.Life, FlaskKind.Mana })
+            {
+                var flask = new Gear(kind + " flask", GearSlot.Flask, new()) { Flask = kind };
+                if (!player.Build.Store(flask) || !player.Build.Toggle(flask)) throw new Exception("Flask equip failed");
+            }
             Press(Key.Key1);
             Press(Key.Key1);
             Click("Flask2");

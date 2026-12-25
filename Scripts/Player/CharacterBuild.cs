@@ -257,8 +257,6 @@ public sealed partial class CharacterBuild
     public CharacterBuild()
     {
         Skills = new SkillBook(_equipped);
-        _equipped[GearSlot.Flask] = new Gear("Life flask", GearSlot.Flask, new()) { Flask = FlaskKind.Life };
-        _equipped[GearSlot.Flask2] = new Gear("Mana flask", GearSlot.Flask2, new()) { Flask = FlaskKind.Mana };
     }
     public Gear? Worn(GearSlot slot) => _equipped.GetValueOrDefault(slot);
 

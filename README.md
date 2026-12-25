@@ -77,7 +77,7 @@ The backpack holds 16 items and starts with six. Drops require between two level
 
 ### Flask belt
 
-Press **1–5** or tap the corresponding HUD flask. You start with Life (35 health) and Mana (25 mana). Hybrid flasks restore 20 health and 15 mana. Each holds nine charges, spends three per use and regains one per kill while equipped. A flask spends nothing if it cannot restore anything. Find more as loot or craft them at the forge. Their resistance bonuses apply while equipped.
+Press **1–5** or tap the corresponding HUD flask. Every run starts with five empty flask slots. Life flasks restore 35 health and Mana flasks restore 25 mana. Hybrid flasks restore 20 health and 15 mana. Each holds nine charges, spends three per use and regains one per kill while equipped. A flask spends nothing if it cannot restore anything. Find flasks as loot or craft them at the forge. Their resistance bonuses apply while equipped.
 
 ### Passive tree
 

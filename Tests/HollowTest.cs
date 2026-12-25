@@ -356,7 +356,9 @@ public partial class HollowTest : Node
                     Sweep();
                     break;
                 case 145:
-                    player.Build.Worn(GearSlot.Flask)!.Charges = 3;
+                    var flask = Crafting.Roll(GearSlot.Flask, Quality.Common, new Random(4));
+                    flask.Charges = 3;
+                    if (!player.Build.Store(flask) || !player.Build.Toggle(flask)) throw new Exception("Flask equip failed");
                     if (east.Health.Current != 20) throw new Exception("Sweep cooldown failed");
                     break;
                 case 166:

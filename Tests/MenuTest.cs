@@ -83,10 +83,19 @@ public partial class MenuTest : Node
             var mana = bar.GetNode("Mana").GetChild<Label>(1);
             if (health.Text != "82 / 82" || mana.Text != "47 / 47")
                 throw new Exception("Wrong starting resources");
+            var shield = bar.GetNode<Label>("Mana/EnergyShield");
+            if (shield.Text != "ES 20.2/20.2") throw new Exception("Missing shield overlay");
+            player.Shield.SetCurrent(101);
+            if (shield.Text != "ES 10.1/20.2" || mana.Text != "47 / 47")
+                throw new Exception("Shield changed mana");
             player.Health.SetCurrent(47);
             player.Mana.SetCurrent(-2);
             if (health.Text != "47 / 82" || mana.Text != "0 / 47")
                 throw new Exception("Resource display did not update");
+            if (shield.Text != "ES 10.1/20.2") throw new Exception("Mana changed shield");
+            player.Shield.SetCurrent(0);
+            if (shield.Text != "ES 0/20.2") throw new Exception("Empty shield display");
+            player.Shield.SetCurrent(player.Shield.Maximum);
             var start = player.Position;
             foreach (char key in "QERF")
             {

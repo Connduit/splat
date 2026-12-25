@@ -100,14 +100,7 @@ public partial class GameHud : Control
             bar.DrawCircle(new(280,30), 4, Ink);
         };
         AddOrb(bar, "Health", player.Health, 0, new Color("d32842"));
-        var shield = AddText(bar, "", -6, 14);
-        shield.Name = "EnergyShield";
-        shield.Modulate = new Color("9de6ff");
-        void ShowShield() => shield.Text = $"Energy shield   {player.ShieldText}";
-        player.Shield.Changed += ShowShield;
-        shield.TreeExiting += () => player.Shield.Changed -= ShowShield;
-        ShowShield();
-        AddOrb(bar, "Mana", player.Mana, 436, new Color("237dea"));
+        AddOrb(bar, "Mana", player.Mana, 436, new Color("237dea"), player);
 
         const string keys = SkillBook.Keys;
         for (int i = 0; i < keys.Length; i++)
@@ -138,12 +131,12 @@ public partial class GameHud : Control
         return label;
     }
 
-    private static void AddOrb(Control bar, string name, ResourcePool pool, int x, Color tint)
+    private static void AddOrb(Control bar, string name, ResourcePool pool, int x, Color tint, Player? shieldOwner = null)
     {
         var orb = new Control { Name = name, Position = new(x, 0), Size = new(124, 124) };
         bar.AddChild(orb);
-        AddText(orb, name.ToUpperInvariant(), 39, 12);
-        var value = AddText(orb, "", 60, 17);
+        AddText(orb, name.ToUpperInvariant(), shieldOwner == null ? 39 : 27, 12);
+        var value = AddText(orb, "", shieldOwner == null ? 60 : 46, 17);
         void Refresh()
         {
             value.Text = $"{pool.Current} / {pool.Maximum}";
@@ -153,6 +146,42 @@ public partial class GameHud : Control
         orb.TreeExiting += () => pool.Changed -= Refresh;
         Refresh();
         orb.Draw += () => DrawOrb(orb, tint, (float)pool.Current / pool.Maximum);
+        if (shieldOwner == null) return;
+
+        var shield = shieldOwner.Shield;
+        var label = AddText(orb, "", 71, 12);
+        label.Name = "EnergyShield";
+        label.AddThemeColorOverride("font_color", new Color("bff6ff"));
+        void UpdateShield()
+        {
+            label.Text = $"ES {shieldOwner.ShieldText.Replace(" / ", "/")}";
+            orb.QueueRedraw();
+        }
+        shield.Changed += UpdateShield;
+        orb.TreeExiting += () => shield.Changed -= UpdateShield;
+        orb.Draw += () => DrawShield(orb, (float)shield.Current / shield.Maximum);
+        UpdateShield();
+    }
+
+    private static void DrawShield(Control orb, float fraction)
+    {
+        // The crescent has its own waterline, independent of the mana underneath.
+        if (fraction <= 0) return;
+        var center = new Vector2(62, 62);
+        const int radius = 50;
+        int surface = radius - Mathf.CeilToInt(2 * radius * fraction);
+        for (int y = surface; y < radius; y++)
+        {
+            float edge = Mathf.Sqrt(radius * radius - y * y);
+            float width = edge * .48f;
+            var start = center + new Vector2(edge - width, y);
+            orb.DrawRect(new Rect2(start, new Vector2(width, 1)), new Color("67dfff96"));
+            orb.DrawRect(new Rect2(start, new Vector2(Mathf.Min(width, 2), 1)), new Color("d9fcffcf"));
+            if (y == surface) orb.DrawLine(start, start + Vector2.Right * width, Colors.White, 2, true);
+        }
+        float angle = Mathf.Asin((float)surface / radius);
+        orb.DrawArc(center, radius - 3, angle, Mathf.Pi / 2, 64, new Color("9beeff80"), 6, true);
+        orb.DrawArc(center, radius, angle, Mathf.Pi / 2, 64, new Color("e2ffff"), 2, true);
     }
 
     private static void DrawOrb(Control orb, Color tint, float fraction)

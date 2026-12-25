@@ -154,7 +154,7 @@ At zero health the run ends. Use potions from your inventory to stay alive.
 
 The main scene is Scenes/UI/Main.tscn. Choose **New Character**, enter a name (1–18 characters), select Warrior, Ranger or Mage, and choose a difficulty. The preview and player share the Adventurer renderer. All classes share the same equipment options and passive tree.
 
-**Enter Crypt** starts at the spawn point. The bottom HUD shows current and maximum life, mana and energy shield. Hover over the four ability slots (Q, E, R, F) to check their assignment. Clicking a slot does not move your character.
+**Enter Crypt** starts at the spawn point. The bottom HUD shows life and mana. The icy crescent over the right side of the mana orb shows energy shield (ES). Its fill and numbers update independently of mana. Hover over the four ability slots (Q, E, R, F) to check their assignment. Clicking a slot does not move your character.
 
 **Esc** pauses the game. Press it again or choose Resume to continue in place. In submenus, Esc goes back.
 

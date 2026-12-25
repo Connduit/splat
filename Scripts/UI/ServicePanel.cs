@@ -200,7 +200,6 @@ public partial class ServicePanel : ColorRect
                 int count = Build.IdentifyAllAtForge();
                 Refresh($"Identified {count} backpack {(count == 1 ? "item" : "items")} for free.");
             });
-            identify.Text = "Identify All\nFree";
             identify.AddThemeFontSizeOverride("font_size", 14);
             identify.Disabled = !Build.Items.Any(item => !item.Identified);
             if (_mode == Mode.Orbs)

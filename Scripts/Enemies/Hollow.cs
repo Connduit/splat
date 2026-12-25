@@ -1,11 +1,46 @@
 using Godot;
+using System.Linq;
+using System.Collections.Generic;
 
 public partial class Hollow : CharacterBody2D
 {
     [Export] public MonsterRank Rank { get; set; }
     public string? Guardian { get; set; }
-    public GuardianAttack? Special { get; set; }
+    public EnemyAbility? Special { get; set; }
     public WarningZone[] Warnings { get; private set; } = [];
+    private int _pulsesLeft;
+    public bool Pulsing => _pulsesLeft > 0;
+    public bool Enraged => Guardian == null && Rank == MonsterRank.Rare && Health.Current * 2 <= MaxHealth;
+    public IncomingDamage HeavyType => Rank switch
+    {
+        MonsterRank.Elite => IncomingDamage.Cold,
+        MonsterRank.Rare => IncomingDamage.Chaos,
+        _ => IncomingDamage.Physical
+    };
+    public IncomingDamage SpecialType => Special switch
+    {
+        EnemyAbility.Bell or EnemyAbility.IceRing => IncomingDamage.Cold,
+        EnemyAbility.Surge or EnemyAbility.Bolt => IncomingDamage.Lightning,
+        EnemyAbility.Pyre or EnemyAbility.Mortar => IncomingDamage.Fire,
+        EnemyAbility.Miasma => IncomingDamage.Chaos,
+        _ => IncomingDamage.Physical
+    };
+    public string? Title => Guardian ?? Special switch
+    {
+        EnemyAbility.Mortar => "Cinder lobber",
+        EnemyAbility.Bolt => "Storm shot",
+        EnemyAbility.IceRing => "Frostbinder",
+        EnemyAbility.Miasma => "Blightcaller",
+        EnemyAbility.MendPack => "Boneweaver",
+        _ => null
+    };
+    private double WindupTime => Special switch
+    {
+        EnemyAbility.Bolt => .8,
+        EnemyAbility.MendPack => 1.4,
+        _ => 1
+    };
+    public float Charge => Pulsing ? 1 : Mathf.Clamp(1 - (float)(_warningTime / WindupTime), 0, 1);
     private double _warningTime, _specialCooldown;
     public int Level => GetParent<Crypt>().Wave + Tier;
     public int Tier { get; private set; }
@@ -46,7 +81,7 @@ public partial class Hollow : CharacterBody2D
     }
 
     internal EnemySave Capture() => new(Name.ToString(), Position, Rank, Guardian, Special, MaxHealth, Health.Current,
-        Damage, Speed, _chill, _meleeCooldown, _windup, _cooldown, Warnings, _warningTime, _specialCooldown);
+        Damage, Speed, _chill, _meleeCooldown, _windup, _cooldown, Warnings, _warningTime, _specialCooldown, _pulsesLeft);
 
     internal void Restore(EnemySave state)
     {
@@ -61,6 +96,7 @@ public partial class Hollow : CharacterBody2D
         Warnings = state.Warnings;
         _warningTime = state.WarningTime;
         _specialCooldown = state.SpecialCooldown;
+        _pulsesLeft = state.PulsesLeft;
     }
 
     public bool TakeHit(int damage)
@@ -68,6 +104,7 @@ public partial class Hollow : CharacterBody2D
         if (damage <= 0 || Health.Current == 0) return false;
         Health.SetCurrent(Health.Current - damage);
         _flash = .12;
+        if (Special == EnemyAbility.MendPack && Warnings.Length > 0) FinishSpecial();
         if (Health.Current > 0)
         {
             _provoked = true;
@@ -88,6 +125,7 @@ public partial class Hollow : CharacterBody2D
         Velocity = Vector2.Zero;
         _chasing = _provoked = false;
         Warnings = [];
+        _pulsesLeft = 0;
         _warningTime = _specialCooldown = 0;
         _meleeCooldown = _chill = _windup = _cooldown = _repath = 0;
     }
@@ -104,7 +142,7 @@ public partial class Hollow : CharacterBody2D
         _meleeCooldown -= delta;
         if (_meleeCooldown <= 0 && distance <= 36 && _player.CanReach(this))
         {
-            _meleeCooldown = MeleeInterval;
+            _meleeCooldown = Enraged ? .85 : MeleeInterval;
             StrikeAngle = GlobalPosition.AngleToPoint(_player.GlobalPosition);
             _player.TakeDamage(Damage / 2);
         }
@@ -115,17 +153,12 @@ public partial class Hollow : CharacterBody2D
             {
                 _cooldown = 1;
                 if (distance <= 44 && _player.CanReach(this))
-                    _player.TakeDamage(Damage, type: Rank switch
-                    {
-                        MonsterRank.Elite => IncomingDamage.Cold,
-                        MonsterRank.Rare => IncomingDamage.Chaos,
-                        _ => IncomingDamage.Physical
-                    });
+                    _player.TakeDamage(Damage, type: HeavyType);
             }
             return;
         }
 
-        if (Special is GuardianAttack attack && UseSpecial(attack, distance, delta)) return;
+        if (Special is EnemyAbility attack && UseSpecial(attack, distance, delta)) return;
 
         bool pursue = _provoked || distance <= Sight * (_chasing ? 1.4f : 1);
         if (pursue != _chasing) _repath = 0;
@@ -145,34 +178,76 @@ public partial class Hollow : CharacterBody2D
         }
         var next = _agent.GetNextPathPosition();
         if (_agent.IsNavigationFinished()) return;
-        Velocity = GlobalPosition.DirectionTo(next) * (_chasing ? Speed : Speed * .4f) * (Chilled ? .5f : 1);
+        Velocity = GlobalPosition.DirectionTo(next) * (_chasing ? Speed * (Enraged ? 1.3f : 1) : Speed * .4f) * (Chilled ? .5f : 1);
         MoveAndSlide();
     }
 
-    private bool UseSpecial(GuardianAttack attack, float distance, double delta)
+    private IEnumerable<Hollow> WoundedAllies() => GetParent().GetChildren().OfType<Hollow>().Where(ally =>
+        ally != this && ally.Guardian == null && ally.Health.Current > 0 && ally.Health.Current < ally.MaxHealth &&
+        GlobalPosition.DistanceSquaredTo(ally.GlobalPosition) <= 170 * 170 &&
+        _player.Trace(GlobalPosition, ally.GlobalPosition).Count == 0);
+
+    private void FinishSpecial()
+    {
+        Warnings = [];
+        _pulsesLeft = 0;
+        _specialCooldown = Special == EnemyAbility.MendPack ? 6 : 4;
+        _cooldown = .8;
+    }
+
+    private bool UseSpecial(EnemyAbility attack, float distance, double delta)
     {
         _specialCooldown -= delta;
         var offset = _player.GlobalPosition - GlobalPosition;
         if (Warnings.Length == 0)
         {
-            float range = attack == GuardianAttack.Bell ? 115 : Sight;
-            if (_specialCooldown > 0 || distance > range || !_player.CanReach(this)) return false;
-            Warnings = WarningZone.Pattern(attack, offset);
-            _warningTime = 1;
-            return true;
+            if (Guardian == null && !_provoked && distance > Sight) return false;
+            float range = attack switch
+            {
+                EnemyAbility.Bell => 115,
+                EnemyAbility.IceRing => 160,
+                EnemyAbility.Mortar or EnemyAbility.Bolt or EnemyAbility.Miasma => 310,
+                _ => Sight
+            };
+            if (_specialCooldown <= 0 && distance <= range && _player.CanReach(this) &&
+                (attack != EnemyAbility.MendPack || WoundedAllies().Any()))
+            {
+                Warnings = WarningZone.Pattern(attack, offset);
+                _warningTime = WindupTime;
+                return true;
+            }
+            // Ranged attackers hold their firing lane, but pursue around cover.
+            return attack is EnemyAbility.Mortar or EnemyAbility.Bolt or EnemyAbility.Miasma &&
+                distance is > 110 and <= 260 && _player.CanReach(this);
         }
+
         _warningTime -= delta;
         if (_warningTime > 0) return true;
-        if (System.Array.Exists(Warnings, zone => zone.Contains(offset)) && _player.CanReach(this))
-            _player.TakeDamage(Damage * 3 / 2, evadable: false, type: attack switch
+        if (attack == EnemyAbility.MendPack)
+        {
+            foreach (var ally in WoundedAllies().OrderBy(a => (float)a.Health.Current / a.MaxHealth).Take(3))
+                ally.Health.SetCurrent(ally.Health.Current + ally.MaxHealth / 5);
+        }
+        else
+        {
+            if (Warnings.Any(zone => zone.Contains(offset)) && _player.CanReach(this))
             {
-                GuardianAttack.Bell => IncomingDamage.Cold,
-                GuardianAttack.Surge => IncomingDamage.Lightning,
-                _ => IncomingDamage.Fire
-            });
-        Warnings = [];
-        _specialCooldown = 4;
-        _cooldown = .8;
+                int damage = attack == EnemyAbility.Miasma ? Mathf.Max(1, Damage / 3) :
+                    Guardian != null ? Damage * 3 / 2 : Damage;
+                _player.TakeDamage(damage, evadable: false, type: SpecialType);
+            }
+            if (attack == EnemyAbility.Miasma)
+            {
+                // Initial impact followed by three ticks at the original target.
+                _pulsesLeft = Pulsing ? _pulsesLeft - 1 : 3;
+                if (Pulsing)
+                {
+                    _warningTime = .6;
+                    return true;
+                }
+            }
+        }
+        FinishSpecial();
         return true;
     }
 }

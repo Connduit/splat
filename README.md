@@ -42,7 +42,7 @@ Survive 15 waves on one life to unlock endless waves. Every enemy hunts you imme
 | Wave | Guardian | Dodge |
 | --- | --- | --- |
 | 5 | Orra the Sexton | Back away from the bell shockwave |
-| 10 | Neris of the Deep | Sidestep the blue surge |
+| 10 | Neris of the Deep | Sidestep the yellow surge |
 | 15 | The Ash King | Leave the three fire circles |
 
 Guardians give one second of warning. Pillars provide cover. Specials deal 150% melee damage before resistance and have a four-second recovery during which the boss can still attack normally.
@@ -69,7 +69,7 @@ Press **C** to see attributes, combat stats and level progress. All heroes start
 - Every 5 DEX adds 1% evasion rating. Every 10 DEX adds 2% attack and cast speed.
 - Every 2 INT adds 1 mana and every 10 INT adds 1% maximum energy shield.
 
-Sweep and Piercing Shot use accuracy. Arcane Burst and active gems bypass accuracy. Normal enemy attacks can be evaded. Guardian specials require dodging. Hit chance is accuracy / (accuracy + 10) and evade chance is evasion / (evasion + 1000). Fractional chances accumulate across hits. After armor, shield absorbs damage before life. Shield regenerates at 20% of maximum per second only while no enemy is pursuing or attacking you and at least two seconds have passed since you dealt or took damage.
+Sweep and Piercing Shot use accuracy. Arcane Burst and active gems bypass accuracy. Normal enemy attacks can be evaded. Guardian and specialist spells require dodging or cover. Hit chance is accuracy / (accuracy + 10) and evade chance is evasion / (evasion + 1000). Fractional chances accumulate across hits. After armor, shield absorbs damage before life. Shield regenerates at 20% of maximum per second only while no enemy is pursuing or attacking you and at least two seconds have passed since you dealt or took damage.
 
 Press **I** to equip a main hand, offhand, helmet, body armor, gloves, boots, belt, amulet, two rings and five flasks. Equip two **1H** weapons to dual wield, or pair one with a shield. Both weapons contribute their full bonuses and have independent gem links. A **2H** weapon uses both hands and doubles the base damage range. Equipping it returns displaced gear to the backpack and gems to the backpack. A full backpack blocks the swap if both hands hold gear. All weapon types can drop, appear in Mara’s refreshed stock or be crafted at Bram. Rings and flasks fill empty slots first. The **Swap** button switches both hands between two sets, returning the outgoing gems to the backpack. Only the active set grants bonuses.
 
@@ -130,7 +130,7 @@ Each kill grants XP and flask charges. The gold bar below your skills tracks pro
 
 ## Difficulty and loot
 
-Click Difficulty during character creation to cycle Normal, Hard and Nightmare. Common Hollows have no label. Elite and Rare Hollows have blue and gold labels. Each step in difficulty or rank adds one tier. Each tier adds 12 health, 3 attack damage and 10 XP to the base 30 XP.
+Click Difficulty during character creation to cycle Normal, Hard and Nightmare. Ordinary common Hollows have no label. Specialists carry a name and a colored crest. Elite and Rare Hollows have blue and gold labels. Each step in difficulty or rank adds one tier. Each tier adds 12 health, 3 attack damage and 10 XP to the base 30 XP.
 
 | Tier | Gold chance | Gold per drop | Gear chance | Magic or better given gear | Rare given gear |
 | --- | --- | --- | --- | --- | --- |
@@ -243,7 +243,19 @@ When your backpack fills up, gear stays on the ground marked **Backpack full**. 
 
 ## Crypt encounters
 
-The first wave opens with three skeletal Hollows. Within 36 pixels, enemies immediately strike for half their damage before armor, once per 1.25 seconds. A short gold slash marks the hit. A red circle warns of a separate heavy strike. Leave the circle within 0.45 seconds to avoid taking 8 base damage. Common Hollows on Normal have 30 health. Tap or hold right-click to use your class attack. Each deals 10 base damage, costs no mana and respects pillar cover. Aim at enemies' feet for ranged attacks.
+Specialists join the opening group and timed reinforcements. They take about one in four spawn slots from wave 2 and one in three from wave 7. A colored shape marks the attack area while a bar below the enemy health bar fills. Pillars block spell hits. Ranged attackers hold position when they have a clear shot and pursue around cover.
+
+| First wave | Specialist | Counterplay |
+| --- | --- | --- |
+| 2 | Cinder lobber · fire | Leave the orange impact circle within one second. |
+| 3 | Storm shot · lightning | Sidestep the yellow line within 0.8 seconds. |
+| 4 | Frostbinder · cold | Move inside the hollow center of the blue ring or retreat beyond its edge. Watch for melee strikes up close. |
+| 5 | Blightcaller · chaos | Leave the purple pool. After impact it pulses three more times, 0.6 seconds apart. Killing the caster ends the pool. |
+| 6 | Boneweaver · healing | Hit the caster during its 1.4-second green channel to interrupt it. Otherwise up to three nearby injured allies recover 20% of maximum health. Guardians cannot receive this heal. |
+
+Rare non-guardians enrage at half health. They gain 30% movement speed and strike every 0.85 seconds until healed above half. Heavy attack warnings use red for physical, blue for cold and purple for chaos.
+
+The first wave opens with three skeletal Hollows. Within 36 pixels, enemies immediately strike for half their damage before armor, once per 1.25 seconds. A short gold slash marks the hit. A colored circle warns of a separate heavy strike. Leave the circle within 0.45 seconds to avoid taking 8 base damage. Common Hollows on Normal have 30 health. Tap or hold right-click to use your class attack. Each deals 10 base damage, costs no mana and respects pillar cover. Aim at enemies' feet for ranged attacks.
 
 | Class | Default attack | Targeting | Cooldown |
 | --- | --- | --- | --- |

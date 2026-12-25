@@ -92,6 +92,7 @@ public partial class Crypt : Node2D
                 active.Any(mob => mob.Position.DistanceTo(point) < 32)) continue;
             var enemy = scene.Instantiate<Hollow>();
             enemy.Position = point;
+            enemy.Special = HollowPacks.Specialist(Wave, OpeningSize(Wave) + Reinforcements(Wave) - Incoming);
             AddChild(enemy);
             enemy.Hunt();
             Incoming--;
@@ -124,14 +125,15 @@ public partial class Crypt : Node2D
                 mob.Guardian = guardian;
                 mob.Special = (Wave % EndlessThreshold) switch
                 {
-                    5 => GuardianAttack.Bell,
-                    10 => GuardianAttack.Surge,
-                    _ => GuardianAttack.Pyre
+                    5 => EnemyAbility.Bell,
+                    10 => EnemyAbility.Surge,
+                    _ => EnemyAbility.Pyre
                 };
                 mob.MaxHealth += 18 * Wave;
                 mob.Damage += Wave / 2;
                 mob.Speed += 25;
             }
+            else mob.Special = HollowPacks.Specialist(Wave, i);
             // Keep a clear retreat around the player even when camping a spawn.
             if (mob.Position.DistanceTo(_player.Position) < 180)
                 mob.Position = new Vector2(_player.Position.X > 0 ? -640 : 640, -144 + 32 * relocated++);

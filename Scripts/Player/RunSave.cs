@@ -37,9 +37,9 @@ internal sealed record SavedGem(Skill? Active, Support Modifier, int Level, int 
 internal sealed record PlayerSave(Vector2 Position, Vector2 Facing, int Health, int Mana, int Shield,
     double Cooldown, double ManaCredit, double MissCredit, double EvadeCredit, double Recharge, double ShieldCredit,
     int MeleeRemainder, int ShieldRemainder);
-internal sealed record EnemySave(string Name, Vector2 Position, MonsterRank Rank, string? Guardian, GuardianAttack? Special,
+internal sealed record EnemySave(string Name, Vector2 Position, MonsterRank Rank, string? Guardian, EnemyAbility? Special,
     int Maximum, int Health, int Damage, float Speed, double Chill, double Melee, double Windup, double Cooldown,
-    WarningZone[] Warnings, double WarningTime, double SpecialCooldown);
+    WarningZone[] Warnings, double WarningTime, double SpecialCooldown, int PulsesLeft = 0);
 internal sealed record DropSave(Vector2 Position, int Gold, SavedGear? Item, Orb? Orb);
 internal sealed record WornSave(SavedGear Gear, int[] Sockets);
 internal sealed record BuildSave(int Level, int Experience, int[] Passives, SavedGear[] Bag, SavedGear[] Stash,

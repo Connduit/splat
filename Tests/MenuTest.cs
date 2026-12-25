@@ -57,6 +57,66 @@ public partial class MenuTest : Node
         main.RunDirectory = ProjectSettings.GlobalizePath($"user://runs-test-{Guid.NewGuid()}");
     }
 
+    private static void CheckSpecialists(Crypt crypt, Player player)
+    {
+        var pack = crypt.GetChildren().OfType<Hollow>().ToArray();
+        foreach (var enemy in pack) enemy.Position = new(-600, 100);
+        var caster = pack.First(m => m.Rank == MonsterRank.Common);
+        var ally = pack.First(m => m.Rank == MonsterRank.Rare);
+        caster.Position = new(-120, 96);
+        caster.Damage = 12;
+        player.Shield.SetCurrent(0);
+        var target = new Vector2(0, 96);
+        void Begin(EnemyAbility attack)
+        {
+            caster.Special = attack;
+            caster.Restore(caster.Capture() with { Warnings = [], SpecialCooldown = 0, PulsesLeft = 0 });
+            player.Position = target;
+            player.Health.SetCurrent(player.Health.Maximum);
+            caster._PhysicsProcess(.01);
+            if (caster.Warnings.Length == 0 || player.Health.Current != player.Health.Maximum)
+                throw new Exception($"Missing warning for {attack}");
+        }
+        foreach (var (ability, type) in new[]
+        {
+            (EnemyAbility.Mortar, IncomingDamage.Fire), (EnemyAbility.Bolt, IncomingDamage.Lightning),
+            (EnemyAbility.IceRing, IncomingDamage.Cold), (EnemyAbility.Miasma, IncomingDamage.Chaos)
+        })
+        {
+            if (!pack.Any(m => m != caster && m.Special == ability)) throw new Exception($"Missing {ability} in wave 16");
+            Begin(ability);
+            player.Position = ability == EnemyAbility.IceRing ? caster.Position + new Vector2(50,0) : new(0,190);
+            caster._PhysicsProcess(1.01);
+            if (player.Health.Current != player.Health.Maximum) throw new Exception($"Dodge failed for {ability}");
+            Begin(ability);
+            caster._PhysicsProcess(1.01);
+            int damage = player.Build.Mitigate(ability == EnemyAbility.Miasma ? 4 : 12, type);
+            if (caster.SpecialType != type || player.Health.Current != player.Health.Maximum - damage)
+                throw new Exception($"Incorrect damage for {ability}");
+        }
+        var pulse = caster.Capture();
+        caster._PhysicsProcess(.61);
+        int after = player.Health.Current;
+        if (!caster.Pulsing || after != player.Health.Maximum - 2 * player.Build.Mitigate(4, IncomingDamage.Chaos))
+            throw new Exception("Chaos pulse");
+        caster.Restore(pulse);
+        player.Position = new(0,190);
+        for (int i = 0; i < 3; i++) caster._PhysicsProcess(.61);
+        if (caster.Pulsing || caster.Warnings.Length != 0 || player.Health.Current != after)
+            throw new Exception("Miasma moved or failed to expire");
+
+        ally.Position = new(-60,96);
+        ally.Health.SetCurrent(ally.MaxHealth / 2);
+        if (!ally.Enraged) throw new Exception("Rare did not enrage");
+        Begin(EnemyAbility.MendPack);
+        caster.TakeHit(1);
+        if (caster.Warnings.Length != 0) throw new Exception("Heal interrupt failed");
+        Begin(EnemyAbility.MendPack);
+        caster._PhysicsProcess(1.41);
+        if (ally.Enraged || ally.Health.Current != ally.MaxHealth / 2 + ally.MaxHealth / 5)
+            throw new Exception("Pack healing failed");
+    }
+
     private static void CheckSpending(Crypt crypt, string path)
     {
         var build = new CharacterBuild();
@@ -838,6 +898,7 @@ public partial class MenuTest : Node
                         Click("StartWave");
                         if (!crypt.Endless || crypt.Wave != 16 || player.Build.ResistancePenalty != 60 ||
                             Crypt.GuardianName(20) == null) throw new Exception("Endless transition");
+                        CheckSpecialists(crypt, player);
                         player.Health.SetCurrent(0);
                         break;
                     }

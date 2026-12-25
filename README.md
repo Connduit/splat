@@ -154,7 +154,7 @@ Click a resident or their nameplate, or press **Space** within 82 pixels. Only o
 | --- | --- |
 | Vey, far west corner | Toggle Auto waves or start the next wave manually after a clear. Opening groups grow from 3 to 25. Two packs arrive at 3.5 and 7 seconds of combat regardless of kills or survivors, even with Auto waves off. Clear all groups to earn the break. Each cleared wave adds 3 health to future Hollows and every two add 1 damage. Character progress and uncollected loot carry over. |
 | Mara, west corner (upper) | Refill all equipped flasks for 3 gold or buy gear for 10–25. Refresh gear for 5 gold to reroll all four offers with a 20% chance of Rare per item. Select Sell, choose spare gear, then confirm. Common, Magic and Rare gear sell for 2, 5 and 8 gold. Equipped items are protected. |
-| Bram, west corner (lower) | Preview and confirm an upgrade from Common to Magic for 6 gold or Magic to Rare for 12. Equipped items stay equipped. |
+| Bram, west corner (lower) | Use orbs to upgrade gear, including equipped items. Bram also crafts, identifies, buys and recycles gear. |
 
 Open the **Chest** between Mara and Bram. The 32-slot chest opens on the left and your inventory opens on the right. Click backpack items to deposit them or stored items to withdraw them. The supply buttons move iron, dust, scrolls and orbs together. Currency stacks sit below stored gear. Choose one unit or the full stack, then click a stack on either side. Gold, iron and dust deposit buttons appear below your backpack. Click loose gems to deposit them and open **Gems** to withdraw them. Stored items are safe from bulk sales and recycling. Purchases and crafting spend carried resources first, then chest resources. Enable **Use bank** at Mara or Bram to cover any remaining cost from the bank. The option starts off on each load and also applies to passive refunds. Only the chest resets. Switch to the bank to access deposits from prior runs.
 
@@ -237,7 +237,7 @@ At Bram, choose **Sell** or **Recycle**. Click or drag backpack gear into the of
 
 Choose a weapon type at Bram before crafting. Claws, daggers, sceptres and wands are one-handed. Bows and staves are two-handed. Axes, maces and swords come in both sizes. Weapon type sets the requirement. Bram’s attribute buttons select defensive bases only. Your class still determines your basic attack.
 
-Ember weapons favor damage, vault plates favor armor and dawn seals favor movement speed. Higher quality raises the base roll. Crafted items can be equipped, sold, recycled or upgraded under the usual rules.
+Ember weapons favor damage, vault plates favor armor and dawn seals favor movement speed. Higher quality raises the base roll. Crafted items can be equipped, sold, recycled or upgraded using orbs.
 
 When your backpack fills up, gear stays on the ground marked **Backpack full**. Gold still collects once. Sell or recycle gear and walk back to collect the item before the run ends.
 

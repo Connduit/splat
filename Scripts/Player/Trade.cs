@@ -18,17 +18,4 @@ public static class Trade
     };
 
     public static int Value(Gear item) => 2 + 3 * (int)item.Quality;
-    public static int ForgeCost(Gear item) => item.Quality == Quality.Common ? 6 : 12;
-
-    public static Gear Improve(Gear item)
-    {
-        var stat = item.Rolls.Count == 0 ? GearStat.Fire : GearRoll.FixedStats(item.Bonus)[0].Stat;
-        int increase = stat switch
-        {
-            GearStat.Damage => 2, GearStat.Armor => 1, GearStat.Speed => 5,
-            GearStat.Evasion => Gear.EvasionPerPoint, GearStat.Shield => Gear.ShieldPerPoint, _ => 6
-        };
-        return Gear.FromRolls(item.Name, item.Slot, item.Quality + 1, item.RequiredLevel,
-            [.. item.Rolls, GearRoll.Fixed(stat, increase)], item.TwoHanded, item.Attribute ?? GearAttribute.Str, item.Weapon);
-    }
 }

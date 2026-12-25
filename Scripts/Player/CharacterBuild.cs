@@ -548,18 +548,6 @@ public sealed partial class CharacterBuild
         return item;
     }
 
-    public bool Forge(Gear item)
-    {
-        int index = _items.IndexOf(item);
-        int cost = Trade.ForgeCost(item);
-        if ((index < 0 && !Equipped(item)) || !item.Identified || item.Quality == Quality.Rare) return false;
-        var improved = Trade.Improve(item);
-        if (improved.Bonus == item.Bonus || !SpendGold(cost)) return false;
-        Replace(item, improved, index);
-        Rewarded?.Invoke($"Upgraded {item.Name}  −{cost} gold");
-        return true;
-    }
-
     private void Replace(Gear item, Gear improved, int index)
     {
         improved.Flask = item.Flask;

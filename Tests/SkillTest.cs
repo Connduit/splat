@@ -143,7 +143,7 @@ public partial class SkillTest : Node
                         book.Effective(Skill.Lance).Mana != 7 || book.Remaining(Skill.Lance) <= 0)
                         throw new Exception("Stacked supports");
                     build.CollectGold(100);
-                    if (!build.Forge(armor)) throw new Exception("Upgrade");
+                    if (!build.CollectOrb(Orb.Transmutation) || !build.ApplyOrb(Orb.Transmutation, armor)) throw new Exception("Upgrade");
                     var improved = book.Source(Skill.Lance)!;
                     if (improved.SocketCount != 6 || book.Socket(improved, 4, book.Stored(Support.Haste)!) ||
                         !book.Socket(improved, 5, book.Stored(Support.Empower)!) ||

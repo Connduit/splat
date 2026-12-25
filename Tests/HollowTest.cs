@@ -144,6 +144,7 @@ public partial class HollowTest : Node
         b.Skills.Socket(off, 0, b.Skills.ActiveGem(Skill.Frost)!);
         if (!b.Buy(Stock.Greatsword)) throw new Exception("Greatsword unavailable");
         var sword = b.Items[^1];
+        b.CollectOrb(Orb.Regal);
         while (!b.BagFull) b.Store(new Gear("Extra", GearSlot.Belt, new()));
         if (b.Toggle(sword) || b.Skills.Source(Skill.Frost) != off || !b.Equipped(main))
             throw new Exception("Full bag disrupted both hands");
@@ -156,7 +157,7 @@ public partial class HollowTest : Node
         b.SwapHands();
         if (b.HandsFull) throw new Exception("Reserve blocked offhand");
         b.SwapHands();
-        if (!b.HandsFull || !b.Forge(sword) || !b.HandsFull || !b.Toggle(main) || !b.Toggle(shield))
+        if (!b.HandsFull || !b.ApplyOrb(Orb.Regal, sword) || !b.HandsFull || !b.Toggle(main) || !b.Toggle(shield))
             throw new Exception("Weapon set or upgrade lost handedness");
         var rolled = Crafting.Roll(GearSlot.Weapon, Quality.Common, new Random(1), twoHanded: true);
         if (rolled.Bonus.Power < 6 || !Crafting.Reforge(rolled, Orb.Transmutation, new Random(2)).TwoHanded ||
@@ -238,7 +239,7 @@ public partial class HollowTest : Node
             {
                 var piece = Crafting.Roll(GearSlot.Weapon, Quality.Common, weaponRandom, twoHanded: heavy, weapon: type);
                 if (piece.SocketCount != (heavy ? 6 : 3) || !piece.TypeLabel.Contains(type.ToString()) ||
-                    Trade.Improve(piece).Weapon != type || Crafting.Reforge(piece, Orb.Transmutation, weaponRandom).Weapon != type)
+                    Crafting.Reforge(piece, Orb.Transmutation, weaponRandom).Weapon != type)
                     throw new Exception($"Lost weapon type {type}");
             }
         }
@@ -261,7 +262,7 @@ public partial class HollowTest : Node
                 armorBase.Bonus.Guard + armorBase.Bonus.Evasion / Gear.EvasionPerPoint + armorBase.Bonus.Shield / Gear.ShieldPerPoint + 2 ||
                 weaponBase.EffectiveBonus(primary) != weaponBase.Bonus ||
                 weaponBase.EffectiveBonus(new Attributes(5, 5, 5)) != weaponBase.Bonus ||
-                Trade.Improve(weaponBase).Attribute != null ||
+                Crafting.Reforge(weaponBase, Orb.Transmutation, baseRandom).Attribute != null ||
                 Crafting.Reforge(armorBase, Orb.Transmutation, baseRandom).Attribute != stat)
                 throw new Exception($"Incorrect scaling or lost {stat} base");
         }
@@ -281,7 +282,7 @@ public partial class HollowTest : Node
                 throw new Exception($"Invalid link for {support}");
             b.Skills.Remove(off, 1);
         }
-        if (!b.Forge(off) || b.Worn(GearSlot.Weapon) != main ||
+        if (!b.CollectOrb(Orb.Transmutation) || !b.ApplyOrb(Orb.Transmutation, off) || b.Worn(GearSlot.Weapon) != main ||
             b.Worn(GearSlot.Offhand) is not { Slot: GearSlot.Weapon, Quality: Quality.Magic } upgraded ||
             b.Skills.Source(Skill.Frost) != upgraded) throw new Exception("Offhand upgrade broke links");
         b.SwapHands();
@@ -383,7 +384,7 @@ public partial class HollowTest : Node
         gear.Identified = false;
         build.Store(gear);
         build.CollectGold(100);
-        if (build.Toggle(gear) || build.Forge(gear) || build.Identify(gear) || build.MakeScroll() ||
+        if (build.Toggle(gear) || Crafting.CanApply(gear, Orb.Regal) || build.Identify(gear) || build.MakeScroll() ||
             gear.Details.Contains(gear.Bonus.Description)) throw new Exception("Unidentified item leak");
         build.Recycle(build.Items[0]);
         build.Recycle(build.Items[0]);

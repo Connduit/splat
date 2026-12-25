@@ -13,7 +13,7 @@ public partial class ServicePanel : ColorRect
     private readonly Label _message = new() { Position = new(35,488) };
     private Control _page = new();
     private Service _role;
-    private enum Mode { Buy, Sell, Skills, Supports, Upgrade, Recycle, Craft, Orbs, Gear, Gems }
+    private enum Mode { Buy, Sell, Skills, Supports, Recycle, Craft, Orbs, Gear, Gems }
     private Mode _mode;
     private bool _quick;
     private string _supportQuery = "";
@@ -84,7 +84,7 @@ public partial class ServicePanel : ColorRect
         _single = false;
         _staged.Clear();
         _role = role;
-        _mode = role switch { Service.Merchant => Mode.Buy, Service.Chest => Mode.Gear, _ => Mode.Upgrade };
+        _mode = role switch { Service.Merchant => Mode.Buy, Service.Chest => Mode.Gear, _ => Mode.Orbs };
         Show();
         Refresh();
     }
@@ -216,7 +216,7 @@ public partial class ServicePanel : ColorRect
         else
         {
             Heading("Bram   /   Forge");
-            Tabs(Mode.Upgrade, Mode.Recycle, Mode.Sell, Mode.Craft, Mode.Orbs);
+            Tabs(Mode.Orbs, Mode.Craft, Mode.Recycle, Mode.Sell);
             var identify = ActionButton(_page, "Identify All", 685, 15, 110, () =>
             {
                 int count = Build.IdentifyAllAtForge();
@@ -236,7 +236,6 @@ public partial class ServicePanel : ColorRect
             }
         }
         if (trading) TradeTray();
-        else ItemGrid();
     }
 
     private void Tabs(params Mode[] modes)
@@ -346,10 +345,10 @@ public partial class ServicePanel : ColorRect
             if (Build.Items.ElementAtOrDefault(index) is Gear gear)
             {
                 if (_mode is Mode.Sell or Mode.Recycle) Stage(gear);
-                else if (_mode is Mode.Upgrade or Mode.Orbs)
+                else if (_mode == Mode.Orbs)
                 {
                     int i = Build.ForgeItems.ToList().IndexOf(gear);
-                    var button = _page.GetNodeOrNull<Button>((_mode == Mode.Orbs ? "OrbItem" : "Item") + i);
+                    var button = _page.GetNodeOrNull<Button>("OrbItem" + i);
                     if (button is { Disabled: false }) button.EmitSignal(Button.SignalName.Pressed);
                 }
             }
@@ -691,47 +690,11 @@ public partial class ServicePanel : ColorRect
         confirm.Text = confirm.Disabled ? "Choose backpack gear" : $"{_mode} {_staged.Count} for {payout}";
     }
 
-    private void ItemGrid()
-    {
-        var confirm = ActionButton(_page, "ConfirmTrade", 35, 392, 750, Commit, true);
-        confirm.Text = "Choose a Common or Magic item to upgrade";
-        confirm.Disabled = true;
-        var items = Build.ForgeItems.ToArray();
-        int columns = items.Length > 25 ? 7 : items.Length > 16 ? 5 : 4;
-        int stride = 760 / columns;
-        for (int i = 0; i < items.Length; i++)
-        {
-            var item = items[i];
-            var button = ActionButton(_page, "Item" + i, 35 + i%columns*stride, 115 + i/columns*54, stride - 10, () =>
-            {
-                _selected = item;
-                confirm.Disabled = false;
-                var improved = Trade.Improve(item);
-                confirm.Text = $"Upgrade to {improved.Quality}   ·   {improved.EffectiveBonus(_player.Stats).Description}   /   {Trade.ForgeCost(item)} gold";
-            });
-            string detail = Build.Equipped(item) ? $"Worn · {item.Quality}" : item.Quality.ToString();
-            AddIcon(button, item.Slot, item);
-            button.Text = $"{(item.Identified ? "" : "? ")}{item.Name}\n{detail}";
-            TrackGear(button, item);
-            button.TooltipText = item.Details + (Build.Equipped(item) ? " (equipped)" : "");
-            button.AddThemeFontSizeOverride("font_size",columns > 5 ? 11 : 14);
-            button.AddThemeColorOverride("font_color", LootDrop.Tint(item.Quality));
-            button.Disabled = !item.Identified || item.Quality == Quality.Rare;
-        }
-    }
-
     private void Heading(string text)
     {
         var label = new Label { Text = text, Position = new(35,23) };
         label.AddThemeFontSizeOverride("font_size",24);
         _page.AddChild(label);
-    }
-
-    private void Commit()
-    {
-        if (_selected == null) return;
-        if (Build.Forge(_selected)) Refresh("Gear improved.");
-        else _message.Text = "Trade unavailable. Check your gold.";
     }
 
     private void Close()

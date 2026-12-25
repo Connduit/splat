@@ -458,12 +458,20 @@ public partial class MenuTest : Node
                 throw new Exception("Merchant transaction failed");
             Click("Leave");
             Talk("Smith");
-            if (Find("Item0").GetNode<ItemSocket>("Icon").Item != player.Build.Worn(GearSlot.Weapon))
-                throw new Exception("Forge icon");
-            Click("Item0");
-            Click("ConfirmTrade");
-            if (player.Build.Damage != 13 || player.Build.Gold != 8)
-                throw new Exception("Upgrade failed");
+            if (main.FindChild("Upgrade", true, false) != null ||
+                ((ItemSocket)Find("OrbItem0")).Item != player.Build.Worn(GearSlot.Weapon))
+                throw new Exception("Bram should open on Orbs without an Upgrade tab");
+            Click("OrbItem0");
+            if (!Find("ApplyOrb").Disabled) throw new Exception("Gold cannot substitute for an orb");
+            Click("Leave");
+            player.Build.CollectOrb(Orb.Transmutation);
+            Talk("Smith");
+            Click("SelectTransmutation");
+            Click("OrbItem0");
+            Click("ApplyOrb");
+            if (player.Build.Worn(GearSlot.Weapon)?.Quality != Quality.Magic ||
+                player.Build.Count(Orb.Transmutation) != 0 || player.Build.Gold != 14)
+                throw new Exception("Orb upgrade failed");
             Escape();
             await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
             await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
@@ -480,7 +488,7 @@ public partial class MenuTest : Node
             main.GetNode("Crypt").AddChild(orbDrop);
             for (int frame = 0; frame < 26; frame++)
                 await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
-            if (player.Build.Gold != 20 || player.Build.Buy(Stock.Blade))
+            if (player.Build.Gold != 26 || player.Build.Buy(Stock.Blade))
                 throw new Exception("Full backpack trade failed");
             if (!IsInstanceValid(overflow) || !overflow.IsInsideTree() || overflow.Position != start)
                 throw new Exception("Full backpack removed or moved ground loot");
@@ -495,7 +503,7 @@ public partial class MenuTest : Node
             player.Position = start;
             await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
             await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
-            if (IsInstanceValid(overflow) || player.Build.Gold != 22 || player.Build.Items[^1].Name != "Overflow")
+            if (IsInstanceValid(overflow) || player.Build.Gold != 28 || player.Build.Items[^1].Name != "Overflow")
                 throw new Exception("Drop retry lost gear or repeated gold");
             Talk("Merchant");
             Click("Sell");
@@ -503,7 +511,7 @@ public partial class MenuTest : Node
             Click("QuickSell");
             if (player.Build.Sell(weapon)) throw new Exception("Equipped gear sold");
             Click("Deposit15");
-            if (player.Build.Gold != 24 || player.Build.Items.Count != 15)
+            if (player.Build.Gold != 30 || player.Build.Items.Count != 15)
                 throw new Exception("Quick Sell failed");
             Click("Leave");
             await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
@@ -549,10 +557,10 @@ public partial class MenuTest : Node
             }
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
             Click("LearnFrost");
-            if (player.Build.Skills[0] != null || player.Build.Gold != 19)
+            if (player.Build.Skills[0] != null || player.Build.Gold != 25)
                 throw new Exception("First skill purchase failed");
             Click("LearnLance");
-            if (player.Build.Gold != 13 || player.Build.Skills[1] != null ||
+            if (player.Build.Gold != 19 || player.Build.Skills[1] != null ||
                 player.Build.BuySkill(Skill.Lance)) throw new Exception("Skill purchase failed");
             Click("Leave");
             Press(Key.G);
@@ -575,7 +583,7 @@ public partial class MenuTest : Node
             Click("BuyThrift");
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
             Click("BuyRime");
-            if (player.Build.Gold != 5) throw new Exception("Support cost");
+            if (player.Build.Gold != 11) throw new Exception("Support cost");
             Click("Leave");
             var chestArmor = new Gear("Test plate", GearSlot.Armor, new());
             if (!player.Build.Store(chestArmor) || !player.Build.Toggle(chestArmor)) throw new Exception("Equip body armor");

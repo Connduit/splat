@@ -66,12 +66,28 @@ public sealed class CharacterBuild
 
     public bool Equipped(Gear item) => _equipped.GetValueOrDefault(item.Slot) == item;
 
-    public void Toggle(Gear item)
+    public IEnumerable<Gear> ForgeItems => _equipped.Values.Concat(_items);
+
+    public bool Toggle(Gear item)
     {
-        if (!Items.Contains(item)) return;
-        if (_equipped.Remove(item.Slot, out var previous)) Skills.Release(previous);
-        if (previous != item) _equipped[item.Slot] = item;
+        int index = _items.IndexOf(item);
+        var previous = Worn(item.Slot);
+        if (item == previous)
+        {
+            if (_items.Count >= Capacity) return false;
+            _equipped.Remove(item.Slot);
+            _items.Add(item);
+        }
+        else
+        {
+            if (index < 0) return false;
+            if (previous == null) _items.RemoveAt(index);
+            else _items[index] = previous;
+            _equipped[item.Slot] = item;
+        }
+        if (previous != null) Skills.Release(previous);
         Recalculate();
+        return true;
     }
 
     public bool Learned(int index) => _learned.Contains(index);
@@ -145,7 +161,7 @@ public sealed class CharacterBuild
 
     public bool Store(Gear item)
     {
-        if (_items.Count >= Capacity || _items.Contains(item)) return false;
+        if (_items.Count >= Capacity || Equipped(item) || _items.Contains(item)) return false;
         _items.Add(item);
         Rewarded?.Invoke($"{item.Quality} {item.Name}");
         return true;
@@ -165,30 +181,53 @@ public sealed class CharacterBuild
         return true;
     }
 
+    public const int RefreshPrice = 5;
+    private readonly Dictionary<Stock, Gear?> _offers =
+        System.Enum.GetValues<Stock>().ToDictionary(stock => stock, Trade.Create);
+    public Gear? Offer(Stock stock) => _offers[stock];
+
+    public bool RefreshStock()
+    {
+        if (Gold < RefreshPrice) return false;
+        Gold -= RefreshPrice;
+        foreach (var stock in new[] { Stock.Blade, Stock.Mail, Stock.Charm })
+        {
+            var old = _offers[stock]!;
+            Gear next;
+            do
+            {
+                var quality = System.Random.Shared.Next(5) == 0 ? Quality.Rare : Quality.Magic;
+                next = Crafting.Roll(old.Slot, quality, System.Random.Shared);
+            } while (next.Bonus == old.Bonus);
+            _offers[stock] = next;
+        }
+        Rewarded?.Invoke($"Stock refreshed  −{RefreshPrice} gold");
+        return true;
+    }
+
     public bool Buy(Stock stock)
     {
         int cost = Trade.Price(stock);
         if (Gold < cost) return false;
-        var item = Trade.Create(stock);
+        var item = Offer(stock);
         if (item != null && _items.Count >= Capacity) return false;
         Gold -= cost;
         if (item == null) Potions++;
-        else _items.Add(item);
+        else _items.Add(new Gear(item.Name, item.Slot, item.Bonus, item.Quality));
         Rewarded?.Invoke($"Bought {item?.Name ?? "potion"}  −{cost} gold");
         return true;
     }
 
     public (int Count, int Gold) SalePreview()
     {
-        var spare = _items.Where(item => !Equipped(item)).ToArray();
-        return (spare.Length, spare.Sum(Trade.Value));
+        return (_items.Count, _items.Sum(Trade.Value));
     }
 
     public int SellAll()
     {
         var sale = SalePreview();
         if (sale.Count == 0) return 0;
-        _items.RemoveAll(item => !Equipped(item));
+        _items.Clear();
         CollectGold(sale.Gold);
         return sale.Gold;
     }
@@ -201,6 +240,17 @@ public sealed class CharacterBuild
     }
 
     public Materials Materials { get; private set; }
+
+    public Materials RecyclePreview() => _items.Aggregate(default(Materials),
+        (total, item) => total + Crafting.Salvage(item.Quality));
+
+    public Materials RecycleAll()
+    {
+        var recovered = RecyclePreview();
+        Materials += recovered;
+        _items.Clear();
+        return recovered;
+    }
 
     public bool Recycle(Gear item)
     {
@@ -223,11 +273,11 @@ public sealed class CharacterBuild
     {
         int index = _items.IndexOf(item);
         int cost = Trade.ForgeCost(item);
-        if (index < 0 || item.Quality == Quality.Rare || Gold < cost) return false;
+        if ((index < 0 && !Equipped(item)) || item.Quality == Quality.Rare || Gold < cost) return false;
         var improved = Trade.Improve(item);
         Gold -= cost;
-        _items[index] = improved;
-        if (Equipped(item))
+        if (index >= 0) _items[index] = improved;
+        else
         {
             item.Sockets.CopyTo(improved.Sockets, 0);
             System.Array.Clear(item.Sockets);
@@ -243,5 +293,6 @@ public sealed class CharacterBuild
         if (Potions == 0 || health.Current == 0 || health.Current == health.Maximum) return;
         health.SetCurrent(health.Current + 35);
         Potions--;
+        Rewarded?.Invoke("Used health potion");
     }
 }

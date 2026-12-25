@@ -34,7 +34,7 @@ Victory or death ends the run. **Retry** keeps your character selection and diff
 
 Press **C** to see attributes, combat stats and level progress. Starting STR / DEX / INT are 15 / 10 / 5 for Warrior, 10 / 15 / 5 for Ranger and 5 / 10 / 15 for Mage. Each point of Strength adds 2 maximum health, Dexterity adds 2 movement speed before percentage bonuses, and Intelligence adds 2 maximum mana.
 
-Press **I** to equip one weapon, armor piece and charm from a 16-slot backpack. Six slots start filled. The right-side inventory shows the character above an 8 × 2 backpack. Equipped items stay in the bag with a gold check mark. Hover or focus an item to see quality, sale value and stat changes. Click an item to equip it or click the matching gear slot to remove it. Drink a potion to recover up to 35 health. You start with two potions.
+Press **I** to equip one weapon, armor piece and charm from a 16-slot backpack. Six slots start filled. The right-side inventory shows the character above an 8 × 2 backpack. Equipped gear frees its backpack slot. Swap directly with another item even when full. Removing gear without a replacement requires a free slot. Hover or focus an item to see quality, sale value and stat changes. Click an item to equip it or click the matching gear slot to remove it. Drink a potion to recover up to 35 health. You start with two potions. The HUD tracks the count beside gold.
 
 ### Passive tree
 
@@ -80,7 +80,7 @@ Click a resident or their nameplate, or press **Space** within 82 pixels. Conver
 | Resident | Service |
 | --- | --- |
 | Vey, far west corner | Toggle Auto waves or start the next wave manually after a clear. Opening groups grow from 3 to 25. Two packs arrive at 3.5 and 7 seconds of combat regardless of kills or survivors, even with Auto waves off. Clear all groups to earn the break. Each cleared wave adds 3 health to future Hollows and every two add 1 damage. Character progress and uncollected loot carry over. |
-| Mara, west corner (upper) | Buy potions for 3 gold or Magic gear for 10–15. Select Sell, choose spare gear, then confirm. Common, Magic and Rare gear sell for 2, 5 and 8 gold. Equipped items are protected. |
+| Mara, west corner (upper) | Buy potions for 3 gold or gear for 10–15. Refresh gear for 5 gold to reroll all three offers with a 20% chance of Rare per item. Select Sell, choose spare gear, then confirm. Common, Magic and Rare gear sell for 2, 5 and 8 gold. Equipped items are protected. |
 | Bram, west corner (lower) | Preview and confirm an upgrade from Common to Magic for 6 gold or Magic to Rare for 12. Equipped items stay equipped. |
 
 ### Active skills
@@ -119,7 +119,7 @@ Every compatible active in a row benefits from all its supports. Each support ca
 
 At Mara, **Quick Sell** immediately sells each clicked item for the displayed price. Leave the shop or switch tabs to end quick selling. Use **Sell** for a confirmation step. Both tabs offer **Sell All**. Review the count and gold total, then confirm to sell every unequipped item, including rares. Equipped items cannot be sold or recycled.
 
-At Bram, choose **Recycle**, select spare gear and confirm its destruction. **Craft** lets you choose a quality and click a recipe to spend materials immediately. Iron and dust stack outside the backpack and last for the run.
+At Bram, choose **Recycle**, select spare gear and confirm its destruction. **Quick Recycle** dismantles each clicked item immediately. Both tabs offer **Recycle All** with a material preview and confirmation. This includes rare backpack items and excludes equipped gear. **Craft** lets you choose a quality and click a recipe to spend materials immediately. Iron and dust stack outside the backpack and last for the run.
 
 | Quality | Recycle yield | Craft cost | Random properties |
 | --- | --- | --- | --- |
@@ -133,7 +133,7 @@ When your backpack fills up, gear stays on the ground marked **Backpack full**. 
 
 ## Crypt encounters
 
-The first wave opens with three skeletal Hollows. A red circle warns of a strike. Leave the circle within 0.45 seconds to avoid taking 8 base damage. Common Hollows on Normal have 30 health. Tap or hold right-click to use your class attack. Each deals 10 base damage, costs no mana and respects pillar cover. Aim at enemies' feet for ranged attacks.
+The first wave opens with three skeletal Hollows. Within 36 pixels, enemies immediately strike for half their damage before armor, once per 1.25 seconds. A short gold slash marks the hit. A red circle warns of a separate heavy strike. Leave the circle within 0.45 seconds to avoid taking 8 base damage. Common Hollows on Normal have 30 health. Tap or hold right-click to use your class attack. Each deals 10 base damage, costs no mana and respects pillar cover. Aim at enemies' feet for ranged attacks.
 
 | Class | Default attack | Targeting | Cooldown |
 | --- | --- | --- | --- |

@@ -113,9 +113,10 @@ public partial class MenuTest : Node
             if (!sheet.IsVisibleInTree()) throw new Exception("Cannot switch to stats");
             Press(Key.I);
             if (!GetTree().Paused) throw new Exception("Inventory did not pause");
+            var axe = player.Build.Items[6];
             Click("Gear6");
             if (player.Build.Damage != 18) throw new Exception("Loot equip failed");
-            if (((ItemSocket)Find("WornWeapon")).Item != player.Build.Items[6] || !Find("Gear15").Disabled)
+            if (((ItemSocket)Find("WornWeapon")).Item != axe || player.Build.Items.Count != 6 || player.Build.Items.Contains(axe) || !Find("Gear15").Disabled)
                 throw new Exception("Inventory rack or empty slot failed");
             Find("Gear0").GrabFocus();
             var comparison = (Label)FindChild("Comparison", true, false);
@@ -128,7 +129,8 @@ public partial class MenuTest : Node
             Click("Gear0");
             if (player.Health.Current != 82 || player.Build.Potions != 1 || player.Build.Damage != 13)
                 throw new Exception("Potion or weapon failed");
-            Click("Gear1");
+            if (!hud.GetNode<Label>("Progress").Text.Contains("Potions ×1")) throw new Exception("Potion HUD stale");
+            Click("Gear0");
             if (player.Build.Damage != 11 || player.MovementSpeed < 259)
                 throw new Exception("Weapon swap failed");
             Press(Key.P);
@@ -222,14 +224,13 @@ public partial class MenuTest : Node
             if (player.Build.Gold != 9) throw new Exception("Overspent");
             Click("BuyPotion");
             Click("Sell");
-            if (!Find("Item1").Disabled) throw new Exception("Equipped gear can be sold");
-            Click("Item6");
+            Click("Item5");
             Click("ConfirmTrade");
-            if (player.Build.Gold != 14 || player.Build.Items.Count != 6 || player.Build.Potions != 2)
+            if (player.Build.Gold != 14 || player.Build.Items.Count != 5 || player.Build.Potions != 2)
                 throw new Exception("Merchant transaction failed");
             Click("Leave");
             Talk("Smith");
-            Click("Item1");
+            Click("Item0");
             Click("ConfirmTrade");
             if (player.Build.Damage != 13 || player.Build.Gold != 8)
                 throw new Exception("Upgrade failed");
@@ -239,6 +240,9 @@ public partial class MenuTest : Node
             if (player.Position != start) throw new Exception("NPC click moved player");
             while (player.Build.Items.Count < CharacterBuild.Capacity)
                 player.Build.Store(new Gear("Spare", GearSlot.Charm, new Bonus(Guard: 1)));
+            var weapon = player.Build.Worn(GearSlot.Weapon)!;
+            if (player.Build.Toggle(weapon) || !player.Build.Equipped(weapon))
+                throw new Exception("Full bag allowed removal");
             var overflow = new LootDrop { Position = player.Position,
                 Contents = new Loot(12, new Gear("Overflow", GearSlot.Armor, new Bonus(Guard: 2))) };
             main.GetNode("Crypt").AddChild(overflow);
@@ -261,14 +265,14 @@ public partial class MenuTest : Node
                 throw new Exception("Drop retry lost gear or repeated gold");
             Talk("Merchant");
             Click("QuickSell");
-            if (!Find("Item0").Disabled) throw new Exception("Quick Sell exposed equipped gear");
+            if (player.Build.Sell(weapon)) throw new Exception("Equipped gear sold");
             Click("Item15");
             if (player.Build.Gold != 24 || player.Build.Items.Count != 15)
                 throw new Exception("Quick Sell failed");
             Click("Leave");
             Talk("Smith");
             Click("Recycle");
-            if (!Find("Item0").Disabled || player.Build.Recycle(player.Build.Items[0]))
+            if (player.Build.Recycle(weapon))
                 throw new Exception("Equipped gear recycled");
             foreach (int index in new[] { 14, 13 })
             {
@@ -319,13 +323,34 @@ public partial class MenuTest : Node
             if (expected <= 0 || player.Build.Gold != beforeSale) throw new Exception("Bulk preview failed");
             Click("ConfirmTrade");
             if (player.Build.Gold != beforeSale + expected || !Find("SellAll").Disabled ||
-                player.Build.Items.Count == 0 || !player.Build.Items.All(player.Build.Equipped))
+                player.Build.Items.Count != 0 || !player.Build.Equipped(weapon))
                 throw new Exception("Bulk sale failed");
             Click("Leave");
-            var equipped = player.Build.Items.ToArray();
+            Talk("Merchant");
+            var oldBlade = player.Build.Offer(Stock.Blade)!;
+            int wallet = player.Build.Gold;
+            Click("RefreshStock");
+            var blade = player.Build.Offer(Stock.Blade)!;
+            if (oldBlade.Bonus == blade.Bonus || player.Build.Gold != wallet - 5)
+                throw new Exception("Vendor refresh failed");
+            Click("BuyBlade");
+            if (player.Build.Items.Single().Bonus != blade.Bonus) throw new Exception("Wrong stock");
+            Click("Leave");
+            player.Build.Store(new Gear("Spare", GearSlot.Charm, new Bonus(Guard: 1)));
+            Talk("Smith");
+            Click("QuickRecycle");
+            Click("Item1");
+            if (player.Build.Materials != new Materials(1,0)) throw new Exception("Quick recycle");
+            Click("RecycleAll");
+            if (player.Build.Items.Count != 1) throw new Exception("Premature recycling");
+            Click("ConfirmTrade");
+            if (player.Build.Items.Count != 0 || !player.Build.Equipped(weapon) ||
+                player.Build.Materials != new Materials(1,0) + Crafting.Salvage(blade.Quality))
+                throw new Exception("Bulk recycle");
+            Click("Leave");
             for (int wave = 4; wave <= 15; wave++)
             {
-                if (!player.Build.Items.SequenceEqual(equipped) || !equipped.All(player.Build.Equipped) ||
+                if (!player.Build.Equipped(weapon) ||
                     crypt.Wave != wave || crypt.Remaining != Math.Min(25, 2 * wave + 1) + 2 + wave / 2 ||
                     player.Build.Skills[0] != Skill.Lance || player.Build.Skills.Linked(Skill.Lance) != Support.Thrift)
                     throw new Exception("Wave size or build persistence failed");

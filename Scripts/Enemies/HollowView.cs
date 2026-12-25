@@ -29,6 +29,9 @@ public partial class HollowView : Node2D
             DrawArc(zone.Start, zone.Radius, 0, Mathf.Tau, 64, warning, 2, true);
             if (zone.Start != zone.End) DrawCircle(zone.End, zone.Radius, new Color(warning, .32f));
         }
+        if (_mob.Striking)
+            DrawArc(new(0,-14), 32, _mob.StrikeAngle - .75f, _mob.StrikeAngle + .75f,
+                20, new Color("ffc487"), 3, true);
         var bone = new Color("dfd3aa");
         if (_mob.Rank != MonsterRank.Common)
         {

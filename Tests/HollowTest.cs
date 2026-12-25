@@ -51,6 +51,7 @@ public partial class HollowTest : Node
     private static void CheckProgression()
     {
         var build = new CharacterBuild();
+        if (build.RefreshStock() || build.Gold != 0) throw new Exception("Free refresh");
         build.Learn(0);
         for (int i = 0; i < 3; i++) build.RewardKill(0);
         if (build.Level != 2 || build.Experience != 20 || build.Points != 3)
@@ -66,6 +67,13 @@ public partial class HollowTest : Node
         if (build.Materials != new Materials(5,3)) throw new Exception("Rare salvage failed");
         while (build.Items.Count < CharacterBuild.Capacity)
             build.Store(new Gear("Spare", GearSlot.Weapon, new Bonus(Power: 1)));
+        var original = build.Items[0];
+        build.Toggle(original);
+        build.Store(new Gear("Replacement", original.Slot, new Bonus(Guard: 2)));
+        var replacement = build.Items[^1];
+        if (!build.Toggle(replacement) || build.Items[^1] != original || !build.Toggle(original) ||
+            !build.Equipped(original) || build.Items.Count != CharacterBuild.Capacity)
+            throw new Exception("Full bag swap");
         if (build.Craft(GearSlot.Charm, Quality.Rare) != null || build.Materials != new Materials(5,3))
             throw new Exception("Full bag consumed materials");
         build.Sell(build.Items[0]);
@@ -130,11 +138,11 @@ public partial class HollowTest : Node
                     player.Position = new(250,60);
                     break;
                 case 108:
-                    if (!east.WindingUp || player.Health.Current != 110)
+                    if (!east.WindingUp || player.Health.Current != 106)
                         throw new Exception($"Expected chase and windup at {east.Position}");
                     break;
                 case 140:
-                    if (player.Health.Current != 102) throw new Exception("Expected one hit");
+                    if (player.Health.Current != 98) throw new Exception("Expected melee strike and windup damage");
                     Sweep();
                     break;
                 case 141:
@@ -151,12 +159,8 @@ public partial class HollowTest : Node
                     if (east != null) throw new Exception("Dead Hollow still present");
                     if (player.Build.Experience != 40 || player.Build.Points != 3 || player.Build.Potions != 3)
                         throw new Exception("Kill rewards missing");
-                    player.Health.SetCurrent(1);
-                    player.Position = GetNode<Hollow>("Crypt/West").Position + new Vector2(24,0);
                     break;
                 case 235:
-                    if (player.Health.Current != 0) throw new Exception("Death failed");
-                    player.Health.SetCurrent(110);
                     player.Position = new(0,96);
                     Input.ActionPress("move_right");
                     SetSweep(true);
@@ -177,6 +181,12 @@ public partial class HollowTest : Node
                     break;
                 case 294:
                     if (player.SweepTime > 0) throw new Exception("Pause did not cancel sweep");
+                    west.ResetPatrol();
+                    player.Health.SetCurrent(1);
+                    player.Position = west.Position + new Vector2(24,0);
+                    break;
+                case 296:
+                    if (player.Health.Current != 0) throw new Exception("Close melee did not kill immediately");
                     GD.Print("PASS direct-hit aggro, held sweep, release, pause, patrol, chase, windup, damage, sweep cooldown, kill and death");
                     GetTree().Quit();
                     break;

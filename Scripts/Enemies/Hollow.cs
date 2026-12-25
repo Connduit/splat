@@ -14,6 +14,10 @@ public partial class Hollow : CharacterBody2D
     [Export] public float Sight { get; set; } = 240;
     public ResourcePool Health { get; private set; } = null!;
     public bool WindingUp => _windup > 0;
+    private const double MeleeInterval = 1.25;
+    private double _meleeCooldown;
+    public bool Striking => _meleeCooldown > MeleeInterval - .14;
+    public float StrikeAngle { get; private set; }
     private double _chill;
     public bool Chilled => _chill > 0;
     public void Chill() => _chill = 2;
@@ -63,7 +67,7 @@ public partial class Hollow : CharacterBody2D
         _chasing = _provoked = false;
         Warnings = [];
         _warningTime = _specialCooldown = 0;
-        _chill = _windup = _cooldown = _repath = 0;
+        _meleeCooldown = _chill = _windup = _cooldown = _repath = 0;
     }
 
     public override void _PhysicsProcess(double delta)
@@ -75,6 +79,14 @@ public partial class Hollow : CharacterBody2D
         _repath -= delta;
         float distance = GlobalPosition.DistanceTo(_player.GlobalPosition);
         Velocity = Vector2.Zero;
+        _meleeCooldown -= delta;
+        if (_meleeCooldown <= 0 && distance <= 36 && _player.CanReach(this))
+        {
+            _meleeCooldown = MeleeInterval;
+            StrikeAngle = GlobalPosition.AngleToPoint(_player.GlobalPosition);
+            int strike = Mathf.Max(1, Damage / 2 - _player.Build.Armor);
+            _player.Health.SetCurrent(_player.Health.Current - strike);
+        }
         if (WindingUp)
         {
             _windup -= delta;

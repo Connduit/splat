@@ -1,5 +1,6 @@
 using Godot;
 using System;
+using System.Linq;
 using static MenuStyle;
 
 public partial class ServicePanel : ColorRect
@@ -12,7 +13,7 @@ public partial class ServicePanel : ColorRect
     private readonly Label _message = new() { Position = new(35,488) };
     private Control _page = new();
     private Service _role;
-    private enum Mode { Buy, Sell, QuickSell, Skills, Upgrade, Recycle, Craft }
+    private enum Mode { Buy, Sell, QuickSell, Skills, Upgrade, Recycle, QuickRecycle, Craft }
     private Mode _mode;
     private Quality _quality;
     private Gear? _selected;
@@ -101,23 +102,29 @@ public partial class ServicePanel : ColorRect
             {
                 foreach (var stock in Enum.GetValues<Stock>())
                 {
-                    var item = Trade.Create(stock);
-                    var button = ActionButton(_page, "Buy" + stock, 90, 135 + 76 * (int)stock, 640, () =>
+                    var item = Build.Offer(stock);
+                    var button = ActionButton(_page, "Buy" + stock, 35, 112 + 66 * (int)stock, 750, () =>
                     {
                         if (Build.Buy(stock)) Refresh("Purchase complete.");
                         else _message.Text = Build.Gold < Trade.Price(stock) ? "Not enough gold." : "Backpack full.";
                     });
                     var description = item == null ? "Potion   ·   Heal 35" :
-                        $"{item.Name}   ·   Magic {item.Slot}   ·   {item.Bonus.Description}";
+                        $"{item.Name}   ·   {item.Quality} {item.Slot}   ·   {item.Bonus.Description}";
                     button.Text = $"{description}      /      {Trade.Price(stock)} gold";
                 }
+                var refresh = ActionButton(_page, "RefreshStock", 245, 392, 330, () =>
+                {
+                    if (Build.RefreshStock()) Refresh("New gear available.");
+                });
+                refresh.Text = $"Refresh gear   ·   {CharacterBuild.RefreshPrice} gold";
+                refresh.Disabled = Build.Gold < CharacterBuild.RefreshPrice;
                 return;
             }
         }
         else
         {
             Heading("Bram   /   Forge");
-            Tabs(Mode.Upgrade, Mode.Recycle, Mode.Craft);
+            Tabs(Mode.Upgrade, Mode.Recycle, Mode.QuickRecycle, Mode.Craft);
             if (_mode == Mode.Craft)
             {
                 Recipes();
@@ -134,6 +141,7 @@ public partial class ServicePanel : ColorRect
             var mode = modes[i];
             var tab = ActionButton(_page, mode.ToString(), 250 + i * 137, 15, 128,
                 () => { _mode = mode; Refresh(); }, _mode == mode);
+            if (mode == Mode.QuickRecycle) { tab.Text = "Quick Recycle"; tab.AddThemeFontSizeOverride("font_size", 14); }
             if (mode == Mode.QuickSell) tab.Text = "Quick Sell";
         }
     }
@@ -218,40 +226,51 @@ public partial class ServicePanel : ColorRect
     private void ItemGrid()
     {
         bool selling = _mode is Mode.Sell or Mode.QuickSell;
+        bool recycling = _mode is Mode.Recycle or Mode.QuickRecycle;
         bool bulk = false;
-        var confirm = ActionButton(_page, "ConfirmTrade", 35, 392, selling ? 550 : 750, () =>
+        var confirm = ActionButton(_page, "ConfirmTrade", 35, 392, selling || recycling ? 550 : 750, () =>
         {
-            if (bulk) Refresh($"Sold spare gear for {Build.SellAll()} gold.");
+            if (bulk && recycling) Refresh($"Recovered {Build.RecycleAll()}.");
+            else if (bulk) Refresh($"Sold spare gear for {Build.SellAll()} gold.");
             else Commit();
         }, true);
-        if (selling)
+        if (selling || recycling)
         {
             var sale = Build.SalePreview();
-            var all = ActionButton(_page, "SellAll", 600, 392, 185, () =>
+            var all = ActionButton(_page, selling ? "SellAll" : "RecycleAll", 600, 392, 185, () =>
             {
                 bulk = true;
                 _selected = null;
                 confirm.Disabled = false;
-                confirm.Text = $"Confirm sale of {sale.Count} items for {sale.Gold} gold";
+                confirm.Text = recycling ? $"Recycle {sale.Count} items for {Build.RecyclePreview()}?" : $"Confirm sale of {sale.Count} items for {sale.Gold} gold";
                 _message.Text = "Includes all unequipped rarities. Equipped gear stays.";
             });
-            all.Text = "Sell All";
+            all.Text = recycling ? "Recycle All" : "Sell All";
             all.Disabled = sale.Count == 0;
         }
         confirm.Text = _mode switch
         {
+            Mode.QuickRecycle => "Quick Recycle   ·   One click dismantles immediately",
             Mode.QuickSell => "Quick Sell active   ·   One click sells immediately",
             Mode.Sell => "Choose an unequipped item to sell",
             Mode.Recycle => "Choose an unequipped item to dismantle",
             _ => "Choose a Common or Magic item to upgrade"
         };
         confirm.Disabled = true;
-        if (_mode == Mode.QuickSell) confirm.AddThemeColorOverride("font_disabled_color", new Color("ffbb79"));
-        for (int i = 0; i < Build.Items.Count; i++)
+        if (_mode is Mode.QuickSell or Mode.QuickRecycle) confirm.AddThemeColorOverride("font_disabled_color", new Color("ffbb79"));
+        var items = _mode == Mode.Upgrade ? Build.ForgeItems.ToArray() : Build.Items.ToArray();
+        int columns = items.Length > 16 ? 5 : 4;
+        int stride = 760 / columns;
+        for (int i = 0; i < items.Length; i++)
         {
-            var item = Build.Items[i];
-            var button = ActionButton(_page, "Item" + i, 35 + i%4*190, 115 + i/4*66, 180, () =>
+            var item = items[i];
+            var button = ActionButton(_page, "Item" + i, 35 + i%columns*stride, 115 + i/columns*66, stride - 10, () =>
             {
+                if (_mode == Mode.QuickRecycle)
+                {
+                    if (Build.Recycle(item)) Refresh($"Recovered {Crafting.Salvage(item.Quality)}.");
+                    return;
+                }
                 if (_mode == Mode.QuickSell)
                 {
                     if (Build.Sell(item)) Refresh($"Sold {item.Name} for {Trade.Value(item)} gold.");
@@ -271,8 +290,8 @@ public partial class ServicePanel : ColorRect
             string detail = _mode switch
             {
                 Mode.QuickSell or Mode.Sell => $"{Trade.Value(item)} gold",
-                Mode.Recycle => Crafting.Salvage(item.Quality).ToString(),
-                _ => item.Quality.ToString()
+                Mode.Recycle or Mode.QuickRecycle => Crafting.Salvage(item.Quality).ToString(),
+                _ => Build.Equipped(item) ? $"Worn · {item.Quality}" : item.Quality.ToString()
             };
             button.Text = $"{item.Name}\n{detail}";
             button.TooltipText = $"{item.Quality} {item.Slot}" + (Build.Equipped(item) ? " (equipped)" : "") + $"\n{item.Bonus.Description}";

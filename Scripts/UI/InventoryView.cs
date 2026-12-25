@@ -87,8 +87,9 @@ public partial class InventoryView : Panel
         socket.Pressed += () =>
         {
             if (socket.Item == null) return;
-            Build.Toggle(socket.Item);
+            bool changed = Build.Toggle(socket.Item);
             Refresh();
+            if (!changed) _space.Text = "Backpack full. Free a slot or swap gear directly.";
         };
         socket.MouseEntered += () => Inspect(socket);
         socket.FocusEntered += () => Inspect(socket);
@@ -136,11 +137,11 @@ public partial class InventoryView : Panel
         _drink.Text = $"Health potion   ×{Build.Potions}    (+35)";
         _drink.Disabled = Build.Potions == 0 || _player.Health.Current == _player.Health.Maximum;
         foreach (var slot in Enum.GetValues<GearSlot>())
-            _rack[(int)slot].Display(Build.Items.FirstOrDefault(g => g.Slot == slot && Build.Equipped(g)), false);
+            _rack[(int)slot].Display(Build.Worn(slot), false);
         for (int i = 0; i < _bag.Length; i++)
         {
             var item = Build.Items.ElementAtOrDefault(i);
-            _bag[i].Display(item, item != null && Build.Equipped(item));
+            _bag[i].Display(item, false);
         }
         if (_inspected != null) Inspect(_inspected);
     }

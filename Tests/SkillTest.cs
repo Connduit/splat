@@ -33,7 +33,7 @@ public partial class SkillTest : Node
                         book.Power(Skill.Lance, Attributes.For(Archetype.Ranger), 10) != 26)
                         throw new Exception("Attribute scaling");
                     build.Toggle(build.Items[2]);
-                    build.Toggle(build.Items[5]);
+                    build.Toggle(build.Items[4]);
                     build.CollectGold(41);
                     foreach (var skill in new[] { Skill.Frost, Skill.Lance, Skill.Mend, Skill.Rush, Skill.Inferno })
                         if (!build.BuySkill(skill)) throw new Exception("Purchase failed");
@@ -85,7 +85,7 @@ public partial class SkillTest : Node
                 case 142:
                     if (player.Position.Y is < 32 or > 35) throw new Exception($"Rush collision {player.Position}");
                     book.Tick(1);
-                    var armor = build.Items[2];
+                    var armor = build.Worn(GearSlot.Armor)!;
                     book.Remove(armor, 2);
                     if (!book.Socket(armor, 2, new Gem(null, Support.Thrift))) throw new Exception("Thrift");
                     var pool = new ResourcePool(5);

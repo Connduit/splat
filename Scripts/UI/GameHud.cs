@@ -54,7 +54,7 @@ public partial class GameHud : Control
         };
         identity.AddThemeConstantOverride("outline_size", 5);
         AddChild(identity);
-        var progress = new Label { Position = new(24, 47), MouseFilter = MouseFilterEnum.Ignore };
+        var progress = new Label { Name = "Progress", Position = new(24, 47), MouseFilter = MouseFilterEnum.Ignore };
         progress.AddThemeConstantOverride("outline_size", 4);
         AddChild(progress);
         var lootHint = new Label { Position = new(24, 74), Modulate = Gold, MouseFilter = MouseFilterEnum.Ignore };
@@ -67,7 +67,7 @@ public partial class GameHud : Control
         var build = player.Build;
         void UpdateProgress()
         {
-            progress.Text = $"{hero.Difficulty}     Level {build.Level}     {build.Experience} / {build.NextLevel} XP     {build.Gold} gold";
+            progress.Text = $"{hero.Difficulty}     Level {build.Level}     {build.Experience} / {build.NextLevel} XP     {build.Gold} gold     Potions ×{build.Potions}";
         }
         var rewards = new VBoxContainer { Position = new(24, 101), MouseFilter = MouseFilterEnum.Ignore };
         AddChild(rewards);

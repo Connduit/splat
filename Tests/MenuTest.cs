@@ -464,7 +464,26 @@ public partial class MenuTest : Node
             Click("BuyRime");
             if (player.Build.Gold != 5) throw new Exception("Support cost");
             Click("Leave");
+            var chestArmor = new Gear("Test plate", GearSlot.Armor, new());
+            if (!player.Build.Store(chestArmor) || !player.Build.Toggle(chestArmor)) throw new Exception("Equip body armor");
             Press(Key.G);
+            Click("GemFrost");
+            Click("SocketArmor0");
+            Click("GemLance");
+            Click("SocketArmor1");
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            Click("SupportThrift");
+            Click("SocketArmor2");
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            Click("SupportRime");
+            Click("SocketArmor5");
+            if (player.Build.Skills.Linked(Skill.Frost) != Support.Thrift ||
+                player.Build.Skills.Linked(Skill.Lance) != (Support.Thrift | Support.Rime))
+                throw new Exception("Support compatibility failed");
+            Click("SocketArmor5");
+            Click("SocketArmor0");
+            Click("SocketArmor1");
+            Click("SocketArmor2");
             Click("GemFrost");
             Click("SocketWeapon0");
             Click("GemLance");
@@ -472,14 +491,8 @@ public partial class MenuTest : Node
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
             Click("SupportThrift");
             Click("SocketWeapon2");
-            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
-            Click("SupportRime");
-            Click("SocketWeapon3");
-            if (player.Build.Skills.Linked(Skill.Frost) != Support.Thrift ||
-                player.Build.Skills.Linked(Skill.Lance) != (Support.Thrift | Support.Rime))
-                throw new Exception("Support compatibility failed");
-            Click("SocketWeapon3");
             Press(Key.G);
+            if (!player.Build.Toggle(chestArmor)) throw new Exception("Remove body armor");
             Talk("Merchant");
             Click("Skills");
             Click("LanceQ");
@@ -713,8 +726,28 @@ public partial class MenuTest : Node
             if (reopened.Items.Count != 0 || reopened.Gems.Count != 0 || reopened.Count(Currency.Gold) != 0)
                 throw new Exception("Vault withdrawal duplicated items");
             System.IO.File.Delete(main.VaultPath);
+            foreach (var slot in new[] { GearSlot.Weapon, GearSlot.Armor, GearSlot.Helmet, GearSlot.Belt })
+            {
+                var piece = new Gear("Test", slot, new(), twoHanded: slot == GearSlot.Weapon);
+                if (!player.Build.Store(piece) || !player.Build.Toggle(piece)) throw new Exception("Socket test setup");
+            }
+            Press(Key.G);
+            if (!Find("SocketWeapon5").IsVisibleInTree()) throw new Exception("Missing sixth greatsword socket");
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            Click("SupportRime");
+            Click("GemPage");
+            Click("SocketBelt3");
+            if (player.Build.Worn(GearSlot.Belt)!.Sockets[3]?.Modifier != Support.Rime)
+                throw new Exception("Lost selected gem across gear pages");
+            Press(Key.G);
+            var xp = hud.GetNode<ProgressBar>("Bar/Experience");
+            player.Build.RewardKill(0);
+            if (xp.Value != 40 || xp.MaxValue != 100) throw new Exception("XP bar did not advance");
+            player.Build.RewardKill(4);
+            if (xp.Value != 40 || xp.MaxValue != 150) throw new Exception("XP bar lost level overflow");
             player.Health.SetCurrent(0);
             await Retry(died: true);
+            if (hud.GetNode<ProgressBar>("Bar/Experience").Value != 0) throw new Exception("XP bar did not reset");
             player.Position = new(80, 96);
             Escape();
             if (!GetTree().Paused || player.CanProcess()) throw new Exception("Game still running");

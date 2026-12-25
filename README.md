@@ -106,7 +106,7 @@ Diamonds mark keystones. The six outer keystones share the one-keystone limit wi
 
 Click a learned node to refund it if every dependent node still has a path to your class marker. **Refund All** resets the tree for free. Changing maximum HP or mana never refills a pool. Removing capacity caps the current value at the new maximum.
 
-Each kill grants XP and flask charges. Each character level-up restores health and mana to full and grants one passive point. Level 2 takes 100 XP and each following level requires 50 more than the previous one. Excess XP carries forward. Damage bonuses increase every default attack, armor reduces physical hits to a minimum of one damage, and speed bonuses add together. All three panels pause gameplay. Esc closes them. Gear and gems stay with you across waves. Store valuables in the shared chest before ending the run. C, I and P are reserved for these panels.
+Each kill grants XP and flask charges. The gold bar below your skills tracks progress toward the next level. Each character level-up restores health and mana to full and grants one passive point. Level 2 takes 100 XP and each following level requires 50 more than the previous one. Excess XP carries forward. Damage bonuses increase every default attack, armor reduces physical hits to a minimum of one damage, and speed bonuses add together. All three panels pause gameplay. Esc closes them. Gear and gems stay with you across waves. Store valuables in the shared chest before ending the run. C, I and P are reserved for these panels.
 
 ## Difficulty and loot
 
@@ -156,9 +156,9 @@ The table shows base effects. Each point of the associated attribute adds 2% to 
 
 ### Linked sockets
 
-Equip items with **I** and press **G** to manage gems. Only body armor and weapons, including a second weapon in the offhand, have gem sockets. Common items of these types have 3 linked sockets, Magic 4 and Rare 5. All sockets on a single item form one group and accept any gem. Select a stored active or support gem and click an empty socket. Click a filled socket to remove it. Bind socketed abilities with the Q, E, R and F buttons.
+Equip items with **I** and press **G** to manage gems. Body armor and two-handed weapons have 6 linked sockets. Each one-handed weapon has 3, including an offhand weapon. Shields, helmets, gloves, boots, belts, rings and amulets have 4 each. Flasks have none. Rarity does not affect socket count. Use the Gear button to cycle through equipped items. All sockets on a single item form one group and accept any gem. Select a stored active or support gem and click an empty socket. Click a filled socket to remove it. Bind socketed abilities with the Q, E, R and F buttons.
 
-Every compatible active in a row benefits from all its supports. Each support can appear once per item. Green indicates an active support and muted red means no compatible skill. For example, Storm Lance and Inferno can share Rime and Drain on one Magic weapon. Hover the hotbar to see the resulting links. Forging preserves gems. Unequipping returns gems to the panel and removes those abilities from the bar. Cooldowns keep running during gameplay.
+Every compatible active in a row benefits from all its supports. Each support can appear once per item. Green indicates an active support and muted red means no compatible skill. For example, Storm Lance and Inferno can share Rime and Drain on one two-handed weapon. Hover the hotbar to see the resulting links. Forging preserves gems. Unequipping returns gems to the panel and removes those abilities from the bar. Cooldowns keep running during gameplay.
 
 Each equipped gem earns the full XP from each kill even if you never cast it. Stored gems earn none. Gems start at level 1 and need 100 × current level XP to advance, carrying excess XP up to level 20. **G** shows individual levels and progress. Each active level adds 8% of base power to damage, healing or dash distance. Each support copy levels independently. When more than one copy is stored, socketing selects the most experienced one first.
 

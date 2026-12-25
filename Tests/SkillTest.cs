@@ -37,7 +37,15 @@ public partial class SkillTest : Node
                     foreach (var quality in Enum.GetValues<Quality>())
                     {
                         var gear = new Gear("Test", slot, new Bonus(), quality);
-                        int expected = slot is GearSlot.Weapon or GearSlot.Armor ? 3 + (int)quality : 0;
+                        int expected = slot switch
+                        {
+                            GearSlot.Weapon => 3,
+                            GearSlot.Armor => 6,
+                            GearSlot.Flask or >= GearSlot.Flask2 => 0,
+                            _ => 4
+                        };
+                        if (slot == GearSlot.Weapon && new Gear("Greatsword", slot, new(), quality, twoHanded: true).SocketCount != 6)
+                            throw new Exception("Two-handed weapon socket count");
                         if (gear.SocketCount != expected) throw new Exception($"Socket count for {quality} {slot}");
                     }
                     var weapon = new Gear("Training blade", GearSlot.Weapon, new Bonus());
@@ -118,8 +126,8 @@ public partial class SkillTest : Node
                     build.CollectGold(100);
                     if (!build.Forge(armor)) throw new Exception("Upgrade");
                     var improved = book.Source(Skill.Lance)!;
-                    if (improved.SocketCount != 4 || book.Socket(improved, 3, book.Stored(Support.Haste)!) ||
-                        !book.Socket(improved, 3, book.Stored(Support.Empower)!) ||
+                    if (improved.SocketCount != 6 || book.Socket(improved, 3, book.Stored(Support.Haste)!) ||
+                        !book.Socket(improved, 5, book.Stored(Support.Empower)!) ||
                         book.Power(Skill.Lance, player.Stats, 10) != 28) throw new Exception("Socket upgrade");
                     var haste = improved.Sockets[0]!;
                     var lance = book.ActiveGem(Skill.Lance)!;

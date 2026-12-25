@@ -50,7 +50,13 @@ public sealed class Gear(string name, GearSlot slot, Bonus bonus, Quality qualit
     public string Details => $"{Name} · {Quality} {TypeLabel} · Lv {RequiredLevel}\n{(Identified ? Bonus.Description : "Unidentified · use a scroll in your bag")}";
     public Bonus Bonus { get; } = bonus;
     public Quality Quality { get; } = quality;
-    internal Gem?[] Sockets { get; } = new Gem?[slot is GearSlot.Weapon or GearSlot.Armor ? 3 + (int)quality : 0];
+    internal Gem?[] Sockets { get; } = new Gem?[Crafting.Base(slot) switch
+    {
+        GearSlot.Weapon => twoHanded ? 6 : 3,
+        GearSlot.Armor => 6,
+        GearSlot.Flask => 0,
+        _ => 4
+    }];
     public int SocketCount => Sockets.Length;
 }
 

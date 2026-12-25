@@ -82,8 +82,19 @@ public partial class GameHud : Control
             progress.Position = new(28,70);
             breakMenu.Position = new(238,110);
         }
+        var experience = new ProgressBar
+        {
+            Name = "Experience", Position = new(0,128), Size = new(560,10),
+            ShowPercentage = false, MouseFilter = MouseFilterEnum.Ignore
+        };
+        var track = new StyleBoxFlat { BgColor = Ink, BorderColor = Bronze };
+        track.SetBorderWidthAll(1);
+        experience.AddThemeStyleboxOverride("background", track);
+        experience.AddThemeStyleboxOverride("fill", new StyleBoxFlat { BgColor = Gold });
         void UpdateProgress()
         {
+            experience.MaxValue = build.NextLevel;
+            experience.Value = build.Experience;
             progress.Text = $"{hero.Difficulty}     Level {build.Level}     {build.Experience} / {build.NextLevel} XP     {build.Gold} gold";
         }
         var rewards = new VBoxContainer { Position = new(24, 101), MouseFilter = MouseFilterEnum.Ignore };
@@ -106,7 +117,8 @@ public partial class GameHud : Control
         var bar = new Control { Name = "Bar", Size = new(560, 124), MouseFilter = MouseFilterEnum.Ignore };
         AddChild(bar);
         bar.SetAnchorsAndOffsetsPreset(LayoutPreset.CenterBottom, LayoutPresetMode.KeepSize);
-        bar.Position -= new Vector2(0, 12);
+        bar.Position -= new Vector2(0, 24);
+        bar.AddChild(experience);
         if (TouchControls.Enabled)
         {
             bar.PivotOffset = new(280,124);

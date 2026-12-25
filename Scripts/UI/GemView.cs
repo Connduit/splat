@@ -8,6 +8,7 @@ public partial class GemView : Panel
     private Player _player = null!;
     private SkillBook Book => _player.Build.Skills;
     private Gem? _selected;
+    private int _gearPage;
     private string _supportQuery = "";
     private Control _page = null!;
     private Label _hint = null!;
@@ -19,7 +20,7 @@ public partial class GemView : Panel
         SetAnchorsAndOffsetsPreset(LayoutPreset.Center, LayoutPresetMode.KeepSize);
         AddThemeStyleboxOverride("panel", Frame("15121c", "bd9058"));
         LabelAt(this, "LINKED GEMS", 32, 26, 24);
-        LabelAt(this, "Socket gems in weapons or body armor. Click a filled socket to remove its gem.", 240, 34);
+        LabelAt(this, "Select a gem, then an empty socket. Click a filled socket to remove its gem.", 240, 34);
         ActionButton(this, "Close", 980, 15, 110, close);
         _hint = LabelAt(this, "", 32, 600);
         Refresh();
@@ -65,21 +66,30 @@ public partial class GemView : Panel
         _page = new Control { Position = new(0,76), Size = new(1120,510), MouseFilter = MouseFilterEnum.Ignore };
         AddChild(_page);
         _hint.Text = message;
+        var slots = Enum.GetValues<GearSlot>().Where(slot => _player.Build.Worn(slot)?.SocketCount > 0).ToArray();
+        const int rows = 3;
+        int pages = Math.Max(1, (slots.Length + rows - 1) / rows);
+        _gearPage = Math.Min(_gearPage, pages - 1);
+        if (slots.Length == 0) LabelAt(_page, "Equip a weapon or armor in your inventory to start socketing gems.", 32, 70);
+        if (pages > 1)
+            Choice("GemPage", $"Gear {_gearPage + 1}/{pages}  →", 805, -61, 160, () =>
+            {
+                _gearPage = (_gearPage + 1) % pages;
+                Render(message);
+            });
         int gearRow = 0;
-        foreach (var slot in new[] { GearSlot.Weapon, GearSlot.Armor, GearSlot.Offhand })
+        foreach (var slot in slots.Skip(rows * _gearPage).Take(rows))
         {
-            if (slot == GearSlot.Offhand && _player.Build.Worn(slot)?.Slot != GearSlot.Weapon) continue;
             int y = gearRow++ * 73;
-            var gear = _player.Build.Worn(slot);
-            LabelAt(_page, $"{Crafting.Label(slot)}\n{gear?.Name ?? "Equip in inventory"}", 32, y + 3);
-            if (gear == null) continue;
+            var gear = _player.Build.Worn(slot)!;
+            LabelAt(_page, $"{Crafting.Label(slot)}\n{gear.Name}", 32, y + 3);
             for (int i = 0; i < gear.SocketCount; i++)
             {
                 int index = i;
-                int x = 235 + 172 * i;
+                int x = 218 + 147 * i;
                 var gem = gear.Sockets[i];
-                if (i > 0) _page.AddChild(new ColorRect { Color = new("bb935f"), Position = new(x-22,y+25), Size = new(22,3) });
-                var button = Choice($"Socket{slot}{i}", gem == null ? "+ Empty" : $"{gem.Name}\n{gem.Progress}", x, y, 150, () =>
+                if (i > 0) _page.AddChild(new ColorRect { Color = new("bb935f"), Position = new(x-12,y+25), Size = new(12,3) });
+                var button = Choice($"Socket{slot}{i}", gem == null ? "+ Empty" : $"{gem.Name}\n{gem.Progress}", x, y, 135, () =>
                 {
                     if (gem != null) Book.Remove(gear, index);
                     else if (_selected == null || !Book.Socket(gear, index, _selected))
@@ -89,7 +99,7 @@ public partial class GemView : Panel
                     }
                     Refresh();
                 }, gem?.Active != null);
-                button.AddThemeFontSizeOverride("font_size", 12);
+                button.AddThemeFontSizeOverride("font_size", 11);
                 if (gem?.Active is Skill skill) button.TooltipText = $"Supports · {Book.Linked(skill)}";
                 else if (gem != null)
                 {

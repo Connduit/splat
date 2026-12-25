@@ -18,7 +18,7 @@ Alternatively open the project with `godot-mono --editor --path .` and press F5.
 
 ## Crypt survival
 
-Clear 15 waves on one life. Every enemy hunts you immediately. Kill the entire wave to start a five-second break. Loot stays on the floor across waves. Use **Shop & Skills**, **Forge** or **Wave Options** from anywhere during the break. Menus pause the countdown. Disable **Auto waves** for longer breaks and start the next fight manually when ready.
+Clear 15 waves on one life. Every enemy hunts you immediately. Kill the entire wave to start a five-second break. Loot stays on the floor across waves. Use **Shop & Skills**, **Forge**, **Chest** or **Wave Options** from anywhere during the break. Menus pause the countdown. Disable **Auto waves** for longer breaks and start the next fight manually when ready.
 
 | Wave | Guardian | Dodge |
 | --- | --- | --- |
@@ -26,11 +26,13 @@ Clear 15 waves on one life. Every enemy hunts you immediately. Kill the entire w
 | 10 | Neris of the Deep | Sidestep the blue surge |
 | 15 | The Ash King | Leave the three fire circles |
 
-Guardians give one second of warning. Pillars provide cover. Specials deal 150% melee damage before armor and have a four-second recovery during which the boss can still attack normally.
+Guardians give one second of warning. Pillars provide cover. Specials deal 150% melee damage before resistance and have a four-second recovery during which the boss can still attack normally.
 
 Victory or death ends the run. **Retry** keeps your character selection and difficulty and starts a fresh build. Returning to the title also resets progress.
 
 ## Character stats, inventory and passive skills
+
+Press **C** to see fire, lightning, cold and chaos resistance. Each caps at 75% and reduces matching damage before energy shield absorbs it. Armor protects against physical attacks. Regular melee hits are physical. Elite heavy strikes deal cold damage and rare heavy strikes deal chaos damage. The three guardian specials deal cold, lightning and fire respectively.
 
 Press **C** to see attributes, combat stats and level progress. All heroes start with 80 base life, 40 base mana, 100 accuracy, 100 evasion and 20 energy shield before attributes.
 
@@ -46,7 +48,9 @@ Press **C** to see attributes, combat stats and level progress. All heroes start
 
 Sweep and Piercing Shot use accuracy. Arcane Burst and active gems bypass accuracy. Normal enemy attacks can be evaded. Guardian specials require dodging. Hit chance is accuracy / (accuracy + 10) and evade chance is evasion / (evasion + 1000). Fractional chances accumulate across hits. After armor, shield absorbs damage before life. After two seconds without damage, it regenerates 20% of its maximum per second.
 
-Press **I** to equip one weapon, armor piece and charm from a 16-slot backpack. Six slots start filled. The right-side inventory shows the character above an 8 × 2 backpack. Equipped gear frees its backpack slot. Swap directly with another item even when full. Removing gear without a replacement requires a free slot. Hover or focus an item to see quality, sale value and stat changes. Click an item to equip it or click the matching gear slot to remove it. Drink a potion to recover up to 35 health. You start with two potions. The HUD tracks the count beside gold.
+Press **I** to equip a main hand, offhand, helmet, body armor, gloves, boots, belt, amulet, two rings and five passive ward flasks. Rings and flasks fill empty slots first. The **Swap** button switches both hands between two sets, returning the outgoing gems to storage. Only the active set grants bonuses. Ward flasks grant resistance while equipped and are separate from healing potions.
+
+The backpack holds 16 items and starts with six. Drops require between two levels below and one level above your current level, with a minimum of level 1. Crafted and refreshed vendor items match your level. Red-tinted items require a higher level. Equipped gear frees its backpack slot. Swap directly with another item even when full. Removing gear without a replacement requires a free slot. Hover or focus an item to see quality, sale value and stat changes. Click an item to equip it or click the matching gear slot to remove it. Drink a potion to recover up to 35 health. You start with two potions. The HUD tracks the count beside gold.
 
 ### Passive tree
 
@@ -60,7 +64,7 @@ Press **P** to spend your three starting points. Each class starts at the gold m
 
 Click a learned node to refund it if every dependent node still has a path to your class marker. **Refund All** resets the tree for free. Changing maximum HP or mana never refills a pool. Removing capacity caps the current value at the new maximum.
 
-Each kill grants XP and a potion. Earn one passive point per level. Level 2 takes 100 XP and each following level requires 50 more than the previous one. Excess XP carries forward. Damage bonuses increase every default attack, armor reduces each hit to a minimum of one damage, and speed bonuses add together. All three panels pause gameplay. Esc closes them. Gear, potions and skills carry between waves and reset when you leave the run. C, I and P are reserved for these panels.
+Each kill grants XP and a potion. Earn one passive point per level. Level 2 takes 100 XP and each following level requires 50 more than the previous one. Excess XP carries forward. Damage bonuses increase every default attack, armor reduces physical hits to a minimum of one damage, and speed bonuses add together. All three panels pause gameplay. Esc closes them. Gear, potions and skills carry between waves and reset when you leave the run. C, I and P are reserved for these panels.
 
 ## Difficulty and loot
 
@@ -90,6 +94,8 @@ Click a resident or their nameplate, or press **Space** within 82 pixels. Conver
 | Mara, west corner (upper) | Buy potions for 3 gold or gear for 10–15. Refresh gear for 5 gold to reroll all three offers with a 20% chance of Rare per item. Select Sell, choose spare gear, then confirm. Common, Magic and Rare gear sell for 2, 5 and 8 gold. Equipped items are protected. |
 | Bram, west corner (lower) | Preview and confirm an upgrade from Common to Magic for 6 gold or Magic to Rare for 12. Equipped items stay equipped. |
 
+Open the **Chest** between Mara and Bram or use the break menu. Click an item to transfer it between your pack and the 32-slot chest. The supply buttons move all iron, dust and orbs together. Stored items are safe from bulk sales and recycling. Withdraw supplies before crafting. The chest resets with the run.
+
 ### Active skills
 
 Every class starts with four empty slots and its basic right-click attack. Visit **Mara → Skills** to buy active skills with gold. New gems fill an available equipped socket and hotbar slot when possible. Otherwise they remain available in the gem panel. Use the key buttons in the shop to move or swap skills, or replace one when all four slots are filled. A replaced skill stays learned for this run. Reassignment keeps cooldowns intact.
@@ -108,7 +114,7 @@ The table shows base effects. Each point of the associated attribute adds 2% to 
 
 ### Linked sockets
 
-Equip items with **I** and press **G** to manage gems. Common items have 3 linked sockets, Magic 4 and Rare 5. All sockets on a single item form one group and accept any gem. Select a stored active gem or free support and click an empty socket. Click a filled socket to remove it. Bind socketed abilities with the Q, E, R and F buttons.
+Equip items with **I** and press **G** to manage gems. Cycle gear pages to see all slots. Flasks have no sockets. Other Common items have 3 linked sockets, Magic 4 and Rare 5. All sockets on a single item form one group and accept any gem. Select a stored active gem or free support and click an empty socket. Click a filled socket to remove it. Bind socketed abilities with the Q, E, R and F buttons.
 
 Every compatible active in a row benefits from all its supports. Each support can appear once per item. Green indicates an active support and muted red means no compatible skill. For example, Storm Lance and Inferno can share Rime and Drain on one Magic weapon. Hover the hotbar to see the resulting links. Forging preserves gems. Unequipping returns gems to the panel and removes those abilities from the bar. Cooldowns keep running during gameplay.
 
@@ -122,6 +128,18 @@ Every compatible active in a row benefits from all its supports. Each support ca
 | Cull | Damaging skills deal 50% more damage to enemies below half health, +2 mana |
 | Focus | Increase power by 40% and cooldown by 35% |
 
+### Orb crafting
+
+Kills award a random orb with a chance of 15% plus 7 percentage points per loot tier. At **Bram → Orbs**, select an orb and use **Make** to produce one from materials, or select carried or equipped gear and press **Apply** to spend one. Level requirements, the base item and existing gem links survive reforging.
+
+| Orb | Target and effect | Make cost |
+| --- | --- | --- |
+| Transmutation | Common to Magic | 2 iron |
+| Alteration | Reroll Magic properties | 1 iron |
+| Alchemy | Common to Rare | 4 iron, 3 dust |
+| Regal | Keep Magic properties and add 18% random resistance, becoming Rare | 2 iron, 2 dust |
+| Chaos | Reroll Rare properties | 1 iron, 1 dust |
+
 ### Selling and crafting
 
 At Mara, **Quick Sell** immediately sells each clicked item for the displayed price. Leave the shop or switch tabs to end quick selling. Use **Sell** for a confirmation step. Both tabs offer **Sell All**. Review the count and gold total, then confirm to sell every unequipped item, including rares. Equipped items cannot be sold or recycled.
@@ -132,7 +150,7 @@ At Bram, choose **Recycle**, select spare gear and confirm its destruction. **Qu
 | --- | --- | --- | --- |
 | Common | 1 iron | 2 iron | Base stat |
 | Magic | 2 iron, 1 dust | 3 iron, 1 dust | Base plus one secondary stat |
-| Rare | 3 iron, 3 dust | 5 iron, 3 dust | Base plus both secondary stats |
+| Rare | 3 iron, 3 dust | 5 iron, 3 dust | Base plus two bonus rolls |
 
 Ember blades favor damage, vault plates favor armor and dawn seals favor movement speed. Higher quality raises the base roll. Crafted items can be equipped, sold, recycled or upgraded under the usual rules.
 

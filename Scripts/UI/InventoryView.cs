@@ -6,10 +6,11 @@ using static MenuStyle;
 public partial class InventoryView : Panel
 {
     private readonly ItemSocket[] _bag = new ItemSocket[CharacterBuild.Capacity];
-    private readonly ItemSocket[] _rack = new ItemSocket[3];
-    private readonly Panel _card = new() { Size = new(312,244), Position = new(-326,366), Visible = false };
+    private readonly ItemSocket[] _rack = new ItemSocket[Enum.GetValues<GearSlot>().Length];
+    private readonly Panel _card = new() { Size = new(442,284), Position = new(-458,346), Visible = false };
     private Player _player = null!;
     private CharacterBuild Build => _player.Build;
+    private Button _swap = null!;
     private Button _drink = null!;
     private Label _level = null!, _space = null!, _stats = null!, _title = null!, _detail = null!;
     private ItemSocket? _inspected;
@@ -29,20 +30,23 @@ public partial class InventoryView : Panel
         exit.Size = new(42,38);
         exit.Name = "CloseBag";
         exit.TooltipText = "Close (Esc)";
-        var portrait = new Adventurer { Position = new(268, 288), Scale = new(2.4f,2.4f) };
-        portrait.Apply(hero);
-        AddChild(portrait);
-
-        foreach (var type in Enum.GetValues<GearSlot>())
+        GearSlot[] layout = [
+            GearSlot.Weapon, GearSlot.Helmet, GearSlot.Armor, GearSlot.Charm, GearSlot.Offhand,
+            GearSlot.Gloves, GearSlot.Ring, GearSlot.Belt, GearSlot.Ring2, GearSlot.Boots,
+            GearSlot.Flask, GearSlot.Flask2, GearSlot.Flask3, GearSlot.Flask4, GearSlot.Flask5
+        ];
+        for (int i = 0; i < layout.Length; i++)
         {
-            int x = type switch { GearSlot.Weapon => 68, GearSlot.Armor => 380, _ => 240 };
-            int y = type == GearSlot.Charm ? 90 : 164;
-            int size = type == GearSlot.Charm ? 56 : 88;
-            _rack[(int)type] = Socket("Worn" + type, x, y, size);
-            var caption = TextLine(this, type.ToString().ToUpperInvariant(), y + size + 2, 12);
-            caption.Size = new(100,20);
-            caption.Position = new(x + size/2 - 50, type == GearSlot.Charm ? 73 : y+size+2);
+            var type = layout[i];
+            int x = 47 + i % 5 * 98, y = 89 + i / 5 * 78;
+            _rack[(int)type] = Socket("Worn" + type, x, y, 50);
+            var caption = TextLine(this, Crafting.Label(type), y + 50, 13);
+            caption.Size = new(96,20);
+            caption.Position = new(x - 23, y + 50);
         }
+        _swap = ActionButton(this, "SwapHands", 18, 14, 136, () => { Build.SwapHands(); Refresh(); });
+        _swap.Size = new(136,34);
+        _swap.AddThemeFontSizeOverride("font_size", 13);
         _stats = TextLine(this, "", 333, 15);
         _space = TextLine(this, "", 382, 15);
         for (int i = 0; i < _bag.Length; i++)
@@ -87,9 +91,10 @@ public partial class InventoryView : Panel
         socket.Pressed += () =>
         {
             if (socket.Item == null) return;
-            bool changed = Build.Toggle(socket.Item);
+            var item = socket.Item;
+            bool changed = Build.Toggle(item);
             Refresh();
-            if (!changed) _space.Text = "Backpack full. Free a slot or swap gear directly.";
+            if (!changed) _space.Text = Build.Level < item.RequiredLevel ? $"Requires level {item.RequiredLevel}" : "Backpack full. Free a slot or swap gear directly.";
         };
         socket.MouseEntered += () => Inspect(socket);
         socket.FocusEntered += () => Inspect(socket);
@@ -117,20 +122,27 @@ public partial class InventoryView : Panel
         _card.AddThemeStyleboxOverride("panel", Frame("100f16", tint.ToHtml(false)));
         _title.Text = item.Name;
         _title.Modulate = tint;
-        var worn = _rack[(int)item.Slot].Item;
+        var worn = Build.Worn(Build.Target(item));
         bool active = worn == item;
         var before = worn?.Bonus ?? new Bonus();
         var after = active ? new Bonus() : item.Bonus;
         var changes = new Bonus(after.Power-before.Power, after.Guard-before.Guard, after.Haste-before.Haste);
-        _detail.Text = $"{item.Quality} {item.Slot}   ·   {Trade.Value(item)} gold\n{item.Bonus.Description}\n\n" +
+        string sockets = item.SocketCount == 0 ? "Passive ward flask" : $"{item.SocketCount} linked sockets   [G]";
+        string action = Build.Level < item.RequiredLevel ? $"Locked until level {item.RequiredLevel}" :
+            active ? "Click to remove" : "Click to equip";
+        _detail.Text = $"{item.Quality} {Crafting.Label(item.Slot)}   ·   Requires level {item.RequiredLevel}   ·   {Trade.Value(item)} gold\n{item.Bonus.Description}\n\n" +
             (active ? "On removal" : $"Replacing   {worn?.Name ?? "empty slot"}") +
-            $"\n{changes.Power:+0;-0;0} damage   {changes.Guard:+0;-0;0} armor   {changes.Haste:+0;-0;0}% speed\n\n{item.SocketCount} linked sockets   [G]\nClick to {(active ? "remove" : "equip")}";
+            $"\n{changes.Power:+0;-0;0} damage   {changes.Guard:+0;-0;0} armor   {changes.Haste:+0;-0;0}% speed\n" +
+            $"Resistance   {after.Fire-before.Fire:+0;-0;0}% fire   {after.Lightning-before.Lightning:+0;-0;0}% lightning   " +
+            $"{after.Cold-before.Cold:+0;-0;0}% cold   {after.Chaos-before.Chaos:+0;-0;0}% chaos\n{sockets}\n{action}";
         _card.Show();
     }
 
     public void Refresh()
     {
         var hero = _player.GetNode<Adventurer>("Adventurer").Appearance;
+        _swap.Text = Build.SecondSet ? "Set II  →  Swap I" : "Set I  →  Swap II";
+        _swap.TooltipText = $"Reserve: {Build.Reserve(GearSlot.Weapon)?.Name ?? "empty"} / {Build.Reserve(GearSlot.Offhand)?.Name ?? "empty"}\nSwapping returns hand gems to storage.";
         _level.Text = $"{hero.Name}   ·   {hero.Class}   ·   Level {Build.Level}   ·   {Build.Experience}/{Build.NextLevel} XP";
         _stats.Text = $"Damage  {_player.AttackDamage:0.##}     /     Armor  {Build.Armor}     /     Speed  {_player.MovementSpeed:0}     /     HP  {_player.Health.Current}/{_player.Health.Maximum}";
         _space.Text = $"B A C K P A C K     {Build.Items.Count} / {_bag.Length}    ·    {Build.Gold} gold    ·    {Build.Materials}";
@@ -142,6 +154,7 @@ public partial class InventoryView : Panel
         {
             var item = Build.Items.ElementAtOrDefault(i);
             _bag[i].Display(item, false);
+            _bag[i].Modulate = item?.RequiredLevel > Build.Level ? new Color("ff8888") : Colors.White;
         }
         if (_inspected != null) Inspect(_inspected);
     }
@@ -154,15 +167,6 @@ public partial class InventoryView : Panel
         {
             DrawLine(new(24,y),new(206,y),brass);
             DrawLine(new(330,y),new(512,y),brass);
-        }
-        var center = new Vector2(268,220);
-        DrawCircle(center, 97, new Color("211922"));
-        foreach (int radius in new[] { 94, 101 })
-            DrawArc(center, radius, 0, Mathf.Tau, 100, brass, 1, true);
-        for (int i = 0; i < 36; i++)
-        {
-            var d = Vector2.Right.Rotated(i * Mathf.Tau / 36);
-            DrawLine(center + d * 94, center + d * (i%3 == 0 ? 105 : 98), brass, 1, true);
         }
     }
 }

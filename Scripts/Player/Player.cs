@@ -61,11 +61,11 @@ public partial class Player : CharacterBody2D
         return true;
     }
 
-    public void TakeDamage(int damage, bool evadable = true)
+    public void TakeDamage(int damage, bool evadable = true, IncomingDamage type = IncomingDamage.Physical)
     {
         if (damage <= 0 || Health.Current == 0 || (evadable && Avoid(ref _evadeCredit, Stats.EvadeChance))) return;
         _rechargeDelay = 2;
-        int incoming = Mathf.Max(1, damage - Build.Armor) * 10;
+        int incoming = Build.Mitigate(damage, type) * 10;
         int absorbed = Mathf.Min(Shield.Current, incoming);
         Shield.SetCurrent(Shield.Current - absorbed);
         _shieldRemainder += absorbed;
@@ -151,7 +151,7 @@ public partial class Player : CharacterBody2D
             Health.SetCurrent(Health.Current + effects[Trait.HealthOnKill]);
             Mana.SetCurrent(Mana.Current + effects[Trait.ManaOnKill]);
             Build.RewardKill(mob.Tier);
-            var loot = Loot.Roll(mob.Tier, System.Random.Shared);
+            var loot = Loot.Roll(mob.Tier, System.Random.Shared, Build.Level);
             if (loot.Item != null || loot.Gold > 0)
                 GetParent().AddChild(new LootDrop { Position = mob.Position, Contents = loot });
         }

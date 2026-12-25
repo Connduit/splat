@@ -132,22 +132,38 @@ public partial class PauseMenu : ColorRect
     private void BuildFilter()
     {
         Heading(_loot, "Ground loot");
-        Note(_loot, new Label { Text = "Choose the items shown on the ground" }, 76);
+        int page = 0;
+        var groups = new Control[(Crafting.Bases.Length + 2) / 3];
+        for (int i = 0; i < groups.Length; i++)
+        {
+            groups[i] = new Control { Visible = i == 0 };
+            _loot.AddChild(groups[i]);
+        }
+        var cycle = ActionButton(_loot, "FilterPage", 18, 68, 404, null);
+        cycle.Size = new(404,38);
+        cycle.Text = $"Gear types  1/{groups.Length}   →";
+        cycle.Pressed += () =>
+        {
+            groups[page].Hide();
+            page = (page + 1) % groups.Length;
+            groups[page].Show();
+            cycle.Text = $"Gear types  {page+1}/{groups.Length}   →";
+        };
         foreach (var quality in Enum.GetValues<Quality>())
         {
             int y = 115 + (int)quality * 56;
             _loot.AddChild(new Label { Text = quality.ToString(), Position = new(18,y+12),
                 Modulate = LootDrop.Tint(quality) });
-            foreach (var slot in Enum.GetValues<GearSlot>())
+            foreach (var slot in Crafting.Bases)
             {
-                var button = ActionButton(_loot, $"{quality}{slot}", 100 + (int)slot * 108, y, 104,
+                var button = ActionButton(groups[(int)slot / 3], $"{quality}{slot}", 100 + (int)slot % 3 * 108, y, 104,
                     () => Filter.Toggle(quality, slot));
                 button.Size = new(104,46);
                 button.AddThemeFontSizeOverride("font_size", 14);
                 void Update()
                 {
                     bool show = Filter.Includes(quality, slot);
-                    button.Text = $"{(show ? "+" : "−")} {slot}";
+                    button.Text = $"{(show ? "+" : "−")} {Crafting.Label(slot)}";
                     button.Modulate = show ? LootDrop.Tint(quality) : new Color("998f99");
                 }
                 Filter.Changed += Update;

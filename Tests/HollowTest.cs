@@ -45,6 +45,63 @@ public partial class HollowTest : Node
         }
     }
 
+    private static void CheckGear()
+    {
+        var b = new CharacterBuild();
+        var ring = new Gear("Ward", GearSlot.Ring, new(Fire: 50, Lightning: 20, Cold: 30, Chaos: 40), requiredLevel: 2);
+        if (!b.Store(ring) || b.Toggle(ring)) throw new Exception("Level gate failed");
+        b.RewardKill(4);
+        if (!b.Toggle(ring) || b.Mitigate(100, IncomingDamage.Fire) != 50 ||
+            b.Mitigate(100, IncomingDamage.Lightning) != 80 || b.Mitigate(100, IncomingDamage.Cold) != 70 ||
+            b.Mitigate(100, IncomingDamage.Chaos) != 60 || b.Mitigate(100, IncomingDamage.Physical) != 100)
+            throw new Exception("Resistance mismatch");
+        var second = new Gear("Ward", GearSlot.Ring, new(Fire: 40));
+        b.Store(second);
+        if (!b.Toggle(second) || b.Worn(GearSlot.Ring2) != second || b.Resistance(IncomingDamage.Fire) != 75)
+            throw new Exception("Second ring or cap failed");
+        var random = new Random(42);
+        foreach (var slot in Enum.GetValues<GearSlot>())
+        {
+            if (b.Worn(slot) != null) continue;
+            var item = Crafting.Roll(Crafting.Base(slot), Quality.Common, random);
+            if (!b.Store(item) || !b.Toggle(item) || b.Worn(slot) != item) throw new Exception($"Missing {slot}");
+        }
+        var weapon = b.Worn(GearSlot.Weapon);
+        int damage = b.Damage;
+        b.SwapHands();
+        if (b.Damage >= damage || b.Reserve(GearSlot.Weapon) != weapon) throw new Exception("Reserve stats active");
+        b.SwapHands();
+        if (b.Damage != damage || b.Worn(GearSlot.Weapon) != weapon) throw new Exception("Swap lost weapon");
+
+        b = new CharacterBuild();
+        var blade = b.Items[0];
+        b.Toggle(blade);
+        b.CollectGold(5);
+        b.BuySkill(Skill.Frost);
+        for (int i = 0; i < 3; i++) b.Store(Crafting.Roll(GearSlot.Belt, Quality.Rare, random));
+        b.RecycleAll();
+        foreach (var orb in new[] { Orb.Transmutation, Orb.Alteration, Orb.Regal, Orb.Chaos })
+        {
+            if (!b.MakeOrb(orb) || !b.ApplyOrb(orb, blade) || b.Count(orb) != 0) throw new Exception($"Failed {orb}");
+            var next = b.Worn(GearSlot.Weapon)!;
+            if (next.Bonus == blade.Bonus || b.Skills.Source(Skill.Frost) != next || b.Damage != 10 + next.Bonus.Power)
+                throw new Exception("Reforge lost links or stats");
+            blade = next;
+        }
+        if (!b.MakeOrb(Orb.Alchemy) || b.ApplyOrb(Orb.Alchemy, blade) || b.Count(Orb.Alchemy) != 1)
+            throw new Exception("Invalid use consumed orb");
+        var spare = Crafting.Roll(GearSlot.Boots, Quality.Common, random, 8);
+        b.Store(spare);
+        if (!b.ApplyOrb(Orb.Alchemy, spare) || b.Items[0] is not { RequiredLevel: 8, Quality: Quality.Rare })
+            throw new Exception("Alchemy changed requirement");
+        spare = b.Items[0];
+        if (!b.Transfer(spare, true) || b.Store(spare) || b.Recycle(spare)) throw new Exception("Stash duplicated gear");
+        while (b.Items.Count < CharacterBuild.Capacity) b.Store(Crafting.Roll(GearSlot.Gloves, Quality.Common, random));
+        if (b.Transfer(spare, false) || b.Stash.Count != 1) throw new Exception("Full backpack lost item");
+        b.SellAll();
+        if (!b.Transfer(spare, false) || b.Items[0] != spare) throw new Exception("Withdrawal failed");
+    }
+
     private static void CheckProgression()
     {
         var build = new CharacterBuild();
@@ -118,6 +175,7 @@ public partial class HollowTest : Node
                 case 0:
                     CheckPassives();
                     CheckProgression();
+                    CheckGear();
                     break;
                 case 5:
                     if (west.Position.DistanceTo(player.Position) <= west.Sight * 1.4f)

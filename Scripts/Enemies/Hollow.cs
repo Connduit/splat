@@ -93,7 +93,12 @@ public partial class Hollow : CharacterBody2D
             {
                 _cooldown = 1;
                 if (distance <= 44 && _player.CanReach(this))
-                    _player.TakeDamage(Damage);
+                    _player.TakeDamage(Damage, type: Rank switch
+                    {
+                        MonsterRank.Elite => IncomingDamage.Cold,
+                        MonsterRank.Rare => IncomingDamage.Chaos,
+                        _ => IncomingDamage.Physical
+                    });
             }
             return;
         }
@@ -137,7 +142,12 @@ public partial class Hollow : CharacterBody2D
         _warningTime -= delta;
         if (_warningTime > 0) return true;
         if (System.Array.Exists(Warnings, zone => zone.Contains(offset)) && _player.CanReach(this))
-            _player.TakeDamage(Damage * 3 / 2, evadable: false);
+            _player.TakeDamage(Damage * 3 / 2, evadable: false, type: attack switch
+            {
+                GuardianAttack.Bell => IncomingDamage.Cold,
+                GuardianAttack.Surge => IncomingDamage.Lightning,
+                _ => IncomingDamage.Fire
+            });
         Warnings = [];
         _specialCooldown = 4;
         _cooldown = .8;

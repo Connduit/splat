@@ -1,30 +1,42 @@
 using System.Collections.Generic;
 using System.Linq;
 
-public enum GearSlot { Weapon, Armor, Charm }
+public enum GearSlot
+{
+    Weapon, Armor, Charm, Offhand, Helmet, Gloves, Boots, Belt, Ring, Flask,
+    Ring2, Flask2, Flask3, Flask4, Flask5
+}
+public enum IncomingDamage { Physical, Fire, Lightning, Cold, Chaos }
 
-public sealed record Bonus(int Power = 0, int Guard = 0, int Haste = 0)
+public sealed record Bonus(int Power = 0, int Guard = 0, int Haste = 0,
+    int Fire = 0, int Lightning = 0, int Cold = 0, int Chaos = 0)
 {
     public string Description => string.Join("  ", new[]
     {
         Power == 0 ? "" : $"+{Power} damage",
         Guard == 0 ? "" : $"+{Guard} armor",
-        Haste == 0 ? "" : $"+{Haste}% speed"
+        Haste == 0 ? "" : $"+{Haste}% speed",
+        Fire == 0 ? "" : $"+{Fire}% fire res",
+        Lightning == 0 ? "" : $"+{Lightning}% lightning res",
+        Cold == 0 ? "" : $"+{Cold}% cold res",
+        Chaos == 0 ? "" : $"+{Chaos}% chaos res"
     }.Where(text => text.Length > 0));
 }
 
-public sealed class Gear(string name, GearSlot slot, Bonus bonus, Quality quality = Quality.Common)
+public sealed class Gear(string name, GearSlot slot, Bonus bonus, Quality quality = Quality.Common, int requiredLevel = 1)
 {
     public string Name { get; } = name;
-    public GearSlot Slot { get; } = slot;
+    public GearSlot Slot { get; internal set; } = slot;
+    public int RequiredLevel { get; } = requiredLevel;
+    public string Details => $"{Name} · {Quality} {Crafting.Label(Slot)} · Lv {RequiredLevel}\n{Bonus.Description}";
     public Bonus Bonus { get; } = bonus;
     public Quality Quality { get; } = quality;
-    internal Gem?[] Sockets { get; } = new Gem?[3 + (int)quality];
+    internal Gem?[] Sockets { get; } = new Gem?[Crafting.Base(slot) == GearSlot.Flask ? 0 : 3 + (int)quality];
     public int SocketCount => Sockets.Length;
 }
 
 
-public sealed class CharacterBuild
+public sealed partial class CharacterBuild
 {
     public const int Capacity = 16;
     public IReadOnlyList<Gear> Items => _items;
@@ -70,7 +82,9 @@ public sealed class CharacterBuild
 
     public bool Toggle(Gear item)
     {
+        if (Level < item.RequiredLevel) return false;
         int index = _items.IndexOf(item);
+        if (index >= 0) item.Slot = Target(item);
         var previous = Worn(item.Slot);
         if (item == previous)
         {
@@ -150,6 +164,12 @@ public sealed class CharacterBuild
             Level++;
         }
         Potions++;
+        if (System.Random.Shared.Next(100) < 15 + 7 * tier)
+        {
+            var orb = (Orb)System.Random.Shared.Next(_orbs.Length);
+            _orbs[(int)orb]++;
+            Rewarded?.Invoke($"+1 {orb} orb");
+        }
         Rewarded?.Invoke($"+{xp} XP   +1 potion" + (Level > previous ? $"   Level {Level}  +1 skill point" : ""));
     }
 
@@ -161,7 +181,7 @@ public sealed class CharacterBuild
 
     public bool Store(Gear item)
     {
-        if (_items.Count >= Capacity || Equipped(item) || _items.Contains(item)) return false;
+        if (_items.Count >= Capacity || Equipped(item) || _items.Contains(item) || _stash.Contains(item) || _reserve.ContainsValue(item)) return false;
         _items.Add(item);
         Rewarded?.Invoke($"{item.Quality} {item.Name}");
         return true;
@@ -197,7 +217,7 @@ public sealed class CharacterBuild
             do
             {
                 var quality = System.Random.Shared.Next(5) == 0 ? Quality.Rare : Quality.Magic;
-                next = Crafting.Roll(old.Slot, quality, System.Random.Shared);
+                next = Crafting.Roll(old.Slot, quality, System.Random.Shared, Level);
             } while (next.Bonus == old.Bonus);
             _offers[stock] = next;
         }
@@ -213,7 +233,7 @@ public sealed class CharacterBuild
         if (item != null && _items.Count >= Capacity) return false;
         Gold -= cost;
         if (item == null) Potions++;
-        else _items.Add(new Gear(item.Name, item.Slot, item.Bonus, item.Quality));
+        else _items.Add(new Gear(item.Name, item.Slot, item.Bonus, item.Quality, item.RequiredLevel));
         Rewarded?.Invoke($"Bought {item?.Name ?? "potion"}  −{cost} gold");
         return true;
     }
@@ -263,7 +283,7 @@ public sealed class CharacterBuild
     {
         var cost = Crafting.Cost(quality);
         if (!Materials.Covers(cost) || _items.Count >= Capacity) return null;
-        var item = Crafting.Roll(slot, quality, System.Random.Shared);
+        var item = Crafting.Roll(slot, quality, System.Random.Shared, Level);
         Materials -= cost;
         _items.Add(item);
         return item;
@@ -276,6 +296,13 @@ public sealed class CharacterBuild
         if ((index < 0 && !Equipped(item)) || item.Quality == Quality.Rare || Gold < cost) return false;
         var improved = Trade.Improve(item);
         Gold -= cost;
+        Replace(item, improved, index);
+        Rewarded?.Invoke($"Upgraded {item.Name}  −{cost} gold");
+        return true;
+    }
+
+    private void Replace(Gear item, Gear improved, int index)
+    {
         if (index >= 0) _items[index] = improved;
         else
         {
@@ -284,8 +311,6 @@ public sealed class CharacterBuild
             _equipped[item.Slot] = improved;
         }
         Recalculate();
-        Rewarded?.Invoke($"Upgraded {item.Name}  −{cost} gold");
-        return true;
     }
 
     public void Drink(ResourcePool health)

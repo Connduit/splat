@@ -19,7 +19,7 @@ public partial class GameHud : Control
         };
         mission.AddThemeConstantOverride("outline_size", 5);
         AddChild(mission);
-        var breakMenu = new Control { Position = new(340, 90), Size = new(600, 52), Visible = false };
+        var breakMenu = new Control { Position = new(238, 90), Size = new(805, 52), Visible = false };
         AddChild(breakMenu);
         void Visit(Service role)
         {
@@ -30,6 +30,7 @@ public partial class GameHud : Control
         MenuStyle.ActionButton(breakMenu, "Shop & Skills", 0, 0, 190, () => Visit(Service.Merchant));
         MenuStyle.ActionButton(breakMenu, "Forge", 205, 0, 190, () => Visit(Service.Smith));
         MenuStyle.ActionButton(breakMenu, "Wave Options", 410, 0, 190, () => Visit(Service.Caller));
+        MenuStyle.ActionButton(breakMenu, "Chest", 615, 0, 190, () => Visit(Service.Chest));
         void UpdateMission()
         {
             int left = crypt.Remaining;

@@ -13,9 +13,10 @@ public partial class ServicePanel : ColorRect
     private readonly Label _message = new() { Position = new(35,488) };
     private Control _page = new();
     private Service _role;
-    private enum Mode { Buy, Sell, QuickSell, Skills, Upgrade, Recycle, QuickRecycle, Craft }
+    private enum Mode { Buy, Sell, QuickSell, Skills, Upgrade, Recycle, QuickRecycle, Craft, Orbs }
     private Mode _mode;
     private Quality _quality;
+    private Orb _orb;
     private Gear? _selected;
 
     public void Bind(Crypt crypt)
@@ -35,7 +36,8 @@ public partial class ServicePanel : ColorRect
         ActionButton(_frame, "Leave", 650, 470, 135, Close);
         foreach (var role in Enum.GetValues<Service>())
         {
-            var position = role == Service.Caller ? new Vector2(-1070, 0)
+            var position = role == Service.Chest ? new Vector2(-870, 0)
+                : role == Service.Caller ? new Vector2(-1070, 0)
                 : new Vector2(-920, role == Service.Merchant ? -88 : 88);
             crypt.AddChild(new Resident { Name = role.ToString(), Role = role, Position = position, Talk = Open });
         }
@@ -59,6 +61,11 @@ public partial class ServicePanel : ColorRect
         _page.QueueFree();
         _page = new Control();
         _frame.AddChild(_page);
+        if (_role == Service.Chest)
+        {
+            Chest();
+            return;
+        }
         if (_role == Service.Caller)
         {
             Heading("Vey   /   Wave Caller");
@@ -109,7 +116,7 @@ public partial class ServicePanel : ColorRect
                         else _message.Text = Build.Gold < Trade.Price(stock) ? "Not enough gold." : "Backpack full.";
                     });
                     var description = item == null ? "Potion   ·   Heal 35" :
-                        $"{item.Name}   ·   {item.Quality} {item.Slot}   ·   {item.Bonus.Description}";
+                        $"{item.Name} · Lv {item.RequiredLevel} · {item.Quality} {Crafting.Label(item.Slot)}   ·   {item.Bonus.Description}";
                     button.Text = $"{description}      /      {Trade.Price(stock)} gold";
                 }
                 var refresh = ActionButton(_page, "RefreshStock", 245, 392, 330, () =>
@@ -124,7 +131,12 @@ public partial class ServicePanel : ColorRect
         else
         {
             Heading("Bram   /   Forge");
-            Tabs(Mode.Upgrade, Mode.Recycle, Mode.QuickRecycle, Mode.Craft);
+            Tabs(Mode.Upgrade, Mode.Recycle, Mode.QuickRecycle, Mode.Craft, Mode.Orbs);
+            if (_mode == Mode.Orbs)
+            {
+                Orbs();
+                return;
+            }
             if (_mode == Mode.Craft)
             {
                 Recipes();
@@ -139,7 +151,7 @@ public partial class ServicePanel : ColorRect
         for (int i = 0; i < modes.Length; i++)
         {
             var mode = modes[i];
-            var tab = ActionButton(_page, mode.ToString(), 250 + i * 137, 15, 128,
+            var tab = ActionButton(_page, mode.ToString(), 225 + i * 115, 15, 110,
                 () => { _mode = mode; Refresh(); }, _mode == mode);
             if (mode == Mode.QuickRecycle) { tab.Text = "Quick Recycle"; tab.AddThemeFontSizeOverride("font_size", 14); }
             if (mode == Mode.QuickSell) tab.Text = "Quick Sell";
@@ -192,6 +204,101 @@ public partial class ServicePanel : ColorRect
         }
     }
 
+    private void Chest()
+    {
+        Heading("Storage chest   /   This run only");
+        void Grid(bool deposit, int x)
+        {
+            var items = deposit ? Build.Items : Build.Stash;
+            int capacity = deposit ? CharacterBuild.Capacity : CharacterBuild.StashCapacity;
+            string title = deposit ? "Backpack   →   Deposit" : "Chest   →   Withdraw";
+            _page.AddChild(new Label { Position = new(x,112), Text = $"{title}     {items.Count}/{capacity}" });
+            for (int i = 0; i < capacity; i++)
+            {
+                var item = items.ElementAtOrDefault(i);
+                var button = new ItemSocket
+                {
+                    Name = (deposit ? "Deposit" : "Withdraw") + i, Flat = true,
+                    Position = new(x + i % 8 * 46,148 + i / 8 * 46), Size = new(43,43),
+                    TooltipText = item?.Details ?? ""
+                };
+                _page.AddChild(button);
+                button.Display(item, false);
+                if (item != null) button.Pressed += () =>
+                {
+                    if (Build.Transfer(item, deposit)) Refresh($"{item.Name} moved.");
+                    else _message.Text = deposit ? "Chest full." : "Backpack full.";
+                };
+            }
+            var supplies = deposit ? Build.Materials : Build.StoredMaterials;
+            var orbs = Enum.GetValues<Orb>().Select(o => $"{o.ToString()[..3]} ×{Build.Count(o, !deposit)}");
+            var summary = new Label { Position = new(x,338), Text = $"{supplies}\n{string.Join("   ", orbs)}" };
+            summary.AddThemeFontSizeOverride("font_size", 14);
+            _page.AddChild(summary);
+            ActionButton(_page, deposit ? "Deposit materials & orbs" : "Withdraw materials & orbs",
+                x, 402, 365, () => { Build.TransferSupplies(deposit); Refresh(); });
+        }
+        Grid(true, 35);
+        Grid(false, 420);
+    }
+
+    private void Orbs()
+    {
+        foreach (var orb in Enum.GetValues<Orb>())
+        {
+            var button = ActionButton(_page, "Select" + orb, 35 + (int)orb * 152, 108, 144,
+                () => { _orb = orb; Refresh(); }, _orb == orb);
+            button.Text = $"{orb}\n×{Build.Count(orb)}";
+            button.AddThemeFontSizeOverride("font_size", 14);
+        }
+        string effect = _orb switch
+        {
+            Orb.Transmutation => "Common → Magic",
+            Orb.Alchemy => "Common → Rare",
+            Orb.Regal => "Magic → Rare · adds resistance",
+            _ => $"Reroll {Crafting.Requires(_orb)} modifiers"
+        };
+        var cost = Crafting.Price(_orb);
+        var make = ActionButton(_page, "MakeOrb", 35, 175, 325, () =>
+        {
+            if (Build.MakeOrb(_orb)) Refresh($"Made one {_orb} orb.");
+        });
+        make.Text = $"Make {_orb}   ·   {cost}";
+        make.AddThemeFontSizeOverride("font_size", 14);
+        make.Disabled = !Build.Materials.Covers(cost);
+        var apply = ActionButton(_page, "ApplyOrb", 375,175,410, () =>
+        {
+            if (_selected == null) return;
+            int index = Build.ForgeItems.ToList().IndexOf(_selected);
+            if (Build.ApplyOrb(_orb, _selected))
+                Refresh(Build.ForgeItems.ElementAt(index).Details);
+        }, true);
+        apply.Text = effect + "   ·   Select gear";
+        apply.AddThemeFontSizeOverride("font_size", 14);
+        apply.Disabled = true;
+        int i = 0;
+        foreach (var item in Build.ForgeItems)
+        {
+            var button = new ItemSocket
+            {
+                Name = "OrbItem" + i, Flat = true, TooltipText = item.Details,
+                Position = new(35 + i % 11 * 69, 246 + i / 11 * 69), Size = new(61,61)
+            };
+            _page.AddChild(button);
+            button.Display(item, Build.Equipped(item));
+            if (item.Quality != Crafting.Requires(_orb)) button.Modulate = new Color("777777");
+            button.Pressed += () =>
+            {
+                _selected = item;
+                apply.Disabled = item.Quality != Crafting.Requires(_orb) || Build.Count(_orb) == 0;
+                apply.Text = $"Apply · {effect}";
+                _message.Text = item.Details;
+            };
+            i++;
+        }
+        if (_message.Text == "") _message.Text = "Select an orb, then gear. Linked gems stay socketed.";
+    }
+
     private void Recipes()
     {
         foreach (var quality in Enum.GetValues<Quality>())
@@ -207,16 +314,16 @@ public partial class ServicePanel : ColorRect
             Quality.Magic => "Random base stat and one bonus",
             _ => "Random base stat and two bonuses"
         };
-        _page.AddChild(new Label { Position = new(100,187), Text = $"{effect}     /     Cost: {cost}" });
-        foreach (var slot in Enum.GetValues<GearSlot>())
+        _page.AddChild(new Label { Position = new(100,187), Text = $"Lv {Build.Level}   ·   {effect}     /     Cost: {cost}" });
+        foreach (var slot in Crafting.Bases)
         {
-            var button = ActionButton(_page, "Craft" + slot, 100, 228 + (int)slot * 70, 620, () =>
+            var button = ActionButton(_page, "Craft" + slot, 35 + (int)slot % 3 * 255, 218 + (int)slot / 3 * 60, 240, () =>
             {
                 var item = Build.Craft(slot, _quality);
                 if (item != null) Refresh($"{item.Name}   ·   {item.Bonus.Description}");
             });
-            var stat = slot switch { GearSlot.Weapon => "damage", GearSlot.Armor => "armor", _ => "speed" };
-            button.Text = $"Craft {Crafting.Name(slot)}    /    {slot}    ·    {stat}";
+            button.Text = $"{Crafting.Name(slot)}   ·   {Crafting.Label(slot)}";
+            button.AddThemeFontSizeOverride("font_size", 14);
             button.Disabled = !Build.Materials.Covers(cost) || Build.Items.Count >= CharacterBuild.Capacity;
         }
         if (Build.Items.Count >= CharacterBuild.Capacity) _message.Text = "Backpack full. Free a slot to craft.";
@@ -259,12 +366,12 @@ public partial class ServicePanel : ColorRect
         confirm.Disabled = true;
         if (_mode is Mode.QuickSell or Mode.QuickRecycle) confirm.AddThemeColorOverride("font_disabled_color", new Color("ffbb79"));
         var items = _mode == Mode.Upgrade ? Build.ForgeItems.ToArray() : Build.Items.ToArray();
-        int columns = items.Length > 16 ? 5 : 4;
+        int columns = items.Length > 25 ? 7 : items.Length > 16 ? 5 : 4;
         int stride = 760 / columns;
         for (int i = 0; i < items.Length; i++)
         {
             var item = items[i];
-            var button = ActionButton(_page, "Item" + i, 35 + i%columns*stride, 115 + i/columns*66, stride - 10, () =>
+            var button = ActionButton(_page, "Item" + i, 35 + i%columns*stride, 115 + i/columns*54, stride - 10, () =>
             {
                 if (_mode == Mode.QuickRecycle)
                 {
@@ -294,8 +401,8 @@ public partial class ServicePanel : ColorRect
                 _ => Build.Equipped(item) ? $"Worn · {item.Quality}" : item.Quality.ToString()
             };
             button.Text = $"{item.Name}\n{detail}";
-            button.TooltipText = $"{item.Quality} {item.Slot}" + (Build.Equipped(item) ? " (equipped)" : "") + $"\n{item.Bonus.Description}";
-            button.AddThemeFontSizeOverride("font_size",14);
+            button.TooltipText = item.Details + (Build.Equipped(item) ? " (equipped)" : "");
+            button.AddThemeFontSizeOverride("font_size",columns > 5 ? 11 : 14);
             button.AddThemeColorOverride("font_color", LootDrop.Tint(item.Quality));
             button.Disabled = _mode == Mode.Upgrade ? item.Quality == Quality.Rare : Build.Equipped(item);
         }

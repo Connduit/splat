@@ -356,6 +356,24 @@ public partial class MenuTest : Node
             if (player.Build.Items.Count != 0 || !player.Build.Equipped(weapon) ||
                 player.Build.Materials != new Materials(1,0) + Crafting.Salvage(blade.Quality))
                 throw new Exception("Bulk recycle");
+            Click("Orbs");
+            Click("SelectAlteration");
+            Click("MakeOrb");
+            Click("OrbItem0");
+            if (Find("ApplyOrb").Disabled) throw new Exception("Magic weapon unavailable");
+            Click("ApplyOrb");
+            weapon = player.Build.Worn(GearSlot.Weapon)!;
+            Click("Leave");
+            player.Build.Store(new Gear("Band", GearSlot.Ring, new(Fire: 20)));
+            Talk("Chest");
+            Click("Deposit0");
+            Click("Depositmaterials&orbs");
+            if (player.Build.Materials != default || player.Build.Stash.Count != 1)
+                throw new Exception("Deposit failed");
+            Click("Withdraw0");
+            Click("Withdrawmaterials&orbs");
+            if (player.Build.Materials == default || player.Build.Items.Count != 1)
+                throw new Exception("Withdrawal failed");
             Click("Leave");
             for (int wave = 4; wave <= 15; wave++)
             {

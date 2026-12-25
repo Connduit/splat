@@ -36,7 +36,7 @@ public partial class ItemSocket : Button
 
         float scale = (Mathf.Min(Size.X, Size.Y)-8)/56;
         DrawSetTransform(Size/2, 0, Vector2.One * scale);
-        switch (Item.Slot)
+        switch (Crafting.Base(Item.Slot))
         {
             case GearSlot.Weapon:
                 DrawSetTransform(Size/2, .65f, Vector2.One * scale);
@@ -71,6 +71,41 @@ public partial class ItemSocket : Button
                 }
                 DrawArc(new(0,-17),7,0,Mathf.Pi,16,Brass,3,true);
                 DrawCircle(new(0,-6),3,new Color("992d40"));
+                break;
+            case GearSlot.Offhand:
+                DrawColoredPolygon([new(-18,-19),new(18,-19),new(14,9),new(0,23),new(-14,9)],Steel);
+                DrawPolyline([new(-14,-13),new(0,16),new(14,-13)],Brass,4);
+                break;
+            case GearSlot.Helmet:
+                DrawCircle(new(0,-3),18,Steel);
+                DrawRect(new Rect2(-16,-3,32,19),Shadow);
+                DrawLine(new(-16,-1),new(16,-1),Brass,4);
+                DrawLine(new(0,-15),new(0,18),Brass,5);
+                break;
+            case GearSlot.Gloves:
+                DrawRect(new Rect2(-12,-5,24,23),Steel);
+                for (int i = -2; i <= 1; i++)
+                    DrawLine(new(i*6+3,-4),new(i*6+3,-20+i*i),Steel,5);
+                DrawLine(new(-9,8),new(-20,-4),Steel,6);
+                DrawLine(new(-14,14),new(14,14),Brass,5);
+                break;
+            case GearSlot.Boots:
+                DrawColoredPolygon([new(-12,-18),new(7,-18),new(3,4),new(19,12),new(19,18),new(-12,18)],Steel);
+                DrawLine(new(-14,-14),new(9,-14),Brass,5);
+                break;
+            case GearSlot.Belt:
+                DrawRect(new Rect2(-23,-7,46,14),new Color("945639"));
+                DrawRect(new Rect2(-10,-10,20,20),Brass,false,4);
+                break;
+            case GearSlot.Ring:
+                DrawArc(new(0,4),14,0,Mathf.Tau,32,Brass,4,true);
+                DrawCircle(new(0,-11),7,new Color("cc5277"));
+                break;
+            case GearSlot.Flask:
+                DrawRect(new Rect2(-6,-17,12,16),Steel);
+                DrawCircle(new(0,6),15,Steel);
+                DrawCircle(new(0,6),12,new Color("469d95"));
+                DrawLine(new(-8,-17),new(8,-17),Brass,5);
                 break;
             case GearSlot.Charm:
                 DrawPolyline([new(-15,-17),new(-10,-7),new(0,1),new(10,-7),new(15,-17)],Brass,2,true);

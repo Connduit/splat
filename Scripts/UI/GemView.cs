@@ -8,6 +8,7 @@ public partial class GemView : Panel
     private Player _player = null!;
     private SkillBook Book => _player.Build.Skills;
     private Gem? _selected;
+    private int _rack;
     private Control _page = null!;
     private Label _hint = null!;
 
@@ -44,7 +45,7 @@ public partial class GemView : Panel
     public void Refresh()
     {
         _selected = null;
-        Render("Each row shares compatible supports. Unequipping returns its gems here. Buy active gems from Mara.");
+        Render("Each gearRow shares compatible supports. Unequipping returns its gems here. Buy active gems from Mara.");
     }
 
     private void Select(Gem gem)
@@ -64,11 +65,20 @@ public partial class GemView : Panel
         _page = new Control { Position = new(0,76), Size = new(1120,510), MouseFilter = MouseFilterEnum.Ignore };
         AddChild(_page);
         _hint.Text = message;
-        foreach (var slot in Enum.GetValues<GearSlot>())
+        var slots = Enum.GetValues<GearSlot>().Where(s => Crafting.Base(s) != GearSlot.Flask).ToArray();
+        var pages = (slots.Length + 2) / 3;
+        var cycle = Choice("GemPage", $"Gear {_rack + 1}/{pages}  →", 890, 209, 170, () =>
         {
-            int y = (int)slot * 73;
+            _rack = (_rack + 1) % pages;
+            Render(message);
+        });
+        cycle.Size = new(170,32);
+        int gearRow = 0;
+        foreach (var slot in slots.Skip(3 * _rack).Take(3))
+        {
+            int y = gearRow++ * 73;
             var gear = _player.Build.Worn(slot);
-            LabelAt(_page, $"{slot}\n{gear?.Name ?? "Equip with I"}", 32, y + 3);
+            LabelAt(_page, $"{Crafting.Label(slot)}\n{gear?.Name ?? "Equip with I"}", 32, y + 3);
             if (gear == null) continue;
             for (int i = 0; i < gear.SocketCount; i++)
             {

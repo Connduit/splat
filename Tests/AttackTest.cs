@@ -23,7 +23,12 @@ public partial class AttackTest : Node
         var ranger = Attributes.For(Archetype.Ranger);
         if (ranger.MissChance >= player.Stats.MissChance || ranger.EvadeChance <= player.Stats.EvadeChance)
             throw new Exception("Dexterity ratings did not improve combat chances");
-        player.TakeDamage(24, false);
+        var ring = new Gear("Test ward", GearSlot.Ring, new(Fire: 50));
+        player.Build.Store(ring);
+        player.Build.Toggle(ring);
+        player.TakeDamage(48, false, IncomingDamage.Fire);
+        player.Build.Toggle(ring);
+        player.Build.Recycle(ring);
         if (player.Health.Current != 83 || player.Shield.Current != 0)
             throw new Exception("Shield overflow failed");
         player._PhysicsProcess(2);

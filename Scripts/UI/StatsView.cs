@@ -6,6 +6,7 @@ public partial class StatsView : Panel
 {
     private readonly Label[] _attributes = new Label[3];
     private readonly Label[] _bonuses = new Label[3];
+    private Label _resists = null!;
     private Label _progress = null!;
     private Label _values = null!;
 
@@ -28,8 +29,10 @@ public partial class StatsView : Panel
         names.HorizontalAlignment = HorizontalAlignment.Left;
         _values = Text(this, "", 44, 295, 472, 17, "ffdcaa");
         _values.HorizontalAlignment = HorizontalAlignment.Right;
-        names.AddThemeConstantOverride("line_spacing", 7);
-        _values.AddThemeConstantOverride("line_spacing", 7);
+        names.AddThemeConstantOverride("line_spacing", 3);
+        _values.AddThemeConstantOverride("line_spacing", 3);
+        _resists = Text(this, "", 12, 548, 536, 15, "a6d8ed");
+        _resists.TooltipText = "Damage resistance · capped at 75%";
         ActionButton(this, "Inventory   [I]", 30, 585, 160, inventory);
         ActionButton(this, "Passive Tree   [P]", 201, 585, 178, passives);
         ActionButton(this, "Close   [C]", 390, 585, 140, close);
@@ -64,6 +67,7 @@ public partial class StatsView : Panel
         _bonuses[0].Text = $"+{stats.BonusHealth} health\n+{stats.MeleePercent}% melee physical";
         _bonuses[1].Text = $"+{stats.BonusAccuracy} accuracy\n+{stats.EvasionPercent}% evasion";
         _bonuses[2].Text = $"+{stats.BonusMana} mana\n+{stats.ShieldPercent}% energy shield";
+        _resists.Text = $"Fire {build.Resistance(IncomingDamage.Fire)}%    Lightning {build.Resistance(IncomingDamage.Lightning)}%    Cold {build.Resistance(IncomingDamage.Cold)}%    Chaos {build.Resistance(IncomingDamage.Chaos)}%";
         _progress.Text = $"Level {build.Level}     ·     {build.Experience} / {build.NextLevel} XP     ·     {player.Character.Difficulty}";
         _values.Text = $"{player.Health.Current} / {player.Health.Maximum}\n{player.Mana.Current} / {player.Mana.Maximum}\n" +
             $"{player.ShieldText}\n{stats.Accuracy}   ·   {100 * (1 - stats.MissChance):0.00}% hit\n{stats.Evasion}   ·   {100 * stats.EvadeChance:0.00}% evade\n{player.AttackDamage:0.##}\n{build.Armor}\n{player.MovementSpeed:0}\n{build.Points}";

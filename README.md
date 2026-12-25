@@ -85,7 +85,7 @@ Unequip dependent items before refunding the passives they require. A reserve se
 
 Armor, shields and jewelry have defensive bases. Each defense point grants 1 armor on STR gear, 20 evasion on DEX gear or 5 energy shield on INT gear. Every 10 points of the matching attribute grant another defense point. Shields require STR regardless of defensive base.
 
-The backpack holds 16 items and starts with six. Drops require between two levels below and one level above your current level, with a minimum of level 1. Crafted and refreshed vendor items match your level. Red-tinted items require a higher level or more attribute points. Equipped gear frees its backpack slot. Swap directly with another item even when full. Removing gear without a replacement requires a free slot. Hover or focus an item to see its quality, type, requirements, sockets and rolled stats. Click an item to equip it or click the matching gear slot to remove it.
+The backpack holds 16 items and starts with six. Drops require between two levels below and one level above your current level, with a minimum of level 1. Crafted and refreshed vendor items match your level. Red-tinted items require a higher level or more attribute points. Equipped gear frees its backpack slot. Swap directly with another item even when full. Removing gear without a replacement requires a free slot. Hover or focus an item to see its quality, type, requirements, sockets and rolled stats. Click an item to equip or unequip it. You can also drag identified gear onto a compatible slot, including a specific hand or ring slot. Drag worn gear back onto the backpack grid to unequip it.
 
 ### Flask belt
 
@@ -259,9 +259,11 @@ The main scene is Scenes/UI/Main.tscn. Choose **New Character**, enter a name (1
 - Open **Settings → Keybinds** or **Controls**. Cycle through the five groups with the arrows, click an action, then press a keyboard key or a mouse button (left, right, middle or either side button). Assigning an occupied input swaps the two bindings. Esc cancels capture and always works as a menu fallback. Menu clicks still use the left button.
 - Bindings save to `user://keybinds.cfg` and carry across launches. **Reset bindings** restores all defaults. The shortcuts in this guide are the defaults.
 - Settings toggles the HUD and cycles camera zoom through 100%, 125% and 150%. HUD and zoom settings last for the session.
-- Exit to Main Menu and Quit Game both ask for confirmation before discarding the run.
+- Exit to Main Menu and Quit Game both ask for confirmation before saving your living character.
 
-The character form retains your choices until you quit. The shared chest is saved locally. Runs cannot be resumed after quitting.
+Choose **Continue** on the title screen to resume a living character. Use the arrows to choose among multiple saved characters. Each save in `user://runs` keeps the current wave, living enemies, loot, gear, run chest, linked gems and passive choices. The shared chest stays separate.
+
+Returning to the title, quitting through the menu or closing the window saves the run. Continuing consumes that save. Leave normally to save again. Death and victory end the run permanently. There is no crash recovery.
 
 Scenes/Environment/Crypt.tscn remains playable on its own. Crypt projects grid coordinates onto 128 × 64 diamonds. Masonry creates static collision polygons matching each block's footprint. The scene sorts by foot position for depth. All graphics are drawn locally with Godot primitives.
 

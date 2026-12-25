@@ -53,6 +53,26 @@ public partial class Player : CharacterBody2D
         GetNode<Adventurer>("Adventurer").Apply(hero);
     }
 
+    internal PlayerSave Capture() => new(Position, Facing, Health.Current, Mana.Current, Shield.Current,
+        _cooldown, _manaCredit, _missCredit, _evadeCredit, _rechargeDelay, _shieldCredit, _meleeRemainder, _shieldRemainder);
+
+    internal void Restore(PlayerSave state)
+    {
+        Position = state.Position;
+        Facing = state.Facing;
+        Health.SetCurrent(state.Health);
+        Mana.SetCurrent(state.Mana);
+        Shield.SetCurrent(state.Shield);
+        _cooldown = state.Cooldown;
+        _manaCredit = state.ManaCredit;
+        _missCredit = state.MissCredit;
+        _evadeCredit = state.EvadeCredit;
+        _rechargeDelay = state.Recharge;
+        _shieldCredit = state.ShieldCredit;
+        _meleeRemainder = state.MeleeRemainder;
+        _shieldRemainder = state.ShieldRemainder;
+    }
+
     public double SweepTime { get; private set; }
     private double _cooldown, _manaCredit;
 

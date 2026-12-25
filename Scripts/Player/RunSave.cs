@@ -1,0 +1,126 @@
+using Godot;
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text.Json;
+
+internal sealed record SavedGear(string Name, GearSlot Slot, Quality Quality, int Level, bool Identified, GearRoll[] Rolls, FlaskKind Flask, int Charges, bool TwoHanded = false, GearAttribute? Attribute = null, WeaponType? Weapon = null)
+{
+    public static SavedGear From(Gear g) => new(g.Name, g.Slot, g.Quality, g.RequiredLevel, g.Identified,
+        g.Rolls.ToArray(), g.Flask, g.Charges, g.TwoHanded, g.Attribute, g.Weapon);
+
+    public Gear Restore()
+    {
+        var row = this;
+        if (row.Rolls == null || !Enum.IsDefined(row.Slot) || !Enum.IsDefined(row.Quality) || row.Level < 1 || (row.Attribute is GearAttribute stat && !Enum.IsDefined(stat)) ||
+            (row.Weapon is WeaponType type && (row.Slot != GearSlot.Weapon || !Weapons.For(row.TwoHanded).Contains(type))))
+            throw new InvalidDataException();
+        // Older weapons carried a fixed defensive base. Keep their other rolls and socket capacity.
+        var rolls = row.Slot == GearSlot.Weapon && row.Attribute != null
+            ? row.Rolls.Where(r => r.Stat is not (GearStat.Armor or GearStat.Evasion or GearStat.Shield)).ToArray()
+            : row.Rolls;
+        var gear = Gear.FromRolls(row.Name, row.Slot, row.Quality, row.Level, rolls, row.TwoHanded, row.Attribute ?? GearAttribute.Str,
+            row.Weapon ?? (row.Name == "Iron cleaver" ? WeaponType.Axe : null));
+        gear.Identified = row.Identified;
+        gear.Flask = row.Flask;
+        gear.Charges = Math.Clamp(row.Charges, 0, Gear.MaxCharges);
+        return gear;
+    }
+}
+
+internal sealed record SavedGem(Skill? Active, Support Modifier, int Level, int Experience)
+{
+    public static SavedGem From(Gem g) => new(g.Active, g.Modifier, g.Level, g.Experience);
+}
+
+internal sealed record PlayerSave(Vector2 Position, Vector2 Facing, int Health, int Mana, int Shield,
+    double Cooldown, double ManaCredit, double MissCredit, double EvadeCredit, double Recharge, double ShieldCredit,
+    int MeleeRemainder, int ShieldRemainder);
+internal sealed record EnemySave(string Name, Vector2 Position, MonsterRank Rank, string? Guardian, GuardianAttack? Special,
+    int Maximum, int Health, int Damage, float Speed, double Chill, double Melee, double Windup, double Cooldown,
+    WarningZone[] Warnings, double WarningTime, double SpecialCooldown);
+internal sealed record DropSave(Vector2 Position, int Gold, SavedGear? Item, Orb? Orb);
+internal sealed record WornSave(SavedGear Gear, int[] Sockets);
+internal sealed record BuildSave(int Level, int Experience, int[] Passives, SavedGear[] Bag, SavedGear[] Stash,
+    Dictionary<GearSlot,WornSave> Equipped, Dictionary<GearSlot,SavedGear> Reserve, bool SecondSet,
+    Dictionary<Currency,int> Funds, Dictionary<Currency,int> Stored, Dictionary<Stock,SavedGear> Offers,
+    SavedGem[] Gems, Skill?[] Bar, Dictionary<Skill,double> Timers);
+
+public sealed partial class CharacterBuild
+{
+    internal BuildSave Capture()
+    {
+        var gems = Skills.Owned.ToArray();
+        return new(Level, Experience, _learned.ToArray(), _items.Select(SavedGear.From).ToArray(),
+            _stash.Select(SavedGear.From).ToArray(), _equipped.ToDictionary(p => p.Key, p =>
+                new WornSave(SavedGear.From(p.Value), p.Value.Sockets.Select(g => Array.IndexOf(gems, g)).ToArray())),
+            _reserve.ToDictionary(p => p.Key, p => SavedGear.From(p.Value)), SecondSet,
+            Enum.GetValues<Currency>().ToDictionary(c => c, c => Amount(c)), _stored,
+            _offers.Where(p => p.Value != null).ToDictionary(p => p.Key, p => SavedGear.From(p.Value!)),
+            gems.Select(SavedGem.From).ToArray(), Enumerable.Range(0, SkillBook.Keys.Length).Select(i => Skills[i]).ToArray(),
+            Enum.GetValues<Skill>().Where(Skills.Known).ToDictionary(s => s, Skills.Remaining));
+    }
+
+    // Called once on a freshly configured player before the HUD is bound.
+    internal void Restore(BuildSave state)
+    {
+        Level = state.Level;
+        Experience = state.Experience;
+        _learned.UnionWith(state.Passives);
+        _items.Clear();
+        _items.AddRange(state.Bag.Select(g => g.Restore()));
+        _stash.AddRange(state.Stash.Select(g => g.Restore()));
+        foreach (var (slot, gear) in state.Reserve) _reserve.Add(slot, gear.Restore());
+        SecondSet = state.SecondSet;
+        foreach (var (kind, count) in state.Funds) ChangeCurrency(kind, count);
+        foreach (var (kind, count) in state.Stored) _stored[kind] = count;
+        foreach (var (stock, gear) in state.Offers) _offers[stock] = gear.Restore();
+        foreach (var gem in state.Gems)
+            Skills.TransferSharedGem(Gem.Restore(gem.Active, gem.Modifier, gem.Level, gem.Experience), false);
+        foreach (var (slot, entry) in state.Equipped)
+        {
+            var item = entry.Gear.Restore();
+            _equipped.Add(slot, item);
+            for (int i = 0; i < entry.Sockets.Length; i++)
+            {
+                int index = entry.Sockets[i];
+                if (index >= 0 && !Skills.Socket(item, i, Skills.Owned[index]))
+                    throw new InvalidDataException("Invalid gem socket");
+            }
+        }
+        Skills.RestoreBar(state.Bar, state.Timers);
+        ApplyPassives();
+    }
+}
+
+internal sealed record RunSave(int Version, string Name, Archetype Class, string Mantle, Difficulty Difficulty,
+    int Wave, bool Auto, double Countdown, int Incoming, double Arrival, PlayerSave Player, BuildSave Build,
+    EnemySave[] Enemies, DropSave[] Drops)
+{
+    private static readonly JsonSerializerOptions Options = new() { IncludeFields = true };
+
+    public static void Write(Crypt crypt, string directory)
+    {
+        var player = crypt.GetNode<Player>("Player");
+        var hero = player.Character;
+        var children = crypt.GetChildren().Where(n => !n.IsQueuedForDeletion());
+        var run = new RunSave(1, hero.Name, hero.Class, hero.Mantle.ToHtml(), hero.Difficulty, crypt.Wave,
+            crypt.AutoWaves, crypt.WaveCountdown, crypt.Incoming, crypt.ArrivalTime, player.Capture(), player.Build.Capture(),
+            children.OfType<Hollow>().Where(m => m.Health.Current > 0).Select(m => m.Capture()).ToArray(),
+            children.OfType<LootDrop>().Select(d => new DropSave(d.Position, d.UncollectedGold,
+                d.Contents.Item == null ? null : SavedGear.From(d.Contents.Item), d.DroppedOrb)).ToArray());
+        Directory.CreateDirectory(directory);
+        string path = Path.Combine(directory, $"{DateTime.UtcNow.Ticks}-{Guid.NewGuid():N}.json");
+        File.WriteAllText(path + ".tmp", JsonSerializer.Serialize(run, Options));
+        File.Move(path + ".tmp", path);
+    }
+
+    public static RunSave Read(string path)
+    {
+        var run = JsonSerializer.Deserialize<RunSave>(File.ReadAllText(path), Options);
+        if (run is not { Version: 1, Player.Health: > 0, Build.Level: > 0, Wave: >= 1 and <= Crypt.FinalWave } ||
+            !Enum.IsDefined(run.Class) || !Enum.IsDefined(run.Difficulty)) throw new InvalidDataException();
+        return run;
+    }
+}

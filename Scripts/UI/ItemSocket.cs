@@ -13,6 +13,26 @@ public partial class ItemSocket : Button
     private Control? _stack;
     public Orb? StackOrb { get; private set; }
 
+    public override Variant _GetDragData(Vector2 atPosition)
+    {
+        if (Disabled || Item is not { Identified: true } || GetParent() is not InventoryView view || !view.CanDrag)
+            return default;
+        var preview = new ItemSocket { Size = new(58,58), Flat = true, Preview = true, MouseFilter = MouseFilterEnum.Ignore };
+        preview.Display(Item, false);
+        SetDragPreview(preview);
+        return this;
+    }
+
+    public override bool _CanDropData(Vector2 atPosition, Variant data) =>
+        GetParent() is InventoryView view && data.AsGodotObject() is ItemSocket source &&
+        source.GetParent() == view && source.Item is Gear item && view.CanDrop(item, Placeholder);
+
+    public override void _DropData(Vector2 atPosition, Variant data)
+    {
+        if (_CanDropData(atPosition, data))
+            GetParent<InventoryView>().Drop(data.As<ItemSocket>().Item!, Placeholder);
+    }
+
     public void DisplayStack(Currency currency, int count)
     {
         StackOrb = System.Enum.TryParse<Orb>(currency.ToString(), out var orb) ? orb : null;

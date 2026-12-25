@@ -9,6 +9,7 @@ public partial class LootDrop : Node2D
     private bool Included => Contents.Item is Gear gear && _filter.Includes(gear.Quality, gear.Slot);
     private bool GoldVisible => !_goldCollected && Contents.Gold > 0 && _filter.ShowGold;
     private bool _full;
+    internal int UncollectedGold => _goldCollected ? 0 : Contents.Gold;
     private bool _goldCollected;
     private double _delay = .35;
 

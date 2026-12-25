@@ -43,6 +43,24 @@ public partial class Hollow : CharacterBody2D
         _home = GlobalPosition;
     }
 
+    internal EnemySave Capture() => new(Name.ToString(), Position, Rank, Guardian, Special, MaxHealth, Health.Current,
+        Damage, Speed, _chill, _meleeCooldown, _windup, _cooldown, Warnings, _warningTime, _specialCooldown);
+
+    internal void Restore(EnemySave state)
+    {
+        Health.Reset(MaxHealth = state.Maximum);
+        Health.SetCurrent(state.Health);
+        Damage = state.Damage;
+        Speed = state.Speed;
+        _chill = state.Chill;
+        _meleeCooldown = state.Melee;
+        _windup = state.Windup;
+        _cooldown = state.Cooldown;
+        Warnings = state.Warnings;
+        _warningTime = state.WarningTime;
+        _specialCooldown = state.SpecialCooldown;
+    }
+
     public bool TakeHit(int damage)
     {
         if (damage <= 0 || Health.Current == 0) return false;

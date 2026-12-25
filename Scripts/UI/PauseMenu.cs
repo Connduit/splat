@@ -4,6 +4,7 @@ using static MenuStyle;
 
 public partial class PauseMenu : ColorRect
 {
+    internal Func<bool>? SaveRun;
     public event Action? ExitToTitle;
     public event Action? SettingsChanged;
     public bool ShowHud { get; private set; } = true;
@@ -116,11 +117,16 @@ public partial class PauseMenu : ColorRect
         Row(_settings, "Back", 4, Home);
         Note(_settings, new Label { Text = "Keybinds save automatically on this device." });
 
-        Heading(_confirm, "End this run?");
+        Heading(_confirm, "Save and leave?");
         Note(_confirm, _prompt, 140);
         Row(_confirm, "Cancel", 3, Home);
         Row(_confirm, "Confirm", 4, () =>
         {
+            if (SaveRun?.Invoke() != true)
+            {
+                _prompt.Text = "Save failed. Check disk space and try again.";
+                return;
+            }
             Resume();
             if (_quit) GetTree().Quit();
             else ExitToTitle?.Invoke();
@@ -248,7 +254,7 @@ public partial class PauseMenu : ColorRect
     private void Confirm(bool quit)
     {
         _quit = quit;
-        _prompt.Text = quit ? "Quit the game? Progress will be lost." : "Return to title? Progress will be lost.";
+        _prompt.Text = quit ? "Save this character and quit?" : "Save this character and return to the title?";
         Display(_confirm);
     }
 

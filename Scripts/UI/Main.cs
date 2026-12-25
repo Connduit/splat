@@ -1,4 +1,6 @@
 using Godot;
+using System;
+using System.IO;
 
 public partial class Main : Node
 {
@@ -9,6 +11,7 @@ public partial class Main : Node
     private CharacterPanel? _panel;
     private ServicePanel? _services;
     private GameHud? _hud;
+    internal string RunDirectory { get => _menu.RunDirectory; set => _menu.RunDirectory = value; }
     internal string BindingPath { get => _pause.BindingPath; set => _pause.BindingPath = value; }
     internal string VaultPath { get; set; } = ProjectSettings.GlobalizePath("user://shared-chest.json");
 
@@ -17,14 +20,49 @@ public partial class Main : Node
         AddChild(_interface);
         _interface.AddChild(_menu);
         _menu.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
-        _menu.Play += EnterCrypt;
+        GetTree().AutoAcceptQuit = false;
+        _menu.Play += hero => EnterCrypt(hero);
+        _menu.Continue += ContinueRun;
+        _pause.SaveRun = SaveRun;
         _interface.AddChild(_pause);
         _pause.VisibilityChanged += UpdateInput;
         _pause.ExitToTitle += LeaveCrypt;
         _pause.SettingsChanged += ApplySettings;
     }
 
-    private void EnterCrypt(Hero hero)
+    private bool SaveRun()
+    {
+        if (_crypt == null || _crypt.Finished) return true;
+        try
+        {
+            RunSave.Write(_crypt, RunDirectory);
+            return true;
+        }
+        catch (Exception error)
+        {
+            GD.PushWarning($"Failed to save character: {error.Message}");
+            return false;
+        }
+    }
+
+    private void ContinueRun(string path)
+    {
+        try
+        {
+            var run = RunSave.Read(path);
+            EnterCrypt(new Hero(run.Name, run.Class, new Color(run.Mantle), run.Difficulty), run);
+            // Consume only after restoration succeeds. A dead character must never be replayable.
+            File.Delete(path);
+        }
+        catch (Exception error)
+        {
+            GD.PushWarning($"Failed to continue character: {error.Message}");
+            LeaveCrypt();
+            _menu.ShowError("Unable to continue. The save was left intact.");
+        }
+    }
+
+    private void EnterCrypt(Hero hero, RunSave? run = null)
     {
         _menu.Hide();
         _crypt = GD.Load<PackedScene>("res://Scenes/Environment/Crypt.tscn").Instantiate<Crypt>();
@@ -32,6 +70,14 @@ public partial class Main : Node
         _crypt.Filter = _pause.Filter;
         _crypt.GetNode<Player>("Player").Configure(hero);
         AddChild(_crypt);
+        if (run != null)
+        {
+            var player = _crypt.GetNode<Player>("Player");
+            player.Build.Restore(run.Build);
+            player.Restore(run.Player);
+            _crypt.RestoreWave(run);
+            player.GetNode<Camera2D>("Camera2D").ForceUpdateScroll();
+        }
         _crypt.StartHunt();
         _hud = new GameHud { Name = "GameHud" };
         _interface.AddChild(_hud);
@@ -139,7 +185,14 @@ public partial class Main : Node
 
     public override void _Notification(int what)
     {
-        if (!IsInsideTree() || !TouchControls.Enabled) return;
+        if (!IsInsideTree()) return;
+        if (what == NotificationWMCloseRequest)
+        {
+            if (SaveRun()) GetTree().Quit();
+            else _pause.Open();
+            return;
+        }
+        if (!TouchControls.Enabled) return;
         if (what == NotificationWMGoBackRequest)
         {
             foreach (bool down in new[] { true, false })

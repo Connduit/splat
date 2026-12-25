@@ -476,7 +476,12 @@ public partial class ServicePanel : ColorRect
         {
             var button = ActionButton(_page, "Select" + orb, 35 + (int)orb * 152, 108, 144,
                 () => { _orb = orb; Refresh(); }, _orb == orb);
-            button.Text = $"{orb}\n×{Build.Count(orb)}";
+            button.Text = $"×{Build.Count(orb)}";
+            button.Alignment = HorizontalAlignment.Right;
+            button.AddThemeConstantOverride("h_separation", 8);
+            button.AccessibilityName = $"{orb} orb ×{Build.Count(orb)}";
+            button.TooltipText = $"{orb} orb   ·   {Crafting.Price(orb)}\n{Crafting.OrbEffect(orb)}";
+            CurrencyIcon(button, Enum.Parse<Currency>(orb.ToString()), 15, 6);
             button.AddThemeFontSizeOverride("font_size", 14);
         }
         string effect = Crafting.OrbEffect(_orb);

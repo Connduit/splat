@@ -1,10 +1,19 @@
 using static MenuStyle;
 using Godot;
 using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
 
 public partial class CharacterMenu : CenterContainer
 {
     public event Action<Hero>? Play;
+    internal event Action<string>? Continue;
+    internal string RunDirectory { get; set; } = ProjectSettings.GlobalizePath("user://runs");
+    private readonly List<(string Path, string Label)> _saves = new();
+    private int _index;
+    private Button _continue = null!, _previous = null!, _next = null!;
+    private Label _notice = null!;
     private readonly Nightfall _canvas = new() { CustomMinimumSize = new(1280,720) };
     private readonly Control _title = new();
     private readonly Control _result = new();
@@ -26,14 +35,21 @@ public partial class CharacterMenu : CenterContainer
         _canvas.AddChild(_creator);
         Caption(_title, "D A R K   A R P G", 770, 206, 42);
         Caption(_title, $"SURVIVE {Crypt.FinalWave} WAVES   ·   ONE LIFE", 770, 276, 15);
-        _newGame = ActionButton(_title, "New Character", 770, 356, 400, () =>
+        _continue = ActionButton(_title, "Continue", 770, 322, 400, () => Continue?.Invoke(_saves[_index].Path), true);
+        _continue.AddThemeFontSizeOverride("font_size", 16);
+        _previous = ActionButton(_title, "PreviousRun", 710, 322, 48, () => SelectRun(-1));
+        _previous.Text = "‹";
+        _next = ActionButton(_title, "NextRun", 1182, 322, 48, () => SelectRun(1));
+        _next.Text = "›";
+        _notice = Caption(_title, "", 770, 524);
+        _newGame = ActionButton(_title, "New Character", 770, 390, 400, () =>
         {
             _title.Hide();
             _creator.Show();
             _name.GrabFocus();
             _name.SelectAll();
         }, true);
-        ActionButton(_title, "Quit", 770, 422, 400, () => GetTree().Quit());
+        ActionButton(_title, "Quit", 770, 456, 400, () => GetTree().Quit());
         BuildCreator();
         ShowTitle();
     }
@@ -44,7 +60,42 @@ public partial class CharacterMenu : CenterContainer
         _result.Hide();
         _creator.Hide();
         _title.Show();
-        _newGame.GrabFocus();
+        _notice.Text = "";
+        _saves.Clear();
+        try
+        {
+            if (Directory.Exists(RunDirectory))
+                foreach (var path in Directory.GetFiles(RunDirectory, "*.json").OrderDescending())
+                {
+                    try
+                    {
+                        var run = RunSave.Read(path);
+                        _saves.Add((path, $"{run.Name}  ·  {run.Class}  ·  Lv {run.Build.Level}  ·  Wave {run.Wave}"));
+                    }
+                    catch (Exception ex) when (ex is IOException or InvalidDataException or System.Text.Json.JsonException or UnauthorizedAccessException)
+                    {
+                        ShowError("A saved character could not be read.");
+                    }
+                }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            ShowError("Saved characters are unavailable.");
+        }
+        _continue.Visible = _saves.Count > 0;
+        _next.Visible = _previous.Visible = _saves.Count > 1;
+        _index = 0;
+        if (_continue.Visible) SelectRun(0);
+        else _newGame.GrabFocus();
+    }
+
+    internal void ShowError(string text) => _notice.Text = text;
+
+    private void SelectRun(int step)
+    {
+        _index = (_index + step + _saves.Count) % _saves.Count;
+        _continue.Text = $"Continue\n{_saves[_index].Label}";
+        _continue.GrabFocus();
     }
 
     public void ShowVictory(string summary, Hero hero)

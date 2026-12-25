@@ -152,6 +152,35 @@ public partial class Crypt : Node2D
         BuildMap();
     }
 
+    internal void RestoreWave(RunSave run)
+    {
+        Wave = run.Wave;
+        AutoWaves = run.Auto;
+        WaveCountdown = run.Countdown;
+        Incoming = run.Incoming;
+        ArrivalTime = run.Arrival;
+        foreach (var mob in GetChildren().OfType<Hollow>())
+        {
+            RemoveChild(mob);
+            mob.QueueFree();
+        }
+        var scene = GD.Load<PackedScene>("res://Scenes/Enemies/Hollow.tscn");
+        foreach (var state in run.Enemies)
+        {
+            var mob = scene.Instantiate<Hollow>();
+            mob.Name = state.Name;
+            mob.Position = state.Position;
+            mob.Rank = state.Rank;
+            mob.Guardian = state.Guardian;
+            mob.Special = state.Special;
+            AddChild(mob);
+            mob.Restore(state);
+        }
+        foreach (var drop in run.Drops)
+            AddChild(new LootDrop { Position = drop.Position, DroppedOrb = drop.Orb,
+                Contents = new Loot(drop.Gold, drop.Item?.Restore()) });
+    }
+
     public void StartHunt()
     {
         foreach (var enemy in GetChildren().OfType<Hollow>()) enemy.Hunt();

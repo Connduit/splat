@@ -75,6 +75,13 @@ public sealed class SkillBook(IReadOnlyDictionary<GearSlot, Gear> equipment)
         Revision++;
     }
 
+    internal void RestoreBar(Skill?[] slots, Dictionary<Skill, double> timers)
+    {
+        slots.CopyTo(_slots, 0);
+        foreach (var (skill, time) in timers) _timers[skill] = time;
+        Revision++;
+    }
+
     public int Revision { get; private set; }
     public Gem? ActiveGem(Skill skill) => _owned.FirstOrDefault(g => g.Active == skill);
     public IEnumerable<Gem> Copies(Support support) => _owned.Where(g => g.Modifier == support && g.Active == null);

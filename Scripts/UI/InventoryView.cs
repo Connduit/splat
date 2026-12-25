@@ -179,6 +179,16 @@ public partial class InventoryView : Panel
         return socket;
     }
 
+    internal bool CanDrag => _selectedOrb == null && !_ranges.ButtonPressed;
+
+    internal bool CanDrop(Gear item, GearSlot? slot) => CanDrag &&
+        (slot is GearSlot target ? Build.CanEquip(item, target) : Build.Equipped(item) && !Build.BagFull);
+
+    internal void Drop(Gear item, GearSlot? slot)
+    {
+        if (Build.Toggle(item, slot)) RefreshEquipment();
+    }
+
     private void Dismiss(ItemSocket socket)
     {
         if (_inspected != socket) return;

@@ -197,11 +197,20 @@ public sealed partial class CharacterBuild
 
     public bool MeetsRequirements(Gear item) => Level >= item.RequiredLevel && item.MeetsAttribute(Stats);
 
-    public bool Toggle(Gear item)
+    public bool CanEquip(Gear item, GearSlot slot)
     {
-        if (!item.Identified || (!Equipped(item) && !MeetsRequirements(item))) return false;
+        if (!item.Identified || !_items.Contains(item) || !MeetsRequirements(item)) return false;
+        if (slot == GearSlot.Offhand)
+            return !HandsFull && (item.Slot == GearSlot.Offhand || item.Slot == GearSlot.Weapon && !item.TwoHanded);
+        if (Crafting.Base(item.Slot) != Crafting.Base(slot)) return false;
+        return !item.TwoHanded || !BagFull || Worn(slot) == null || Worn(GearSlot.Offhand) == null;
+    }
+
+    public bool Toggle(Gear item, GearSlot? destination = null)
+    {
         int index = _items.IndexOf(item);
-        var slot = Target(item);
+        var slot = destination ?? Target(item);
+        if (index >= 0 && !CanEquip(item, slot)) return false;
         // A second weapon keeps its weapon base for crafting and storage.
         if (index >= 0 && item.Slot != GearSlot.Weapon) item.Slot = slot;
         var previous = Worn(slot);
@@ -214,9 +223,7 @@ public sealed partial class CharacterBuild
         else
         {
             if (index < 0) return false;
-            if (item.Slot == GearSlot.Offhand && HandsFull) return false;
             var displaced = item.TwoHanded ? Worn(GearSlot.Offhand) : null;
-            if (displaced != null && previous != null && BagFull) return false;
             if (previous == null) _items.RemoveAt(index);
             else _items[index] = previous;
             if (displaced != null)

@@ -50,7 +50,12 @@ public partial class MenuTest : Node
         Click("CloseBag");
     }
 
-    public override void _EnterTree() => GetNode<Main>("Main").BindingPath = $"user://keys-test-{Guid.NewGuid()}.cfg";
+    public override void _EnterTree()
+    {
+        var main = GetNode<Main>("Main");
+        main.BindingPath = $"user://keys-test-{Guid.NewGuid()}.cfg";
+        main.RunDirectory = ProjectSettings.GlobalizePath($"user://runs-test-{Guid.NewGuid()}");
+    }
 
     public override async void _Ready()
     {
@@ -161,6 +166,20 @@ public partial class MenuTest : Node
             Press(Key.I);
             if (GetTree().Paused) throw new Exception("Inventory paused combat");
             var wand = player.Build.Items[6];
+            void Drag(string from, string to)
+            {
+                var origin = Find(from).GetGlobalRect().GetCenter();
+                var end = Find(to).GetGlobalRect().GetCenter();
+                SendInput(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true, Position = origin }, true);
+                SendInput(new InputEventMouseMotion { Position = end, Relative = end - origin, ButtonMask = MouseButtonMask.Left }, true);
+                SendInput(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Position = end }, true);
+            }
+            Drag("Gear6", "WornHelmet");
+            if (player.Build.Equipped(wand)) throw new Exception("Invalid drop equipped weapon");
+            Drag("Gear6", "WornOffhand");
+            if (player.Build.Worn(GearSlot.Offhand) != wand) throw new Exception("Explicit offhand drop failed");
+            Drag("WornOffhand", "Gear15");
+            if (player.Build.Equipped(wand)) throw new Exception("Drop into bag failed");
             Click("Gear6");
             if (player.Build.Damage != 18) throw new Exception("Loot equip failed");
             if (((ItemSocket)Find("WornWeapon")).Item != wand || player.Build.Items.Count != 6 || player.Build.Items.Contains(wand) || !Find("Gear15").Disabled)
@@ -591,6 +610,10 @@ public partial class MenuTest : Node
                 player.Build.Materials != new Materials(1,0) + Crafting.Salvage(blade.Quality))
                 throw new Exception("Bulk recycle");
             Click("Orbs");
+            foreach (var orb in Enum.GetValues<Orb>())
+                if (!Find("Select" + orb).GetNode<Control>(orb + "Icon").IsVisibleInTree() ||
+                    !Find("Select" + orb).TooltipText.Contains(Crafting.OrbEffect(orb)))
+                    throw new Exception($"Missing forge icon or tooltip for {orb}");
             Click("SelectAlteration");
             Click("MakeOrb");
             Click("OrbItem0");
@@ -946,18 +969,53 @@ public partial class MenuTest : Node
             Escape();
             if (GetTree().Paused) throw new Exception("Escape did not resume");
             Escape();
+            player.Build.CollectGold(45);
+            var equipped = player.Build.Items[0];
+            if (!player.Build.Toggle(equipped) || !player.Build.BuySkill(Skill.Frostbolt) ||
+                !player.Build.Skills.Socket(equipped, 0, player.Build.Skills.ActiveGem(Skill.Frostbolt)!))
+                throw new Exception("Save setup failed");
+            player.Build.RewardKill(0);
+            player.Build.Learn(9);
+            player.Health.SetCurrent(41);
+            current.GetNode<Hollow>("North").TakeHit(4);
+            int mobLife = current.GetNode<Hollow>("North").Health.Current;
+            current.AddChild(new LootDrop { Position = new(-410,55), DroppedOrb = Orb.Chaos });
+            current.SetAutoWaves(false);
+            double savedArrival = current.ArrivalTime;
             Click("ExittoMainMenu");
             Click("Confirm");
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
             if (!Find("NewCharacter").IsVisibleInTree() || main.HasNode("Crypt"))
                 throw new Exception("Return failed");
-            Click("NewCharacter");
-            Click("EnterCrypt");
-            main.GetNode<Player>("Crypt/Player").Health.SetCurrent(0);
+            if (!Find("Continue").IsVisibleInTree() || !Find("Continue").Text.Contains("Ash"))
+                throw new Exception("Missing Continue");
+            var nextMain = GD.Load<PackedScene>("res://Scenes/UI/Main.tscn").Instantiate<Main>();
+            nextMain.RunDirectory = main.RunDirectory;
+            nextMain.BindingPath = main.BindingPath;
+            nextMain.VaultPath = main.VaultPath;
+            RemoveChild(main);
+            main.QueueFree();
+            main = nextMain;
+            AddChild(main);
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            Click("Continue");
+            var restored = main.GetNode<Crypt>("Crypt");
+            player = restored.GetNode<Player>("Player");
+            if (player.Position != new Vector2(80,96) || player.Health.Current != 41 || player.Build.Experience != 30 ||
+                player.Build.Gold != 37 || !player.Build.Learned(9) || player.Build.Skills[0] != Skill.Frostbolt ||
+                player.Build.Skills.Source(Skill.Frostbolt) != player.Build.Worn(GearSlot.Weapon) ||
+                player.Build.Skills.ActiveGem(Skill.Frostbolt)?.Experience != 30 ||
+                restored.AutoWaves || restored.ArrivalTime != savedArrival || restored.GetNode<Hollow>("North").Health.Current != mobLife ||
+                !restored.GetChildren().OfType<LootDrop>().Any(d => d.DroppedOrb == Orb.Chaos && d.Position == new Vector2(-410,55)))
+                throw new Exception("Continue lost run state");
+            player.Health.SetCurrent(0);
             for (int i = 0; i < 4; i++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
             Click("DeathMainMenu");
             if (GetTree().Paused || main.HasNode("Crypt") || !Find("NewCharacter").IsVisibleInTree())
                 throw new Exception("Death dialog did not return to title");
+            if (Find("Continue").IsVisibleInTree() || System.IO.Directory.GetFiles(main.RunDirectory).Length != 0)
+                throw new Exception("Dead character still available");
+            System.IO.Directory.Delete(main.RunDirectory);
             // Let the last run's queued nodes and event handlers leave the tree before shutdown.
             main.QueueFree();
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
@@ -965,7 +1023,7 @@ public partial class MenuTest : Node
             GC.Collect();
             GC.WaitForPendingFinalizers();
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
-            GD.Print("PASS 15 survival waves, victory, defeat and retry, guardians, navigation, quick sell, recycling, crafting, wave caller, trading, smithing, inventory, passives, HUD and menu navigation, name validation, customization, pause, rebinding, settings and exit");
+            GD.Print("PASS 15 survival waves, victory, defeat and retry, guardians, navigation, quick sell, recycling, crafting, wave caller, trading, smithing, inventory, passives, HUD and menu navigation, name validation, customization, pause, rebinding, settings, drag and drop, saved runs and exit");
             GetTree().Quit();
         }
         catch (Exception error)

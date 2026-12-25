@@ -432,8 +432,10 @@ public partial class MenuTest : Node
             Click("Magic");
             if (!Find("CraftArmor").Disabled) throw new Exception("Insufficient dust ignored");
             Click("Common");
+            Click("BaseInt");
             Click("CraftWeapon");
-            if (player.Build.Items[^1].Name != "Ember blade" || player.Build.Materials != default ||
+            if (player.Build.Items[^1].Attribute != GearAttribute.Int ||
+                player.Build.Items[^1].Name != "Ember blade" || player.Build.Materials != default ||
                 player.Build.Items.Count != 14) throw new Exception("Craft failed");
             Click("Leave");
             Talk("Merchant");
@@ -559,6 +561,8 @@ public partial class MenuTest : Node
             foreach (var currency in Enum.GetValues<Currency>())
                 if (FindChild(currency + "Icon", true, false) is not Control icon || !icon.IsVisibleInTree())
                     throw new Exception($"Missing {currency} icon");
+            if (Find("DepositGold").Size.X > 86 || Find("DepositGold").Size.Y > 32)
+                throw new Exception("Oversized currency button");
             int goldBefore = player.Build.Gold;
             Click("TransferQuantity");
             Click("DepositGold");
@@ -725,7 +729,7 @@ public partial class MenuTest : Node
             }
             await Retry();
             var shared = new SharedChest(main.GetNode<Crypt>("Crypt"), player.Build, main.VaultPath);
-            if (!shared.Available || shared.Items.Count != 1 || shared.Items[0].Bonus != hidden.Bonus ||
+            if (!shared.Available || shared.Items.Count != 1 || shared.Items[0].Attribute != hidden.Attribute || shared.Items[0].Bonus != hidden.Bonus ||
                 !shared.Items[0].Identified || shared.Items[0].RequiredLevel != 5 || shared.Gems.Count != 1 || shared.Gems[0] is not { Level: 2, Experience: 25 } ||
                 shared.Count(Currency.Gold) == 0 || shared.CanDeposit) throw new Exception("Shared storage reload failed");
             if (!shared.MoveGear(shared.Items[0], false) || !shared.MoveGem(shared.Gems[0], false) ||
@@ -773,9 +777,9 @@ public partial class MenuTest : Node
             Press(Key.I);
             var xp = hud.GetNode<ProgressBar>("Bar/Experience");
             player.Build.RewardKill(0);
-            if (xp.Value != 40 || xp.MaxValue != 100) throw new Exception("XP bar did not advance");
+            if (xp.Value != 30 || xp.MaxValue != 100) throw new Exception("XP bar did not advance");
             player.Build.RewardKill(4);
-            if (xp.Value != 40 || xp.MaxValue != 150) throw new Exception("XP bar lost level overflow");
+            if (xp.Value != 0 || xp.MaxValue != 150) throw new Exception("XP bar lost level overflow");
             player.Health.SetCurrent(0);
             await Retry(died: true);
             if (hud.GetNode<ProgressBar>("Bar/Experience").Value != 0) throw new Exception("XP bar did not reset");

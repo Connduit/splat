@@ -7,7 +7,7 @@ public enum Quality { Common, Magic, Rare }
 public readonly record struct Loot(int Gold, Gear? Item)
 {
     public static int Tier(Difficulty difficulty, MonsterRank rank) => (int)difficulty + (int)rank;
-    public static int Experience(int tier) => 40 + 15 * tier;
+    public static int Experience(int tier) => 30 + 10 * tier;
 
     // Independent rolls let an encounter drop neither, either, or both rewards.
     public static Loot Roll(int tier, Random random, int level = 1)

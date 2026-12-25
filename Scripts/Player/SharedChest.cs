@@ -7,7 +7,7 @@ using System.Text.Json;
 // Save only the vault, never the transient run or its equipment references.
 public sealed class SharedChest
 {
-    private sealed record SavedGear(string Name, GearSlot Slot, Quality Quality, int Level, bool Identified, GearRoll[] Rolls, FlaskKind Flask, int Charges, bool TwoHanded = false);
+    private sealed record SavedGear(string Name, GearSlot Slot, Quality Quality, int Level, bool Identified, GearRoll[] Rolls, FlaskKind Flask, int Charges, bool TwoHanded = false, GearAttribute Attribute = GearAttribute.Str);
     private sealed record SavedGem(Skill? Active, Support Modifier, int Level, int Experience);
     private sealed record Save(SavedGear[] Items, SavedGem[] Gems, Dictionary<Currency,int> Funds);
     private readonly string _path;
@@ -35,9 +35,9 @@ public sealed class SharedChest
             if (data?.Items == null || data.Gems == null || data.Funds == null) throw new InvalidDataException();
             foreach (var row in data.Items)
             {
-                if (row?.Rolls == null || !Enum.IsDefined(row.Slot) || !Enum.IsDefined(row.Quality) || row.Level < 1)
+                if (row?.Rolls == null || !Enum.IsDefined(row.Slot) || !Enum.IsDefined(row.Quality) || row.Level < 1 || !Enum.IsDefined(row.Attribute))
                     throw new InvalidDataException();
-                var gear = Gear.FromRolls(row.Name, row.Slot, row.Quality, row.Level, row.Rolls, row.TwoHanded);
+                var gear = Gear.FromRolls(row.Name, row.Slot, row.Quality, row.Level, row.Rolls, row.TwoHanded, row.Attribute);
                 gear.Identified = row.Identified;
                 gear.Flask = row.Flask;
                 gear.Charges = Math.Clamp(row.Charges, 0, Gear.MaxCharges);
@@ -63,7 +63,7 @@ public sealed class SharedChest
     private bool Commit()
     {
         var data = new Save(_items.Select(g => new SavedGear(g.Name, g.Slot, g.Quality, g.RequiredLevel,
-            g.Identified, g.Rolls.ToArray(), g.Flask, g.Charges, g.TwoHanded)).ToArray(),
+            g.Identified, g.Rolls.ToArray(), g.Flask, g.Charges, g.TwoHanded, g.Attribute ?? GearAttribute.Str)).ToArray(),
             _gems.Select(g => new SavedGem(g.Active, g.Modifier, g.Level, g.Experience)).ToArray(), _funds);
         try
         {

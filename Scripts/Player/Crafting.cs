@@ -93,16 +93,16 @@ public static class Crafting
         var quality = orb is Orb.Transmutation or Orb.Alteration ? Quality.Magic : Quality.Rare;
         if (orb == Orb.Regal)
             return Gear.FromRolls(item.Name, item.Slot, quality, item.RequiredLevel,
-                [.. item.Rolls, GearRoll.Fixed(Resistance(random), 18)], item.TwoHanded);
+                [.. item.Rolls, GearRoll.Fixed(Resistance(random), 18)], item.TwoHanded, item.Attribute ?? GearAttribute.Str);
         Gear rolled;
-        do rolled = Roll(item.Slot, quality, random, item.RequiredLevel, item.TwoHanded);
+        do rolled = Roll(item.Slot, quality, random, item.RequiredLevel, item.TwoHanded, item.Attribute ?? GearAttribute.Str);
         while (rolled.Bonus == item.Bonus);
-        return Gear.FromRolls(item.Name, item.Slot, quality, item.RequiredLevel, rolled.Rolls, item.TwoHanded);
+        return Gear.FromRolls(item.Name, item.Slot, quality, item.RequiredLevel, rolled.Rolls, item.TwoHanded, item.Attribute ?? GearAttribute.Str);
     }
 
     private static GearStat Resistance(Random random) => GearStat.Fire + random.Next(4);
 
-    public static Gear Roll(GearSlot slot, Quality quality, Random random, int level = 1, bool twoHanded = false)
+    public static Gear Roll(GearSlot slot, Quality quality, Random random, int level = 1, bool twoHanded = false, GearAttribute? attribute = null)
     {
         int rarity = (int)quality;
         int scaling = (level - 1) / 4;
@@ -149,7 +149,11 @@ public static class Crafting
             for (int i = 0; i < count; i++)
                 Add(Resistance(random), 7 + scaling, 14 + scaling, tier);
         }
-        if (kind == GearSlot.Weapon && twoHanded) return Gear.FromRolls("Ember greatsword", slot, quality, level, rolls, true);
+        if (Gear.Scales(kind))
+        {
+            var stat = attribute ?? (GearAttribute)random.Next(3);
+            return Gear.FromRolls(twoHanded ? "Ember greatsword" : Name(slot), slot, quality, level, rolls, twoHanded, stat);
+        }
         if (kind != GearSlot.Flask) return Gear.FromRolls(Name(slot), slot, quality, level, rolls);
         var type = (FlaskKind)random.Next(3);
         var flask = Gear.FromRolls($"{type} flask", slot, quality, level, rolls);

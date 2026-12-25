@@ -210,12 +210,12 @@ public partial class InventoryView : Panel
         }
         var worn = Build.Worn(Build.Target(item));
         bool active = worn == item;
-        var before = worn?.Bonus ?? new Bonus();
+        var before = worn?.EffectiveBonus(_player.Stats) ?? new Bonus();
         var other = item.TwoHanded ? Build.Worn(GearSlot.Offhand) : null;
-        if (other?.Bonus is Bonus b)
+        if (other?.EffectiveBonus(_player.Stats) is Bonus b)
             before = new(before.Power + b.Power, before.Guard + b.Guard, before.Haste + b.Haste,
                 before.Fire + b.Fire, before.Lightning + b.Lightning, before.Cold + b.Cold, before.Chaos + b.Chaos);
-        var after = active ? new Bonus() : item.Bonus;
+        var after = active ? new Bonus() : item.EffectiveBonus(_player.Stats);
         var changes = new Bonus(after.Power-before.Power, after.Guard-before.Guard, after.Haste-before.Haste);
         string sockets = Crafting.Base(item.Slot) == GearSlot.Flask ? $"{item.FlaskEffect} · {item.Charges}/{Gear.MaxCharges} charges"
             : item.SocketCount > 0 ? $"{item.SocketCount} linked sockets" : "";
@@ -227,7 +227,9 @@ public partial class InventoryView : Panel
         if (_selectedOrb is Orb selected)
             action = active ? "Unequip this item first" : item.Quality != Crafting.Requires(selected)
                 ? $"Requires {Crafting.Requires(selected)} gear" : $"Left-click to apply {selected}";
-        _detail.Text = $"{item.Quality} {item.TypeLabel}   ·   Requires level {item.RequiredLevel}   ·   {Trade.Value(item)} gold\n{item.Bonus.Description}\n\n" +
+        string scaling = item.Attribute is GearAttribute stat
+            ? $"+{(item.TwoHanded ? 2 : 1)} {(item.Slot == GearSlot.Weapon ? "damage" : "armor")} per 10 {stat.ToString().ToUpperInvariant()}" : "";
+        _detail.Text = $"{item.Quality} {item.TypeLabel}   ·   Requires level {item.RequiredLevel}   ·   {Trade.Value(item)} gold\n{item.EffectiveBonus(_player.Stats).Description}\n{scaling}\n" +
             (active ? "On removal" : $"Replacing   {worn?.Name ?? "empty slot"}{(other == null ? "" : " + " + other.Name)}") +
             $"\n{changes.Power:+0;-0;0} damage   {changes.Guard:+0;-0;0} armor   {changes.Haste:+0;-0;0}% speed\n" +
             $"Resistance   {after.Fire-before.Fire:+0;-0;0}% fire   {after.Lightning-before.Lightning:+0;-0;0}% lightning   " +

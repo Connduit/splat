@@ -91,7 +91,7 @@ public partial class AttackTest : Node
                     break;
                 case 63:
                     if (far != null || near.Health.Current != 10 || side.Health.Current != side.MaxHealth - 10 ||
-                        player.Build.Experience != 40) throw new Exception("Burst area or kill reward failed");
+                        player.Build.Experience != 30) throw new Exception("Burst area or kill reward failed");
                     near.Position = new(0,-65);
                     break;
                 case 102:

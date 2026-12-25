@@ -94,7 +94,7 @@ public partial class HollowTest : Node
         if (build.Armor != 0 || build.Resistance(IncomingDamage.Chaos) < 30 ||
             build.RouteTo(Find(Trait.Frenzy)).Count > 0) throw new Exception("Nightfall tradeoff failed");
         build.Reset();
-        if (build.Armor != 2 || build.Resistance(IncomingDamage.Chaos) != 0) throw new Exception("Reset failed");
+        if (build.Armor != 3 || build.Resistance(IncomingDamage.Chaos) != 0) throw new Exception("Reset failed");
         foreach (int step in build.RouteTo(Find(Trait.Starwell))) build.Learn(step);
         if (build.Skills.Effective(Skill.Frost).Mana != 15) throw new Exception("Starwell cost failed");
     }
@@ -117,7 +117,7 @@ public partial class HollowTest : Node
         if (b.Toggle(sword) || b.Skills.Source(Skill.Frost) != off || !b.Equipped(main))
             throw new Exception("Full bag disrupted both hands");
         b.Sell(b.Items[^1]);
-        if (!b.Toggle(sword) || !b.HandsFull || b.Worn(GearSlot.Offhand) != null || b.Damage != 20 ||
+        if (!b.Toggle(sword) || !b.HandsFull || b.Worn(GearSlot.Offhand) != null || b.Damage != 22 ||
             b.Skills.Source(Skill.Frost) != null || !b.Items.Contains(off) || !b.Items.Contains(main) || b.Toggle(shield))
             throw new Exception("Two-handed replacement failed");
         b.SwapHands();
@@ -133,6 +133,25 @@ public partial class HollowTest : Node
 
     private static void CheckGear()
     {
+        foreach (var stat in Enum.GetValues<GearAttribute>())
+        {
+            var primary = stat switch
+            {
+                GearAttribute.Str => new Attributes(20, 0, 0),
+                GearAttribute.Dex => new Attributes(0, 20, 0),
+                _ => new Attributes(0, 0, 20)
+            };
+            var baseRandom = new Random(13);
+            var armorBase = Crafting.Roll(GearSlot.Armor, Quality.Common, baseRandom, attribute: stat);
+            var weaponBase = Crafting.Roll(GearSlot.Weapon, Quality.Common, baseRandom, twoHanded: true, attribute: stat);
+            if (armorBase.EffectiveBonus(primary).Guard != armorBase.Bonus.Guard + 2 ||
+                weaponBase.EffectiveBonus(primary).Power != weaponBase.Bonus.Power + 4 ||
+                weaponBase.EffectiveBonus(new Attributes(5, 5, 5)) != weaponBase.Bonus ||
+                Trade.Improve(weaponBase).Attribute != stat ||
+                Crafting.Reforge(armorBase, Orb.Transmutation, baseRandom).Attribute != stat)
+                throw new Exception($"Incorrect scaling or lost {stat} base");
+        }
+
         var b = new CharacterBuild();
         var main = b.Items[0];
         var off = b.Items[1];
@@ -153,7 +172,7 @@ public partial class HollowTest : Node
             b.Skills.Source(Skill.Frost) != upgraded) throw new Exception("Offhand upgrade broke links");
         b.SwapHands();
         b.SwapHands();
-        if (b.Worn(GearSlot.Offhand) != upgraded || !b.Toggle(upgraded) || b.Damage != 13)
+        if (b.Worn(GearSlot.Offhand) != upgraded || !b.Toggle(upgraded) || b.Damage != 14)
             throw new Exception("Offhand swap or removal failed");
 
         b = new CharacterBuild();
@@ -161,6 +180,7 @@ public partial class HollowTest : Node
         var ring = new Gear("Ward", GearSlot.Ring, new(Fire: 50, Lightning: 20, Cold: 30, Chaos: 40), requiredLevel: 2);
         if (!b.Store(ring) || b.Toggle(ring)) throw new Exception("Level gate failed");
         b.RewardKill(4);
+        b.RewardKill(0);
         if (!b.Toggle(ring) || b.Mitigate(100, IncomingDamage.Fire) != 50 ||
             b.Mitigate(100, IncomingDamage.Lightning) != 80 || b.Mitigate(100, IncomingDamage.Cold) != 70 ||
             b.Mitigate(100, IncomingDamage.Chaos) != 60 || b.Mitigate(100, IncomingDamage.Physical) != 100)
@@ -195,7 +215,7 @@ public partial class HollowTest : Node
         {
             if (!b.MakeOrb(orb) || !b.ApplyOrb(orb, blade) || b.Count(orb) != 0) throw new Exception($"Failed {orb}");
             var next = b.Worn(GearSlot.Weapon)!;
-            if (next.Bonus == blade.Bonus || b.Skills.Source(Skill.Frost) != next || b.Damage != 10 + next.Bonus.Power)
+            if (next.Bonus == blade.Bonus || b.Skills.Source(Skill.Frost) != next || b.Damage != 11 + next.Bonus.Power)
                 throw new Exception("Reforge lost links or stats");
             blade = next;
         }
@@ -282,7 +302,7 @@ public partial class HollowTest : Node
         var build = new CharacterBuild();
         if (build.RefreshStock() || build.Gold != 0) throw new Exception("Free refresh");
         build.Learn(0);
-        for (int i = 0; i < 3; i++) build.RewardKill(0);
+        for (int i = 0; i < 4; i++) build.RewardKill(0);
         if (build.Level != 2 || build.Experience != 20 || build.Points != 3)
             throw new Exception("XP carryover or point allocation failed");
         build.Reset();
@@ -392,7 +412,7 @@ public partial class HollowTest : Node
                     break;
                 case 196:
                     if (east != null) throw new Exception("Dead Hollow still present");
-                    if (player.Build.Experience != 40 || player.Build.Points != 3 || player.Build.Worn(GearSlot.Flask)!.Charges != 4)
+                    if (player.Build.Experience != 30 || player.Build.Points != 3 || player.Build.Worn(GearSlot.Flask)!.Charges != 4)
                         throw new Exception("Kill rewards missing");
                     break;
                 case 235:

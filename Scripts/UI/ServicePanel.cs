@@ -18,6 +18,7 @@ public partial class ServicePanel : ColorRect
     private bool _quick;
     private string _supportQuery = "";
     private Quality _quality;
+    private GearAttribute _attribute;
     private Orb _orb;
     private Gear? _selected;
     private Gear? _hovered;
@@ -172,7 +173,7 @@ public partial class ServicePanel : ColorRect
                     var description = item == null ? "Refill all equipped flasks" :
                         $"{item.Name} · Lv {item.RequiredLevel} · {item.Quality} {item.TypeLabel}";
                     button.Text = $"{description}      /      {Trade.Price(stock)} gold";
-                    if (item != null) button.Text += $"\n{item.Bonus.Description}";
+                    if (item != null) button.Text += $"\n{item.EffectiveBonus(_player.Stats).Description}";
                     button.AddThemeFontSizeOverride("font_size", 15);
                 }
                 var refresh = ActionButton(_page, "RefreshStock", 35, 392, 320, () =>
@@ -291,23 +292,24 @@ public partial class ServicePanel : ColorRect
     private bool _single;
     private void CurrencyTab()
     {
-        var quantity = ActionButton(_page, "TransferQuantity", 35, 106, 230, () =>
+        var quantity = ActionButton(_page, "TransferQuantity", 35, 106, 160, () =>
         {
             _single = !_single;
             Refresh();
         });
         quantity.Text = _single ? "Move one" : "Move full stack";
-        quantity.Size = new(230,40);
-        _page.AddChild(new Label { Position = new(292,114), Text = "Tap Pack to deposit   ·   Tap Chest to withdraw" });
+        quantity.AddThemeFontSizeOverride("font_size", 14);
+        quantity.Size = new(160,32);
+        _page.AddChild(new Label { Position = new(215,110), Text = "Tap Pack to deposit   ·   Tap Chest to withdraw" });
         foreach (var currency in Enum.GetValues<Currency>())
         {
             int x = 35 + (int)currency % 3 * 254;
-            int y = 156 + (int)currency / 3 * 102;
-            CurrencyIcon(_page, currency, x, y + 20);
+            int y = 154 + (int)currency / 3 * 88;
+            CurrencyIcon(_page, currency, x, y + 10);
             var title = new Label
             {
                 Text = currency == Currency.Scroll ? "Identification scroll" : currency.ToString(),
-                HorizontalAlignment = HorizontalAlignment.Center, Position = new(x+44,y), Size = new(196,26),
+                HorizontalAlignment = HorizontalAlignment.Center, Position = new(x+44,y), Size = new(178,26),
                 Modulate = new Color("efc587")
             };
             _page.AddChild(title);
@@ -315,15 +317,18 @@ public partial class ServicePanel : ColorRect
             {
                 int count = _shared && !deposit ? _vault.Count(currency) : Build.Amount(currency, !deposit);
                 var button = ActionButton(_page, (deposit ? "Deposit" : "Withdraw") + currency,
-                    x + (deposit ? 44 : 144), y + 28, 96, () =>
+                    x + (deposit ? 44 : 136), y + 26, 86, () =>
                     {
                         int amount = _single ? 1 : int.MaxValue;
                         if (_shared) _vault.MoveFunds(currency, deposit, amount);
                         else Build.MoveCurrency(currency, deposit, amount);
                         Refresh();
                     });
-                button.Text = $"{(deposit ? "Pack" : "Chest")}\n{count}";
-                button.AddThemeFontSizeOverride("font_size", 14);
+                button.Text = $"{(deposit ? "Pack" : "Chest")} {count}";
+                button.TooltipText = button.Text;
+                button.ClipText = true;
+                button.AddThemeFontSizeOverride("font_size", 12);
+                button.Size = new(86,32);
                 button.Disabled = count == 0 || (!deposit && !Build.CanCarry(currency)) || (_shared && deposit && !_vault.CanDeposit);
             }
             Stack(true);
@@ -500,9 +505,16 @@ public partial class ServicePanel : ColorRect
     {
         foreach (var quality in Enum.GetValues<Quality>())
         {
-            var tab = ActionButton(_page, quality.ToString(), 100 + (int)quality * 210, 119, 200,
+            var tab = ActionButton(_page, quality.ToString(), 35 + (int)quality * 154, 119, 146,
                 () => { _quality = quality; Refresh(); }, _quality == quality);
             tab.AddThemeColorOverride("font_color", LootDrop.Tint(quality));
+        }
+        foreach (var stat in Enum.GetValues<GearAttribute>())
+        {
+            var select = ActionButton(_page, "Base" + stat, 520 + (int)stat * 90, 119, 84,
+                () => { _attribute = stat; Refresh(); }, _attribute == stat);
+            select.Text = stat.ToString().ToUpperInvariant();
+            select.TooltipText = "Weapons and armor scale with this attribute.";
         }
         var cost = Crafting.Cost(_quality);
         var effect = _quality switch
@@ -528,12 +540,13 @@ public partial class ServicePanel : ColorRect
             var button = ActionButton(_page, twoHanded ? "CraftGreatsword" : "Craft" + slot,
                 35 + index % 3 * 255, 218 + index / 3 * 60, 240, () =>
             {
-                var item = Build.Craft(slot, _quality, twoHanded);
-                if (item != null) Refresh($"{item.Name}   ·   {item.Bonus.Description}");
+                var item = Build.Craft(slot, _quality, twoHanded, _attribute);
+                if (item != null) Refresh($"{item.Name}   ·   {item.EffectiveBonus(_player.Stats).Description}");
             });
             AddIcon(button, slot, null);
             button.Text = twoHanded ? "Ember greatsword\n2H weapon" : slot == GearSlot.Weapon ? "Ember blade\n1H weapon" :
                 $"{Crafting.Name(slot)}\n{Crafting.Label(slot)}";
+            if (Gear.Scales(slot)) button.Text += $" · {_attribute.ToString().ToUpperInvariant()}";
             button.AddThemeFontSizeOverride("font_size", 14);
             button.Disabled = !Build.Materials.Covers(cost) || Build.BagFull;
         }
@@ -633,7 +646,7 @@ public partial class ServicePanel : ColorRect
                 {
                     Mode.Sell => $"Sell {item.Name} for {Trade.Value(item)} gold",
                     Mode.Recycle => $"Destroy {item.Name} for {Crafting.Salvage(item.Quality)}",
-                    _ => $"Upgrade to {Trade.Improve(item).Quality}   ·   {Trade.Improve(item).Bonus.Description}   /   {Trade.ForgeCost(item)} gold"
+                    _ => $"Upgrade to {Trade.Improve(item).Quality}   ·   {Trade.Improve(item).EffectiveBonus(_player.Stats).Description}   /   {Trade.ForgeCost(item)} gold"
                 };
             });
             string detail = _mode switch

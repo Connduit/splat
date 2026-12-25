@@ -24,10 +24,12 @@ public sealed record Bonus(int Power = 0, int Guard = 0, int Haste = 0,
     }.Where(text => text.Length > 0));
 }
 
-public sealed class Gear(string name, GearSlot slot, Bonus bonus, Quality quality = Quality.Common, int requiredLevel = 1, bool twoHanded = false)
+public enum GearAttribute { Str, Dex, Int }
+
+public sealed class Gear(string name, GearSlot slot, Bonus bonus, Quality quality = Quality.Common, int requiredLevel = 1, bool twoHanded = false, GearAttribute attribute = GearAttribute.Str)
 {
-    public static Gear FromRolls(string name, GearSlot slot, Quality quality, int level, IReadOnlyList<GearRoll> rolls, bool twoHanded = false) =>
-        new(name, slot, GearRoll.Total(rolls), quality, level, twoHanded) { Rolls = rolls };
+    public static Gear FromRolls(string name, GearSlot slot, Quality quality, int level, IReadOnlyList<GearRoll> rolls, bool twoHanded = false, GearAttribute attribute = GearAttribute.Str) =>
+        new(name, slot, GearRoll.Total(rolls), quality, level, twoHanded, attribute) { Rolls = rolls };
 
     public IReadOnlyList<GearRoll> Rolls { get; private init; } = GearRoll.FixedStats(bonus);
     public string Ranges => Identified ? string.Join("\n", Rolls) : "Unidentified";
@@ -46,7 +48,33 @@ public sealed class Gear(string name, GearSlot slot, Bonus bonus, Quality qualit
     };
     public bool Identified { get; internal set; } = true;
     public bool TwoHanded { get; } = slot == GearSlot.Weapon && twoHanded;
-    public string TypeLabel => Slot == GearSlot.Weapon ? (TwoHanded ? "2H weapon" : "1H weapon") : Crafting.Label(Slot);
+    public static bool Scales(GearSlot slot) => slot is GearSlot.Weapon or GearSlot.Armor or GearSlot.Helmet
+        or GearSlot.Gloves or GearSlot.Boots or GearSlot.Offhand;
+    public GearAttribute? Attribute { get; } = Scales(slot) ? attribute : null;
+    public string TypeLabel
+    {
+        get
+        {
+            string type = Slot == GearSlot.Weapon ? (TwoHanded ? "2H weapon" : "1H weapon") : Crafting.Label(Slot);
+            return Attribute is GearAttribute stat ? $"{stat.ToString().ToUpperInvariant()} {type}" : type;
+        }
+    }
+
+    public Bonus EffectiveBonus(Attributes stats)
+    {
+        int points = Attribute switch
+        {
+            GearAttribute.Str => stats.Strength,
+            GearAttribute.Dex => stats.Dexterity,
+            GearAttribute.Int => stats.Intelligence,
+            _ => 0
+        };
+        int steps = points / 10;
+        if (steps == 0) return Bonus;
+        return Slot == GearSlot.Weapon
+            ? Bonus with { Power = Bonus.Power + steps * (TwoHanded ? 2 : 1) }
+            : Bonus with { Guard = Bonus.Guard + steps };
+    }
     public string Details => $"{Name} · {Quality} {TypeLabel} · Lv {RequiredLevel}\n{(Identified ? Bonus.Description : "Unidentified · use a scroll in your bag")}";
     public Bonus Bonus { get; } = bonus;
     public Quality Quality { get; } = quality;
@@ -68,9 +96,9 @@ public sealed partial class CharacterBuild
     private readonly List<Gear> _items = new(Capacity)
     {
         new("Iron cleaver", GearSlot.Weapon, new(Power: 3)),
-        new("Duelist blade", GearSlot.Weapon, new(Power: 1, Haste: 8)),
+        new("Duelist blade", GearSlot.Weapon, new(Power: 1, Haste: 8), attribute: GearAttribute.Dex),
         new("Ring mail", GearSlot.Armor, new(Guard: 2)),
-        new("Scout cloak", GearSlot.Armor, new(Haste: 12)),
+        new("Scout cloak", GearSlot.Armor, new(Haste: 12), attribute: GearAttribute.Dex),
         new("Wolf tooth", GearSlot.Charm, new(Power: 2)),
         new("Bone ward", GearSlot.Charm, new(Guard: 1))
     };
@@ -101,7 +129,8 @@ public sealed partial class CharacterBuild
     private void Recalculate()
     {
         FlasksChanged?.Invoke();
-        var bonuses = _equipped.Values.Select(item => item.Bonus).ToArray();
+        var stats = Effects.Apply(Attributes.For(Origin));
+        var bonuses = _equipped.Values.Select(item => item.EffectiveBonus(stats)).ToArray();
         Damage = 10 + bonuses.Sum(b => b.Power) + Effects[Trait.Damage];
         Armor = bonuses.Sum(b => b.Guard) + Effects[Trait.Armor] + 5 * Effects[Trait.Bastion];
         if (Effects[Trait.Nightfall] > 0) Armor = 0;
@@ -324,7 +353,7 @@ public sealed partial class CharacterBuild
             foreach (var flask in Flasks) flask.Charges = Gear.MaxCharges;
             FlasksChanged?.Invoke();
         }
-        else _items.Add(Gear.FromRolls(item.Name, item.Slot, item.Quality, item.RequiredLevel, item.Rolls, item.TwoHanded));
+        else _items.Add(Gear.FromRolls(item.Name, item.Slot, item.Quality, item.RequiredLevel, item.Rolls, item.TwoHanded, item.Attribute ?? GearAttribute.Str));
         Rewarded?.Invoke($"Bought {item?.Name ?? "flask refill"}  −{cost} gold");
         return true;
     }
@@ -410,11 +439,11 @@ public sealed partial class CharacterBuild
         return true;
     }
 
-    public Gear? Craft(GearSlot slot, Quality quality, bool twoHanded = false)
+    public Gear? Craft(GearSlot slot, Quality quality, bool twoHanded = false, GearAttribute attribute = GearAttribute.Str)
     {
         var cost = Crafting.Cost(quality);
         if (!Materials.Covers(cost) || BagFull) return null;
-        var item = Crafting.Roll(slot, quality, System.Random.Shared, Level, twoHanded);
+        var item = Crafting.Roll(slot, quality, System.Random.Shared, Level, twoHanded, attribute);
         Materials -= cost;
         _items.Add(item);
         return item;

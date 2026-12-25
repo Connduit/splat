@@ -73,6 +73,8 @@ Sweep and Piercing Shot use accuracy. Arcane Burst and active gems bypass accura
 
 Press **I** to equip a main hand, offhand, helmet, body armor, gloves, boots, belt, amulet, two rings and five flasks. Equip two **1H** weapons to dual wield, or pair one with a shield. Both weapons contribute their full bonuses and have independent gem links. A **2H** greatsword uses both hands and doubles the base damage range. Equipping it returns displaced gear to the backpack and gems to storage. A full backpack blocks the swap if both hands hold gear. Both weapon types can drop, be crafted at Bram, or be bought from Mara. Rings and flasks fill empty slots first. The **Swap** button switches both hands between two sets, returning the outgoing gems to storage. Only the active set grants bonuses.
 
+Weapons, body armor, helmets, gloves, boots and shields scale with STR, DEX or INT. Every 10 points of the matching attribute grant 1 damage per one-handed weapon, 2 damage per two-handed weapon or 1 armor per defensive piece. These bonuses include passive attributes. Choose the attribute when crafting at Bram. Upgrading or rerolling an item keeps its attribute. All classes can use any base.
+
 The backpack holds 16 items and starts with six. Drops require between two levels below and one level above your current level, with a minimum of level 1. Crafted and refreshed vendor items match your level. Red-tinted items require a higher level. Equipped gear frees its backpack slot. Swap directly with another item even when full. Removing gear without a replacement requires a free slot. Hover or focus an item to see quality, sale value and stat changes. Click an item to equip it or click the matching gear slot to remove it.
 
 ### Flask belt
@@ -110,7 +112,7 @@ Each kill grants XP and flask charges. The gold bar below your skills tracks pro
 
 ## Difficulty and loot
 
-Click Difficulty during character creation to cycle Normal, Hard and Nightmare. Common Hollows have no label. Elite and Rare Hollows have blue and gold labels. Each step in difficulty or rank adds one tier. Each tier adds 12 health, 3 attack damage and 15 XP to the base 40 XP.
+Click Difficulty during character creation to cycle Normal, Hard and Nightmare. Common Hollows have no label. Elite and Rare Hollows have blue and gold labels. Each step in difficulty or rank adds one tier. Each tier adds 12 health, 3 attack damage and 10 XP to the base 30 XP.
 
 | Tier | Gold chance | Gold per drop | Gear chance | Magic or better given gear | Rare given gear |
 | --- | --- | --- | --- | --- | --- |

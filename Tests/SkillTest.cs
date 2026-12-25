@@ -48,7 +48,7 @@ public partial class SkillTest : Node
                             throw new Exception("Two-handed weapon socket count");
                         if (gear.SocketCount != expected) throw new Exception($"Socket count for {quality} {slot}");
                     }
-                    var weapon = new Gear("Training blade", GearSlot.Weapon, new Bonus());
+                    var weapon = new Gear("Training blade", GearSlot.Weapon, new Bonus(), attribute: GearAttribute.Dex);
                     build.Store(weapon);
                     build.Toggle(weapon);
                     build.CollectGold(41);
@@ -102,7 +102,7 @@ public partial class SkillTest : Node
                     break;
                 case 139:
                     Press(Key.E,false);
-                    if (mob != null || build.Experience != 70) throw new Exception("Inferno rewards");
+                    if (mob != null || build.Experience != 50) throw new Exception("Inferno rewards");
                     Aim(new(0,-80));
                     Press(Key.F);
                     Press(Key.F,false);
@@ -131,15 +131,16 @@ public partial class SkillTest : Node
                         book.Power(Skill.Lance, player.Stats, 10) != 28) throw new Exception("Socket upgrade");
                     var haste = improved.Sockets[0]!;
                     var lance = book.ActiveGem(Skill.Lance)!;
-                    if (lance.Experience != 70 || haste.Experience != 0 ||
+                    if (lance.Experience != 50 || haste.Experience != 0 ||
                         book.Socket(build.Worn(GearSlot.Weapon)!, 2, haste)) throw new Exception("Gem ownership or kill XP");
                     player.Health.SetCurrent(1);
                     player.Mana.SetCurrent(0);
-                    build.RewardKill(4);
+                    build.RewardKill(2);
+                    build.RewardKill(2);
                     if (build.Level != 2 || player.Health.Current != player.Health.Maximum || player.Mana.Current != player.Mana.Maximum)
                         throw new Exception("Level-up did not restore health and mana");
-                    if (lance.Level != 2 || lance.Experience != 70 || haste.Level != 2 ||
-                        book.Stored(Support.Haste)!.Experience != 0 || book.ActiveGem(Skill.Frost)!.Experience != 70 ||
+                    if (lance.Level != 2 || lance.Experience != 50 || haste.Level != 2 ||
+                        book.Stored(Support.Haste)!.Experience != 0 || book.ActiveGem(Skill.Frost)!.Experience != 50 ||
                         book.Power(Skill.Lance, player.Stats, 10) <= 28 || book.Effective(Skill.Lance).Cooldown >= .6)
                         throw new Exception("Gem progression");
                     build.Toggle(improved);
@@ -148,14 +149,14 @@ public partial class SkillTest : Node
                     build.RewardKill(0);
                     if (build.Level != 2 || player.Health.Current != 5 || player.Mana.Current != 3)
                         throw new Exception("Ordinary XP restored health or mana");
-                    if (lance.Experience != 70 || haste.Experience != 0) throw new Exception("Stored gem earned XP");
+                    if (lance.Experience != 50 || haste.Experience != 0) throw new Exception("Stored gem earned XP");
                     if (book.Source(Skill.Lance) != null || !book.Known(Skill.Lance) ||
                         book.SlotOf(Skill.Lance) >= 0 || book.TrySpend(Skill.Lance, player.Mana))
                         throw new Exception("Unequipped skill");
                     build.Toggle(improved);
                     if (!book.Socket(improved, 0, book.ActiveGem(Skill.Lance)!) || book.Remaining(Skill.Lance) <= 0)
                         throw new Exception("Resocket reset cooldown");
-                    for (int i = 0; i < 200; i++) build.RewardKill(4);
+                    for (int i = 0; i < 300; i++) build.RewardKill(4);
                     if (lance.Level != Gem.MaxLevel || lance.Experience != 0 || haste.Level != 2)
                         throw new Exception("Gem cap or persistent XP");
                     GD.Print("PASS skill purchase, swap, cooldown, hold, mana, damage, healing, rush and XP");

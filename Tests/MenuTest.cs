@@ -605,7 +605,16 @@ public partial class MenuTest : Node
             Click("BuyScroll");
             if (player.Build.Scrolls != 1 || player.Build.Gold != scrollGold - 2) throw new Exception("Scroll purchase failed");
             Click("Leave");
+            var magic = new Gear("Veiled belt", GearSlot.Belt, new(), Quality.Magic) { Identified = false };
+            var rare = new Gear("Veiled helm", GearSlot.Helmet, new(), Quality.Rare) { Identified = false };
+            player.Build.Store(magic);
+            player.Build.Store(rare);
             Talk("Smith");
+            int forgeGold = player.Build.Gold;
+            Click("IdentifyAll");
+            if (!magic.Identified || !rare.Identified || !Find("IdentifyAll").Disabled ||
+                player.Build.Scrolls != 1 || player.Build.Gold != forgeGold)
+                throw new Exception("Free identification failed");
             player.Build.Store(new Gear("Scrap", GearSlot.Belt, new()));
             player.Build.Recycle(player.Build.Items[^1]);
             player.Build.Store(new Gear("Scrap", GearSlot.Belt, new()));

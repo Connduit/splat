@@ -195,6 +195,14 @@ public partial class ServicePanel : ColorRect
         {
             Heading("Bram   /   Forge");
             Tabs(Mode.Upgrade, Mode.Recycle, Mode.Craft, Mode.Orbs);
+            var identify = ActionButton(_page, "Identify All", 685, 15, 110, () =>
+            {
+                int count = Build.IdentifyAllAtForge();
+                Refresh($"Identified {count} backpack {(count == 1 ? "item" : "items")} for free.");
+            });
+            identify.Text = "Identify All\nFree";
+            identify.AddThemeFontSizeOverride("font_size", 14);
+            identify.Disabled = !Build.Items.Any(item => !item.Identified);
             if (_mode == Mode.Orbs)
             {
                 Orbs();

@@ -118,8 +118,6 @@ public partial class Main : Node
         if (_hud == null || _crypt == null) return;
         _hud.Visible = _pause.ShowHud;
         _hud.RefreshBindings();
-        foreach (var child in _crypt.GetChildren())
-            if (child is Resident resident) resident.QueueRedraw();
         _crypt.GetNode<Camera2D>("Player/Camera2D").Zoom = Vector2.One * _pause.Zoom;
     }
 

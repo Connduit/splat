@@ -63,7 +63,8 @@ public partial class Resident : Node2D
         }
         else DrawResident(robe, gold);
         DrawRect(new Rect2(-80,-82,160,26),new Color("110f19de"));
-        DrawString(ThemeDB.FallbackFont,new(-80,-64),_near ? $"{Keybinds.Label(Command.Interact)} · {Role}" : Title,
+        if (_near) DrawRect(new Rect2(-80,-82,160,26), gold, false, 1);
+        DrawString(ThemeDB.FallbackFont,new(-80,-64),Title,
             HorizontalAlignment.Center,160,15,gold);
     }
 

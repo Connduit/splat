@@ -370,6 +370,18 @@ public sealed partial class CharacterBuild
         return true;
     }
 
+    public int IdentifyAllAtForge()
+    {
+        int count = 0;
+        foreach (var item in _items)
+        {
+            if (item.Identified) continue;
+            item.Identified = true;
+            count++;
+        }
+        return count;
+    }
+
     public bool Identify(Gear item)
     {
         if (item.Identified || Scrolls == 0 || !_items.Contains(item)) return false;

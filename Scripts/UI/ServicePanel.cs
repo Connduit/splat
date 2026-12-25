@@ -257,7 +257,7 @@ public partial class ServicePanel : ColorRect
             int cost = SkillBook.Price(support);
             var buy = SupportGrid.Icon(parent, "Buy", support, Build.Skills.Copies(support).Count(), () =>
             {
-                if (Build.BuySupport(support)) Refresh($"{support} added to backpack. Open Gems to socket it.");
+                if (Build.BuySupport(support)) Refresh($"{SkillBook.SupportName(support)} added to backpack. Open Gems to socket it.");
             });
             buy.Disabled = Build.BagFull || Build.Funds < cost;
         });

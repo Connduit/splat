@@ -89,7 +89,7 @@ public partial class GemView : Panel
                 int x = 218 + 147 * i;
                 var gem = gear.Sockets[i];
                 if (i > 0) _page.AddChild(new ColorRect { Color = new("bb935f"), Position = new(x-12,y+25), Size = new(12,3) });
-                var button = Choice($"Socket{slot}{i}", gem == null ? "+ Empty" : $"{gem.Name}\n{gem.Progress}", x, y, 135, () =>
+                var button = Choice($"Socket{slot}{i}", gem == null ? "+ Empty" : $"{(gem.Modifier == Support.GreaterMultipleProjectiles ? "GMP" : gem.Name)}\n{gem.Progress}", x, y, 135, () =>
                 {
                     if (gem != null && _player.Build.BagFull)
                     {

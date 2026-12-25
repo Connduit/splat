@@ -565,6 +565,9 @@ public partial class MenuTest : Node
                 !supportButton.TooltipText.Contains(SkillBook.Description(Support.Thrift)))
                 throw new Exception("Support icon or price tooltip missing");
             var supportSearch = (LineEdit)Find("BuyThrift").GetNode("../../../..").FindChild("SupportSearch", true, false);
+            supportSearch.EmitSignal(LineEdit.SignalName.TextChanged, "greater multiple");
+            if (!Find("BuyGreaterMultipleProjectiles").IsVisibleInTree() || Find("BuyFork").IsVisibleInTree())
+                throw new Exception("Projectile gem search");
             supportSearch.EmitSignal(LineEdit.SignalName.TextChanged, "sHaT");
             if (Find("BuyThrift").IsVisibleInTree() || !Find("BuyShatter").IsVisibleInTree()) throw new Exception("Support filter");
             supportSearch.EmitSignal(LineEdit.SignalName.TextChanged, "");

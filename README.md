@@ -197,8 +197,13 @@ Thrift and Haste cost 4 and 6 gold respectively and improve by one percentage po
 | Ambush | Deal 50% more damage to full-health enemies, +2 mana |
 | Shatter | Deal 35% more damage to already chilled enemies, +2 mana |
 | Slayer | Deal 25% more damage to guardians, +2 mana |
+| Fork (8 gold) | Split at the first hit into two shots at ±30°, 20% less damage, +2 mana |
+| Chain (10 gold) | Jump twice to the nearest visible unhit enemy within 200 pixels, 30% less damage, +3 mana |
+| Greater Multiple Projectiles (12 gold) | Fire five shots in a fan, 35% less damage, +4 mana |
 | Siphon | Restore 1 mana per enemy hit |
 | Focus | Increase power by 40% and cooldown by 35% |
+
+These three projectile supports work with **Frostbolt** and **Storm Lance**. Each gem level reduces its damage penalty by one percentage point. With all three linked, each shot forks on impact and each branch can chain twice. Pillars block every segment. Each enemy can be hit once per cast.
 
 ### Orb crafting
 

@@ -178,7 +178,8 @@ public partial class SkillTest : Node
                     for (int i = 0; i < 300; i++) build.RewardKill(4);
                     if (lance.Level != Gem.MaxLevel || lance.Experience != 0 || haste.Level != 2)
                         throw new Exception("Gem cap or persistent XP");
-                    GD.Print("PASS skill purchase, swap, cooldown, hold, mana, all seven attacks and XP");
+                    CheckProjectiles(crypt, player, improved);
+                    GD.Print("PASS Fork, Chain, GMP, skill purchase, swap, cooldown, hold, mana, all seven attacks and XP");
                     GetTree().Quit();
                     break;
             }
@@ -188,5 +189,61 @@ public partial class SkillTest : Node
             GD.PushError(error.ToString());
             GetTree().Quit(1);
         }
+    }
+
+    private static void CheckProjectiles(Crypt crypt, Player player, Gear armor)
+    {
+        var build = player.Build;
+        var book = build.Skills;
+        build.SellAll();
+        build.TransferSupplies(true);
+        build.CollectGold(30);
+        foreach (var enemy in crypt.GetChildren().OfType<Hollow>()) enemy.Position = new(-500, 0);
+        var scene = GD.Load<PackedScene>("res://Scenes/Enemies/Hollow.tscn");
+        Hollow Target(int x, int y)
+        {
+            var target = scene.Instantiate<Hollow>();
+            target.Position = new(x,y);
+            crypt.AddChild(target);
+            target.SetPhysicsProcess(false);
+            return target;
+        }
+        player.Position = new(-150, 120);
+        var first = Target(-50,120);
+        var upper = Target(50,62);
+        var lower = Target(50,178);
+        var side = Target(-50,220);
+        void Shoot(params Hollow[] expected)
+        {
+            Hollow[] all = [first, upper, lower, side];
+            foreach (var enemy in all) enemy.Health.Reset(1000);
+            player.Mana.SetCurrent(player.Mana.Maximum);
+            book.Tick(10);
+            int damage = book.Power(Skill.Lance, player.Stats, build.Damage);
+            player.Cast(Skill.Lance, first.Position);
+            foreach (var enemy in all)
+                if (enemy.Health.Current != 1000 - (expected.Contains(enemy) ? damage : 0))
+                    throw new Exception($"Projectile hit mismatch {book.Linked(Skill.Lance)} at {enemy.Position}");
+        }
+        void Link(Support support, int index)
+        {
+            if (!build.BuySupport(support) || !book.Socket(armor, index, book.Stored(support)!) ||
+                !SkillBook.Compatible(Skill.Frostbolt, support) || SkillBook.Compatible(Skill.Stab, support))
+                throw new Exception($"Invalid support {support}");
+        }
+        Link(Support.Fork, 1);
+        Shoot(first, upper, lower);
+        book.Remove(armor, 1);
+        Link(Support.Chain, 2);
+        Shoot(first, side, lower);
+        book.Remove(armor, 2);
+        Link(Support.GreaterMultipleProjectiles, 3);
+        upper.Position = new(50,78);
+        lower.Position = new(50,209);
+        Shoot(first, upper, lower);
+        book.Socket(armor, 1, book.Stored(Support.Fork)!);
+        book.Socket(armor, 2, book.Stored(Support.Chain)!);
+        if (book.Effective(Skill.Lance).Mana != 18) throw new Exception("Projectile mana costs");
+        Shoot(first, upper, lower, side);
     }
 }

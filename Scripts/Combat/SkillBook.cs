@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 
 [Flags]
-public enum Support { None = 0, Thrift = 1, Haste = 2, Empower = 4, Rime = 8, Drain = 16, Cull = 32, Focus = 64, Ambush = 128, Shatter = 256, Siphon = 512, Slayer = 1024 }
+public enum Support { None = 0, Thrift = 1, Haste = 2, Empower = 4, Rime = 8, Drain = 16, Cull = 32, Focus = 64, Ambush = 128, Shatter = 256, Siphon = 512, Slayer = 1024, Fork = 2048, Chain = 4096, GreaterMultipleProjectiles = 8192 }
 public sealed class Gem(Skill? active, Support modifier = Support.None)
 {
     public const int MaxLevel = 20;
@@ -28,7 +28,7 @@ public sealed class Gem(Skill? active, Support modifier = Support.None)
         if (Level == MaxLevel) Experience = 0;
     }
 
-    public string Name => Active is Skill skill ? SkillBook.Info(skill).Name : Modifier.ToString();
+    public string Name => Active is Skill skill ? SkillBook.Info(skill).Name : SkillBook.SupportName(Modifier);
 }
 // Shared chests serialize numeric IDs. Inherit the two retired gems' progress.
 public enum Skill { Frost = 0, Lance = 1, Frostbolt = 2, Rain = 3, Inferno = 4, Cleave = 5, Stab = 6 }
@@ -89,8 +89,14 @@ public sealed class SkillBook(IReadOnlyDictionary<GearSlot, Gear> equipment)
     public Gem? Stored(Support support) => Copies(support).Where(g => !Socketed(g))
         .OrderByDescending(g => g.Level).ThenByDescending(g => g.Experience).FirstOrDefault();
 
+    public static string SupportName(Support support) => support == Support.GreaterMultipleProjectiles
+        ? "Greater Multiple Projectiles" : support.ToString();
+
     public static int Price(Support support) => support switch
     {
+        Support.Fork => 8,
+        Support.Chain => 10,
+        Support.GreaterMultipleProjectiles => 12,
         Support.Thrift or Support.Rime => 4,
         Support.Haste or Support.Drain or Support.Cull or Support.Siphon or Support.Ambush => 6,
         Support.Empower or Support.Focus or Support.Shatter or Support.Slayer => 8,
@@ -99,6 +105,9 @@ public sealed class SkillBook(IReadOnlyDictionary<GearSlot, Gear> equipment)
 
     public static string Description(Support support, int level = 1) => support switch
     {
+        Support.Fork => $"Split in two on first hit, {21 - level}% less damage, +2 mana",
+        Support.Chain => $"Jump to 2 nearby foes, {31 - level}% less damage, +3 mana",
+        Support.GreaterMultipleProjectiles => $"Fire 4 extra projectiles, {36 - level}% less damage, +4 mana",
         Support.Ambush => $"+{47 + 3 * level}% damage at full enemy HP, +2 mana",
         Support.Shatter => $"+{33 + 2 * level}% damage against chilled foes, +2 mana",
         Support.Siphon => $"Recover {1 + (level - 1) / 5} mana per target hit",
@@ -133,6 +142,7 @@ public sealed class SkillBook(IReadOnlyDictionary<GearSlot, Gear> equipment)
 
     public static bool Compatible(Skill skill, Support support) => support switch
     {
+        Support.Fork or Support.Chain or Support.GreaterMultipleProjectiles => skill is Skill.Lance or Skill.Frostbolt,
         Support.Rime => skill is not (Skill.Frost or Skill.Frostbolt),
         _ => true
     };
@@ -198,6 +208,9 @@ public sealed class SkillBook(IReadOnlyDictionary<GearSlot, Gear> equipment)
         if (links.HasFlag(Support.Ambush)) mana += 2;
         if (links.HasFlag(Support.Shatter)) mana += 2;
         if (links.HasFlag(Support.Slayer)) mana += 2;
+        if (links.HasFlag(Support.Fork)) mana += 2;
+        if (links.HasFlag(Support.Chain)) mana += 3;
+        if (links.HasFlag(Support.GreaterMultipleProjectiles)) mana += 4;
         if (links.HasFlag(Support.Focus)) cooldown *= 1.35;
         if (Effects[Trait.Starwell] > 0) mana = (mana * 5 + 3) / 4;
         return info with { Mana = mana + 5 * Effects[Trait.Conduit],
@@ -228,6 +241,9 @@ public sealed class SkillBook(IReadOnlyDictionary<GearSlot, Gear> equipment)
         baseValue *= 1 + .08 * ((ActiveGem(skill)?.Level ?? 1) - 1);
         if (links.HasFlag(Support.Focus)) baseValue *= (138 + 2 * SupportLevel(skill, Support.Focus)) / 100.0;
         if (links.HasFlag(Support.Empower)) baseValue *= (128 + 2 * SupportLevel(skill, Support.Empower)) / 100.0;
+        if (links.HasFlag(Support.Fork)) baseValue *= (79 + SupportLevel(skill, Support.Fork)) / 100.0;
+        if (links.HasFlag(Support.Chain)) baseValue *= (69 + SupportLevel(skill, Support.Chain)) / 100.0;
+        if (links.HasFlag(Support.GreaterMultipleProjectiles)) baseValue *= (64 + SupportLevel(skill, Support.GreaterMultipleProjectiles)) / 100.0;
         return (int)(baseValue * (100 + 2 * points) * Effects.SkillPower / 10000);
     }
 

@@ -40,7 +40,8 @@ internal static class SupportGrid
             empty.Show();
             foreach (Control row in rows.GetChildren())
             {
-                row.Visible = row.Name.ToString().Contains(text.Trim(), StringComparison.OrdinalIgnoreCase);
+                row.Visible = row.Name.ToString().Contains(text.Trim().Replace(" ", ""), StringComparison.OrdinalIgnoreCase) ||
+                    (row.Name == nameof(Support.GreaterMultipleProjectiles) && text.Trim().Equals("GMP", StringComparison.OrdinalIgnoreCase));
                 if (row.Visible) empty.Hide();
             }
             scroll.ScrollVertical = 0;
@@ -56,6 +57,9 @@ internal static class SupportGrid
         Support.Rime or Support.Shatter => "b0eaff",
         Support.Cull or Support.Drain => "ff8195",
         Support.Focus => "cea0ff",
+        Support.Fork => "ffad70",
+        Support.Chain => "74dfff",
+        Support.GreaterMultipleProjectiles => "adf780",
         _ => "ffc472"
     });
 
@@ -69,8 +73,8 @@ internal static class SupportGrid
         string skills = compatible.Length == Enum.GetValues<Skill>().Length ? "all active skills" :
             string.Join(", ", compatible.Select(s => SkillBook.Info(s).Name));
         string progress = shown == null ? "Lv 1" : shown.Progress;
-        button.AccessibilityName = support.ToString();
-        button.TooltipText = $"{support}   ·   {SkillBook.Price(support)} gold   ·   {progress}\n" +
+        button.AccessibilityName = SkillBook.SupportName(support);
+        button.TooltipText = $"{SkillBook.SupportName(support)}   ·   {SkillBook.Price(support)} gold   ·   {progress}\n" +
             $"{SkillBook.Description(support, shown?.Level ?? 1)}\nSupports {skills}";
         button.Draw += () =>
         {
@@ -97,6 +101,24 @@ internal static class SupportGrid
         void Stroke(params Vector2[] points) => canvas.DrawPolyline(points,tint,2.6f,true);
         switch (support)
         {
+            case Support.Fork:
+                Stroke(new(0,14),new(0,1),new(-11,-11));
+                Stroke(new(0,1),new(11,-11));
+                Stroke(new(-11,-4),new(-11,-11),new(-4,-11));
+                Stroke(new(11,-4),new(11,-11),new(4,-11));
+                break;
+            case Support.Chain:
+                Stroke(new(-12,9),new(0,-10),new(12,9));
+                foreach (var point in new Vector2[] { new(-12,9), new(0,-10), new(12,9) })
+                    canvas.DrawCircle(point, 4, tint);
+                break;
+            case Support.GreaterMultipleProjectiles:
+                for (int i = -2; i <= 2; i++)
+                {
+                    var ray = Vector2.Up.Rotated(i * .39f);
+                    Stroke(new Vector2(0,9) + ray*6, new Vector2(0,9) + ray*23);
+                }
+                break;
             case Support.Thrift:
                 Stroke(new(0,-14),new(9,3),new(6,10),new(0,13),new(-6,10),new(-9,3),new(0,-14));
                 Stroke(new(-4,4),new(4,4));

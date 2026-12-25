@@ -1,5 +1,6 @@
 using Godot;
 using System.Linq;
+using System.Collections.Generic;
 
 public partial class Player : CharacterBody2D
 {
@@ -168,13 +169,18 @@ public partial class Player : CharacterBody2D
 
     private void Strike(BasicAttack attack, Vector2 end, int damage, bool basic = false, Skill? skill = null)
     {
+        var targets = GetParent().GetChildren().OfType<Hollow>().Where(mob =>
+            !mob.IsQueuedForDeletion() && mob.Health.Current > 0 && attack.Hits(this, end, mob));
+        if (skill == Skill.Stab) targets = targets.OrderBy(mob => GlobalPosition.DistanceSquaredTo(mob.GlobalPosition)).Take(1);
+        DamageTargets(targets, attack, damage, basic, skill);
+    }
+
+    private void DamageTargets(IEnumerable<Hollow> targets, BasicAttack attack, int damage, bool basic, Skill? skill)
+    {
         int Level(Support support) => skill is Skill active ? Build.Skills.SupportLevel(active, support) : 0;
         int drain = Level(Support.Drain), cull = Level(Support.Cull), rime = Level(Support.Rime);
         int ambush = Level(Support.Ambush), shatter = Level(Support.Shatter);
         int slayer = Level(Support.Slayer), siphon = Level(Support.Siphon);
-        var targets = GetParent().GetChildren().OfType<Hollow>().Where(mob =>
-            !mob.IsQueuedForDeletion() && mob.Health.Current > 0 && attack.Hits(this, end, mob));
-        if (skill == Skill.Stab) targets = targets.OrderBy(mob => GlobalPosition.DistanceSquaredTo(mob.GlobalPosition)).Take(1);
         foreach (var mob in targets)
         {
             if (basic && attack.Type != DamageType.Spell && Avoid(ref _missCredit, Stats.MissChance)) continue;
@@ -210,11 +216,11 @@ public partial class Player : CharacterBody2D
         }
     }
 
-    private void Cast(Skill skill, Vector2 aim)
+    internal void Cast(Skill skill, Vector2 aim)
     {
         if (!Build.Skills.TrySpend(skill, Mana)) return;
         int power = Build.Skills.Power(skill, Stats, Build.Damage);
-        Vector2 start = Position;
+
         var shape = skill switch
         {
             Skill.Lance => BasicAttack.Pierce,
@@ -224,13 +230,85 @@ public partial class Player : CharacterBody2D
             Skill.Stab => BasicAttack.Stab,
             _ => BasicAttack.Burst
         };
+        var links = Build.Skills.Linked(skill);
+        if ((links & (Support.Fork | Support.Chain | Support.GreaterMultipleProjectiles)) != 0)
+        {
+            var hits = Projectiles(shape, aim, skill, links);
+            DamageTargets(hits, shape, power, false, skill);
+            return;
+        }
         var end = skill == Skill.Frost ? GlobalPosition : shape.EndPoint(this, aim);
         Strike(shape, end, power, skill: skill);
-        GetParent().AddChild(new AttackEffect
+        ShowCast(shape, skill, GlobalPosition, end);
+    }
+
+    private void ShowCast(BasicAttack shape, Skill skill, Vector2 from, Vector2 to)
+    {
+        var arena = GetParent<Node2D>();
+        arena.AddChild(new AttackEffect
         {
-            Position = start, Offset = GetParent<Node2D>().ToLocal(end) - start,
+            Position = arena.ToLocal(from), Offset = arena.ToLocal(to) - arena.ToLocal(from),
             Attack = shape, ZIndex = 1, Tint = new Color(SkillBook.Info(skill).Color)
         });
+    }
+
+    private IEnumerable<Hollow> Projectiles(BasicAttack shape, Vector2 aim, Skill skill, Support links)
+    {
+        var enemies = GetParent().GetChildren().OfType<Hollow>()
+            .Where(m => !m.IsQueuedForDeletion() && m.Health.Current > 0).ToArray();
+        var hits = new HashSet<Hollow>();
+        bool chain = links.HasFlag(Support.Chain);
+        bool fork = links.HasFlag(Support.Fork);
+        var direction = GlobalPosition.DirectionTo(aim);
+        if (direction.IsZeroApprox()) direction = Facing;
+
+        Fire(GlobalPosition, direction, fork);
+        if (links.HasFlag(Support.GreaterMultipleProjectiles))
+            foreach (int angle in new[] { -12, 12, -24, 24 })
+                Fire(GlobalPosition, direction.Rotated(Mathf.DegToRad(angle)), fork);
+        return hits;
+
+        void Fire(Vector2 start, Vector2 ray, bool split)
+        {
+            var end = start + ray * shape.Range;
+            var wall = Trace(start, end);
+            if (wall.Count > 0) end = wall["position"].AsVector2();
+            var line = enemies.Where(m => !hits.Contains(m) && (m.GlobalPosition - start).Dot(ray) >= 0 &&
+                Geometry2D.GetClosestPointToSegment(m.GlobalPosition, start, end)
+                    .DistanceSquaredTo(m.GlobalPosition) <= shape.Radius * shape.Radius)
+                .OrderBy(m => start.DistanceSquaredTo(m.GlobalPosition));
+            foreach (var enemy in line)
+            {
+                var point = enemy.GlobalPosition;
+                if (Trace(start, point).Count != 0) continue;
+                hits.Add(enemy);
+                if (!split && !chain) continue;
+                ShowCast(shape, skill, start, point);
+                if (split)
+                {
+                    Fire(point, ray.Rotated(-Mathf.Pi / 6), false);
+                    Fire(point, ray.Rotated(Mathf.Pi / 6), false);
+                }
+                else Bounce(point);
+                return;
+            }
+            ShowCast(shape, skill, start, end);
+        }
+
+        void Bounce(Vector2 start)
+        {
+            const float reach = 200;
+            for (int jump = 0; jump < 2; jump++)
+            {
+                var next = enemies.Where(m => !hits.Contains(m) && start.DistanceSquaredTo(m.GlobalPosition) <= reach * reach)
+                    .OrderBy(m => start.DistanceSquaredTo(m.GlobalPosition))
+                    .FirstOrDefault(m => Trace(start, m.GlobalPosition).Count == 0);
+                if (next == null) break;
+                hits.Add(next);
+                ShowCast(shape, skill, start, next.GlobalPosition);
+                start = next.GlobalPosition;
+            }
+        }
     }
 
     public void Move(Vector2 direction)

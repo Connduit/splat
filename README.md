@@ -106,7 +106,7 @@ Diamonds mark keystones. The six outer keystones share the one-keystone limit wi
 
 Click a learned node to refund it if every dependent node still has a path to your class marker. **Refund All** resets the tree for free. Changing maximum HP or mana never refills a pool. Removing capacity caps the current value at the new maximum.
 
-Each kill grants XP and flask charges. Earn one passive point per level. Level 2 takes 100 XP and each following level requires 50 more than the previous one. Excess XP carries forward. Damage bonuses increase every default attack, armor reduces physical hits to a minimum of one damage, and speed bonuses add together. All three panels pause gameplay. Esc closes them. Gear and gems stay with you across waves. Store valuables in the shared chest before ending the run. C, I and P are reserved for these panels.
+Each kill grants XP and flask charges. Each character level-up restores health and mana to full and grants one passive point. Level 2 takes 100 XP and each following level requires 50 more than the previous one. Excess XP carries forward. Damage bonuses increase every default attack, armor reduces physical hits to a minimum of one damage, and speed bonuses add together. All three panels pause gameplay. Esc closes them. Gear and gems stay with you across waves. Store valuables in the shared chest before ending the run. C, I and P are reserved for these panels.
 
 ## Difficulty and loot
 

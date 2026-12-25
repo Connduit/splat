@@ -8,6 +8,11 @@ public partial class Player : CharacterBody2D
     public Attributes Stats => Build.Effects.Apply(Character.Stats);
     public Player()
     {
+        Build.LeveledUp += () =>
+        {
+            Health.SetCurrent(Health.Maximum);
+            Mana.SetCurrent(Mana.Maximum);
+        };
         Build.PassivesChanged += () =>
         {
             Health.Resize(Build.Effects.MaxHealth(Stats));

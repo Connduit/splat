@@ -125,13 +125,21 @@ public partial class SkillTest : Node
                     var lance = book.ActiveGem(Skill.Lance)!;
                     if (lance.Experience != 70 || haste.Experience != 0 ||
                         book.Socket(build.Worn(GearSlot.Weapon)!, 2, haste)) throw new Exception("Gem ownership or kill XP");
+                    player.Health.SetCurrent(1);
+                    player.Mana.SetCurrent(0);
                     build.RewardKill(4);
+                    if (build.Level != 2 || player.Health.Current != player.Health.Maximum || player.Mana.Current != player.Mana.Maximum)
+                        throw new Exception("Level-up did not restore health and mana");
                     if (lance.Level != 2 || lance.Experience != 70 || haste.Level != 2 ||
                         book.Stored(Support.Haste)!.Experience != 0 || book.ActiveGem(Skill.Frost)!.Experience != 70 ||
                         book.Power(Skill.Lance, player.Stats, 10) <= 28 || book.Effective(Skill.Lance).Cooldown >= .6)
                         throw new Exception("Gem progression");
                     build.Toggle(improved);
+                    player.Health.SetCurrent(5);
+                    player.Mana.SetCurrent(3);
                     build.RewardKill(0);
+                    if (build.Level != 2 || player.Health.Current != 5 || player.Mana.Current != 3)
+                        throw new Exception("Ordinary XP restored health or mana");
                     if (lance.Experience != 70 || haste.Experience != 0) throw new Exception("Stored gem earned XP");
                     if (book.Source(Skill.Lance) != null || !book.Known(Skill.Lance) ||
                         book.SlotOf(Skill.Lance) >= 0 || book.TrySpend(Skill.Lance, player.Mana))

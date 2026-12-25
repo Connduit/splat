@@ -72,6 +72,7 @@ public sealed partial class CharacterBuild
     public static IReadOnlyList<Passive> Tree => Passive.Nodes;
     public PassiveEffects Effects => Skills.Effects;
     public event System.Action? PassivesChanged;
+    public event System.Action? LeveledUp;
     public bool HasKeystone => _learned.Any(i => Tree[i].Keystone);
 
     private readonly Dictionary<GearSlot, Gear> _equipped = new();
@@ -226,6 +227,7 @@ public sealed partial class CharacterBuild
             Experience -= NextLevel;
             Level++;
         }
+        if (Level > previous) LeveledUp?.Invoke();
         foreach (var flask in Flasks) flask.Charges = System.Math.Min(Gear.MaxCharges, flask.Charges + 1);
         FlasksChanged?.Invoke();
         if (System.Random.Shared.Next(100) < 15 + 7 * tier)

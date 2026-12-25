@@ -8,7 +8,6 @@ public partial class GemView : Panel
     private Player _player = null!;
     private SkillBook Book => _player.Build.Skills;
     private Gem? _selected;
-    private int _rack;
     private string _supportQuery = "";
     private Control _page = null!;
     private Label _hint = null!;
@@ -20,7 +19,7 @@ public partial class GemView : Panel
         SetAnchorsAndOffsetsPreset(LayoutPreset.Center, LayoutPresetMode.KeepSize);
         AddThemeStyleboxOverride("panel", Frame("15121c", "bd9058"));
         LabelAt(this, "LINKED GEMS", 32, 26, 24);
-        LabelAt(this, "Select a gem, then an empty socket. Click a filled socket to remove its gem.", 240, 34);
+        LabelAt(this, "Socket gems in weapons or body armor. Click a filled socket to remove its gem.", 240, 34);
         ActionButton(this, "Close", 980, 15, 110, close);
         _hint = LabelAt(this, "", 32, 600);
         Refresh();
@@ -66,17 +65,10 @@ public partial class GemView : Panel
         _page = new Control { Position = new(0,76), Size = new(1120,510), MouseFilter = MouseFilterEnum.Ignore };
         AddChild(_page);
         _hint.Text = message;
-        var slots = Enum.GetValues<GearSlot>().Where(s => Crafting.Base(s) != GearSlot.Flask).ToArray();
-        var pages = (slots.Length + 2) / 3;
-        var cycle = Choice("GemPage", $"Gear {_rack + 1}/{pages}  →", 890, 209, 170, () =>
-        {
-            _rack = (_rack + 1) % pages;
-            Render(message);
-        });
-        cycle.Size = new(170,32);
         int gearRow = 0;
-        foreach (var slot in slots.Skip(3 * _rack).Take(3))
+        foreach (var slot in new[] { GearSlot.Weapon, GearSlot.Armor, GearSlot.Offhand })
         {
+            if (slot == GearSlot.Offhand && _player.Build.Worn(slot)?.Slot != GearSlot.Weapon) continue;
             int y = gearRow++ * 73;
             var gear = _player.Build.Worn(slot);
             LabelAt(_page, $"{Crafting.Label(slot)}\n{gear?.Name ?? "Equip with I"}", 32, y + 3);

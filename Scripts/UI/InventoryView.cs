@@ -187,7 +187,8 @@ public partial class InventoryView : Panel
         var before = worn?.Bonus ?? new Bonus();
         var after = active ? new Bonus() : item.Bonus;
         var changes = new Bonus(after.Power-before.Power, after.Guard-before.Guard, after.Haste-before.Haste);
-        string sockets = item.SocketCount == 0 ? $"{item.FlaskEffect} · {item.Charges}/{Gear.MaxCharges} charges" : $"{item.SocketCount} linked sockets   [G]";
+        string sockets = Crafting.Base(item.Slot) == GearSlot.Flask ? $"{item.FlaskEffect} · {item.Charges}/{Gear.MaxCharges} charges"
+            : item.SocketCount > 0 ? $"{item.SocketCount} linked sockets   [G]" : "";
         string action = Build.Level < item.RequiredLevel ? $"Locked until level {item.RequiredLevel}" :
             active ? "Click to remove" :
             item.Slot == GearSlot.Weapon && Build.Target(item) == GearSlot.Offhand ? "Click to dual wield in offhand" : "Click to equip";

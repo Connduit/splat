@@ -156,7 +156,7 @@ The table shows base effects. Each point of the associated attribute adds 2% to 
 
 ### Linked sockets
 
-Equip items with **I** and press **G** to manage gems. Cycle gear pages to see all slots. Flasks have no sockets. Other Common items have 3 linked sockets, Magic 4 and Rare 5. All sockets on a single item form one group and accept any gem. Select a stored active or support gem and click an empty socket. Click a filled socket to remove it. Bind socketed abilities with the Q, E, R and F buttons.
+Equip items with **I** and press **G** to manage gems. Only body armor and weapons, including a second weapon in the offhand, have gem sockets. Common items of these types have 3 linked sockets, Magic 4 and Rare 5. All sockets on a single item form one group and accept any gem. Select a stored active or support gem and click an empty socket. Click a filled socket to remove it. Bind socketed abilities with the Q, E, R and F buttons.
 
 Every compatible active in a row benefits from all its supports. Each support can appear once per item. Green indicates an active support and muted red means no compatible skill. For example, Storm Lance and Inferno can share Rime and Drain on one Magic weapon. Hover the hotbar to see the resulting links. Forging preserves gems. Unequipping returns gems to the panel and removes those abilities from the bar. Cooldowns keep running during gameplay.
 

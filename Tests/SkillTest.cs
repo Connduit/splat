@@ -33,7 +33,16 @@ public partial class SkillTest : Node
                         book.Power(Skill.Lance, Attributes.For(Archetype.Ranger), 10) != 26)
                         throw new Exception("Attribute scaling");
                     build.Toggle(build.Items[2]);
-                    build.Toggle(build.Items[4]);
+                    foreach (var slot in Enum.GetValues<GearSlot>())
+                    foreach (var quality in Enum.GetValues<Quality>())
+                    {
+                        var gear = new Gear("Test", slot, new Bonus(), quality);
+                        int expected = slot is GearSlot.Weapon or GearSlot.Armor ? 3 + (int)quality : 0;
+                        if (gear.SocketCount != expected) throw new Exception($"Socket count for {quality} {slot}");
+                    }
+                    var weapon = new Gear("Training blade", GearSlot.Weapon, new Bonus());
+                    build.Store(weapon);
+                    build.Toggle(weapon);
                     build.CollectGold(41);
                     foreach (var skill in new[] { Skill.Frost, Skill.Lance, Skill.Mend, Skill.Rush, Skill.Inferno })
                         if (!build.BuySkill(skill)) throw new Exception("Purchase failed");
@@ -42,7 +51,7 @@ public partial class SkillTest : Node
                         throw new Exception("Unowned support or unsocketed skill");
                     foreach (var skill in Enum.GetValues<Skill>())
                     {
-                        var item = build.Worn((int)skill < 3 ? GearSlot.Armor : GearSlot.Charm)!;
+                        var item = build.Worn((int)skill < 3 ? GearSlot.Armor : GearSlot.Weapon)!;
                         if (!book.Socket(item, (int)skill % 3, book.ActiveGem(skill)!)) throw new Exception("Active socket");
                     }
                     if (build.Gold != 0 || book.SlotOf(Skill.Inferno) != -1) throw new Exception("Full bar");
@@ -115,7 +124,7 @@ public partial class SkillTest : Node
                     var haste = improved.Sockets[0]!;
                     var lance = book.ActiveGem(Skill.Lance)!;
                     if (lance.Experience != 70 || haste.Experience != 0 ||
-                        book.Socket(build.Worn(GearSlot.Charm)!, 2, haste)) throw new Exception("Gem ownership or kill XP");
+                        book.Socket(build.Worn(GearSlot.Weapon)!, 2, haste)) throw new Exception("Gem ownership or kill XP");
                     build.RewardKill(4);
                     if (lance.Level != 2 || lance.Experience != 70 || haste.Level != 2 ||
                         book.Stored(Support.Haste)!.Experience != 0 || book.ActiveGem(Skill.Frost)!.Experience != 70 ||

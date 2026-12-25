@@ -26,6 +26,7 @@ public partial class Player : CharacterBody2D
     public void Configure(Hero hero)
     {
         Character = hero;
+        Build.Origin = hero.Class;
         Health.Reset(Stats.MaxHealth);
         Mana.Reset(Stats.MaxMana);
         Attack = BasicAttack.For(hero.Class);
@@ -83,14 +84,16 @@ public partial class Player : CharacterBody2D
         Move(_input.ReadDirection(MovementSpeed * (float)delta));
     }
 
-    private void Strike(BasicAttack attack, Vector2 end, int damage, bool chill = false, bool basic = false)
+    private void Strike(BasicAttack attack, Vector2 end, int damage, bool chill = false, bool basic = false, Support links = Support.None)
     {
         foreach (var child in GetParent().GetChildren())
         {
             if (child is not Hollow mob || mob.IsQueuedForDeletion() || !attack.Hits(this, end, mob)) continue;
             var effects = Build.Effects;
             int hit = effects.Hit(damage, mob.Guardian != null, mob.Chilled);
-            if (chill || (basic && effects[Trait.Winter] > 0)) mob.Chill();
+            if (links.HasFlag(Support.Cull) && mob.Health.Current * 2 < mob.Health.Maximum) hit = hit * 3 / 2;
+            if (links.HasFlag(Support.Drain)) Health.SetCurrent(Health.Current + 2);
+            if (links.HasFlag(Support.Rime) || chill || (basic && effects[Trait.Winter] > 0)) mob.Chill();
             if (basic)
             {
                 Mana.SetCurrent(Mana.Current + effects[Trait.ManaOnHit]);
@@ -112,6 +115,7 @@ public partial class Player : CharacterBody2D
         if (skill == Skill.Rush && aim.IsEqualApprox(GlobalPosition)) return;
         if (!Build.Skills.TrySpend(skill, Mana)) return;
 
+        var links = Build.Skills.Linked(skill);
         int power = Build.Skills.Power(skill, Stats, Build.Damage);
         Vector2 start = Position;
         Vector2 end = GlobalPosition;
@@ -119,16 +123,16 @@ public partial class Player : CharacterBody2D
         switch (skill)
         {
             case Skill.Frost:
-                Strike(shape, end, power, true);
+                Strike(shape, end, power, true, links: links);
                 break;
             case Skill.Lance:
                 shape = BasicAttack.Pierce;
                 end = shape.EndPoint(this, aim);
-                Strike(shape, end, power);
+                Strike(shape, end, power, links: links);
                 break;
             case Skill.Inferno:
                 end = shape.EndPoint(this, aim);
-                Strike(shape, end, power);
+                Strike(shape, end, power, links: links);
                 break;
             case Skill.Mend:
                 Health.SetCurrent(Health.Current + power);

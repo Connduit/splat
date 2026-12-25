@@ -6,14 +6,22 @@ public partial class CharacterPanel : ColorRect
 {
     private readonly InventoryView _inventory = new();
     private readonly StatsView _sheet = new();
+    private readonly GemView _gems = new();
     private Key _active;
     private readonly Panel _treePanel = new();
     private readonly Control _skills = new();
     private readonly List<Button> _nodes = new();
     private static readonly string[] Accents = ["ff9c81", "e2bc85", "8bdcf5", "beadff", "ff91ae", "9bdeb1"];
     private Label _detail = null!;
-    private static Vector2 PositionOf(int index) =>
-        new(112 + index % Passive.Columns * 158, 136 + index / Passive.Columns * 75);
+    private static readonly Vector2 Center = new(610, 348);
+    private static Vector2 Orbit(float path, float depth)
+    {
+        float angle = Mathf.Pi + path * Mathf.Tau / 6;
+        return Center + new Vector2(Mathf.Cos(angle) * (134 + 65 * depth),
+            Mathf.Sin(angle) * (78 + 27 * depth));
+    }
+    private static Vector2 PositionOf(int i) => Orbit(i / Passive.Columns, i % Passive.Columns);
+
     private Player _player = null!;
     private CharacterBuild Build => _player.Build;
     private Label _stats = null!;
@@ -40,6 +48,9 @@ public partial class CharacterPanel : ColorRect
         ActionButton(panel, "Stats   [C]", 480, 24, 166, () => Open(Key.C));
         AddChild(_sheet);
         _sheet.Bind(player, Close, () => Open(Key.I), () => Open(Key.P));
+        AddChild(_gems);
+        _gems.Bind(player, Close);
+        ActionButton(panel, "Gems   [G]", 660, 24, 166, () => Open(Key.G));
         ActionButton(panel, "Close", 1060, 24, 128, Close);
         _stats = Caption(panel, "", 624);
         _detail = Caption(panel, "", 590);
@@ -64,22 +75,29 @@ public partial class CharacterPanel : ColorRect
         _skills.Draw += DrawConnections;
         for (int row = 0; row < Passive.Paths.Length; row++)
         {
-            var label = new Label { Text = Passive.Paths[row], Position = new(22, 150 + 75 * row),
+            var label = new Label { Text = $"{Passive.Paths[row].ToUpperInvariant()}\n{CharacterBuild.Tree[row * Passive.Columns + 6].Name}", Position = Orbit(row, 6) + new Vector2(row is 1 or 5 ? -168 : row is 2 or 4 ? 31 : -72, row is 0 or 3 ? -66 : -20),
+                Size = new(144,44), HorizontalAlignment = HorizontalAlignment.Center,
                 Modulate = new Color(Accents[row]) };
             _skills.AddChild(label);
         }
         for (int i = 0; i < CharacterBuild.Tree.Count; i++)
         {
             int index = i;
-            var pos = PositionOf(i);
-            var button = ActionButton(_skills, "Passive" + i, (int)pos.X, (int)pos.Y, 132, () =>
+            int diameter = CharacterBuild.Tree[i].Keystone ? 38 : 28;
+            var pos = PositionOf(i) - Vector2.One * diameter / 2;
+            var button = ActionButton(_skills, "Passive" + i, (int)pos.X, (int)pos.Y, diameter, () =>
             {
                 if (Build.Learned(index)) Build.Refund(index);
                 else Build.Learn(index);
                 Refresh();
                 Inspect(index);
             });
-            button.AddThemeFontSizeOverride("font_size", 13);
+            button.Text = "";
+            button.AddThemeFontSizeOverride("font_size", 12);
+            button.Size = new(diameter, diameter);
+            button.AddThemeStyleboxOverride("hover", Orb("684031", "ffdb91"));
+            button.AddThemeStyleboxOverride("pressed", Orb("804328", "ffffff"));
+            button.AddThemeStyleboxOverride("focus", Orb("00000000", "ffdb91"));
             button.MouseEntered += () => Inspect(index);
             button.FocusEntered += () => Inspect(index);
             _nodes.Add(button);
@@ -98,19 +116,65 @@ public partial class CharacterPanel : ColorRect
             ? Build.CanRefund(index) ? "Click to refund" : "Refund dependent nodes first"
             : node.Keystone && Build.HasKeystone ? "Refund your keystone first"
             : Build.Points == 0 ? "No points left"
-            : Build.Available(index) ? "Click to learn" : "Connect from the left";
+            : Build.Available(index) ? "Click to learn" : "Connect to a lit node";
         _detail.Text = $"{node.Name}   ·   {(node.Keystone ? node.Detail : node.Summary)}   ·   {state}";
+    }
+
+    private static StyleBoxFlat Orb(string fill, string edge)
+    {
+        var style = Frame(fill, edge);
+        style.ContentMarginLeft = style.ContentMarginRight = 0;
+        style.SetCornerRadiusAll(22);
+        style.SetBorderWidthAll(2);
+        return style;
     }
 
     private void DrawConnections()
     {
-        for (int i = 0; i < _nodes.Count; i++)
-        foreach (int parent in Passive.Parents(i))
+        var gold = new Color("efbe72");
+        var muted = new Color("5b4a54");
+        for (int depth = 0; depth <= 6; depth += 2)
         {
-            var start = PositionOf(parent) + new Vector2(132,26);
-            var end = PositionOf(i) + new Vector2(0,26);
-            _skills.DrawLine(start, end, new Color(Build.Learned(parent) ? "f1c47c" : "635263"), 2, true);
+            Vector2 last = Orbit(0, depth);
+            for (int step = 1; step <= 180; step++)
+            {
+                var point = Orbit(step / 30f, depth);
+                _skills.DrawLine(last, point, new Color("332935"), 1, true);
+                last = point;
+            }
         }
+        var start = Orbit(Build.FirstPath + .5f, -1.1f);
+        for (int i = 0; i < _nodes.Count; i++)
+        {
+            var pos = PositionOf(i);
+            if (Build.Root(i)) _skills.DrawLine(start, pos, gold, 3, true);
+            foreach (int other in Passive.Neighbors(i))
+            {
+                if (other <= i) continue;
+                var color = Build.Learned(i) || Build.Learned(other) ? gold : muted;
+                var end = PositionOf(other);
+                if (i % Passive.Columns != other % Passive.Columns)
+                    _skills.DrawLine(pos, end, color, 3, true);
+                else
+                {
+                    float path = i / Passive.Columns;
+                    float direction = other - i == Passive.Columns ? 1 : -1;
+                    for (int j = 1; j <= 24; j++)
+                    {
+                        var next = Orbit(path + direction * j / 24, i % Passive.Columns);
+                        _skills.DrawLine(pos, next, color, 2, true);
+                        pos = next;
+                    }
+                    pos = PositionOf(i);
+                }
+            }
+            float radius = CharacterBuild.Tree[i].Keystone ? 23 : 17;
+            _skills.DrawArc(pos, radius, 0, Mathf.Tau, 48, Build.Learned(i) ? gold : muted, 1, true);
+        }
+        _skills.DrawCircle(start, 14, gold);
+        _skills.DrawCircle(start, 10, new Color("71382d"));
+        _skills.DrawString(ThemeDB.FallbackFont, Center + new Vector2(-60,6), Build.Origin.ToString(),
+            HorizontalAlignment.Center, 120, 16, gold);
     }
 
     private void Refresh()
@@ -118,7 +182,7 @@ public partial class CharacterPanel : ColorRect
         var stats = _player.Stats;
         var effects = Build.Effects;
         _stats.Text = $"STR {stats.Strength}    DEX {stats.Dexterity}    INT {stats.Intelligence}     ·     Damage {Build.Damage}    Armor {Build.Armor}    Speed {_player.MovementSpeed:0}     ·     Attack rate {effects.AttackRate}%    Skill power {effects.SkillPower}%    Cooldowns {effects.Cooldown}%";
-        _points.Text = $"{Build.Points} points available     ·     Start on the left and follow lit paths     ·     One keystone per build     ·     Click a learned node to refund";
+        _points.Text = $"{Build.Points} points available     ·     Start at your class marker and follow gold links     ·     One keystone per build     ·     Click a learned node to refund";
         _detail.Text = "Hover a node to inspect its effect. Each node costs one point.";
         _inventory.Refresh();
         for (int i = 0; i < _nodes.Count; i++)
@@ -128,11 +192,11 @@ public partial class CharacterPanel : ColorRect
             bool learned = Build.Learned(i);
             bool available = Build.Available(i);
             string accent = Accents[i / Passive.Columns];
-            button.Text = $"{(learned ? "✓ " : node.Keystone ? "◆ " : "")}{node.Name}\n{node.Summary}";
+            button.Text = learned ? "✓" : node.Keystone ? "◆" : node.Name[..1];
             button.Disabled = !available && !learned;
-            button.TooltipText = node.Keystone ? node.Detail : node.Summary;
-            button.AddThemeStyleboxOverride("normal", Frame(learned ? "633a29" : "25202b", learned ? "ffc376" : accent));
-            button.AddThemeStyleboxOverride("disabled", Frame("191621", node.Keystone ? "976a44" : "413749"));
+            button.TooltipText = node.Name + "\n" + (node.Keystone ? node.Detail : node.Summary);
+            button.AddThemeStyleboxOverride("normal", Orb(learned ? "633a29" : "25202b", learned ? "ffc376" : accent));
+            button.AddThemeStyleboxOverride("disabled", Orb("191621", node.Keystone ? "976a44" : accent));
             button.AddThemeColorOverride("font_color", new Color(learned ? "ffe7b7" : accent));
             button.AddThemeColorOverride("font_disabled_color", new Color("ada2b4"));
         }
@@ -148,6 +212,8 @@ public partial class CharacterPanel : ColorRect
         _treePanel.Visible = page == Key.P;
         _inventory.Visible = page == Key.I;
         _sheet.Visible = page == Key.C;
+        _gems.Visible = page == Key.G;
+        if (_gems.Visible) _gems.Refresh();
         if (_sheet.Visible) _sheet.Refresh(_player);
         Refresh();
     }
@@ -162,7 +228,7 @@ public partial class CharacterPanel : ColorRect
     {
         if (!Visible) return;
         if (input.IsActionPressed("ui_cancel")) Close();
-        else if (input is InputEventKey { Pressed: true, Echo: false, PhysicalKeycode: Key.I or Key.P or Key.C } key)
+        else if (input is InputEventKey { Pressed: true, Echo: false, PhysicalKeycode: Key.I or Key.P or Key.C or Key.G } key)
         {
             if (key.PhysicalKeycode == _active) Close();
             else Open(key.PhysicalKeycode);

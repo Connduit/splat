@@ -70,7 +70,7 @@ public partial class Main : Node
             else _pause.OpenFilter();
             return;
         }
-        if (_panel != null && input is InputEventKey { Pressed: true, Echo: false, PhysicalKeycode: Key.I or Key.P or Key.C } key)
+        if (_panel != null && input is InputEventKey { Pressed: true, Echo: false, PhysicalKeycode: Key.I or Key.P or Key.C or Key.G } key)
         {
             GetViewport().SetInputAsHandled();
             _panel.Open(key.PhysicalKeycode);

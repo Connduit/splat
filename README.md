@@ -38,7 +38,7 @@ Press **I** to equip one weapon, armor piece and charm from a 16-slot backpack. 
 
 ### Passive tree
 
-Press **P** to explore 42 passives. All classes start with three points and can enter any path from the left. Spend one point per node. Follow the horizontal or diagonal lines from a learned node to the next column. Hover a node for details. Choose one keystone in the final column.
+Press **P** to explore 42 passives. Spend three starting points from the gold marker near the center. Warrior starts between Fury and Resolve, Mage between Frost and Arcana, and Ranger between Blood and Hunt. Each node costs one point. Follow gold connections in either direction, including around the inner ring, to reach any branch. Hover for details. Choose one keystone on the outer rim.
 
 | Path | Keystone | Benefit | Cost |
 | --- | --- | --- | --- |
@@ -49,9 +49,9 @@ Press **P** to explore 42 passives. All classes start with three points and can 
 | Blood | Harvest | Recover 1 HP per enemy hit by basic attacks | −3 damage |
 | Hunt | Pursuit | +60% guardian damage | −15% damage against other enemies |
 
-For a hybrid build, take Spark and Well in Arcana, cross into North Wind and Deep Freeze in Frost, then follow the path to Winter. Your first basic hit chills a target. Subsequent hits against that chilled target deal extra damage. Leech restores mana on basic hits. Skill power affects damage, healing and dash distance.
+For a hybrid build, take Spark, Well and Focus in Arcana, cross into North Wind and Deep Freeze in Frost, then follow the path to Winter. Your first basic hit chills a target. Subsequent hits against that chilled target deal extra damage. Leech restores mana on basic hits. Skill power affects damage, healing and dash distance.
 
-Click a learned node to refund it if every dependent node still has a path to the left. **Refund All** resets the tree for free. Changing maximum HP or mana never refills a pool. Removing capacity caps the current value at the new maximum.
+Click a learned node to refund it if every dependent node still has a path to your class marker. **Refund All** resets the tree for free. Changing maximum HP or mana never refills a pool. Removing capacity caps the current value at the new maximum.
 
 Each kill grants XP and a potion. Earn one passive point per level. Level 2 takes 100 XP and each following level requires 50 more than the previous one. Excess XP carries forward. Damage bonuses increase every default attack, armor reduces each hit to a minimum of one damage, and speed bonuses add together. All three panels pause gameplay. Esc closes them. Gear, potions and skills carry between waves and reset when you leave the run. C, I and P are reserved for these panels.
 
@@ -79,13 +79,13 @@ Click a resident or their nameplate, or press **Space** within 82 pixels. Conver
 
 | Resident | Service |
 | --- | --- |
-| Vey, far west corner | Toggle Auto waves or start the next wave manually after a clear. Opening groups grow from 3 to 25. Seven seconds into each wave, 2 to 9 more Hollows arrive from the flanks, even with Auto waves off. Clear both groups to earn the break. Each cleared wave adds 3 health to future Hollows and every two add 1 damage. Character progress and uncollected loot carry over. |
+| Vey, far west corner | Toggle Auto waves or start the next wave manually after a clear. Opening groups grow from 3 to 25. Two packs arrive at 3.5 and 7 seconds of combat regardless of kills or survivors, even with Auto waves off. Clear all groups to earn the break. Each cleared wave adds 3 health to future Hollows and every two add 1 damage. Character progress and uncollected loot carry over. |
 | Mara, west corner (upper) | Buy potions for 3 gold or Magic gear for 10–15. Select Sell, choose spare gear, then confirm. Common, Magic and Rare gear sell for 2, 5 and 8 gold. Equipped items are protected. |
 | Bram, west corner (lower) | Preview and confirm an upgrade from Common to Magic for 6 gold or Magic to Rare for 12. Equipped items stay equipped. |
 
 ### Active skills
 
-Every class starts with four empty slots and its basic right-click attack. Visit **Mara → Skills** to buy active skills with gold. New skills fill the first free slot. Use the key buttons in the shop to move or swap skills, or replace one when all four slots are filled. A replaced skill stays learned for this run. Reassignment keeps cooldowns intact.
+Every class starts with four empty slots and its basic right-click attack. Visit **Mara → Skills** to buy active skills with gold. New gems fill an available equipped socket and hotbar slot when possible. Otherwise they remain available in the gem panel. Use the key buttons in the shop to move or swap skills, or replace one when all four slots are filled. A replaced skill stays learned for this run. Reassignment keeps cooldowns intact.
 
 Tap or hold **Q, E, R, F** to cast. Aim with the mouse. The HUD shows cooldowns and insufficient mana. Mana regenerates at 5 per second during play. Damage scales with your character’s attack damage.
 
@@ -99,13 +99,21 @@ Tap or hold **Q, E, R, F** to cast. Aim with the mouse. The HUD shows cooldowns 
 
 The table shows base effects. Each point of the associated attribute adds 2% to the effect, rounded down after all modifiers. Intelligence boosts Frost Nova and Inferno damage. Dexterity boosts Storm Lance damage and Shadow Rush distance. Strength boosts Mend healing.
 
-In **Mara → Skills**, click **Link support** next to a learned ability to cycle through one free support at a time. Click again after Empower to unlink. Links follow the skill when you swap keys and preserve active cooldowns. Hover a HUD slot to see the resulting stats.
+### Linked sockets
+
+Equip items with **I** and press **G** to manage gems. Common items have 3 linked sockets, Magic 4 and Rare 5. All sockets on a single item form one group and accept any gem. Select a stored active gem or free support and click an empty socket. Click a filled socket to remove it. Bind socketed abilities with the Q, E, R and F buttons.
+
+Every compatible active in a row benefits from all its supports. Each support can appear once per item. Green indicates an active support and muted red means no compatible skill. For example, Storm Lance and Inferno can share Rime and Drain on one Magic weapon. Hover the hotbar to see the resulting links. Forging preserves gems. Unequipping returns gems to the panel and removes those abilities from the bar. Cooldowns keep running during gameplay.
 
 | Support | Effect |
 | --- | --- |
-| Thrift | Halve mana cost, rounded up |
+| Thrift | Halve base mana cost before other modifiers, rounded up |
 | Haste | Reduce cooldown by 25% for 2 extra mana |
 | Empower | Increase damage, healing or dash distance by 30% for 4 extra mana |
+| Rime | Storm Lance and Inferno chill for 2 seconds, +2 mana |
+| Drain | Damaging skills heal 2 HP per enemy hit, +3 mana |
+| Cull | Damaging skills deal 50% more damage to enemies below half health, +2 mana |
+| Focus | Increase power by 40% and cooldown by 35% |
 
 ### Selling and crafting
 

@@ -31,7 +31,7 @@ public partial class SkillSlot : Control
             var info = book.Effective(selected);
             TooltipText = $"{info.Name}   ·   {info.Mana} mana   ·   {info.Cooldown:0.##}s\n{info.Description}\n{book.Preview(selected, Player.Stats, _damage)}   ·   Support: {link}";
         }
-        else TooltipText = "Visit Mara → Skills to learn an ability.";
+        else TooltipText = "Buy skills at Mara. Press G to socket gems.";
         QueueRedraw();
     }
 
@@ -42,7 +42,7 @@ public partial class SkillSlot : Control
         DrawRect(new Rect2(1,1,60,54), tint.Darkened(.35f), false);
         DrawCircle(new(31,21),17,new Color(tint,.13f));
         if (_link != Support.None)
-            DrawString(ThemeDB.FallbackFont, new(46,15), _link.ToString()[..1], fontSize: 13, modulate: Brass);
+            DrawString(ThemeDB.FallbackFont, new(46,15), System.Numerics.BitOperations.PopCount((uint)_link).ToString(), fontSize: 13, modulate: Brass);
         DrawSetTransform(new(31,21));
         switch (_skill)
         {

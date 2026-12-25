@@ -19,6 +19,8 @@ public sealed class Gear(string name, GearSlot slot, Bonus bonus, Quality qualit
     public GearSlot Slot { get; } = slot;
     public Bonus Bonus { get; } = bonus;
     public Quality Quality { get; } = quality;
+    internal Gem?[] Sockets { get; } = new Gem?[3 + (int)quality];
+    public int SocketCount => Sockets.Length;
 }
 
 
@@ -67,19 +69,32 @@ public sealed class CharacterBuild
     public void Toggle(Gear item)
     {
         if (!Items.Contains(item)) return;
-        if (Equipped(item)) _equipped.Remove(item.Slot);
-        else _equipped[item.Slot] = item;
+        if (_equipped.Remove(item.Slot, out var previous)) Skills.Release(previous);
+        if (previous != item) _equipped[item.Slot] = item;
         Recalculate();
     }
 
     public bool Learned(int index) => _learned.Contains(index);
-    public bool Available(int index) => Points > 0 && !Learned(index) &&
-        (!Tree[index].Keystone || !HasKeystone) &&
-        (index % Passive.Columns == 0 || Passive.Parents(index).Any(Learned));
+    public Archetype Origin { get; internal set; } = Archetype.Warrior;
+    public int FirstPath => Origin switch { Archetype.Warrior => 0, Archetype.Mage => 2, _ => 4 };
+    public bool Root(int index) => index == FirstPath * Passive.Columns || index == (FirstPath + 1) * Passive.Columns;
 
-    public bool CanRefund(int index) => Learned(index) && _learned.All(child =>
-        child == index || child % Passive.Columns == 0 ||
-        Passive.Parents(child).Any(parent => parent != index && Learned(parent)));
+    public bool Available(int index) => Points > 0 && !Learned(index) &&
+        (!Tree[index].Keystone || !HasKeystone) && (Root(index) || Passive.Neighbors(index).Any(Learned));
+
+    public bool CanRefund(int index)
+    {
+        if (!Learned(index)) return false;
+        var pending = new Queue<int>(_learned.Where(Root));
+        var reached = new HashSet<int>();
+        while (pending.TryDequeue(out int current))
+        {
+            if (current == index || !reached.Add(current)) continue;
+            foreach (int next in Passive.Neighbors(current))
+                if (Learned(next)) pending.Enqueue(next);
+        }
+        return reached.Count == _learned.Count - 1;
+    }
 
     public void Learn(int index)
     {
@@ -136,7 +151,9 @@ public sealed class CharacterBuild
         return true;
     }
 
-    public SkillBook Skills { get; } = new();
+    public SkillBook Skills { get; }
+    public CharacterBuild() => Skills = new SkillBook(_equipped);
+    public Gear? Worn(GearSlot slot) => _equipped.GetValueOrDefault(slot);
 
     public bool BuySkill(Skill skill)
     {
@@ -210,7 +227,12 @@ public sealed class CharacterBuild
         var improved = Trade.Improve(item);
         Gold -= cost;
         _items[index] = improved;
-        if (Equipped(item)) _equipped[item.Slot] = improved;
+        if (Equipped(item))
+        {
+            item.Sockets.CopyTo(improved.Sockets, 0);
+            System.Array.Clear(item.Sockets);
+            _equipped[item.Slot] = improved;
+        }
         Recalculate();
         Rewarded?.Invoke($"Upgraded {item.Name}  −{cost} gold");
         return true;

@@ -12,6 +12,7 @@ public partial class HollowTest : Node
         for (int row = 0; row < 6; row++)
         {
             build.Reset();
+            build.Origin = row < 2 ? Archetype.Warrior : row < 4 ? Archetype.Mage : Archetype.Ranger;
             for (int column = 0; column < 7; column++)
             {
                 int node = row * 7 + column;
@@ -37,7 +38,8 @@ public partial class HollowTest : Node
         build.Learn(6);
         if (!build.Learned(6)) throw new Exception("Keystone replacement failed");
         build.Reset();
-        foreach (int index in new[] { 0, 1, 9 }) build.Learn(index);
+        build.Origin = Archetype.Warrior;
+        foreach (int index in new[] { 0, 1, 2, 9 }) build.Learn(index);
         build.Refund(1);
         if (!build.Learned(1) || !build.Learned(9)) throw new Exception("Detached branch");
         build.Learn(7);

@@ -141,7 +141,7 @@ public partial class ServicePanel : ColorRect
     private void SkillShop()
     {
         var book = Build.Skills;
-        _page.AddChild(new Label { Position = new(35,105), Text = "Click a link to cycle supports. Each attribute point adds 2% power." });
+        _page.AddChild(new Label { Position = new(35,105), Text = "Equip gear first. Press G in play to manage linked sockets and keys." });
         foreach (var skill in Enum.GetValues<Skill>())
         {
             int y = 143 + (int)skill * 64;
@@ -158,24 +158,17 @@ public partial class ServicePanel : ColorRect
                 var buy = ActionButton(_page, "Learn" + skill, 550, y, 232, () =>
                 {
                     if (Build.BuySkill(skill))
-                        Refresh(book.SlotOf(skill) < 0 ? "Learned. Choose a key to replace a skill." : $"Learned {info.Name}.");
+                        Refresh(book.Source(skill) == null ? "Gem stored. Equip gear and press G." : book.SlotOf(skill) < 0 ? "Learned. Choose a key to replace a skill." : $"Learned {info.Name}.");
                 });
                 buy.Text = $"Learn   ·   {info.Price} gold";
                 buy.Disabled = Build.Gold < info.Price;
                 continue;
             }
-            var link = ActionButton(_page, "Link" + skill, 408, y, 132, () =>
+            if (book.Source(skill) == null)
             {
-                book.CycleLink(skill);
-                Refresh(book.Linked(skill) switch
-                {
-                    Support.Thrift => "Thrift halves mana cost, rounded up.",
-                    Support.Haste => "Haste reduces cooldown by 25% for 2 extra mana.",
-                    Support.Empower => "Empower adds 30% power for 4 extra mana.",
-                    _ => "Support removed."
-                });
-            });
-            link.Text = book.Linked(skill) == Support.None ? "Link support" : book.Linked(skill).ToString();
+                _page.AddChild(new Label { Position = new(550,y+14), Text = "Stored   ·   Socket with G" });
+                continue;
+            }
             for (int i = 0; i < SkillBook.Keys.Length; i++)
             {
                 int index = i;

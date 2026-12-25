@@ -133,10 +133,11 @@ public partial class MenuTest : Node
                 throw new Exception("Weapon swap failed");
             Press(Key.P);
             if (!Find("Passive6").Disabled) throw new Exception("Capstone unlocked early");
-            Click("Passive0");
-            Click("Passive1");
-            Click("Passive2");
-            if (player.Build.Points != 0 || player.Build.Damage != 16 || player.Build.Effects.AttackRate != 110)
+            if (!Find("Passive0").Disabled) throw new Exception("Mage started in Fury");
+            Click("Passive21");
+            Click("Passive22");
+            Click("Passive23");
+            if (player.Build.Points != 0 || player.Build.Damage != 11 || player.Build.Effects.SkillPower != 110)
                 throw new Exception("Passive chain failed");
             Click("RefundAll");
             if (player.Build.Points != 3 || player.Build.Damage != 11)
@@ -179,6 +180,7 @@ public partial class MenuTest : Node
                         await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
                     if (crypt.Wave != 1 || crypt.Remaining != 2 || crypt.StartNextWave() ||
                         Find("WaveOptions").IsVisibleInTree()) throw new Exception("Premature break");
+                    foreach (var enemy in crypt.GetChildren().OfType<Hollow>()) enemy.SetPhysicsProcess(false);
                     for (int frame = 0; frame < 110; frame++)
                         await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
                 }
@@ -213,7 +215,7 @@ public partial class MenuTest : Node
                     crypt.GetNode<Hollow>("North").MaxHealth != 66 + 3 * (wave - 1) ||
                     crypt.GetNode<Hollow>("East").Damage != 11 + (wave - 1) / 2 || player.Build.Gold != 9 ||
                     player.Build.Damage != 11 || player.Health.Current != 82)
-                    throw new Exception("Wave restart failed");
+                    throw new Exception($"Wave restart failed {wave} {crypt.Wave} {crypt.Remaining} hp {player.Health.Current} gold {player.Build.Gold}");
             }
             Talk("Merchant");
             Click("BuyBlade");
@@ -290,7 +292,19 @@ public partial class MenuTest : Node
             Click("LearnLance");
             if (player.Build.Gold != 13 || player.Build.Skills[1] != Skill.Lance ||
                 player.Build.BuySkill(Skill.Lance)) throw new Exception("Skill purchase failed");
-            Click("LinkLance");
+            Click("Leave");
+            Press(Key.G);
+            Click("SupportThrift");
+            Click("SocketWeapon2");
+            Click("SupportRime");
+            Click("SocketWeapon3");
+            if (player.Build.Skills.Linked(Skill.Frost) != Support.Thrift ||
+                player.Build.Skills.Linked(Skill.Lance) != (Support.Thrift | Support.Rime))
+                throw new Exception("Support compatibility failed");
+            Click("SocketWeapon3");
+            Press(Key.G);
+            Talk("Merchant");
+            Click("Skills");
             Click("LanceQ");
             if (player.Build.Skills.Effective(Skill.Lance).Mana != 5)
                 throw new Exception("Support lost during assignment");
@@ -316,7 +330,11 @@ public partial class MenuTest : Node
                     player.Build.Skills[0] != Skill.Lance || player.Build.Skills.Linked(Skill.Lance) != Support.Thrift)
                     throw new Exception("Wave size or build persistence failed");
                 int expectedMobs = crypt.Remaining;
-                crypt._PhysicsProcess(7);
+                int initial = crypt.GetChildren().OfType<Hollow>().Count();
+                crypt._PhysicsProcess(3.5);
+                if (crypt.Incoming == 0 || crypt.GetChildren().OfType<Hollow>().Count() <= initial)
+                    throw new Exception("Timed pack missing with no kills");
+                crypt._PhysicsProcess(3.5);
                 var mobs = crypt.GetChildren().OfType<Hollow>().ToArray();
                 if (mobs.Length != expectedMobs || crypt.Incoming != 0) throw new Exception("Wave spawn total");
                 if (mobs.Count(m => m.Guardian != null) != (wave % 5 == 0 ? 1 : 0))

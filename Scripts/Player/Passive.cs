@@ -14,20 +14,22 @@ public sealed record Passive(string Name, string Summary, Trait Effect, int Valu
     public static readonly string[] Paths = ["Fury", "Resolve", "Frost", "Arcana", "Blood", "Hunt"];
     public bool Keystone => Detail.Length > 0;
 
-    // Each junction accepts either the straight path or a diagonal from a neighboring path.
-    public static int[] Parents(int index)
+    public static IEnumerable<int> Neighbors(int index)
     {
-        int column = index % Columns;
+        int depth = index % Columns;
         int row = index / Columns;
-        if (column == 0) return [];
-        int neighbor = column switch
+        if (depth > 0) yield return index - 1;
+        if (depth < Columns - 1) yield return index + 1;
+        if (depth == 0)
         {
-            2 => row % 2 == 0 ? row + 1 : row - 1,
-            4 => row % 2 == 0 ? row - 1 : row + 1,
-            _ => -1
-        };
-        return neighbor >= 0 && neighbor < Paths.Length
-            ? [index - 1, neighbor * Columns + column - 1] : [index - 1];
+            yield return (row + 1) % Paths.Length * Columns;
+            yield return (row + Paths.Length - 1) % Paths.Length * Columns;
+        }
+        if (depth is 2 or 4)
+        {
+            int step = (row % 2 == 0) == (depth == 2) ? 1 : -1;
+            yield return (row + step + Paths.Length) % Paths.Length * Columns + depth;
+        }
     }
 
     public static readonly IReadOnlyList<Passive> Nodes = new Passive[]

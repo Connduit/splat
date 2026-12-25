@@ -123,7 +123,7 @@ public partial class InventoryView : Panel
         var changes = new Bonus(after.Power-before.Power, after.Guard-before.Guard, after.Haste-before.Haste);
         _detail.Text = $"{item.Quality} {item.Slot}   ·   {Trade.Value(item)} gold\n{item.Bonus.Description}\n\n" +
             (active ? "On removal" : $"Replacing   {worn?.Name ?? "empty slot"}") +
-            $"\n{changes.Power:+0;-0;0} damage   {changes.Guard:+0;-0;0} armor   {changes.Haste:+0;-0;0}% speed\n\nClick to {(active ? "remove" : "equip")}";
+            $"\n{changes.Power:+0;-0;0} damage   {changes.Guard:+0;-0;0} armor   {changes.Haste:+0;-0;0}% speed\n\n{item.SocketCount} linked sockets   [G]\nClick to {(active ? "remove" : "equip")}";
         _card.Show();
     }
 

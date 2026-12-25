@@ -1,0 +1,130 @@
+using Godot;
+using System;
+using System.Linq;
+using static MenuStyle;
+
+public partial class GemView : Panel
+{
+    private Player _player = null!;
+    private SkillBook Book => _player.Build.Skills;
+    private Gem? _selected;
+    private Control _page = null!;
+    private Label _hint = null!;
+
+    public void Bind(Player player, Action close)
+    {
+        _player = player;
+        Size = new(1120, 650);
+        SetAnchorsAndOffsetsPreset(LayoutPreset.Center, LayoutPresetMode.KeepSize);
+        AddThemeStyleboxOverride("panel", Frame("15121c", "bd9058"));
+        LabelAt(this, "LINKED GEMS", 32, 26, 24);
+        LabelAt(this, "Select a gem, then an empty socket. Click a filled socket to remove its gem.", 240, 34);
+        ActionButton(this, "Close", 980, 15, 110, close);
+        _hint = LabelAt(this, "", 32, 600);
+        Refresh();
+    }
+
+    private static Label LabelAt(Control page, string text, int x, int y, int size = 15)
+    {
+        var label = new Label { Text = text, Position = new(x,y), Modulate = new Color("edc68e") };
+        label.AddThemeFontSizeOverride("font_size", size);
+        page.AddChild(label);
+        return label;
+    }
+
+    private Button Choice(string id, string title, int x, int y, int width, Action action, bool active = false)
+    {
+        var button = ActionButton(_page, id, x, y, width, action, active);
+        button.Text = title;
+        button.Size = new(width,52);
+        button.AddThemeFontSizeOverride("font_size", 14);
+        return button;
+    }
+
+    public void Refresh()
+    {
+        _selected = null;
+        Render("Each row shares compatible supports. Unequipping returns its gems here. Buy active gems from Mara.");
+    }
+
+    private void Select(Gem gem)
+    {
+        _selected = gem;
+        Render(gem.Active == null ? $"{gem.Name}   ·   {SkillBook.Description(gem.Modifier)}   ·   Choose an empty socket."
+            : $"{gem.Name}   ·   Choose an empty socket on equipped gear.");
+    }
+
+    private void Render(string message)
+    {
+        if (_page != null)
+        {
+            RemoveChild(_page);
+            _page.QueueFree();
+        }
+        _page = new Control { Position = new(0,76), Size = new(1120,510), MouseFilter = MouseFilterEnum.Ignore };
+        AddChild(_page);
+        _hint.Text = message;
+        foreach (var slot in Enum.GetValues<GearSlot>())
+        {
+            int y = (int)slot * 73;
+            var gear = _player.Build.Worn(slot);
+            LabelAt(_page, $"{slot}\n{gear?.Name ?? "Equip with I"}", 32, y + 3);
+            if (gear == null) continue;
+            for (int i = 0; i < gear.SocketCount; i++)
+            {
+                int index = i;
+                int x = 235 + 172 * i;
+                var gem = gear.Sockets[i];
+                if (i > 0) _page.AddChild(new ColorRect { Color = new("bb935f"), Position = new(x-22,y+25), Size = new(22,3) });
+                var button = Choice($"Socket{slot}{i}", gem?.Name ?? "+ Empty", x, y, 150, () =>
+                {
+                    if (gem != null) Book.Remove(gear, index);
+                    else if (_selected == null || !Book.Socket(gear, index, _selected))
+                    {
+                        _hint.Text = "Select a gem first. Each support can appear once per item.";
+                        return;
+                    }
+                    Refresh();
+                }, gem?.Active != null);
+                if (gem?.Active is Skill skill) button.TooltipText = $"Supports · {Book.Linked(skill)}";
+                else if (gem != null)
+                {
+                    bool linked = gear.Sockets.Any(g => g?.Active is Skill s && SkillBook.Compatible(s, gem.Modifier));
+                    button.Modulate = new Color(linked ? "92e9c6" : "d49a8a");
+                    button.TooltipText = SkillBook.Description(gem.Modifier) + (linked ? "" : "\nNo compatible active gem in this row.");
+                }
+            }
+        }
+        LabelAt(_page, "ACTIVE GEMS   /   Select a stored gem or assign a key", 32, 217);
+        foreach (var skill in Enum.GetValues<Skill>())
+        {
+            int y = 248 + (int)skill * 52;
+            var info = Book.Effective(skill);
+            var gem = new Gem(skill);
+            var source = Book.Source(skill);
+            var pick = Choice("Gem" + skill, info.Name, 32, y, 142, () => Select(gem), _selected == gem);
+            pick.Size = new(142,44);
+            pick.Disabled = !Book.Known(skill) || source != null;
+            LabelAt(_page, !Book.Known(skill) ? $"Mara   ·   {info.Price} gold" : source == null ? "Stored" :
+                $"{source.Slot}   ·   {info.Mana} MP   ·   {info.Cooldown:0.##}s\n{Book.Preview(skill, _player.Stats, _player.Build.Damage)}", 187, y+2, 13);
+            if (source == null) continue;
+            for (int i = 0; i < SkillBook.Keys.Length; i++)
+            {
+                int key = i;
+                var bind = Choice($"Bind{skill}{i}", SkillBook.Keys[i].ToString(), 370 + i*49, y, 44,
+                    () => { Book.Equip(skill, key); Refresh(); }, Book[i] == skill);
+                bind.Size = new(44,44);
+            }
+        }
+        LabelAt(_page, "SUPPORTS   /   Green links are active", 600, 217);
+        int row = 0;
+        foreach (var support in Enum.GetValues<Support>().Where(s => s != Support.None))
+        {
+            int y = 248 + row++ * 37;
+            var gem = new Gem(null, support);
+            var pick = Choice("Support" + support, support.ToString(), 600, y, 116, () => Select(gem), _selected == gem);
+            pick.Size = new(116,33);
+            LabelAt(_page, SkillBook.Description(support), 728, y + 6, 14);
+        }
+    }
+}

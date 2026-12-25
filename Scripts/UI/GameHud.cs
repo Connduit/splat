@@ -38,7 +38,7 @@ public partial class GameHud : Control
                 : crypt.AutoWaves ? $"Next wave in {Mathf.CeilToInt(crypt.WaveCountdown)}s"
                 : "Wave cleared   ·   Choose Wave Options";
             if (crypt.Incoming > 0)
-                goal = $"{left - crypt.Incoming} active   ·   {crypt.Incoming} arriving in {Mathf.CeilToInt(crypt.ArrivalTime)}s";
+                goal = $"{left - crypt.Incoming} active   ·   {crypt.NextPack} arriving in {Mathf.CeilToInt(crypt.ArrivalTime)}s";
             var guardian = Crypt.GuardianName(crypt.Wave);
             mission.Text = $"{crypt.Location}\n{goal}" + (guardian == null ? "" : $"\n{guardian}");
         }
@@ -60,7 +60,7 @@ public partial class GameHud : Control
         var lootHint = new Label { Position = new(24, 74), Modulate = Gold, MouseFilter = MouseFilterEnum.Ignore };
         lootHint.AddThemeConstantOverride("outline_size", 4);
         AddChild(lootHint);
-        void UpdateLootHint() => lootHint.Text = $"Z   {(crypt.Filter.Hidden ? "Show loot" : "Hide loot")}     L   Loot filter";
+        void UpdateLootHint() => lootHint.Text = $"Z   {(crypt.Filter.Hidden ? "Show loot" : "Hide loot")}     L   Loot filter     G   Gems";
         crypt.Filter.Changed += UpdateLootHint;
         TreeExiting += () => crypt.Filter.Changed -= UpdateLootHint;
         UpdateLootHint();

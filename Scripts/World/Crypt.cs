@@ -23,7 +23,8 @@ public partial class Crypt : Node2D
     };
     public int Wave { get; private set; } = 1;
     private static readonly int[] FormationOffsets = [0, -50, 50, -100, 100];
-    private const double ReinforcementDelay = 7;
+    private const double ReinforcementDelay = 3.5;
+    public int NextPack => Mathf.Min(Incoming, (Reinforcements(Wave) + 1) / 2);
     private static int Reinforcements(int wave) => 2 + wave / 2;
     private int OpeningSize(int wave) => Mathf.Min(1 + 2 * wave, _spawns.Length * FormationOffsets.Length);
     public int NextWaveSize => OpeningSize(Wave + 1) + Reinforcements(Wave + 1);
@@ -48,7 +49,11 @@ public partial class Crypt : Node2D
         if (Incoming > 0)
         {
             ArrivalTime -= delta;
-            if (ArrivalTime <= 0) SendReinforcements();
+            while (Incoming > 0 && ArrivalTime <= 1e-9)
+            {
+                SendReinforcements();
+                ArrivalTime += ReinforcementDelay;
+            }
             return;
         }
         if (!AutoWaves || Wave == FinalWave) return;
@@ -68,11 +73,13 @@ public partial class Crypt : Node2D
         var scene = GD.Load<PackedScene>("res://Scenes/Enemies/Hollow.tscn");
         var active = GetChildren().OfType<Hollow>().ToArray();
         // Alternate sides and skip entrances occupied by the player or a moving pack.
-        int[] lanes = [-200, -80, 40, 160, -120, 0, 120, -160, -40, 80];
-        for (int i = 0; i < lanes.Length * 2 && Incoming > 0; i++)
+        int count = NextPack;
+        int[] lanes = [-175, 35, 175, -35, 105, -105];
+        foreach (int distance in new[] { 560, 630, 700, 770 })
+        for (int i = 0; i < lanes.Length * 2 && count > 0; i++)
         {
             int side = (i + Wave) % 2 == 0 ? 1 : -1;
-            var point = new Vector2(side * 560, lanes[i / 2]);
+            var point = new Vector2(side * distance, lanes[i / 2]);
             if (point.DistanceTo(_player.Position) < 180 ||
                 active.Any(mob => mob.Position.DistanceTo(point) < 32)) continue;
             var enemy = scene.Instantiate<Hollow>();
@@ -80,8 +87,8 @@ public partial class Crypt : Node2D
             AddChild(enemy);
             enemy.Hunt();
             Incoming--;
+            count--;
         }
-        if (Incoming > 0) ArrivalTime = .5;
     }
 
     public bool StartNextWave()

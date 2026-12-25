@@ -32,6 +32,8 @@ public partial class SkillTest : Node
                     if (book.Power(Skill.Frost, Attributes.For(Archetype.Mage), 10) != 19 ||
                         book.Power(Skill.Lance, Attributes.For(Archetype.Ranger), 10) != 26)
                         throw new Exception("Attribute scaling");
+                    build.Toggle(build.Items[2]);
+                    build.Toggle(build.Items[5]);
                     build.CollectGold(41);
                     foreach (var skill in new[] { Skill.Frost, Skill.Lance, Skill.Mend, Skill.Rush, Skill.Inferno })
                         if (!build.BuySkill(skill)) throw new Exception("Purchase failed");
@@ -83,17 +85,29 @@ public partial class SkillTest : Node
                 case 142:
                     if (player.Position.Y is < 32 or > 35) throw new Exception($"Rush collision {player.Position}");
                     book.Tick(1);
-                    book.CycleLink(Skill.Lance);
+                    var armor = build.Items[2];
+                    book.Remove(armor, 2);
+                    if (!book.Socket(armor, 2, new Gem(null, Support.Thrift))) throw new Exception("Thrift");
                     var pool = new ResourcePool(5);
-                    if (!book.TrySpend(Skill.Lance, pool) || pool.Current != 0) throw new Exception("Thrift");
-                    book.CycleLink(Skill.Lance);
+                    if (!book.TrySpend(Skill.Lance, pool) || pool.Current != 0) throw new Exception("Mana");
+                    book.Remove(armor, 0);
+                    book.Socket(armor, 0, new Gem(null, Support.Haste));
                     if (Math.Abs(book.Effective(Skill.Lance).Cooldown - .6) > .001 ||
-                        book.Effective(Skill.Lance).Mana != 11 || book.Remaining(Skill.Lance) <= 0)
-                        throw new Exception("Haste");
-                    book.CycleLink(Skill.Lance);
-                    if (book.Power(Skill.Lance, player.Character.Stats, 10) != 31) throw new Exception("Empower");
-                    book.CycleLink(Skill.Lance);
-                    if (book.Linked(Skill.Lance) != Support.None) throw new Exception("Unlink");
+                        book.Effective(Skill.Lance).Mana != 7 || book.Remaining(Skill.Lance) <= 0)
+                        throw new Exception("Stacked supports");
+                    build.CollectGold(100);
+                    if (!build.Forge(armor)) throw new Exception("Upgrade");
+                    var improved = book.Source(Skill.Lance)!;
+                    if (improved.SocketCount != 4 || book.Socket(improved, 3, new Gem(null, Support.Haste)) ||
+                        !book.Socket(improved, 3, new Gem(null, Support.Empower)) ||
+                        book.Power(Skill.Lance, player.Stats, 10) != 31) throw new Exception("Socket upgrade");
+                    build.Toggle(improved);
+                    if (book.Source(Skill.Lance) != null || !book.Known(Skill.Lance) ||
+                        book.SlotOf(Skill.Lance) >= 0 || book.TrySpend(Skill.Lance, player.Mana))
+                        throw new Exception("Unequipped skill");
+                    build.Toggle(improved);
+                    if (!book.Socket(improved, 0, new Gem(Skill.Lance)) || book.Remaining(Skill.Lance) <= 0)
+                        throw new Exception("Resocket reset cooldown");
                     GD.Print("PASS skill purchase, swap, cooldown, hold, mana, damage, healing, rush and XP");
                     GetTree().Quit();
                     break;

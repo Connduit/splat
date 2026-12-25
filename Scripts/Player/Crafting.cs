@@ -72,6 +72,14 @@ public static class Crafting
         _ => throw new ArgumentOutOfRangeException(nameof(orb))
     };
 
+    public static string OrbEffect(Orb orb) => orb switch
+    {
+        Orb.Transmutation => "Upgrade Common to Magic",
+        Orb.Alchemy => "Upgrade Common to Rare",
+        Orb.Regal => "Magic → Rare · adds resistance",
+        _ => $"Reroll {Requires(orb)} modifiers"
+    };
+
     public static Quality Requires(Orb orb) => orb switch
     {
         Orb.Transmutation or Orb.Alchemy => Quality.Common,

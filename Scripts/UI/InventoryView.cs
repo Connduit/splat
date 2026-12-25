@@ -16,6 +16,7 @@ public partial class InventoryView : Panel
     private Button _scroll = null!;
     private Label _level = null!, _space = null!, _stats = null!, _title = null!, _detail = null!;
     private ItemSocket? _inspected;
+    private Orb? _selectedOrb;
     private static readonly Color Gold = new("e4bd80");
 
     public void Bind(Player player, Action close, Action passives)
@@ -98,6 +99,7 @@ public partial class InventoryView : Panel
         {
             if (!IsVisibleInTree())
             {
+                _selectedOrb = null;
                 _shift = false;
                 _inspected = null;
                 _ranges.ButtonPressed = false;
@@ -123,6 +125,20 @@ public partial class InventoryView : Panel
         socket.Pressed += () =>
         {
             if (socket.Item == null) return;
+            if (_selectedOrb is Orb orb)
+            {
+                var target = socket.Item;
+                if (Build.Equipped(target)) _space.Text = "Unequip the item first. Choose a backpack item.";
+                else if (!target.Identified) _space.Text = "Identify the item before applying an orb.";
+                else if (!Build.ApplyOrb(orb, target)) _space.Text = $"Choose a {Crafting.Requires(orb)} item for the {orb} orb.";
+                else
+                {
+                    _selectedOrb = null;
+                    Refresh();
+                    Inspect(socket);
+                }
+                return;
+            }
             if (_ranges.ButtonPressed)
             {
                 Inspect(socket);
@@ -159,6 +175,16 @@ public partial class InventoryView : Panel
 
     private void Inspect(ItemSocket socket)
     {
+        if (socket.StackOrb is Orb orb)
+        {
+            _inspected = socket;
+            _title.Text = socket.AccessibilityName;
+            _title.Modulate = Gold;
+            _card.AddThemeStyleboxOverride("panel", Frame("100f16", "e4bd80"));
+            _detail.Text = $"{Crafting.OrbEffect(orb)}\n\nRight-click to select this orb.\nLeft-click identified {Crafting.Requires(orb)} gear in your bag.\n\nEsc cancels targeting.";
+            _card.Show();
+            return;
+        }
         if (socket.Item is not Gear item)
         {
             Dismiss(socket);
@@ -198,12 +224,30 @@ public partial class InventoryView : Panel
             item.TwoHanded ? "Click to equip in both hands" :
             item.Slot == GearSlot.Offhand && Build.HandsFull ? "Remove the two-handed weapon first" :
             item.Slot == GearSlot.Weapon && Build.Target(item) == GearSlot.Offhand ? "Click to dual wield in offhand" : "Click to equip";
+        if (_selectedOrb is Orb selected)
+            action = active ? "Unequip this item first" : item.Quality != Crafting.Requires(selected)
+                ? $"Requires {Crafting.Requires(selected)} gear" : $"Left-click to apply {selected}";
         _detail.Text = $"{item.Quality} {item.TypeLabel}   ·   Requires level {item.RequiredLevel}   ·   {Trade.Value(item)} gold\n{item.Bonus.Description}\n\n" +
             (active ? "On removal" : $"Replacing   {worn?.Name ?? "empty slot"}{(other == null ? "" : " + " + other.Name)}") +
             $"\n{changes.Power:+0;-0;0} damage   {changes.Guard:+0;-0;0} armor   {changes.Haste:+0;-0;0}% speed\n" +
             $"Resistance   {after.Fire-before.Fire:+0;-0;0}% fire   {after.Lightning-before.Lightning:+0;-0;0}% lightning   " +
             $"{after.Cold-before.Cold:+0;-0;0}% cold   {after.Chaos-before.Chaos:+0;-0;0}% chaos\n{sockets}\n{action}";
         _card.Show();
+    }
+
+    public bool HandleTargeting(InputEvent input)
+    {
+        if (input.IsActionPressed("ui_cancel") && _selectedOrb != null)
+            _selectedOrb = null;
+        else if (input is InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true } click)
+        {
+            var hit = _bag.FirstOrDefault(slot => slot.GetGlobalRect().HasPoint(click.Position));
+            if (hit?.StackOrb == null && _selectedOrb == null) return false;
+            _selectedOrb = hit?.StackOrb == _selectedOrb ? null : hit?.StackOrb;
+        }
+        else return false;
+        Refresh();
+        return true;
     }
 
     public void Refresh()
@@ -214,6 +258,8 @@ public partial class InventoryView : Panel
         _level.Text = $"{hero.Name}   ·   {hero.Class}   ·   Level {Build.Level}   ·   {Build.Experience}/{Build.NextLevel} XP";
         _stats.Text = $"Damage  {_player.AttackDamage:0.##}     /     Armor  {Build.Armor}     /     Speed  {_player.MovementSpeed:0}     /     HP  {_player.Health.Current}/{_player.Health.Maximum}";
         _space.Text = $"B A C K P A C K     {Build.UsedSlots} / {_bag.Length}    ·    {Build.Gold} gold    ·    {Build.Materials}";
+        if (_selectedOrb is Orb selected)
+            _space.Text = $"{selected}   ·   Left-click {Crafting.Requires(selected)} gear in your bag   ·   Esc cancels";
         _scroll.Text = $"Make scroll · 2 iron     Owned ×{Build.Scrolls}";
         _scroll.Disabled = !Build.CanCarry(Currency.Scroll) || !Build.Materials.Covers(CharacterBuild.ScrollCost);
         foreach (var slot in Enum.GetValues<GearSlot>())
@@ -224,7 +270,16 @@ public partial class InventoryView : Panel
             var item = Build.Items.ElementAtOrDefault(i);
             _bag[i].Display(item, false);
             if (Build.StackAt(i) is Currency stack) _bag[i].DisplayStack(stack, Build.Amount(stack));
-            _bag[i].Modulate = item?.RequiredLevel > Build.Level ? new Color("ff8888") : Colors.White;
+            var slot = _bag[i];
+            if (slot.StackOrb is Orb orb)
+            {
+                slot.Disabled = false;
+                slot.TooltipText += $"\n{Crafting.OrbEffect(orb)}\nRight-click, then left-click unequipped {Crafting.Requires(orb)} gear.";
+            }
+            slot.Modulate = _selectedOrb is Orb pending
+                ? slot.StackOrb == pending || (item is { Identified: true } && item.Quality == Crafting.Requires(pending))
+                    ? Colors.White : new Color("777777")
+                : item?.RequiredLevel > Build.Level ? new Color("ff8888") : Colors.White;
         }
         if (_inspected != null) Inspect(_inspected);
     }

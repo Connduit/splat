@@ -11,14 +11,14 @@ public partial class MenuTest : Node
         using (input) GetViewport().PushInput(input, local);
     }
 
-    private void Click(string name)
+    private void Click(string name, MouseButton mouse = MouseButton.Left)
     {
         var button = Find(name);
         if (!button.IsVisibleInTree()) throw new Exception(name + " hidden");
         var point = button.GetGlobalRect().GetCenter();
         foreach (bool pressed in new[] { true, false })
             SendInput(new InputEventMouseButton
-                { Position = point, ButtonIndex = MouseButton.Left, Pressed = pressed }, true);
+                { Position = point, ButtonIndex = mouse, Pressed = pressed }, true);
     }
 
     private void CheckTouch(Main main, Player player)
@@ -740,6 +740,28 @@ public partial class MenuTest : Node
             if (player.Build.Worn(GearSlot.Belt)!.Sockets[3]?.Modifier != Support.Rime)
                 throw new Exception("Lost selected gem across gear pages");
             Press(Key.G);
+            player.Build.CollectOrb(Orb.Transmutation);
+            string orbSlot = "Gear" + player.Build.Items.Count;
+            Press(Key.I);
+            var stack = Find(orbSlot);
+            SendInput(new InputEventMouseMotion { Position = stack.GetGlobalRect().GetCenter() }, true);
+            var orbCard = (Label)main.FindChild("Comparison", true, false);
+            if (!orbCard.IsVisibleInTree() || !orbCard.Text.Contains("Common to Magic"))
+                throw new Exception("Orb hover did not show the effect");
+            if (!stack.TooltipText.Contains("Common to Magic") || !stack.TooltipText.Contains("Right-click"))
+                throw new Exception("Missing backpack orb tooltip");
+            Click(orbSlot, MouseButton.Right);
+            Click("WornWeapon");
+            Click("Gear6");
+            if (player.Build.Worn(GearSlot.Weapon) == null || player.Build.Count(Orb.Transmutation) != 1 ||
+                player.Build.Items[6].Quality != Quality.Magic) throw new Exception("Invalid orb target changed gear");
+            Escape();
+            if (!GetTree().Paused || !stack.IsVisibleInTree()) throw new Exception("Esc did not cancel targeting");
+            Click(orbSlot, MouseButton.Right);
+            Click("Gear0");
+            if (player.Build.Items[0].Quality != Quality.Magic || player.Build.Count(Orb.Transmutation) != 0 ||
+                stack.TooltipText != "") throw new Exception("Backpack orb failed");
+            Press(Key.I);
             var xp = hud.GetNode<ProgressBar>("Bar/Experience");
             player.Build.RewardKill(0);
             if (xp.Value != 40 || xp.MaxValue != 100) throw new Exception("XP bar did not advance");

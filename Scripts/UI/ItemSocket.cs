@@ -11,9 +11,11 @@ public partial class ItemSocket : Button
     public bool Preview { get; init; }
     private bool _equipped;
     private Control? _stack;
+    public Orb? StackOrb { get; private set; }
 
     public void DisplayStack(Currency currency, int count)
     {
+        StackOrb = System.Enum.TryParse<Orb>(currency.ToString(), out var orb) ? orb : null;
         string name = currency == Currency.Scroll ? "Identification scroll" : $"{currency} orb";
         TooltipText = AccessibilityName = $"{name} ×{count}";
         _stack = new Control { Size = Size, MouseFilter = MouseFilterEnum.Ignore };
@@ -37,6 +39,7 @@ public partial class ItemSocket : Button
         {
             _stack.QueueFree();
             _stack = null;
+            StackOrb = null;
             TooltipText = "";
         }
         Item = item;

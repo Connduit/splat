@@ -180,7 +180,7 @@ Thrift and Haste cost 4 and 6 gold respectively and improve by one percentage po
 
 ### Orb crafting
 
-Kills award a random orb with a chance of 15% plus 7 percentage points per loot tier. At **Bram → Orbs**, select an orb and use **Make** to produce one from materials, or select carried or equipped gear and press **Apply** to spend one. Level requirements, the base item and existing gem links survive reforging.
+Kills award a random orb with a chance of 15% plus 7 percentage points per loot tier. Hover over a backpack orb to see its effect. Right-click the orb and left-click compatible, identified gear in the backpack. Equipped gear cannot be targeted this way. Esc or another right-click on the same stack cancels. At **Bram → Orbs**, select an orb and use **Make** to produce one from materials, or select carried or equipped gear and press **Apply** to spend one. Level requirements, the base item and existing gem links survive reforging.
 
 | Orb | Target and effect | Make cost |
 | --- | --- | --- |

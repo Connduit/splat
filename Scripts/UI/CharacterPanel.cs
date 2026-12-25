@@ -395,6 +395,11 @@ public partial class CharacterPanel : ColorRect
             }
             if (_search.HasFocus() && !input.IsActionPressed("ui_cancel")) return;
         }
+        if (_inventory.Visible && _inventory.HandleTargeting(input))
+        {
+            GetViewport().SetInputAsHandled();
+            return;
+        }
         var page = Keybinds.Page(Keybinds.Resolve(input));
         if (input.IsActionPressed("ui_cancel")) Close();
         else if (input.IsPressed() && !input.IsEcho() && input is not InputEventMouseButton { ButtonIndex: MouseButton.Left } && page != Key.None)

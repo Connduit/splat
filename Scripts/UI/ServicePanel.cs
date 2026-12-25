@@ -446,13 +446,7 @@ public partial class ServicePanel : ColorRect
             button.Text = $"{orb}\n×{Build.Count(orb)}";
             button.AddThemeFontSizeOverride("font_size", 14);
         }
-        string effect = _orb switch
-        {
-            Orb.Transmutation => "Common → Magic",
-            Orb.Alchemy => "Common → Rare",
-            Orb.Regal => "Magic → Rare · adds resistance",
-            _ => $"Reroll {Crafting.Requires(_orb)} modifiers"
-        };
+        string effect = Crafting.OrbEffect(_orb);
         var cost = Crafting.Price(_orb);
         var make = ActionButton(_page, "MakeOrb", 35, 175, 325, () =>
         {

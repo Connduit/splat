@@ -30,8 +30,25 @@ public partial class CharacterPanel : ColorRect
         new(705,515), new(610,526), new(515,515)
     ];
 
+    private static readonly Vector2[] ClusterCenters =
+    [
+        new(-250,-60), new(180,-60), new(610,-60), new(1040,-60), new(1470,-60),
+        new(1470,350), new(1470,760), new(1040,760), new(610,760), new(180,760),
+        new(-250,760), new(-250,350)
+    ];
+    private static readonly Vector2[] RingOffsets =
+    [
+        new(0,-112), new(116,-78), new(150,0), new(116,78), new(0,112),
+        new(-116,78), new(-150,0), new(-116,-78), Vector2.Zero
+    ];
+
     private static Vector2 PositionOf(int i)
     {
+        if (i >= Passive.OuterStart)
+        {
+            int outer = i - Passive.OuterStart;
+            return ClusterCenters[outer / Passive.ClusterSize] + RingOffsets[outer % Passive.ClusterSize];
+        }
         if (i >= Passive.TravelStart) return Travel[i - Passive.TravelStart];
         int branch = i / Passive.BranchSize;
         int node = i % Passive.BranchSize;
@@ -97,6 +114,7 @@ public partial class CharacterPanel : ColorRect
     };
     private readonly List<int> _matches = new();
     private int _match;
+    private IReadOnlyList<int> _route = [];
     private Button _next = null!, _fit = null!;
     private static readonly Vector2 Center = new(610,350);
 
@@ -118,6 +136,7 @@ public partial class CharacterPanel : ColorRect
         _next.Disabled = true;
         _search.TextChanged += Search;
         _search.TextSubmitted += _ => NextMatch();
+        Tool("Overview", "Overview", 822, 124, () => SetView(.4f, Center));
         Tool("ZoomOut", "−", 970, 48, () => Zoom(-.25f, _view.Size / 2));
         _fit = Tool("FitTree", "100%", 1026, 106, () => SetView(1, Center));
         _fit.TooltipText = "Reset zoom and center tree";
@@ -133,7 +152,7 @@ public partial class CharacterPanel : ColorRect
     private void Pan(Vector2 position)
     {
         var middle = _view.Size / 2 - Center * _skills.Scale;
-        var limit = _view.Size / 2 * Mathf.Max(0, _skills.Scale.X - 1);
+        var limit = (new Vector2(1120,565) * _skills.Scale - _view.Size / 2).Max(Vector2.Zero);
         _skills.Position = position.Clamp(middle - limit, middle + limit);
     }
 
@@ -146,7 +165,7 @@ public partial class CharacterPanel : ColorRect
 
     private void Zoom(float step, Vector2 anchor)
     {
-        var scale = Mathf.Clamp(_skills.Scale.X + step, .75f, 2.5f);
+        var scale = Mathf.Clamp(_skills.Scale.X + step, .4f, 2.5f);
         var point = (anchor - _skills.Position) / _skills.Scale;
         SetView(scale, point + (_view.Size / 2 - anchor) / scale);
     }
@@ -155,6 +174,7 @@ public partial class CharacterPanel : ColorRect
     {
         string query = text.Trim();
         _matches.Clear();
+        _route = [];
         for (int i = 0; i < _nodes.Count; i++)
         {
             bool match = query.Length > 0 && CharacterBuild.Tree[i].Name.Contains(query, System.StringComparison.OrdinalIgnoreCase);
@@ -176,7 +196,7 @@ public partial class CharacterPanel : ColorRect
         _match = (_match + 1) % _matches.Count;
         int index = _matches[_match];
         _next.Text = _matches.Count == 1 ? "1 match" : $"{_match + 1} / {_matches.Count}   Next ›";
-        SetView(_skills.Scale.X, PositionOf(index));
+        SetView(Mathf.Max(1, _skills.Scale.X), PositionOf(index));
         Inspect(index);
         _skills.QueueRedraw();
     }
@@ -185,8 +205,18 @@ public partial class CharacterPanel : ColorRect
     {
         _points = Caption(_treePanel, "", 90);
         _points.Position = new(460,90);
-        _points.Size = new(500,28);
+        _points.Size = new(350,28);
         _skills.Draw += DrawConnections;
+        for (int c = 0; c < ClusterCenters.Length; c++)
+        {
+            var title = new Label
+            {
+                Text = Passive.Clusters[c].ToUpperInvariant(), Position = ClusterCenters[c] - new Vector2(105,55),
+                Size = new(210,24), HorizontalAlignment = HorizontalAlignment.Center, Modulate = new Color("edc68e")
+            };
+            title.AddThemeFontSizeOverride("font_size", 14);
+            _skills.AddChild(title);
+        }
         for (int row = 0; row < Passive.Paths.Length; row++)
         {
             var label = new Label
@@ -201,7 +231,7 @@ public partial class CharacterPanel : ColorRect
         for (int i = 0; i < CharacterBuild.Tree.Count; i++)
         {
             int index = i;
-            var size = i >= Passive.TravelStart ? new Vector2(82,32) : new Vector2(104, CharacterBuild.Tree[i].Keystone ? 48 : 38);
+            var size = i >= Passive.TravelStart && i < Passive.OuterStart ? new Vector2(82,32) : new Vector2(104, CharacterBuild.Tree[i].Keystone ? 48 : 38);
             var pos = PositionOf(i) - size / 2;
             var button = ActionButton(_skills, "Passive" + i, (int)pos.X, (int)pos.Y, (int)size.X, () =>
             {
@@ -230,11 +260,12 @@ public partial class CharacterPanel : ColorRect
     private void Inspect(int index)
     {
         var node = CharacterBuild.Tree[index];
+        _route = Build.RouteTo(index);
+        _skills.QueueRedraw();
         string state = Build.Learned(index)
             ? Build.CanRefund(index) ? "Click to refund" : "Reconnect or refund dependent nodes first"
             : node.Keystone && Build.HasKeystone ? "Refund your keystone first"
-            : Build.Points == 0 ? "No points left"
-            : Build.Available(index) ? "Click to learn" : "Connect to a lit node";
+            : Build.Available(index) ? "Click to learn" : $"{_route.Count} pts to reach · {Build.Points} free";
         _detail.Text = $"{node.Name}   ·   {(node.Keystone ? node.Detail : node.Summary)}   ·   {state}";
     }
 
@@ -261,6 +292,13 @@ public partial class CharacterPanel : ColorRect
                 _skills.DrawLine(pos, PositionOf(other), color, 3, true);
             }
         }
+        var path = new Color("65ebca");
+        for (int i = 0; i < _route.Count; i++)
+        {
+            int index = _route[i];
+            if (i > 0) _skills.DrawLine(PositionOf(_route[i-1]), PositionOf(index), path, 4, true);
+            _skills.DrawStyleBox(Orb("00000000", "65ebca"), _nodes[index].GetRect().Grow(2));
+        }
         foreach (int index in _matches)
         {
             bool current = index == _matches[_match];
@@ -280,8 +318,9 @@ public partial class CharacterPanel : ColorRect
         var stats = _player.Stats;
         var effects = Build.Effects;
         _stats.Text = $"STR {stats.Strength}    DEX {stats.Dexterity}    INT {stats.Intelligence}     ·     Damage {_player.AttackDamage:0.##}    Armor {Build.Armor}    Speed {_player.MovementSpeed:0}     ·     Attack rate {effects.AttackRate}%    Skill power {effects.SkillPower}%    Cooldowns {effects.Cooldown}%";
-        _points.Text = $"{Build.Points} points available   ·   Scroll to zoom   ·   Drag to pan";
+        _points.Text = $"{Build.Points} points   ·   Scroll to zoom   ·   Drag to pan";
         _detail.Text = "Hover a node to inspect its effect. Each node costs one point.";
+        _route = [];
         if (_matches.Count > 0) Inspect(_matches[_match]);
         _inventory.Refresh();
         for (int i = 0; i < _nodes.Count; i++)
@@ -290,18 +329,23 @@ public partial class CharacterPanel : ColorRect
             var button = _nodes[i];
             bool learned = Build.Learned(i);
             bool available = Build.Available(i);
+            bool notable = i >= Passive.OuterStart && (i - Passive.OuterStart) % Passive.ClusterSize == 8;
             string accent = i < Passive.TravelStart ? Accents[i / Passive.BranchSize] : node.Effect switch
             {
                 Trait.Strength => Accents[0],
                 Trait.Intelligence => Accents[1],
                 Trait.Dexterity => Accents[2],
+                Trait.Fire or Trait.Health or Trait.Armor => Accents[0],
+                Trait.Mana or Trait.Shield or Trait.Cold or Trait.SkillPower => Accents[1],
+                Trait.Speed or Trait.AttackRate or Trait.Lightning => Accents[2],
+                Trait.Chaos => "da9bff",
                 _ => "e5c28e"
             };
-            button.Text = (learned ? "✓ " : node.Keystone ? "◆ " : "") + node.Summary;
+            button.Text = (learned ? "✓ " : node.Keystone ? "◆ " : notable ? "★ " : "") + node.Summary;
             button.Disabled = !available && !learned;
             button.TooltipText = node.Name + "\n" + (node.Keystone ? node.Detail : node.Summary);
             button.AddThemeStyleboxOverride("normal", Orb(learned ? "633a29" : "25202b", learned || Build.Root(i) ? "ffc376" : accent));
-            button.AddThemeStyleboxOverride("disabled", Orb("191621", node.Keystone ? "976a44" : accent));
+            button.AddThemeStyleboxOverride("disabled", Orb(notable ? "382634" : "191621", node.Keystone ? "d99851" : accent));
             button.AddThemeColorOverride("font_color", new Color(learned ? "ffe7b7" : accent));
             button.AddThemeColorOverride("font_disabled_color", new Color("ada2b4"));
         }

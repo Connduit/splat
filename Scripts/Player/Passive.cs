@@ -5,7 +5,9 @@ public enum Trait
 {
     Damage, Armor, Speed, Strength, Dexterity, Intelligence, AttackRate, ManaRegen,
     HealthOnKill, ManaOnKill, ManaOnHit, SkillPower, Recovery, BossDamage,
-    Bastion, Conduit, Pursuit, AllAttributes
+    Bastion, Conduit, Pursuit, AllAttributes,
+    Health, Mana, Shield, Fire, Cold, Lightning, Chaos, ChillDamage,
+    Pact, Starwell, Whiteout, Frenzy, Nightfall, Overrun
 }
 
 public sealed record Passive(string Name, string Summary, Trait Effect, int Value, string Detail = "")
@@ -31,7 +33,52 @@ public sealed record Passive(string Name, string Summary, Trait Effect, int Valu
         [18, 33, 34, 35, 0]
     ];
 
-    public static IEnumerable<int> Neighbors(int index)
+    public const int OuterStart = TravelStart + 3 * TravelLength;
+    public const int ClusterSize = 9;
+    public static readonly string[] Clusters = ["Bloodstone", "Winter", "Astral", "Storm", "Rime", "Hunter",
+        "Dervish", "Wind", "Veil", "Forge", "Titan", "Bulwark"];
+
+    // Ring positions 0..7 run clockwise from north. Position 8 is the reward at the center.
+    private static readonly List<int>[] Graph = BuildGraph();
+
+    private static List<int>[] BuildGraph()
+    {
+        var graph = Enumerable.Range(0, OuterStart + ClusterSize * Clusters.Length).Select(_ => new List<int>()).ToArray();
+        void Link(int a, int b)
+        {
+            graph[a].Add(b);
+            graph[b].Add(a);
+        }
+        for (int i = 0; i < OuterStart; i++)
+            foreach (int other in InnerNeighbors(i))
+                if (i < other) Link(i, other);
+
+        int Ring(int cluster, int step) => OuterStart + cluster * ClusterSize + step;
+        for (int c = 0; c < Clusters.Length; c++)
+        {
+            for (int i = 0; i < 8; i++) Link(Ring(c,i), Ring(c,(i+1)%8));
+            Link(Ring(c,1), Ring(c,8));
+            Link(Ring(c,5), Ring(c,8));
+            int direction = c switch { < 4 => 2, < 6 => 4, < 10 => 6, _ => 0 };
+            Link(Ring(c,direction), Ring((c+1)%Clusters.Length,(direction+4)%8));
+        }
+        Link(15, Ring(1,4));
+        Link(15, Ring(2,5));
+        Link(16, Ring(2,3));
+        Link(16, Ring(3,4));
+        Link(24, Ring(5,6));
+        Link(25, Ring(5,5));
+        Link(23, Ring(7,0));
+        Link(34, Ring(8,0));
+        Link(5, Ring(9,0));
+        Link(7, Ring(11,3));
+        Link(6, Ring(11,2));
+        return graph;
+    }
+
+    public static IEnumerable<int> Neighbors(int index) => Graph[index];
+
+    private static IEnumerable<int> InnerNeighbors(int index)
     {
         if (index < TravelStart)
         {
@@ -90,7 +137,139 @@ public sealed record Passive(string Name, string Summary, Trait Effect, int Valu
 
         new("Surefoot", "+3 DEX", Trait.Dexterity, 3),
         new("Balance of Body", "+1 all stats", Trait.AllAttributes, 1),
-        new("Endurance", "+3 STR", Trait.Strength, 3)
+        new("Endurance", "+3 STR", Trait.Strength, 3),
+
+        // Bloodstone
+        new("Bloodstone Health", "+6 HP", Trait.Health, 6),
+        new("Bloodstone Strength", "+4 STR", Trait.Strength, 4),
+        new("Bloodstone Health on kill", "+2 HP/kill", Trait.HealthOnKill, 2),
+        new("Bloodstone Fire", "+12% fire res", Trait.Fire, 12),
+        new("Bloodstone Health", "+6 HP", Trait.Health, 6),
+        new("Bloodstone Chaos", "+12% chaos res", Trait.Chaos, 12),
+        new("Bloodstone Armor", "+1 armor", Trait.Armor, 1),
+        new("Bloodstone Strength", "+4 STR", Trait.Strength, 4),
+        new("Red Pact", "Red Pact", Trait.Pact, 1, "+2 health per basic hit. Maximum energy shield is halved."),
+
+        // Winter
+        new("Winter Cold", "+12% cold res", Trait.Cold, 12),
+        new("Winter Shield", "+5 shield", Trait.Shield, 5),
+        new("Winter Power", "+6% skill power", Trait.SkillPower, 6),
+        new("Winter Shatter", "+12% vs chilled", Trait.ChillDamage, 12),
+        new("Winter Intelligence", "+4 INT", Trait.Intelligence, 4),
+        new("Winter Mana", "+6 mana", Trait.Mana, 6),
+        new("Winter Cold", "+12% cold res", Trait.Cold, 12),
+        new("Winter Recovery", "−5% cooldown", Trait.Recovery, 5),
+        new("Permafrost", "+35% vs chilled", Trait.ChillDamage, 35),
+
+        // Astral
+        new("Astral Mana", "+8 mana", Trait.Mana, 8),
+        new("Astral Intelligence", "+4 INT", Trait.Intelligence, 4),
+        new("Astral Flow", "+2 mana/s", Trait.ManaRegen, 2),
+        new("Astral Mana on kill", "+3 MP/kill", Trait.ManaOnKill, 3),
+        new("Astral Power", "+6% skill power", Trait.SkillPower, 6),
+        new("Astral Shield", "+5 shield", Trait.Shield, 5),
+        new("Astral Mana", "+8 mana", Trait.Mana, 8),
+        new("Astral Intelligence", "+4 INT", Trait.Intelligence, 4),
+        new("Starwell", "Starwell", Trait.Starwell, 1, "Double maximum mana. Skills cost 25% more mana."),
+
+        // Storm
+        new("Storm Lightning", "+12% light. res", Trait.Lightning, 12),
+        new("Storm Recovery", "−5% cooldown", Trait.Recovery, 5),
+        new("Storm Flow", "+2 mana/s", Trait.ManaRegen, 2),
+        new("Storm Power", "+6% skill power", Trait.SkillPower, 6),
+        new("Storm Lightning", "+12% light. res", Trait.Lightning, 12),
+        new("Storm Dexterity", "+4 DEX", Trait.Dexterity, 4),
+        new("Storm Tempo", "+6% atk rate", Trait.AttackRate, 6),
+        new("Storm Mana on hit", "+1 MP/hit", Trait.ManaOnHit, 1),
+        new("Thunderhead", "−15% cooldown", Trait.Recovery, 15),
+
+        // Rime
+        new("Rime Cold", "+12% cold res", Trait.Cold, 12),
+        new("Rime Intelligence", "+4 INT", Trait.Intelligence, 4),
+        new("Rime Shatter", "+12% vs chilled", Trait.ChillDamage, 12),
+        new("Rime Speed", "+5% speed", Trait.Speed, 5),
+        new("Rime Hunt", "+10% vs boss", Trait.BossDamage, 10),
+        new("Rime Mana on hit", "+1 MP/hit", Trait.ManaOnHit, 1),
+        new("Rime Shatter", "+12% vs chilled", Trait.ChillDamage, 12),
+        new("Rime Dexterity", "+4 DEX", Trait.Dexterity, 4),
+        new("Whiteout", "Whiteout", Trait.Whiteout, 1, "Basic hits chill enemies. Basic attack rate drops by 20%."),
+
+        // Hunter
+        new("Hunter Tempo", "+6% atk rate", Trait.AttackRate, 6),
+        new("Hunter Dexterity", "+4 DEX", Trait.Dexterity, 4),
+        new("Hunter Speed", "+5% speed", Trait.Speed, 5),
+        new("Hunter Hunt", "+10% vs boss", Trait.BossDamage, 10),
+        new("Hunter Damage", "+2 damage", Trait.Damage, 2),
+        new("Hunter Mana on kill", "+3 MP/kill", Trait.ManaOnKill, 3),
+        new("Hunter Dexterity", "+4 DEX", Trait.Dexterity, 4),
+        new("Hunter Tempo", "+6% atk rate", Trait.AttackRate, 6),
+        new("Deadeye", "+35% vs boss", Trait.BossDamage, 35),
+
+        // Dervish
+        new("Dervish Tempo", "+6% atk rate", Trait.AttackRate, 6),
+        new("Dervish Mana on hit", "+1 MP/hit", Trait.ManaOnHit, 1),
+        new("Dervish Damage", "+2 damage", Trait.Damage, 2),
+        new("Dervish Dexterity", "+4 DEX", Trait.Dexterity, 4),
+        new("Dervish Speed", "+5% speed", Trait.Speed, 5),
+        new("Dervish Health on kill", "+2 HP/kill", Trait.HealthOnKill, 2),
+        new("Dervish Tempo", "+6% atk rate", Trait.AttackRate, 6),
+        new("Dervish Lightning", "+12% light. res", Trait.Lightning, 12),
+        new("Frenzy", "Frenzy", Trait.Frenzy, 1, "+50% basic attack rate. Lose 30% skill power."),
+
+        // Wind
+        new("Wind Speed", "+5% speed", Trait.Speed, 5),
+        new("Wind Dexterity", "+4 DEX", Trait.Dexterity, 4),
+        new("Wind Mana", "+6 mana", Trait.Mana, 6),
+        new("Wind Recovery", "−5% cooldown", Trait.Recovery, 5),
+        new("Wind Speed", "+5% speed", Trait.Speed, 5),
+        new("Wind Lightning", "+12% light. res", Trait.Lightning, 12),
+        new("Wind Health", "+6 HP", Trait.Health, 6),
+        new("Wind Dexterity", "+4 DEX", Trait.Dexterity, 4),
+        new("Tailwind", "+18% speed", Trait.Speed, 18),
+
+        // Veil
+        new("Veil Fire", "+12% fire res", Trait.Fire, 12),
+        new("Veil Cold", "+12% cold res", Trait.Cold, 12),
+        new("Veil Lightning", "+12% light. res", Trait.Lightning, 12),
+        new("Veil Chaos", "+12% chaos res", Trait.Chaos, 12),
+        new("Veil Balance", "+2 all stats", Trait.AllAttributes, 2),
+        new("Veil Fire", "+12% fire res", Trait.Fire, 12),
+        new("Veil Cold", "+12% cold res", Trait.Cold, 12),
+        new("Veil Chaos", "+12% chaos res", Trait.Chaos, 12),
+        new("Nightfall", "Nightfall", Trait.Nightfall, 1, "+30% to all four resistances. Armor becomes zero."),
+
+        // Forge
+        new("Forge Armor", "+1 armor", Trait.Armor, 1),
+        new("Forge Strength", "+4 STR", Trait.Strength, 4),
+        new("Forge Health", "+6 HP", Trait.Health, 6),
+        new("Forge Fire", "+12% fire res", Trait.Fire, 12),
+        new("Forge Armor", "+1 armor", Trait.Armor, 1),
+        new("Forge Health on kill", "+2 HP/kill", Trait.HealthOnKill, 2),
+        new("Forge Strength", "+4 STR", Trait.Strength, 4),
+        new("Forge Chaos", "+12% chaos res", Trait.Chaos, 12),
+        new("Tempered", "+3 armor", Trait.Armor, 3),
+
+        // Titan
+        new("Titan Strength", "+4 STR", Trait.Strength, 4),
+        new("Titan Damage", "+2 damage", Trait.Damage, 2),
+        new("Titan Hunt", "+10% vs boss", Trait.BossDamage, 10),
+        new("Titan Health on kill", "+2 HP/kill", Trait.HealthOnKill, 2),
+        new("Titan Damage", "+2 damage", Trait.Damage, 2),
+        new("Titan Health", "+6 HP", Trait.Health, 6),
+        new("Titan Tempo", "+6% atk rate", Trait.AttackRate, 6),
+        new("Titan Strength", "+4 STR", Trait.Strength, 4),
+        new("Overrun", "Overrun", Trait.Overrun, 1, "+60% damage against enemies below half life. Lose 15% against others."),
+
+        // Bulwark
+        new("Bulwark Health", "+6 HP", Trait.Health, 6),
+        new("Bulwark Armor", "+1 armor", Trait.Armor, 1),
+        new("Bulwark Fire", "+12% fire res", Trait.Fire, 12),
+        new("Bulwark Strength", "+4 STR", Trait.Strength, 4),
+        new("Bulwark Health", "+6 HP", Trait.Health, 6),
+        new("Bulwark Shield", "+5 shield", Trait.Shield, 5),
+        new("Bulwark Health on kill", "+2 HP/kill", Trait.HealthOnKill, 2),
+        new("Bulwark Chaos", "+12% chaos res", Trait.Chaos, 12),
+        new("Stronghold", "+25 HP", Trait.Health, 25),
     };
 }
 
@@ -104,8 +283,8 @@ public sealed class PassiveEffects
     }
 
     public int this[Trait effect] => _totals.GetValueOrDefault(effect);
-    public int AttackRate => 100 + this[Trait.AttackRate];
-    public int SkillPower => 100 + this[Trait.SkillPower] + 40 * this[Trait.Conduit];
+    public int AttackRate => 100 + this[Trait.AttackRate] + 50 * this[Trait.Frenzy] - 20 * this[Trait.Whiteout];
+    public int SkillPower => 100 + this[Trait.SkillPower] - 30 * this[Trait.Frenzy] + 40 * this[Trait.Conduit];
     public int Cooldown => 100 - this[Trait.Recovery] - 20 * this[Trait.Conduit];
 
     public Attributes Apply(Attributes stats)
@@ -115,9 +294,15 @@ public sealed class PassiveEffects
             stats.Dexterity + this[Trait.Dexterity] + all, stats.Intelligence + this[Trait.Intelligence] + all);
     }
 
-    public int Hit(int damage, bool guardian)
+    public int MaxHealth(Attributes stats) => stats.MaxHealth + this[Trait.Health];
+    public int MaxMana(Attributes stats) => (stats.MaxMana + this[Trait.Mana]) * (1 + this[Trait.Starwell]);
+    public int ShieldTenths(Attributes stats) => (stats.MaxShieldTenths + 10 * this[Trait.Shield]) / (1 + this[Trait.Pact]);
+
+    public int Hit(int damage, bool guardian, bool chilled = false, bool wounded = false)
     {
         int bonus = guardian ? this[Trait.BossDamage] + 60 * this[Trait.Pursuit] : -15 * this[Trait.Pursuit];
+        if (chilled) bonus += this[Trait.ChillDamage];
+        bonus += (wounded ? 60 : -15) * this[Trait.Overrun];
         return System.Math.Max(1, damage * (100 + bonus) / 100);
     }
 }

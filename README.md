@@ -56,13 +56,26 @@ The backpack holds 16 items and starts with six. Drops require between two level
 
 Press **P** to spend your three starting points. Each class starts at the gold marker on its own +3 attribute node. Three travel nodes separate each pair of class starts. Gain +3 to your class attribute, then +1 to all attributes, then +3 to the destination attribute. Reaching the other starting node costs four additional points. Each branch has nine nodes and two routes to its keystone. Only one keystone can be active.
 
-Use the mouse wheel or **− / +** to zoom from 75% to 250%. Drag empty space to pan. Click the percentage to reset the view. Press **Ctrl+F** or select the search box and type part of a passive name. **Enter** or **Next** cycles through matches, including locked nodes. Clear the field to remove highlights.
+Use the mouse wheel or **− / +** to zoom from 40% to 250%. Drag empty space to pan. **Overview** shows all 144 nodes. Hover or search for a distant node to preview a route and its remaining point cost. The preview avoids unallocated keystones so it never assumes a tradeoff. Click the percentage to reset the view. Press **Ctrl+F** or select the search box and type part of a passive name. **Enter** or **Next** cycles through matches, including locked nodes. Clear the field to remove highlights.
 
 | Branch | Focus | Keystone | Tradeoff |
 | --- | --- | --- | --- |
 | Warrior (STR) | Damage, armor and health on kill | Bastion adds 5 armor and 10 STR | −25% movement speed |
 | Mage (INT) | Mana, skill power and cooldowns | Conduit adds 40% skill power and reduces cooldowns by 20% | +5 mana per cast |
 | Ranger (DEX) | Movement, basic attacks and guardian damage | Pursuit adds 60% guardian damage | −15% damage against other enemies |
+
+The outer ring connects twelve clusters. Each has eight smaller passives and a central reward. Stars mark bonuses you can combine freely. Winter rewards damage against chilled targets, Storm reduces cooldowns, Hunter increases guardian damage, Wind improves movement, Forge adds armor and Bulwark adds health.
+
+Diamonds mark keystones. The six outer keystones share the one-keystone limit with the three class keystones.
+
+| Cluster | Keystone | Benefit | Tradeoff |
+| --- | --- | --- | --- |
+| Bloodstone | Red Pact | Heal 2 per basic hit | Half maximum energy shield |
+| Astral | Starwell | Double maximum mana | Skills cost 25% more mana, rounded up |
+| Rime | Whiteout | Basic hits chill | −20% basic attack rate |
+| Dervish | Frenzy | +50% basic attack rate | −30% skill power |
+| Veil | Nightfall | +30% to each resistance | Zero armor |
+| Titan | Overrun | +60% damage against enemies below half health | −15% damage against other targets |
 
 Click a learned node to refund it if every dependent node still has a path to your class marker. **Refund All** resets the tree for free. Changing maximum HP or mana never refills a pool. Removing capacity caps the current value at the new maximum.
 

@@ -14,6 +14,19 @@ public partial class HollowTest : Node
             build.Reset();
             build.Origin = role;
             int root = role switch { Archetype.Warrior => 0, Archetype.Mage => 9, _ => 18 };
+            for (int target = 0; target < CharacterBuild.Tree.Count; target++)
+            {
+                var route = build.RouteTo(target);
+                if (route.Count == 0 || route[0] != root || route[^1] != target)
+                    throw new Exception($"Unreachable passive {target} from {role}");
+                foreach (int step in route)
+                {
+                    if (!build.Available(step)) throw new Exception($"Invalid route to {target}");
+                    build.Learn(step);
+                }
+                if (!build.CanRefund(target)) throw new Exception($"Cannot refund {target}");
+                build.Reset();
+            }
             for (int i = 0; i < CharacterBuild.Tree.Count; i++)
                 if (build.Available(i) != (i == root)) throw new Exception("Wrong class start");
             for (int i = root; i < root + Passive.BranchSize; i++)
@@ -51,6 +64,38 @@ public partial class HollowTest : Node
             build.Learn(other + 8);
             if (!build.Learned(other + 8)) throw new Exception("Keystone replacement failed");
         }
+    }
+
+    private static void CheckSpecializations()
+    {
+        int Find(Trait effect)
+        {
+            for (int i = 0; i < Passive.Nodes.Count; i++)
+                if (Passive.Nodes[i].Effect == effect) return i;
+            throw new Exception($"Missing trait {effect}");
+        }
+        PassiveEffects Effect(Trait trait) => new([Find(trait)]);
+        var stats = Attributes.For(Archetype.Mage);
+        var frenzy = Effect(Trait.Frenzy);
+        var overrun = Effect(Trait.Overrun);
+        if (frenzy.AttackRate != 150 || frenzy.SkillPower != 70 ||
+            Effect(Trait.Whiteout).AttackRate != 80 ||
+            Effect(Trait.Pact).ShieldTenths(stats) != stats.MaxShieldTenths / 2 ||
+            Effect(Trait.Starwell).MaxMana(stats) != stats.MaxMana * 2 ||
+            overrun.Hit(100, false) != 85 || overrun.Hit(100, false, wounded: true) != 160 ||
+            Effect(Trait.ChillDamage).Hit(100, false, chilled: true) != 112)
+            throw new Exception("Outer passives did not apply their modifiers");
+
+        var build = new CharacterBuild();
+        for (int i = 0; i < 100; i++) build.RewardKill(4);
+        build.Toggle(build.Items[2]);
+        foreach (int step in build.RouteTo(Find(Trait.Nightfall))) build.Learn(step);
+        if (build.Armor != 0 || build.Resistance(IncomingDamage.Chaos) < 30 ||
+            build.RouteTo(Find(Trait.Frenzy)).Count > 0) throw new Exception("Nightfall tradeoff failed");
+        build.Reset();
+        if (build.Armor != 2 || build.Resistance(IncomingDamage.Chaos) != 0) throw new Exception("Reset failed");
+        foreach (int step in build.RouteTo(Find(Trait.Starwell))) build.Learn(step);
+        if (build.Skills.Effective(Skill.Frost).Mana != 15) throw new Exception("Starwell cost failed");
     }
 
     private static void CheckGear()
@@ -182,6 +227,7 @@ public partial class HollowTest : Node
             {
                 case 0:
                     CheckPassives();
+                    CheckSpecializations();
                     CheckProgression();
                     CheckGear();
                     break;

@@ -73,6 +73,7 @@ public sealed partial class CharacterBuild
         var bonuses = _equipped.Values.Select(item => item.Bonus).ToArray();
         Damage = 10 + bonuses.Sum(b => b.Power) + Effects[Trait.Damage];
         Armor = bonuses.Sum(b => b.Guard) + Effects[Trait.Armor] + 5 * Effects[Trait.Bastion];
+        if (Effects[Trait.Nightfall] > 0) Armor = 0;
         SpeedPercent = 100 + bonuses.Sum(b => b.Haste) + Effects[Trait.Speed] - 25 * Effects[Trait.Bastion];
     }
 
@@ -111,6 +112,31 @@ public sealed partial class CharacterBuild
 
     public bool Available(int index) => Points > 0 && !Learned(index) &&
         (!Tree[index].Keystone || !HasKeystone) && (Root(index) || Passive.Neighbors(index).Any(Learned));
+
+    // Walk back to the nearest allocated node without forcing a keystone choice.
+    public IReadOnlyList<int> RouteTo(int target)
+    {
+        if (Learned(target) || (HasKeystone && Tree[target].Keystone)) return [];
+        var pending = new Queue<int>();
+        var towardTarget = new Dictionary<int,int> { [target] = -1 };
+        pending.Enqueue(target);
+        while (pending.TryDequeue(out int node))
+        {
+            if (Learned(node) || (_learned.Count == 0 && Root(node)))
+            {
+                var route = new List<int>();
+                for (int i = Learned(node) ? towardTarget[node] : node; i >= 0; i = towardTarget[i])
+                    route.Add(i);
+                return route;
+            }
+            foreach (int next in Passive.Neighbors(node))
+            {
+                if (Tree[next].Keystone && !Learned(next)) continue;
+                if (towardTarget.TryAdd(next, node)) pending.Enqueue(next);
+            }
+        }
+        return [];
+    }
 
     public bool CanRefund(int index)
     {

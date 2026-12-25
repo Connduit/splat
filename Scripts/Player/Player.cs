@@ -10,9 +10,9 @@ public partial class Player : CharacterBody2D
     {
         Build.PassivesChanged += () =>
         {
-            Health.Resize(Stats.MaxHealth);
-            Mana.Resize(Stats.MaxMana);
-            Shield.Resize(Stats.MaxShieldTenths);
+            Health.Resize(Build.Effects.MaxHealth(Stats));
+            Mana.Resize(Build.Effects.MaxMana(Stats));
+            Shield.Resize(Build.Effects.ShieldTenths(Stats));
         };
     }
 
@@ -136,7 +136,7 @@ public partial class Player : CharacterBody2D
             if (child is not Hollow mob || mob.IsQueuedForDeletion() || !attack.Hits(this, end, mob)) continue;
             if (basic && attack.Type != DamageType.Spell && Avoid(ref _missCredit, Stats.MissChance)) continue;
             var effects = Build.Effects;
-            int hit = effects.Hit(damage, mob.Guardian != null);
+            int hit = effects.Hit(damage, mob.Guardian != null, mob.Chilled, mob.Health.Current * 2 < mob.Health.Maximum);
             if (basic && attack.Type == DamageType.MeleePhysical)
             {
                 _meleeRemainder += hit * Stats.MeleePercent;
@@ -145,7 +145,8 @@ public partial class Player : CharacterBody2D
             }
             if (links.HasFlag(Support.Cull) && mob.Health.Current * 2 < mob.Health.Maximum) hit = hit * 3 / 2;
             if (links.HasFlag(Support.Drain)) Health.SetCurrent(Health.Current + 2);
-            if (links.HasFlag(Support.Rime) || chill) mob.Chill();
+            if (basic && effects[Trait.Pact] > 0) Health.SetCurrent(Health.Current + 2);
+            if (links.HasFlag(Support.Rime) || chill || (basic && effects[Trait.Whiteout] > 0)) mob.Chill();
             if (basic) Mana.SetCurrent(Mana.Current + effects[Trait.ManaOnHit]);
             if (!mob.TakeHit(hit)) continue;
             Health.SetCurrent(Health.Current + effects[Trait.HealthOnKill]);

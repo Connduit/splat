@@ -187,6 +187,14 @@ public partial class MenuTest : Node
             if (Find("FitTree").Text != "100%") throw new Exception("Wheel zoom failed");
             Click("ZoomOut");
             if (Find("FitTree").Text != "75%") throw new Exception("Zoom out failed");
+            Click("Overview");
+            for (int i = 0; i < nodes.Length; i++)
+                if (!treeView.GetGlobalRect().Encloses(Find("Passive" + i).GetGlobalRect()))
+                    throw new Exception($"Missing {i} from overview");
+            Query("Red Pact");
+            if (!treeView.GetGlobalRect().Encloses(Find("Passive44").GetGlobalRect()))
+                throw new Exception("Outer search did not center cluster");
+            Query("");
             Click("FitTree");
             Click("Passive9");
             Click("Passive10");

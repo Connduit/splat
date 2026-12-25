@@ -109,6 +109,7 @@ public sealed class SkillBook(IReadOnlyDictionary<GearSlot, Gear> equipment)
         if (links.HasFlag(Support.Drain)) mana += 3;
         if (links.HasFlag(Support.Cull)) mana += 2;
         if (links.HasFlag(Support.Focus)) cooldown *= 1.35;
+        if (Effects[Trait.Starwell] > 0) mana = (mana * 5 + 3) / 4;
         return info with { Mana = mana + 5 * Effects[Trait.Conduit],
             Cooldown = cooldown * Effects.Cooldown / 100 };
     }

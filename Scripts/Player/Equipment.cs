@@ -31,14 +31,24 @@ public sealed partial class CharacterBuild
         return Enum.GetValues<GearSlot>().FirstOrDefault(s => Crafting.Base(s) == kind && Worn(s) == null, kind);
     }
 
-    public int Resistance(IncomingDamage type) => Math.Min(75, _equipped.Values.Sum(g => type switch
+    public int Resistance(IncomingDamage type)
     {
-        IncomingDamage.Fire => g.Bonus.Fire,
-        IncomingDamage.Lightning => g.Bonus.Lightning,
-        IncomingDamage.Cold => g.Bonus.Cold,
-        IncomingDamage.Chaos => g.Bonus.Chaos,
-        _ => 0
-    }));
+        if (type == IncomingDamage.Physical) return 0;
+        int bonus = type switch
+        {
+            IncomingDamage.Fire => Effects[Trait.Fire],
+            IncomingDamage.Lightning => Effects[Trait.Lightning],
+            IncomingDamage.Cold => Effects[Trait.Cold],
+            _ => Effects[Trait.Chaos]
+        };
+        return Math.Min(75, bonus + 30 * Effects[Trait.Nightfall] + _equipped.Values.Sum(g => type switch
+        {
+            IncomingDamage.Fire => g.Bonus.Fire,
+            IncomingDamage.Lightning => g.Bonus.Lightning,
+            IncomingDamage.Cold => g.Bonus.Cold,
+            _ => g.Bonus.Chaos
+        }));
+    }
 
     public int Mitigate(int amount, IncomingDamage type) => Math.Max(1, type == IncomingDamage.Physical
         ? amount - Armor : (amount * (100 - Resistance(type)) + 50) / 100);

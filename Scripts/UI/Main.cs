@@ -73,7 +73,7 @@ public partial class Main : Node
         if (run != null)
         {
             var player = _crypt.GetNode<Player>("Player");
-            player.Build.Restore(run.Build);
+            player.Build.Restore(run.Build, run.ClearedWaves);
             player.Restore(run.Player);
             _crypt.RestoreWave(run);
             player.GetNode<Camera2D>("Camera2D").ForceUpdateScroll();

@@ -779,7 +779,7 @@ public partial class MenuTest : Node
                     throw new Exception("Timed pack missing with no kills");
                 crypt._PhysicsProcess(3.5);
                 var mobs = crypt.GetChildren().OfType<Hollow>().ToArray();
-                if (mobs.Length != expectedMobs || crypt.Incoming != 0) throw new Exception("Wave spawn total");
+                if (player.Build.ClassPoints != (wave - 1) / 5 || mobs.Length != expectedMobs || crypt.Incoming != 0) throw new Exception("Wave spawn total");
                 if (mobs.Count(m => m.Guardian != null) != (wave % 5 == 0 ? 1 : 0))
                     throw new Exception("Guardian placement failed");
                 foreach (var mob in mobs)
@@ -809,12 +809,19 @@ public partial class MenuTest : Node
                 {
                     crypt.SetAutoWaves(true);
                     crypt._PhysicsProcess(10);
-                    if (player.Build.ResistancePenalty != wave / 5 * 20 || !crypt.BossCleared || crypt.Wave != wave || crypt.Finished)
+                    if (player.Build.ClassPoints != wave / 5 || player.Build.ResistancePenalty != wave / 5 * 20 || !crypt.BossCleared || crypt.Wave != wave || crypt.Finished)
                         throw new Exception("Skipped boss storage");
                     for (int frame = 0; frame < 16; frame++)
                         await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
                     if (wave == 5)
                     {
+                        Press(Key.P);
+                        Click("ClassTree");
+                        Click("Passive" + ClassPassives.Start);
+                        if (player.Stats.Intelligence != 20 || player.Build.ClassPoints != 0)
+                            throw new Exception("Wave 5 path purchase");
+                        Click("RefundAll");
+                        Escape();
                         CheckSpending(crypt, main.VaultPath + ".payments");
                         player.Build.Skills.Stored(Support.Rime)!.Gain(125);
                         Talk("Chest");
@@ -934,9 +941,8 @@ public partial class MenuTest : Node
             while (player.Build.Level < 5) player.Build.RewardKill(4);
             Press(Key.P);
             Click("ClassTree");
-            Click("Passive" + ClassPassives.Start);
-            if (player.Stats.Intelligence != 20 || player.Build.Points != 7 || player.Build.ClassPoints != 0) throw new Exception("Mage path purchase");
-            Click("RefundAll");
+            if (!Find("Passive" + ClassPassives.Start).Disabled || player.Build.Points != 7 || player.Build.ClassPoints != 0)
+                throw new Exception("Level 5 should only grant shared points");
             Escape();
             var arena = main.GetNode<Crypt>("Crypt");
             foreach (bool shop in new[] { false, true })

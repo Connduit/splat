@@ -15,10 +15,10 @@ public partial class Crypt : Node2D
     public bool BossCleared => GuardianName(Wave) != null && Remaining == 0 && _player.Health.Current > 0;
     public bool Finished => _player.Health.Current == 0;
 
-    private void UpdatePenalty()
+    private void UpdateWaveProgress()
     {
         int cleared = Wave - 1 + (BossCleared ? 1 : 0);
-        _player.Build.ResistancePenalty = cleared / 5 * 20;
+        _player.Build.UpdateWaveProgress(cleared);
     }
     private Player _player = null!;
     public static string? GuardianName(int wave) => (wave % EndlessThreshold) switch
@@ -63,7 +63,7 @@ public partial class Crypt : Node2D
             }
             return;
         }
-        if (Wave % 5 == 0 && _player.Build.ResistancePenalty < Wave / 5 * 20) UpdatePenalty();
+        if (Wave % ClassPassives.PointInterval == 0 && _player.Build.ClearedMilestones < Wave / ClassPassives.PointInterval) UpdateWaveProgress();
         if (!AutoWaves || GuardianName(Wave) != null) return;
         if (WaveCountdown == WaveDelay)
         {
@@ -108,7 +108,7 @@ public partial class Crypt : Node2D
         ArrivalTime = ReinforcementDelay;
         WaveCountdown = WaveDelay;
         Wave++;
-        UpdatePenalty();
+        UpdateWaveProgress();
         int relocated = 0;
         // Fill each patrol once before widening the formations.
         for (int i = 0; i < count; i++)
@@ -179,7 +179,7 @@ public partial class Crypt : Node2D
             AddChild(mob);
             mob.Restore(state);
         }
-        UpdatePenalty();
+        UpdateWaveProgress();
         foreach (var drop in run.Drops)
             AddChild(new LootDrop { Position = drop.Position, DroppedOrb = drop.Orb,
                 Contents = new Loot(drop.Gold, drop.Item?.Restore()) });

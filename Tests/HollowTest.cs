@@ -13,24 +13,28 @@ public partial class HollowTest : Node
             var hero = new CharacterBuild { Origin = role };
             int first = ClassPassives.Start;
             if (hero.Available(first)) throw new Exception("Class paths unlocked too early");
-            while (hero.Level < 4) hero.RewardKill(4);
+            hero.UpdateWaveProgress(4);
             if (hero.ClassPoints != 0 || hero.Available(first)) throw new Exception("Early path point");
-            while (hero.Level < 5) hero.RewardKill(4);
+            hero.UpdateWaveProgress(5);
             hero.Learn(first);
-            if (!hero.Learned(first) || hero.Points != 7 || hero.ClassPoints != 0 || hero.Available(first + 1))
-                throw new Exception("Class path level gate or point cost");
-            while (hero.Level < 9) hero.RewardKill(4);
+            if (!hero.Learned(first) || hero.Points != 3 || hero.ClassPoints != 0 || hero.Available(first + 1))
+                throw new Exception("Class path wave gate or point cost");
+            hero.UpdateWaveProgress(9);
             if (hero.ClassPoints != 0) throw new Exception("Early second point");
-            while (hero.Level < 10) hero.RewardKill(4);
+            hero.UpdateWaveProgress(10);
+            var resumed = new CharacterBuild { Origin = role };
+            resumed.Restore(hero.Capture(), 10);
+            resumed.UpdateWaveProgress(10);
+            if (!resumed.Learned(first) || resumed.ClassPoints != 1) throw new Exception("Duplicate or lost wave reward");
             int otherPath = first + ClassPassives.PathSize;
             hero.Learn(otherPath);
             if (hero.Learned(otherPath) || hero.RouteTo(otherPath).Count != 0 ||
                 hero.ClassPoints != 1 || !hero.Available(first + 1)) throw new Exception("Path exclusivity");
             var legacy = new CharacterBuild { Origin = role };
-            legacy.Restore(hero.Capture() with { Passives = [hero.FirstPath * Passive.BranchSize, first, otherPath] });
-            if (legacy.ClassPoints != 2 || legacy.Points != 11 || !legacy.Available(otherPath))
+            legacy.Restore(hero.Capture() with { Passives = [hero.FirstPath * Passive.BranchSize, first, otherPath] }, 10);
+            if (legacy.ClassPoints != 2 || legacy.Points != 2 || !legacy.Available(otherPath))
                 throw new Exception("Legacy multi-path reset");
-            while (hero.Level < 15) hero.RewardKill(4);
+            hero.UpdateWaveProgress(15);
             hero.CollectGold(20);
             hero.Reset();
             hero.Learn(hero.FirstPath * Passive.BranchSize);

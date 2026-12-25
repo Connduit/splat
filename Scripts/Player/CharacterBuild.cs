@@ -161,7 +161,16 @@ public sealed partial class CharacterBuild
     public int NextLevel => 100 + 50 * (Level - 1);
     public int Gold { get; private set; }
     public int Points => Level + 2 - _learned.Count(i => i < Tree.Count);
-    public int ClassPoints => Level / ClassPassives.PointInterval - _learned.Count(i => i >= Tree.Count);
+    public int ClearedMilestones { get; private set; }
+    internal void UpdateWaveProgress(int clearedWaves, bool announce = true)
+    {
+        int milestones = clearedWaves / ClassPassives.PointInterval;
+        if (milestones <= ClearedMilestones) return;
+        ClearedMilestones = milestones;
+        if (announce) Rewarded?.Invoke("+1 class path point");
+    }
+
+    public int ClassPoints => ClearedMilestones - _learned.Count(i => i >= Tree.Count);
     public bool PathLocked(int index) => index >= Tree.Count && _learned.Any(i =>
         i >= Tree.Count && ClassPassives.Path(i) != ClassPassives.Path(index));
     public int ResetCost => _learned.Count;
@@ -266,7 +275,7 @@ public sealed partial class CharacterBuild
     public bool Root(int index) => index < Tree.Count ? index == FirstPath * Passive.BranchSize :
         (index - Tree.Count) % ClassPassives.PathSize == 0;
 
-    public bool Available(int index) => !PathLocked(index) && (index < Tree.Count ? Points : ClassPoints) > 0 && Level >= ClassPassives.Level(index) && !Learned(index) &&
+    public bool Available(int index) => !PathLocked(index) && (index < Tree.Count ? Points : ClassPoints) > 0 && !Learned(index) &&
         (!Node(index).Keystone || !HasKeystone) && (Root(index) || ClassPassives.Neighbors(index).Any(Learned));
 
     // Walk back to the nearest allocated node without forcing a keystone choice.
@@ -365,8 +374,6 @@ public sealed partial class CharacterBuild
         }
         string reward = $"+{xp} XP";
         if (Level > previous) reward += $"   Level {Level}  +1 shared point";
-        if (Level / ClassPassives.PointInterval > previous / ClassPassives.PointInterval)
-            reward += "  +1 class path point";
         Rewarded?.Invoke(reward);
         return overflow;
     }

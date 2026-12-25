@@ -64,8 +64,9 @@ public sealed partial class CharacterBuild
     }
 
     // Called once on a freshly configured player before the HUD is bound.
-    internal void Restore(BuildSave state)
+    internal void Restore(BuildSave state, int clearedWaves = 0)
     {
+        UpdateWaveProgress(clearedWaves, announce: false);
         Level = state.Level;
         Experience = state.Experience;
         _learned.UnionWith(state.Passives);
@@ -119,6 +120,8 @@ internal sealed record RunSave(int Version, string Name, Archetype Class, string
     int Wave, bool Auto, double Countdown, int Incoming, double Arrival, PlayerSave Player, BuildSave Build,
     EnemySave[] Enemies, DropSave[] Drops)
 {
+    public int ClearedWaves => Incoming == 0 && Enemies.Length == 0 ? Wave : Wave - 1;
+
     private static readonly JsonSerializerOptions Options = new() { IncludeFields = true };
 
     public static void Write(Crypt crypt, string directory)

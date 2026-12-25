@@ -76,6 +76,8 @@ public partial class CharacterPanel : ColorRect
     public void Bind(Player player)
     {
         _player = player;
+        Build.Rewarded += RefreshWavePoints;
+        TreeExiting += () => Build.Rewarded -= RefreshWavePoints;
         Color = new Color("08060bcc");
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         Hide();
@@ -298,7 +300,7 @@ public partial class CharacterPanel : ColorRect
         string state = Build.Learned(index)
             ? Build.CanRefund(index) ? "Refund · 1 gold" : "Requires 1 gold and no dependencies"
             : Build.PathLocked(index) ? "Refund your current path to switch"
-            : Build.Level < ClassPassives.Level(index) ? $"Requires level {ClassPassives.Level(index)}"
+            : Build.ClearedMilestones * ClassPassives.PointInterval < ClassPassives.RequiredWave(index) ? $"Clear wave {ClassPassives.RequiredWave(index)}"
             : node.Keystone && Build.HasKeystone ? "Refund your keystone first"
             : Build.Available(index) ? "Click to learn" : $"{_route.Count} pts to reach · {(_classView ? Build.ClassPoints : Build.Points)} free";
         _detail.Text = $"{node.Name}   ·   {(node.Keystone ? node.Detail : node.Summary)}   ·   {state}";
@@ -350,6 +352,11 @@ public partial class CharacterPanel : ColorRect
             marker + new Vector2(7,0), marker + new Vector2(0,7)], gold);
     }
 
+    private void RefreshWavePoints(string message)
+    {
+        if (_treePanel.IsVisibleInTree() && _classView) Refresh();
+    }
+
     private void Refresh()
     {
         var stats = _player.Stats;
@@ -357,9 +364,9 @@ public partial class CharacterPanel : ColorRect
         _stats.Text = $"STR {stats.Strength}    DEX {stats.Dexterity}    INT {stats.Intelligence}     ·     Damage {_player.AttackDamage:0.##}    Armor {Build.Armor}    Speed {_player.MovementSpeed:0}     ·     Attack rate {Build.AttackRate}%    Skill power {effects.SkillPower}%    Cooldowns {effects.Cooldown}%";
         _refund.Text = $"Refund All · {Build.ResetCost} gold";
         _refund.AddThemeFontSizeOverride("font_size", 14);
-        _points.Text = _classView ? $"{Build.Origin} paths   ·   Lv {Build.Level}   ·   {Build.ClassPoints} class points" :
+        _points.Text = _classView ? $"{Build.Origin} paths   ·   {Build.ClassPoints} points   ·   Next after wave {(Build.ClearedMilestones + 1) * ClassPassives.PointInterval}" :
             $"Shared tree   ·   {Build.Points} points   ·   Drag to pan";
-        _detail.Text = _classView ? "Choose one path. Gain a point every 5 levels. Refund the entire path to switch." :
+        _detail.Text = _classView ? "Choose one path. Gain a point every 5 waves cleared. Refund the entire path to switch." :
             "Hover for details. Refund All resets both trees for 1 gold per point.";
         _route = [];
         if (_matches.Count > 0) Inspect(_matches[_match]);
@@ -386,7 +393,7 @@ public partial class CharacterPanel : ColorRect
             if (i >= ClassPassives.Start)
             {
                 accent = Accents[Build.FirstPath];
-                string gate = Build.PathLocked(i) ? "Locked" : $"Lv {ClassPassives.Level(i)}";
+                string gate = Build.PathLocked(i) ? "Locked" : $"Wave {ClassPassives.RequiredWave(i)}";
                 button.Text = $"{(learned ? "✓ " : "")}{node.Name}  ·  {gate}\n{node.Summary}";
             }
             button.Disabled = !available && !learned;

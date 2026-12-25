@@ -32,7 +32,7 @@ public sealed partial class CharacterBuild
     public bool CanReturnHandGems => UsedSlots + new[] { GearSlot.Weapon, GearSlot.Offhand }
         .Sum(hand => Worn(hand)?.Sockets.Count(g => g != null) ?? 0) <= Capacity;
 
-    public int ResistancePenalty { get; internal set; }
+    public int ResistancePenalty => ClearedMilestones * 20;
     public bool HandsFull => Worn(GearSlot.Weapon)?.TwoHanded == true;
 
     public GearSlot Target(Gear item)

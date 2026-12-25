@@ -280,7 +280,7 @@ public static class ClassPassives
     public const int PointInterval = 5;
     public static int Path(int index) => (index - Start) / PathSize;
     public static int Start => Passive.Nodes.Count;
-    public static int Level(int index) => index < Start ? 1 : ((index - Start) % PathSize) switch
+    public static int RequiredWave(int index) => index < Start ? 0 : ((index - Start) % PathSize) switch
     {
         0 => PointInterval, 1 or 2 => 2 * PointInterval, _ => 3 * PointInterval
     };

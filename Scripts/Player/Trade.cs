@@ -28,6 +28,6 @@ public static class Trade
             GearStat.Damage => 2, GearStat.Armor => 1, GearStat.Speed => 5, _ => 6
         };
         return Gear.FromRolls(item.Name, item.Slot, item.Quality + 1, item.RequiredLevel,
-            [.. item.Rolls, GearRoll.Fixed(stat, increase)], item.TwoHanded, item.Attribute ?? GearAttribute.Str);
+            [.. item.Rolls, GearRoll.Fixed(stat, increase)], item.TwoHanded, item.Attribute ?? GearAttribute.Str, item.Weapon);
     }
 }

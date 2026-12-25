@@ -76,26 +76,7 @@ public partial class ItemSocket : Button
         {
             case GearSlot.Weapon:
                 DrawSetTransform(Size/2, .65f, Vector2.One * scale);
-                DrawLine(new(0,21),new(0,-16),new Color("975835"),5);
-                DrawCircle(new(0,21),3,Brass);
-                if (Item?.TwoHanded == true)
-                {
-                    DrawColoredPolygon([new(-7,5),new(-7,-17),new(0,-27),new(7,-17),new(7,5)],Steel);
-                    DrawLine(new(0,5),new(0,-23),Colors.Ivory,2);
-                    DrawLine(new(-13,6),new(13,6),Brass,4);
-                }
-                else if (Item == null || Item.Name.Contains("blade"))
-                {
-                    DrawColoredPolygon([new(-4,8),new(-4,-15),new(0,-25),new(4,-15),new(4,8)],Steel);
-                    DrawColoredPolygon([new(-4,8),new(-4,-15),new(0,-25),new(0,8)],Colors.Ivory);
-                    DrawPolyline([new(-10,5),new(0,9),new(10,5)],Brass,3,true);
-                }
-                else
-                {
-                    DrawColoredPolygon([new(-16,-20),new(10,-15),new(7,-5),new(-16,1),new(-19,-9)],Steel);
-                    DrawPolyline([new(-16,-20),new(-19,-9),new(-16,1)],Colors.Ivory,3,true);
-                    DrawRect(new Rect2(-3,-18,6,16),Brass);
-                }
+                DrawWeapon(Item?.Weapon ?? WeaponType.Sword, Item?.TwoHanded == true);
                 break;
             case GearSlot.Armor:
                 if (Item?.Name == "Scout cloak")
@@ -181,6 +162,69 @@ public partial class ItemSocket : Button
         {
             DrawColoredPolygon([new(0,0),new(20,0),new(0,20)],Brass);
             DrawPolyline([new(3,7),new(6,10),new(11,4)],Colors.Black,2,true);
+        }
+    }
+
+    private void DrawWeapon(WeaponType type, bool heavy)
+    {
+        var wood = new Color("aa6941");
+        var crystal = new Color("88e6ff");
+        if (type == WeaponType.Bow)
+        {
+            DrawPolyline([new(5,-26),new(-6,-18),new(-12,0),new(-6,18),new(5,26)],wood,4,true);
+            DrawPolyline([new(5,-26),new(12,0),new(5,26)],Colors.Ivory,1.5f,true);
+            DrawLine(new(14,0),new(-21,0),Brass,2,true);
+            DrawColoredPolygon([new(-24,0),new(-15,-5),new(-15,5)],Steel);
+            return;
+        }
+        if (type == WeaponType.Claw)
+        {
+            DrawRect(new Rect2(-14,2,28,14),wood);
+            DrawRect(new Rect2(-15,0,30,5),Brass);
+            for (int x = -10; x <= 10; x += 10)
+                DrawColoredPolygon([new(x-3,0),new(x-3,-15),new(x+4,-24),new(x+3,0)],Steel);
+            return;
+        }
+        DrawLine(new(0,heavy ? 25 : 21),new(0,-16),wood,heavy ? 6 : 4);
+        DrawCircle(new(0,heavy ? 25 : 21),3,Brass);
+        switch (type)
+        {
+            case WeaponType.Axe:
+                DrawColoredPolygon([new(-16,-20),new(10,-15),new(7,-5),new(-16,1),new(-19,-9)],Steel);
+                DrawPolyline([new(-16,-20),new(-19,-9),new(-16,1)],Colors.Ivory,3,true);
+                if (heavy) DrawColoredPolygon([new(0,-15),new(16,-20),new(19,-9),new(16,1),new(0,-5)],Steel);
+                DrawRect(new Rect2(-3,-18,6,16),Brass);
+                break;
+            case WeaponType.Mace:
+                DrawCircle(new(0,-12),heavy ? 14 : 10,Steel);
+                for (int x = -6; x <= 6; x += 6)
+                    DrawLine(new(x,-21),new(x,-3),Shadow,3,true);
+                DrawLine(new(-10,-12),new(10,-12),Brass,4,true);
+                break;
+            case WeaponType.Sceptre:
+                DrawColoredPolygon([new(-13,-21),new(-6,-15),new(0,-26),new(6,-15),new(13,-21),new(6,-5),new(-6,-5)],Brass);
+                DrawCircle(new(0,-13),5,new Color("dd4761"));
+                break;
+            case WeaponType.Staff:
+                DrawArc(new(0,-14),11,-1,4.2f,24,Brass,4,true);
+                DrawCircle(new(0,-14),6,crystal);
+                break;
+            case WeaponType.Wand:
+                DrawLine(new(0,8),new(0,-13),Brass,3,true);
+                DrawColoredPolygon([new(0,-26),new(6,-16),new(0,-8),new(-6,-16)],crystal);
+                DrawCircle(new(0,-16),2,Colors.White);
+                break;
+            case WeaponType.Dagger:
+                DrawColoredPolygon([new(-6,6),new(0,-17),new(6,6)],Steel);
+                DrawLine(new(0,6),new(0,-15),Colors.Ivory,2,true);
+                DrawLine(new(-9,7),new(9,7),Brass,4,true);
+                break;
+            case WeaponType.Sword:
+                int width = heavy ? 7 : 4;
+                DrawColoredPolygon([new(-width,6),new(-width,-16),new(0,-26),new(width,-16),new(width,6)],Steel);
+                DrawLine(new(0,5),new(0,-23),Colors.Ivory,2,true);
+                DrawLine(new(-12,6),new(12,6),Brass,4,true);
+                break;
         }
     }
 }

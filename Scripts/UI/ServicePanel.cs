@@ -531,6 +531,7 @@ public partial class ServicePanel : ColorRect
         if (_message.Text == "") _message.Text = "Select an orb, then gear. Linked gems stay socketed.";
     }
 
+    private int _weaponIndex;
     private void Recipes()
     {
         foreach (var quality in Enum.GetValues<Quality>())
@@ -554,8 +555,15 @@ public partial class ServicePanel : ColorRect
             _ => "Random base stat and two bonuses"
         };
         _page.AddChild(new Label { Position = new(100,187), Text = $"Lv {Build.Level}   ·   {effect}     /     Cost: {cost}" });
-        foreach (var slot in Crafting.Bases) Recipe(slot, (int)slot);
-        Recipe(GearSlot.Weapon, Crafting.Bases.Length, true);
+        var selector = new OptionButton { Name = "WeaponType", Position = new(35,218), Size = new(240,52) };
+        foreach (var type in Weapons.OneHand) selector.AddItem($"1H   ·   {type}");
+        foreach (var type in Weapons.TwoHands) selector.AddItem($"2H   ·   {type}");
+        selector.Select(_weaponIndex);
+        selector.ItemSelected += index => { _weaponIndex = (int)index; Refresh(); };
+        _page.AddChild(selector);
+        bool heavy = _weaponIndex >= Weapons.OneHand.Length;
+        var weapon = Weapons.For(heavy)[heavy ? _weaponIndex - Weapons.OneHand.Length : _weaponIndex];
+        foreach (var slot in Crafting.Bases) Recipe(slot, (int)slot + 1);
         var scroll = ActionButton(_page, "CraftScroll", 545, 398, 240, () =>
         {
             if (Build.MakeScroll()) Refresh($"Identification scrolls   ×{Build.Scrolls}");
@@ -565,16 +573,19 @@ public partial class ServicePanel : ColorRect
         scroll.Disabled = !Build.CanCarry(Currency.Scroll) || !Build.Materials.Covers(CharacterBuild.ScrollCost);
         CurrencyIcon(scroll, Currency.Scroll, 6, 6);
 
-        void Recipe(GearSlot slot, int index, bool twoHanded = false)
+        void Recipe(GearSlot slot, int index)
         {
-            var button = ActionButton(_page, twoHanded ? "CraftGreatsword" : "Craft" + slot,
+            bool twoHanded = slot == GearSlot.Weapon && heavy;
+            var button = ActionButton(_page, "Craft" + slot,
                 35 + index % 3 * 255, 218 + index / 3 * 60, 240, () =>
             {
-                var item = Build.Craft(slot, _quality, twoHanded, _attribute);
+                var item = Build.Craft(slot, _quality, twoHanded, _attribute, weapon);
                 if (item != null) Refresh($"{item.Name}   ·   {item.EffectiveBonus(_player.Stats).Description}");
             });
-            AddIcon(button, slot, null);
-            button.Text = twoHanded ? "Ember greatsword\n2H weapon" : slot == GearSlot.Weapon ? "Ember blade\n1H weapon" :
+            var preview = slot == GearSlot.Weapon ? new Gear(Crafting.WeaponName(weapon, heavy), slot,
+                new Bonus(), _quality, Build.Level, heavy, _attribute, weapon) : null;
+            AddIcon(button, slot, preview);
+            button.Text = preview != null ? $"Craft {weapon}\n{(heavy ? "2H" : "1H")}" :
                 $"{Crafting.Name(slot)}\n{Crafting.Label(slot)}";
             if (Gear.Scales(slot)) button.Text += $" · {_attribute.ToString().ToUpperInvariant()}";
             button.AddThemeFontSizeOverride("font_size", 14);

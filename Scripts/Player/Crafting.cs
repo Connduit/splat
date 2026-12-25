@@ -93,16 +93,25 @@ public static class Crafting
         var quality = orb is Orb.Transmutation or Orb.Alteration ? Quality.Magic : Quality.Rare;
         if (orb == Orb.Regal)
             return Gear.FromRolls(item.Name, item.Slot, quality, item.RequiredLevel,
-                [.. item.Rolls, GearRoll.Fixed(Resistance(random), 18)], item.TwoHanded, item.Attribute ?? GearAttribute.Str);
+                [.. item.Rolls, GearRoll.Fixed(Resistance(random), 18)], item.TwoHanded, item.Attribute ?? GearAttribute.Str, item.Weapon);
         Gear rolled;
-        do rolled = Roll(item.Slot, quality, random, item.RequiredLevel, item.TwoHanded, item.Attribute ?? GearAttribute.Str);
+        do rolled = Roll(item.Slot, quality, random, item.RequiredLevel, item.TwoHanded, item.Attribute ?? GearAttribute.Str, item.Weapon);
         while (rolled.Bonus == item.Bonus);
-        return Gear.FromRolls(item.Name, item.Slot, quality, item.RequiredLevel, rolled.Rolls, item.TwoHanded, item.Attribute ?? GearAttribute.Str);
+        return Gear.FromRolls(item.Name, item.Slot, quality, item.RequiredLevel, rolled.Rolls, item.TwoHanded, item.Attribute ?? GearAttribute.Str, item.Weapon);
     }
 
     private static GearStat Resistance(Random random) => GearStat.Fire + random.Next(4);
 
-    public static Gear Roll(GearSlot slot, Quality quality, Random random, int level = 1, bool twoHanded = false, GearAttribute? attribute = null)
+    public static string WeaponName(WeaponType type, bool twoHanded) => (type, twoHanded) switch
+    {
+        (WeaponType.Sword, true) => "Ember greatsword",
+        (WeaponType.Sword, false) => Name(GearSlot.Weapon),
+        (WeaponType.Axe, true) => "Ember greataxe",
+        (WeaponType.Mace, true) => "Ember maul",
+        _ => $"Ember {type.ToString().ToLowerInvariant()}"
+    };
+
+    public static Gear Roll(GearSlot slot, Quality quality, Random random, int level = 1, bool twoHanded = false, GearAttribute? attribute = null, WeaponType? weapon = null)
     {
         int rarity = (int)quality;
         int scaling = (level - 1) / 4;
@@ -152,7 +161,13 @@ public static class Crafting
         if (Gear.Scales(kind))
         {
             var stat = attribute ?? (GearAttribute)random.Next(3);
-            return Gear.FromRolls(twoHanded ? "Ember greatsword" : Name(slot), slot, quality, level, rolls, twoHanded, stat);
+            if (kind == GearSlot.Weapon)
+            {
+                var types = Weapons.For(twoHanded);
+                var weaponType = weapon ?? types[random.Next(types.Length)];
+                return Gear.FromRolls(WeaponName(weaponType, twoHanded), slot, quality, level, rolls, twoHanded, stat, weaponType);
+            }
+            return Gear.FromRolls(Name(slot), slot, quality, level, rolls, attribute: stat);
         }
         if (kind != GearSlot.Flask) return Gear.FromRolls(Name(slot), slot, quality, level, rolls);
         var type = (FlaskKind)random.Next(3);

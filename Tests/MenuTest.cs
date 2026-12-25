@@ -433,9 +433,14 @@ public partial class MenuTest : Node
             if (!Find("CraftArmor").Disabled) throw new Exception("Insufficient dust ignored");
             Click("Common");
             Click("BaseInt");
+            var weapons = (OptionButton)Find("WeaponType");
+            if (weapons.ItemCount != 12) throw new Exception("Missing weapon recipes");
+            weapons.EmitSignal(OptionButton.SignalName.ItemSelected, Array.IndexOf(Weapons.OneHand, WeaponType.Wand));
+            if (Find("CraftWeapon").GetNode<ItemSocket>("Icon").Item?.Weapon != WeaponType.Wand)
+                throw new Exception("Weapon preview did not change");
             Click("CraftWeapon");
             if (player.Build.Items[^1].Attribute != GearAttribute.Int ||
-                player.Build.Items[^1].Name != "Ember blade" || player.Build.Materials != default ||
+                player.Build.Items[^1].Weapon != WeaponType.Wand || player.Build.Materials != default ||
                 player.Build.Items.Count != 14) throw new Exception("Craft failed");
             Click("Leave");
             Talk("Merchant");
@@ -535,7 +540,7 @@ public partial class MenuTest : Node
             if (oldBlade.Bonus == blade.Bonus || player.Build.Gold != wallet - 5)
                 throw new Exception("Vendor refresh failed");
             Click("BuyBlade");
-            if (player.Build.Items.Single().Bonus != blade.Bonus) throw new Exception("Wrong stock");
+            if (player.Build.Items.Single().Weapon != blade.Weapon || player.Build.Items.Single().Bonus != blade.Bonus) throw new Exception("Wrong stock");
             Click("Leave");
             player.Build.Store(new Gear("Spare", GearSlot.Charm, new Bonus(Guard: 1)));
             Talk("Smith");
@@ -592,7 +597,7 @@ public partial class MenuTest : Node
                 throw new Exception("Withdrawal failed");
             Click("Leave");
             if (bag.IsVisibleInTree()) throw new Exception("Inventory stayed open after leaving chest");
-            var hidden = Crafting.Roll(GearSlot.Weapon, Quality.Magic, new Random(18), 5);
+            var hidden = Crafting.Roll(GearSlot.Weapon, Quality.Magic, new Random(18), 5, weapon: WeaponType.Sceptre);
             hidden.Identified = false;
             player.Build.Store(hidden);
             Press(Key.I);
@@ -745,7 +750,7 @@ public partial class MenuTest : Node
             }
             await Retry();
             var shared = new SharedChest(main.GetNode<Crypt>("Crypt"), player.Build, main.VaultPath);
-            if (!shared.Available || shared.Items.Count != 1 || shared.Items[0].Attribute != hidden.Attribute || shared.Items[0].Bonus != hidden.Bonus ||
+            if (!shared.Available || shared.Items.Count != 1 || shared.Items[0].Weapon != hidden.Weapon || shared.Items[0].Attribute != hidden.Attribute || shared.Items[0].Bonus != hidden.Bonus ||
                 !shared.Items[0].Identified || shared.Items[0].RequiredLevel != 5 || shared.Gems.Count != 1 || shared.Gems[0] is not { Level: 2, Experience: 25 } ||
                 shared.Count(Currency.Gold) == 0 || shared.CanDeposit) throw new Exception("Shared storage reload failed");
             if (!shared.MoveGear(shared.Items[0], false) || !shared.MoveGem(shared.Gems[0], false) ||

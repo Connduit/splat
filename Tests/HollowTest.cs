@@ -133,6 +133,21 @@ public partial class HollowTest : Node
 
     private static void CheckGear()
     {
+        var weaponRandom = new Random(41);
+        foreach (bool heavy in new[] { false, true })
+        {
+            var expected = Weapons.For(heavy);
+            var rolled = Enumerable.Range(0, 200).Select(_ =>
+                Crafting.Roll(GearSlot.Weapon, Quality.Common, weaponRandom, twoHanded: heavy).Weapon!.Value).ToHashSet();
+            if (!rolled.SetEquals(expected)) throw new Exception("Incomplete weapon drop pool");
+            foreach (var type in expected)
+            {
+                var piece = Crafting.Roll(GearSlot.Weapon, Quality.Common, weaponRandom, twoHanded: heavy, weapon: type);
+                if (piece.SocketCount != (heavy ? 6 : 3) || !piece.TypeLabel.Contains(type.ToString()) ||
+                    Trade.Improve(piece).Weapon != type || Crafting.Reforge(piece, Orb.Transmutation, weaponRandom).Weapon != type)
+                    throw new Exception($"Lost weapon type {type}");
+            }
+        }
         foreach (var stat in Enum.GetValues<GearAttribute>())
         {
             var primary = stat switch

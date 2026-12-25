@@ -71,7 +71,7 @@ Press **C** to see attributes, combat stats and level progress. All heroes start
 
 Sweep and Piercing Shot use accuracy. Arcane Burst and active gems bypass accuracy. Normal enemy attacks can be evaded. Guardian specials require dodging. Hit chance is accuracy / (accuracy + 10) and evade chance is evasion / (evasion + 1000). Fractional chances accumulate across hits. After armor, shield absorbs damage before life. Shield regenerates at 20% of maximum per second only while no enemy is pursuing or attacking you and at least two seconds have passed since you dealt or took damage.
 
-Press **I** to equip a main hand, offhand, helmet, body armor, gloves, boots, belt, amulet, two rings and five flasks. Equip two **1H** weapons to dual wield, or pair one with a shield. Both weapons contribute their full bonuses and have independent gem links. A **2H** greatsword uses both hands and doubles the base damage range. Equipping it returns displaced gear to the backpack and gems to storage. A full backpack blocks the swap if both hands hold gear. Both weapon types can drop, be crafted at Bram, or be bought from Mara. Rings and flasks fill empty slots first. The **Swap** button switches both hands between two sets, returning the outgoing gems to storage. Only the active set grants bonuses.
+Press **I** to equip a main hand, offhand, helmet, body armor, gloves, boots, belt, amulet, two rings and five flasks. Equip two **1H** weapons to dual wield, or pair one with a shield. Both weapons contribute their full bonuses and have independent gem links. A **2H** weapon uses both hands and doubles the base damage range. Equipping it returns displaced gear to the backpack and gems to storage. A full backpack blocks the swap if both hands hold gear. All weapon types can drop, appear in Mara’s refreshed stock or be crafted at Bram. Rings and flasks fill empty slots first. The **Swap** button switches both hands between two sets, returning the outgoing gems to storage. Only the active set grants bonuses.
 
 Weapons, body armor, helmets, gloves, boots and shields scale with STR, DEX or INT. Every 10 points of the matching attribute grant 1 damage per one-handed weapon, 2 damage per two-handed weapon or 1 armor per defensive piece. These bonuses include passive attributes. Choose the attribute when crafting at Bram. Upgrading or rerolling an item keeps its attribute. All classes can use any base.
 
@@ -212,7 +212,9 @@ At Bram, choose **Recycle**, select spare gear and confirm its destruction. Togg
 | Magic | 2 iron, 1 dust | 3 iron, 1 dust | Base plus one secondary stat |
 | Rare | 3 iron, 3 dust | 5 iron, 3 dust | Base plus two bonus rolls |
 
-Ember blades favor damage, vault plates favor armor and dawn seals favor movement speed. Higher quality raises the base roll. Crafted items can be equipped, sold, recycled or upgraded under the usual rules.
+Choose a weapon type at Bram before crafting. Claws, daggers, sceptres and wands are one-handed. Bows and staves are two-handed. Axes, maces and swords come in both sizes. Weapon type is independent of the scaling attribute and your class’s basic attack.
+
+Ember weapons favor damage, vault plates favor armor and dawn seals favor movement speed. Higher quality raises the base roll. Crafted items can be equipped, sold, recycled or upgraded under the usual rules.
 
 When your backpack fills up, gear stays on the ground marked **Backpack full**. Gold still collects once. Sell or recycle gear and walk back to collect the item before the run ends.
 

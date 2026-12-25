@@ -6,6 +6,26 @@ public enum GearSlot
     Weapon, Armor, Charm, Offhand, Helmet, Gloves, Boots, Belt, Ring, Flask,
     Ring2, Flask2, Flask3, Flask4, Flask5
 }
+public enum WeaponType { Sword, Axe, Bow, Claw, Dagger, Mace, Sceptre, Staff, Wand }
+
+public static class Weapons
+{
+    public static readonly WeaponType[] OneHand = [WeaponType.Sword, WeaponType.Axe, WeaponType.Claw,
+        WeaponType.Dagger, WeaponType.Mace, WeaponType.Sceptre, WeaponType.Wand];
+    public static readonly WeaponType[] TwoHands = [WeaponType.Sword, WeaponType.Axe, WeaponType.Bow,
+        WeaponType.Mace, WeaponType.Staff];
+
+    public static WeaponType[] For(bool twoHanded) => twoHanded ? TwoHands : OneHand;
+
+    public static WeaponType? Validate(GearSlot slot, bool twoHanded, WeaponType? weapon)
+    {
+        if (slot != GearSlot.Weapon) return null;
+        var type = weapon ?? WeaponType.Sword;
+        if (!For(twoHanded).Contains(type)) throw new System.ArgumentException("Invalid weapon handedness.");
+        return type;
+    }
+}
+
 public enum FlaskKind { Life, Mana, Hybrid }
 public enum IncomingDamage { Physical, Fire, Lightning, Cold, Chaos }
 
@@ -26,10 +46,10 @@ public sealed record Bonus(int Power = 0, int Guard = 0, int Haste = 0,
 
 public enum GearAttribute { Str, Dex, Int }
 
-public sealed class Gear(string name, GearSlot slot, Bonus bonus, Quality quality = Quality.Common, int requiredLevel = 1, bool twoHanded = false, GearAttribute attribute = GearAttribute.Str)
+public sealed class Gear(string name, GearSlot slot, Bonus bonus, Quality quality = Quality.Common, int requiredLevel = 1, bool twoHanded = false, GearAttribute attribute = GearAttribute.Str, WeaponType? weapon = null)
 {
-    public static Gear FromRolls(string name, GearSlot slot, Quality quality, int level, IReadOnlyList<GearRoll> rolls, bool twoHanded = false, GearAttribute attribute = GearAttribute.Str) =>
-        new(name, slot, GearRoll.Total(rolls), quality, level, twoHanded, attribute) { Rolls = rolls };
+    public static Gear FromRolls(string name, GearSlot slot, Quality quality, int level, IReadOnlyList<GearRoll> rolls, bool twoHanded = false, GearAttribute attribute = GearAttribute.Str, WeaponType? weapon = null) =>
+        new(name, slot, GearRoll.Total(rolls), quality, level, twoHanded, attribute, weapon) { Rolls = rolls };
 
     public IReadOnlyList<GearRoll> Rolls { get; private init; } = GearRoll.FixedStats(bonus);
     public string Ranges => Identified ? string.Join("\n", Rolls) : "Unidentified";
@@ -47,6 +67,7 @@ public sealed class Gear(string name, GearSlot slot, Bonus bonus, Quality qualit
         _ => "Restore 20 HP and 15 mana"
     };
     public bool Identified { get; internal set; } = true;
+    public WeaponType? Weapon { get; } = Weapons.Validate(slot, twoHanded, weapon);
     public bool TwoHanded { get; } = slot == GearSlot.Weapon && twoHanded;
     public static bool Scales(GearSlot slot) => slot is GearSlot.Weapon or GearSlot.Armor or GearSlot.Helmet
         or GearSlot.Gloves or GearSlot.Boots or GearSlot.Offhand;
@@ -55,7 +76,7 @@ public sealed class Gear(string name, GearSlot slot, Bonus bonus, Quality qualit
     {
         get
         {
-            string type = Slot == GearSlot.Weapon ? (TwoHanded ? "2H weapon" : "1H weapon") : Crafting.Label(Slot);
+            string type = Weapon != null ? $"{(TwoHanded ? "2H" : "1H")} {Weapon}" : Crafting.Label(Slot);
             return Attribute is GearAttribute stat ? $"{stat.ToString().ToUpperInvariant()} {type}" : type;
         }
     }
@@ -95,7 +116,7 @@ public sealed partial class CharacterBuild
     public IReadOnlyList<Gear> Items => _items;
     private readonly List<Gear> _items = new(Capacity)
     {
-        new("Iron cleaver", GearSlot.Weapon, new(Power: 3)),
+        new("Iron cleaver", GearSlot.Weapon, new(Power: 3), weapon: WeaponType.Axe),
         new("Duelist blade", GearSlot.Weapon, new(Power: 1, Haste: 8), attribute: GearAttribute.Dex),
         new("Ring mail", GearSlot.Armor, new(Guard: 2)),
         new("Scout cloak", GearSlot.Armor, new(Haste: 12), attribute: GearAttribute.Dex),
@@ -353,7 +374,7 @@ public sealed partial class CharacterBuild
             foreach (var flask in Flasks) flask.Charges = Gear.MaxCharges;
             FlasksChanged?.Invoke();
         }
-        else _items.Add(Gear.FromRolls(item.Name, item.Slot, item.Quality, item.RequiredLevel, item.Rolls, item.TwoHanded, item.Attribute ?? GearAttribute.Str));
+        else _items.Add(Gear.FromRolls(item.Name, item.Slot, item.Quality, item.RequiredLevel, item.Rolls, item.TwoHanded, item.Attribute ?? GearAttribute.Str, item.Weapon));
         Rewarded?.Invoke($"Bought {item?.Name ?? "flask refill"}  −{cost} gold");
         return true;
     }
@@ -439,11 +460,11 @@ public sealed partial class CharacterBuild
         return true;
     }
 
-    public Gear? Craft(GearSlot slot, Quality quality, bool twoHanded = false, GearAttribute attribute = GearAttribute.Str)
+    public Gear? Craft(GearSlot slot, Quality quality, bool twoHanded = false, GearAttribute attribute = GearAttribute.Str, WeaponType? weapon = null)
     {
         var cost = Crafting.Cost(quality);
         if (!Materials.Covers(cost) || BagFull) return null;
-        var item = Crafting.Roll(slot, quality, System.Random.Shared, Level, twoHanded, attribute);
+        var item = Crafting.Roll(slot, quality, System.Random.Shared, Level, twoHanded, attribute, weapon ?? WeaponType.Sword);
         Materials -= cost;
         _items.Add(item);
         return item;

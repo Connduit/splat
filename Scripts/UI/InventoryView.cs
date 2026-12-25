@@ -101,7 +101,7 @@ public partial class InventoryView : Panel
         AddChild(_card);
         _title = TextLine(_card, "", 16, 20);
         _detail = TextLine(_card, "", 52, 15);
-        _detail.Name = "Comparison";
+        _detail.Name = "ItemDetails";
         _detail.AddThemeConstantOverride("line_spacing", 6);
         VisibilityChanged += () =>
         {
@@ -195,7 +195,7 @@ public partial class InventoryView : Panel
             _title.Modulate = Gold;
             _card.AddThemeStyleboxOverride("panel", Frame("100f16", "e4bd80"));
             _detail.Text = $"{Crafting.OrbEffect(orb)}\n\nRight-click to select this orb.\nLeft-click identified {Crafting.Requires(orb)} gear in your bag.\n\nEsc cancels targeting.";
-            _card.Show();
+            ShowDetails();
             return;
         }
         if (socket.Item is not Gear item)
@@ -209,65 +209,19 @@ public partial class InventoryView : Panel
         _card.AddThemeStyleboxOverride("panel", Frame("100f16", tint.ToHtml(false)));
         _title.Text = item.Name;
         _title.Modulate = tint;
-        if (_deposit != null && !Build.Equipped(item))
-        {
-            string info = !item.Identified ? "Unidentified" : _shift || _ranges.ButtonPressed
-                ? item.Ranges : item.EffectiveBonus(_player.Stats).Description;
-            string transfer = socket.Disabled ? "Deposits locked" : "Click to deposit";
-            _detail.Text = $"{item.Quality} {item.TypeLabel}   ·   {item.Requirements}\n\n{info}\n\n{transfer}";
-            _card.Show();
-            return;
-        }
-        if (!item.Identified)
-        {
-            _detail.Text = $"{item.Quality} {item.TypeLabel}   ·   {item.Requirements}\n\nUnidentified\nTap to spend one identification scroll.\n\nRecycle common items at the forge for iron.";
-            _card.Show();
-            return;
-        }
-        if (_shift || _ranges.ButtonPressed)
-        {
-            _detail.Text = $"{item.Quality} {item.TypeLabel}   ·   {item.Requirements}\n\n{item.Ranges}";
-            _card.Show();
-            return;
-        }
-        var worn = Build.Worn(Build.Target(item));
-        bool active = worn == item;
-        string sockets = Crafting.Base(item.Slot) == GearSlot.Flask ? $"{item.FlaskEffect} · {item.Charges}/{Gear.MaxCharges} charges"
-            : item.SocketCount > 0 ? $"{item.SocketCount} linked sockets" : "";
-        string action = !Build.MeetsRequirements(item) ? $"Requires {item.Requirements}" :
-            active ? "Click to remove" :
-            item.TwoHanded ? "Click to equip in both hands" :
-            item.Slot == GearSlot.Offhand && Build.HandsFull ? "Remove the two-handed weapon first" :
-            item.Slot == GearSlot.Weapon && Build.Target(item) == GearSlot.Offhand ? "Click to dual wield in offhand" : "Click to equip";
-        if (_selectedOrb is Orb selected)
-            action = active ? "Unequip this item first" : item.Quality != Crafting.Requires(selected)
-                ? $"Requires {Crafting.Requires(selected)} gear" : $"Left-click to apply {selected}";
-        string gain = item.Attribute switch
-        {
-            GearAttribute.Dex => $"{Gear.EvasionPerPoint} evasion",
-            GearAttribute.Int => $"{Gear.ShieldPerPoint} energy shield",
-            _ => "1 armor"
-        };
-        string scaling = item.Attribute is GearAttribute stat ? $"+{gain} per 10 {stat.ToString().ToUpperInvariant()}" : "";
-        string comparison = "";
-        if (!active)
-        {
-            var before = worn?.EffectiveBonus(_player.Stats) ?? new Bonus();
-            var other = item.TwoHanded ? Build.Worn(GearSlot.Offhand) : null;
-            if (other?.EffectiveBonus(_player.Stats) is Bonus b)
-                before = new(before.Power + b.Power, before.Guard + b.Guard, before.Haste + b.Haste,
-                    before.Fire + b.Fire, before.Lightning + b.Lightning, before.Cold + b.Cold, before.Chaos + b.Chaos,
-                    before.Evasion + b.Evasion, before.Shield + b.Shield);
-            var after = item.EffectiveBonus(_player.Stats);
-            var changes = new Bonus(after.Power-before.Power, after.Guard-before.Guard, after.Haste-before.Haste);
-            comparison = $"Replacing   {worn?.Name ?? "empty slot"}{(other == null ? "" : " + " + other.Name)}" +
-                $"\n{changes.Power:+0;-0;0} damage   {changes.Haste:+0;-0;0}% speed\n" +
-                $"{changes.Guard:+0;-0;0} armor   {after.Evasion-before.Evasion:+0;-0;0} evasion   {after.Shield-before.Shield:+0;-0;0} shield\n" +
-                $"Resistance   {after.Fire-before.Fire:+0;-0;0}% fire   {after.Lightning-before.Lightning:+0;-0;0}% lightning   " +
-                $"{after.Cold-before.Cold:+0;-0;0}% cold   {after.Chaos-before.Chaos:+0;-0;0}% chaos\n";
-        }
-        _detail.Text = $"{item.Quality} {item.TypeLabel}   ·   {item.Requirements}   ·   {Trade.Value(item)} gold\n{item.EffectiveBonus(_player.Stats).Description}\n{scaling}\n" +
-            comparison + $"{sockets}\n{action}";
+        string properties = !item.Identified ? "Unidentified" :
+            _shift || _ranges.ButtonPressed ? item.Ranges : item.Bonus.Describe("\n");
+        string sockets = Crafting.Base(item.Slot) == GearSlot.Flask
+            ? $"{item.FlaskEffect} · {item.Charges}/{Gear.MaxCharges} charges"
+            : $"{item.SocketCount} linked sockets";
+        _detail.Text = $"{item.Quality} {item.TypeLabel}   ·   {item.Requirements}\n{sockets}\n\n{properties}";
+        ShowDetails();
+    }
+
+    private void ShowDetails()
+    {
+        _detail.Size = new(_card.Size.X, _detail.GetMinimumSize().Y);
+        _card.Size = new(_card.Size.X, _detail.Position.Y + _detail.Size.Y + 18);
         _card.Show();
     }
 

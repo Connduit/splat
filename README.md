@@ -85,7 +85,7 @@ Unequip dependent items before refunding the passives they require. A reserve se
 
 Armor, shields and jewelry have defensive bases. Each defense point grants 1 armor on STR gear, 20 evasion on DEX gear or 5 energy shield on INT gear. Every 10 points of the matching attribute grant another defense point. Shields require STR regardless of defensive base.
 
-The backpack holds 16 items and starts with six. Drops require between two levels below and one level above your current level, with a minimum of level 1. Crafted and refreshed vendor items match your level. Red-tinted items require a higher level or more attribute points. Equipped gear frees its backpack slot. Swap directly with another item even when full. Removing gear without a replacement requires a free slot. Hover or focus an item to see quality, sale value and stat changes. Click an item to equip it or click the matching gear slot to remove it.
+The backpack holds 16 items and starts with six. Drops require between two levels below and one level above your current level, with a minimum of level 1. Crafted and refreshed vendor items match your level. Red-tinted items require a higher level or more attribute points. Equipped gear frees its backpack slot. Swap directly with another item even when full. Removing gear without a replacement requires a free slot. Hover or focus an item to see its quality, type, requirements, sockets and rolled stats. Click an item to equip it or click the matching gear slot to remove it.
 
 ### Flask belt
 

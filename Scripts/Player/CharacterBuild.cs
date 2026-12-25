@@ -32,7 +32,8 @@ public enum IncomingDamage { Physical, Fire, Lightning, Cold, Chaos }
 public sealed record Bonus(int Power = 0, int Guard = 0, int Haste = 0,
     int Fire = 0, int Lightning = 0, int Cold = 0, int Chaos = 0, int Evasion = 0, int Shield = 0)
 {
-    public string Description => string.Join("  ", new[]
+    public string Description => Describe("  ");
+    public string Describe(string separator) => string.Join(separator, new[]
     {
         Power == 0 ? "" : $"+{Power} damage",
         Guard == 0 ? "" : $"+{Guard} armor",
@@ -107,7 +108,7 @@ public sealed class Gear(string name, GearSlot slot, Bonus bonus, Quality qualit
             _ => Bonus with { Guard = Bonus.Guard + steps }
         };
     }
-    public string Details => $"{Name} · {Quality} {TypeLabel} · {Requirements}\n{(Identified ? Bonus.Description : "Unidentified · use a scroll in your bag")}";
+    public string Details => $"{Name} · {Quality} {TypeLabel} · {Requirements}\n{(Identified ? Bonus.Description : "Unidentified")}";
     private Bonus? _bonus;
     public Bonus Bonus => _bonus ??= GearRoll.Total(Rolls);
     public Quality Quality { get; } = quality;

@@ -166,9 +166,12 @@ public partial class MenuTest : Node
             if (((ItemSocket)Find("WornWeapon")).Item != wand || player.Build.Items.Count != 6 || player.Build.Items.Contains(wand) || !Find("Gear15").Disabled)
                 throw new Exception("Inventory rack or empty slot failed");
             Find("Gear0").GrabFocus();
-            var comparison = (Label)FindChild("Comparison", true, false);
-            if (!comparison.IsVisibleInTree() || !comparison.Text.Contains("+3 damage") || !comparison.Text.Contains("dual wield"))
-                throw new Exception("Comparison failed: " + comparison.Text);
+            var details = (Label)FindChild("ItemDetails", true, false);
+            if (!details.IsVisibleInTree() || !details.Text.Contains("+3 damage") || !details.Text.Contains("3 linked sockets") ||
+                !details.Text.Contains("10 INT") || details.Text.Contains("Click") || details.Text.Contains("Replacing") ||
+                details.Text.Contains("empty slot") || details.Text.Contains("gold") || details.Text.Contains(wand.Name))
+                throw new Exception("Unexpected inventory details " + details.Text);
+            string storedDetails = details.Text;
             Click("WornWeapon");
             if (player.Build.Damage != 10 || !Find("WornWeapon").Disabled)
                 throw new Exception("Equipment removal failed");
@@ -190,6 +193,8 @@ public partial class MenuTest : Node
             Click("Gear0");
             if (player.Health.Current != 82 || player.Build.Worn(GearSlot.Flask)!.Charges != 6 || player.Build.Damage != 13)
                 throw new Exception("Flask or weapon failed");
+            Find("WornWeapon").GrabFocus();
+            if (details.Text != storedDetails) throw new Exception("Item tooltip changed when equipped");
             if (!Find("Flask1").Text.Contains("6/9")) throw new Exception("Flask HUD stale");
             var flaskBar = Find("Flask1").GetParent<Control>();
             var skillsTop = flaskBar.GetNode<Control>("SlotQ").Position.Y;
@@ -647,13 +652,13 @@ public partial class MenuTest : Node
             void Shift(bool pressed) => SendInput(new InputEventKey
                 { Keycode = Key.Shift, PhysicalKeycode = Key.Shift, Pressed = pressed }, true);
             Shift(true);
-            if (!comparison.Text.Contains("6–8") || !comparison.Text.Contains("T2"))
-                throw new Exception("Missing tier ranges " + comparison.Text);
+            if (!details.Text.Contains("6–8") || !details.Text.Contains("T2"))
+                throw new Exception("Missing tier ranges " + details.Text);
             Shift(false);
-            if (comparison.Text.Contains("6–8")) throw new Exception("Shift stuck");
+            if (details.Text.Contains("6–8")) throw new Exception("Shift stuck");
             Click("Ranges");
             Click("Gear1");
-            if (!comparison.Text.Contains("6–8")) throw new Exception("Touch ranges failed");
+            if (!details.Text.Contains("6–8")) throw new Exception("Touch ranges failed");
             Click("CloseBag");
             player.Build.CollectGold(2);
             Talk("Merchant");
@@ -824,7 +829,7 @@ public partial class MenuTest : Node
             Press(Key.I);
             var stack = Find(orbSlot);
             SendInput(new InputEventMouseMotion { Position = stack.GetGlobalRect().GetCenter() }, true);
-            var orbCard = (Label)main.FindChild("Comparison", true, false);
+            var orbCard = (Label)main.FindChild("ItemDetails", true, false);
             if (!orbCard.IsVisibleInTree() || !orbCard.Text.Contains("Common to Magic"))
                 throw new Exception("Orb hover did not show the effect");
             if (!stack.TooltipText.Contains("Common to Magic") || !stack.TooltipText.Contains("Right-click"))

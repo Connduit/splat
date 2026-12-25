@@ -375,7 +375,7 @@ public partial class MenuTest : Node
             await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
             await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
             if (player.Position != start) throw new Exception("NPC click moved player");
-            while (player.Build.Items.Count < CharacterBuild.Capacity)
+            while (!player.Build.BagFull)
                 player.Build.Store(new Gear("Spare", GearSlot.Charm, new Bonus(Guard: 1)));
             var weapon = player.Build.Worn(GearSlot.Weapon)!;
             if (player.Build.Toggle(weapon) || !player.Build.Equipped(weapon))
@@ -383,12 +383,16 @@ public partial class MenuTest : Node
             var overflow = new LootDrop { Position = player.Position,
                 Contents = new Loot(12, new Gear("Overflow", GearSlot.Armor, new Bonus(Guard: 2))) };
             main.GetNode("Crypt").AddChild(overflow);
+            var orbDrop = new LootDrop { Position = player.Position, DroppedOrb = Orb.Chaos };
+            main.GetNode("Crypt").AddChild(orbDrop);
             for (int frame = 0; frame < 26; frame++)
                 await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
             if (player.Build.Gold != 20 || player.Build.Buy(Stock.Blade))
                 throw new Exception("Full backpack trade failed");
             if (!IsInstanceValid(overflow) || !overflow.IsInsideTree() || overflow.Position != start)
                 throw new Exception("Full backpack removed or moved ground loot");
+            if (!IsInstanceValid(orbDrop) || !orbDrop.Visible || player.Build.Count(Orb.Chaos) != 0)
+                throw new Exception("Full bag lost ground orb");
             player.Position = start + new Vector2(100, 0);
             player.Build.Sell(player.Build.Items[0]);
             await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
@@ -409,6 +413,11 @@ public partial class MenuTest : Node
             if (player.Build.Gold != 24 || player.Build.Items.Count != 15)
                 throw new Exception("Quick Sell failed");
             Click("Leave");
+            await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+            await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+            if (IsInstanceValid(orbDrop) || player.Build.Count(Orb.Chaos) != 1 || !player.Build.BagFull)
+                throw new Exception("Orb pickup retry failed");
+            player.Build.MoveCurrency(Currency.Chaos, true);
             Talk("Smith");
             Click("Recycle");
             if (player.Build.Recycle(weapon))
@@ -441,6 +450,10 @@ public partial class MenuTest : Node
             Press(Key.G);
             Talk("Merchant");
             Click("Supports");
+            var supportButton = Find("BuyThrift");
+            if (supportButton.Size != new Vector2(58,58) || !supportButton.TooltipText.Contains("4 gold") ||
+                !supportButton.TooltipText.Contains(SkillBook.Description(Support.Thrift)))
+                throw new Exception("Support icon or price tooltip missing");
             var supportSearch = (LineEdit)Find("BuyThrift").GetNode("../../../..").FindChild("SupportSearch", true, false);
             supportSearch.EmitSignal(LineEdit.SignalName.TextChanged, "sHaT");
             if (Find("BuyThrift").IsVisibleInTree() || !Find("BuyShatter").IsVisibleInTree()) throw new Exception("Support filter");
@@ -555,7 +568,11 @@ public partial class MenuTest : Node
                 unidentified.AccessibilityName.Contains(hidden.Bonus.Description))
                 throw new Exception("Unidentified slot lost its item or revealed modifiers");
             Click("MakeScroll");
+            if (!Find("Gear2").TooltipText.Contains("Identification scroll ×1"))
+                throw new Exception("Missing scroll stack");
             Click("Gear1");
+            if (!Find("Gear2").TooltipText.Contains("Chaos orb ×1") || Find("Gear3").TooltipText != "")
+                throw new Exception("Consuming the last scroll did not free its slot");
             if (!hidden.Identified || unidentified.AccessibilityName.Contains("Unidentified") || player.Build.Scrolls != 0 || player.Build.Equipped(hidden))
                 throw new Exception("Scroll identification failed");
             void Shift(bool pressed) => SendInput(new InputEventKey

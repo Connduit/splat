@@ -92,7 +92,7 @@ public partial class ServicePanel : ColorRect
         _ranges.Hide();
         _selected = null;
         _message.Text = message;
-        _balance.Text = $"{_role}     ·     {Build.Gold} gold     ·     Pack {Build.Items.Count}/{CharacterBuild.Capacity}     ·     {Build.Materials}";
+        _balance.Text = $"{_role}     ·     {Build.Gold} gold     ·     Pack {Build.UsedSlots}/{CharacterBuild.Capacity}     ·     {Build.Materials}";
         _frame.RemoveChild(_page);
         _page.QueueFree();
         _page = new Control();
@@ -186,7 +186,7 @@ public partial class ServicePanel : ColorRect
                     if (Build.BuyScroll()) Refresh($"Identification scrolls   ×{Build.Scrolls}");
                 });
                 scroll.Text = $"Identification scroll   ·   {CharacterBuild.ScrollPrice} gold   ·   ×{Build.Scrolls}";
-                scroll.Disabled = Build.Gold < CharacterBuild.ScrollPrice;
+                scroll.Disabled = !Build.CanCarry(Currency.Scroll) || Build.Gold < CharacterBuild.ScrollPrice;
                 CurrencyIcon(scroll, Currency.Scroll, 8, 6);
                 return;
             }
@@ -221,23 +221,14 @@ public partial class ServicePanel : ColorRect
 
     private void SupportShop()
     {
-        _page.AddChild(new Label { Position = new(35,102), Text = "Socket a support beside an active gem in Gems. Each copy levels separately." });
-        SupportList(_page, new(35,132), 750, 325, _supportQuery, value => _supportQuery = value, (parent, support) =>
+        _page.AddChild(new Label { Position = new(35,102), Text = "Hover for price and effects. Click to buy. The number shows copies owned." });
+        SupportGrid.Populate(_page, new(35,132), 750, 325, _supportQuery, value => _supportQuery = value, (parent, support) =>
         {
             int cost = SkillBook.Price(support);
-            var row = new Label
-            {
-                Position = new(0,8), Modulate = new Color("9ae5c9"),
-                Text = $"{support}  ×{Build.Skills.Copies(support).Count()}     ·     {SkillBook.Description(support)}"
-            };
-            row.AddThemeFontSizeOverride("font_size", 15);
-            parent.AddChild(row);
-            var buy = ActionButton(parent, "Buy" + support, 530,0,200, () =>
+            var buy = SupportGrid.Icon(parent, "Buy", support, Build.Skills.Copies(support).Count(), () =>
             {
                 if (Build.BuySupport(support)) Refresh($"{support} stored. Open Gems to socket it.");
             });
-            buy.Size = new(200,40);
-            buy.Text = $"Buy   ·   {cost} gold";
             buy.Disabled = Build.Gold < cost;
         });
     }
@@ -291,71 +282,6 @@ public partial class ServicePanel : ColorRect
     }
 
     private bool _single;
-    private static void CurrencyIcon(Control parent, Currency kind, int x, int y)
-    {
-        var icon = new Control
-        {
-            Name = kind + "Icon", Position = new(x,y), Size = new(40,40),
-            MouseFilter = MouseFilterEnum.Ignore
-        };
-        parent.AddChild(icon);
-        icon.Draw += () =>
-        {
-            Color dark = new("241728"), shine = new("fff2c4");
-            switch (kind)
-            {
-                case Currency.Gold:
-                    for (int row = 0; row < 3; row++)
-                    {
-                        Vector2 center = new(17 + row * 3, 25 - row * 5);
-                        icon.DrawCircle(center, 13, new Color("95451c"));
-                        icon.DrawCircle(center, 11, new Color("f5b837"));
-                        icon.DrawCircle(center, 8, shine, false, 1.5f, true);
-                    }
-                    icon.DrawColoredPolygon([new(23,9),new(27,15),new(23,21),new(19,15)], new Color("ad5c19"));
-                    return;
-                case Currency.Iron:
-                    icon.DrawColoredPolygon([new(2,22),new(8,13),new(28,7),new(38,16),new(37,24),new(13,33),new(2,29)], new Color("607188"));
-                    icon.DrawColoredPolygon([new(8,13),new(28,7),new(34,12),new(13,19)], new Color("e1eff7"));
-                    icon.DrawColoredPolygon([new(13,19),new(34,12),new(38,20),new(14,28)], new Color("93a8b8"));
-                    return;
-                case Currency.Dust:
-                    icon.DrawColoredPolygon([new(2,32),new(10,20),new(22,14),new(37,31),new(21,35)], new Color("945ec9"));
-                    for (int i = 0; i < 17; i++) icon.DrawCircle(new(7 + i*11%27, 22 + i*7%11), 1.5f, new Color("e1b3fb"));
-                    foreach (Vector2 p in new Vector2[] { new(10,12), new(21,6), new(31,15) })
-                    {
-                        icon.DrawLine(p-Vector2.Up*4, p+Vector2.Up*4, shine, 2);
-                        icon.DrawLine(p-Vector2.Right*3, p+Vector2.Right*3, shine, 2);
-                    }
-                    return;
-                case Currency.Scroll:
-                    icon.DrawRect(new(9,6,22,27), new Color("e7c48c"));
-                    foreach (int h in new[] { 6, 33 }) icon.DrawLine(new(6,h), new(34,h), new Color("b67f49"), 5);
-                    for (int h = 12; h < 22; h+=4) icon.DrawLine(new(13,h), new(25,h), dark);
-                    icon.DrawCircle(new(25,25), 6, new Color("a42836"));
-                    icon.DrawCircle(new(25,25), 3, shine, false, 1);
-                    return;
-            }
-            Color tint = new(kind switch
-            {
-                Currency.Transmutation => "6dbce5", Currency.Alteration => "63e9b6",
-                Currency.Alchemy => "ffbe50", Currency.Regal => "c994fa", _ => "ff655f"
-            });
-            Vector2 middle = new(20,20);
-            icon.DrawCircle(middle, 18, dark);
-            icon.DrawCircle(middle, 16, tint, false, 2, true);
-            icon.DrawCircle(middle, 13, new Color(tint, .3f));
-            int sides = 3 + (int)kind - (int)Currency.Transmutation;
-            for (int i = 0; i < sides; i++)
-            {
-                Vector2 point = middle + Vector2.Up.Rotated(Mathf.Tau*i/sides)*10;
-                icon.DrawLine(middle, point, tint, 2, true);
-                icon.DrawCircle(point, 2, shine);
-            }
-            icon.DrawCircle(middle, 4, shine);
-        };
-    }
-
     private void CurrencyTab()
     {
         var quantity = ActionButton(_page, "TransferQuantity", 35, 106, 230, () =>
@@ -391,7 +317,7 @@ public partial class ServicePanel : ColorRect
                     });
                 button.Text = $"{(deposit ? "Pack" : "Chest")}\n{count}";
                 button.AddThemeFontSizeOverride("font_size", 14);
-                button.Disabled = count == 0 || (_shared && deposit && !_vault.CanDeposit);
+                button.Disabled = count == 0 || (!deposit && !Build.CanCarry(currency)) || (_shared && deposit && !_vault.CanDeposit);
             }
             Stack(true);
             Stack(false);
@@ -467,7 +393,7 @@ public partial class ServicePanel : ColorRect
             var items = deposit ? Build.Items : _shared ? _vault.Items : Build.Stash;
             int capacity = deposit ? CharacterBuild.Capacity : CharacterBuild.StashCapacity;
             string title = deposit ? "Backpack   →   Deposit" : "Chest   →   Withdraw";
-            _page.AddChild(new Label { Position = new(x,112), Text = $"{title}     {items.Count}/{capacity}" });
+            _page.AddChild(new Label { Position = new(x,112), Text = $"{title}     {(deposit ? Build.UsedSlots : items.Count)}/{capacity}" });
             for (int i = 0; i < capacity; i++)
             {
                 var item = items.ElementAtOrDefault(i);
@@ -479,6 +405,18 @@ public partial class ServicePanel : ColorRect
                 };
                 _page.AddChild(button);
                 button.Display(item, false);
+                if (deposit && Build.StackAt(i) is Currency stack)
+                {
+                    button.DisplayStack(stack, Build.Amount(stack));
+                    button.Disabled = _shared && !_vault.CanDeposit;
+                    button.Pressed += () =>
+                    {
+                        if (_shared) _vault.MoveFunds(stack, true, int.MaxValue);
+                        else Build.MoveCurrency(stack, true);
+                        Refresh();
+                    };
+                    continue;
+                }
                 if (item != null) TrackGear(button, item);
                 if (_shared && deposit && !_vault.CanDeposit) button.Disabled = true;
                 if (item != null) button.Pressed += () =>
@@ -522,7 +460,7 @@ public partial class ServicePanel : ColorRect
         });
         make.Text = $"Make {_orb}   ·   {cost}";
         make.AddThemeFontSizeOverride("font_size", 14);
-        make.Disabled = !Build.Materials.Covers(cost);
+        make.Disabled = !Build.CanCarry(_orb) || !Build.Materials.Covers(cost);
         var apply = ActionButton(_page, "ApplyOrb", 375,175,410, () =>
         {
             if (_selected == null) return;
@@ -581,7 +519,7 @@ public partial class ServicePanel : ColorRect
         });
         scroll.Text = $"Identification scroll\n2 iron   ·   ×{Build.Scrolls}";
         scroll.AddThemeFontSizeOverride("font_size", 14);
-        scroll.Disabled = !Build.Materials.Covers(CharacterBuild.ScrollCost);
+        scroll.Disabled = !Build.CanCarry(Currency.Scroll) || !Build.Materials.Covers(CharacterBuild.ScrollCost);
         CurrencyIcon(scroll, Currency.Scroll, 6, 6);
 
         void Recipe(GearSlot slot, int index, bool twoHanded = false)
@@ -596,9 +534,9 @@ public partial class ServicePanel : ColorRect
             button.Text = twoHanded ? "Ember greatsword\n2H weapon" : slot == GearSlot.Weapon ? "Ember blade\n1H weapon" :
                 $"{Crafting.Name(slot)}\n{Crafting.Label(slot)}";
             button.AddThemeFontSizeOverride("font_size", 14);
-            button.Disabled = !Build.Materials.Covers(cost) || Build.Items.Count >= CharacterBuild.Capacity;
+            button.Disabled = !Build.Materials.Covers(cost) || Build.BagFull;
         }
-        if (Build.Items.Count >= CharacterBuild.Capacity) _message.Text = "Backpack full. Free a slot to craft.";
+        if (Build.BagFull) _message.Text = "Backpack full. New items need a free slot.";
         else if (!Build.Materials.Covers(cost) && _message.Text == "") _message.Text = "Recycle spare gear to obtain more iron and dust.";
     }
 

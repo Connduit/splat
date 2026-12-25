@@ -102,7 +102,7 @@ public sealed class SharedChest
     public bool MoveGear(Gear item, bool deposit)
     {
         if (deposit ? !_build.Items.Contains(item) || _items.Count >= CharacterBuild.StashCapacity :
-            _build.Items.Count >= CharacterBuild.Capacity) return false;
+            _build.BagFull) return false;
         if (!Transfer(_items, item, deposit)) return false;
         _build.TransferSharedGear(item, deposit);
         return true;
@@ -121,6 +121,7 @@ public sealed class SharedChest
     public bool MoveFunds(Currency currency, bool deposit, int limit)
     {
         if (!Available || (deposit && !CanDeposit)) return false;
+        if (!deposit && !_build.CanCarry(currency)) return false;
         int stored = Count(currency);
         int amount = Math.Min(limit, deposit ? _build.Amount(currency) : stored);
         if (amount <= 0) return false;

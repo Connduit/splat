@@ -116,7 +116,7 @@ public sealed partial class CharacterBuild
         var previous = Worn(slot);
         if (item == previous)
         {
-            if (_items.Count >= Capacity) return false;
+            if (BagFull) return false;
             _equipped.Remove(slot);
             _items.Add(item);
         }
@@ -125,7 +125,7 @@ public sealed partial class CharacterBuild
             if (index < 0) return false;
             if (item.Slot == GearSlot.Offhand && HandsFull) return false;
             var displaced = item.TwoHanded ? Worn(GearSlot.Offhand) : null;
-            if (displaced != null && previous != null && _items.Count >= Capacity) return false;
+            if (displaced != null && previous != null && BagFull) return false;
             if (previous == null) _items.RemoveAt(index);
             else _items[index] = previous;
             if (displaced != null)
@@ -215,7 +215,7 @@ public sealed partial class CharacterBuild
         PassivesChanged?.Invoke();
     }
 
-    public void RewardKill(int tier)
+    public Orb? RewardKill(int tier)
     {
         int xp = Loot.Experience(tier);
         int leveled = Skills.AwardExperience(xp);
@@ -230,13 +230,14 @@ public sealed partial class CharacterBuild
         if (Level > previous) LeveledUp?.Invoke();
         foreach (var flask in Flasks) flask.Charges = System.Math.Min(Gear.MaxCharges, flask.Charges + 1);
         FlasksChanged?.Invoke();
+        Orb? overflow = null;
         if (System.Random.Shared.Next(100) < 15 + 7 * tier)
         {
             var orb = (Orb)System.Random.Shared.Next(_orbs.Length);
-            _orbs[(int)orb]++;
-            Rewarded?.Invoke($"+1 {orb} orb");
+            if (!CollectOrb(orb)) overflow = orb;
         }
         Rewarded?.Invoke($"+{xp} XP" + (Level > previous ? $"   Level {Level}  +1 skill point" : ""));
+        return overflow;
     }
 
     public void CollectGold(int amount)
@@ -247,7 +248,7 @@ public sealed partial class CharacterBuild
 
     public bool Store(Gear item)
     {
-        if (_items.Count >= Capacity || Equipped(item) || _items.Contains(item) || _stash.Contains(item) || _reserve.ContainsValue(item)) return false;
+        if (BagFull || Equipped(item) || _items.Contains(item) || _stash.Contains(item) || _reserve.ContainsValue(item)) return false;
         _items.Add(item);
         Rewarded?.Invoke($"{item.Quality} {item.Name}");
         return true;
@@ -310,7 +311,7 @@ public sealed partial class CharacterBuild
         int cost = Trade.Price(stock);
         if (Gold < cost) return false;
         var item = Offer(stock);
-        if (item == null ? !CanRefill : _items.Count >= Capacity) return false;
+        if (item == null ? !CanRefill : BagFull) return false;
         Gold -= cost;
         if (item == null)
         {
@@ -346,7 +347,7 @@ public sealed partial class CharacterBuild
     public const int ScrollPrice = 2;
     public bool BuyScroll()
     {
-        if (Gold < ScrollPrice) return false;
+        if (!CanCarry(Currency.Scroll) || Gold < ScrollPrice) return false;
         Gold -= ScrollPrice;
         Scrolls++;
         return true;
@@ -357,7 +358,7 @@ public sealed partial class CharacterBuild
 
     public bool MakeScroll()
     {
-        if (!Materials.Covers(ScrollCost)) return false;
+        if (!CanCarry(Currency.Scroll) || !Materials.Covers(ScrollCost)) return false;
         Materials -= ScrollCost;
         Scrolls++;
         return true;
@@ -394,7 +395,7 @@ public sealed partial class CharacterBuild
     public Gear? Craft(GearSlot slot, Quality quality, bool twoHanded = false)
     {
         var cost = Crafting.Cost(quality);
-        if (!Materials.Covers(cost) || _items.Count >= Capacity) return null;
+        if (!Materials.Covers(cost) || BagFull) return null;
         var item = Crafting.Roll(slot, quality, System.Random.Shared, Level, twoHanded);
         Materials -= cost;
         _items.Add(item);

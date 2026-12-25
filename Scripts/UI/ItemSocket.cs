@@ -10,9 +10,35 @@ public partial class ItemSocket : Button
     public GearSlot? Placeholder { get; set; }
     public bool Preview { get; init; }
     private bool _equipped;
+    private Control? _stack;
+
+    public void DisplayStack(Currency currency, int count)
+    {
+        string name = currency == Currency.Scroll ? "Identification scroll" : $"{currency} orb";
+        TooltipText = AccessibilityName = $"{name} ×{count}";
+        _stack = new Control { Size = Size, MouseFilter = MouseFilterEnum.Ignore };
+        AddChild(_stack);
+        float scale = Mathf.Min(1, (Size.Y - 10) / 40);
+        var icon = MenuStyle.CurrencyIcon(_stack, currency, (int)(Size.X - 40 * scale) / 2, 1);
+        icon.Scale = Vector2.One * scale;
+        var label = new Label
+        {
+            Text = count.ToString(), Position = new(0, Size.Y - 21), Size = new(Size.X - 4, 20),
+            HorizontalAlignment = HorizontalAlignment.Right, MouseFilter = MouseFilterEnum.Ignore
+        };
+        label.AddThemeFontSizeOverride("font_size", 14);
+        label.AddThemeConstantOverride("outline_size", 5);
+        _stack.AddChild(label);
+    }
 
     public void Display(Gear? item, bool equipped)
     {
+        if (_stack != null)
+        {
+            _stack.QueueFree();
+            _stack = null;
+            TooltipText = "";
+        }
         Item = item;
         _equipped = equipped;
         Disabled = item == null;
@@ -37,7 +63,7 @@ public partial class ItemSocket : Button
         }
         if (Item == null && Placeholder == null)
         {
-            DrawCircle(Size/2, 2, tint);
+            if (_stack == null) DrawCircle(Size/2, 2, tint);
             return;
         }
 

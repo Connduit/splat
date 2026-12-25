@@ -2,6 +2,7 @@ using Godot;
 
 public partial class LootDrop : Node2D
 {
+    public Orb? DroppedOrb { get; init; }
     public Loot Contents { get; init; }
     private Player _player = null!;
     private LootFilter _filter = null!;
@@ -24,7 +25,7 @@ public partial class LootDrop : Node2D
 
     private void RefreshVisibility()
     {
-        Visible = !_filter.Hidden && (Included || GoldVisible);
+        Visible = !_filter.Hidden && (Included || GoldVisible || DroppedOrb != null);
         QueueRedraw();
     }
 
@@ -33,7 +34,7 @@ public partial class LootDrop : Node2D
         _delay -= delta;
         if (_delay > 0) return;
         var build = _player.Build;
-        bool full = Contents.Item != null && build.Items.Count >= CharacterBuild.Capacity;
+        bool full = DroppedOrb is Orb orb ? !build.CanCarry(orb) : Contents.Item != null && build.BagFull;
         if (_full != full)
         {
             _full = full;
@@ -47,7 +48,7 @@ public partial class LootDrop : Node2D
             RefreshVisibility();
         }
         if (_full || (Contents.Item != null && _filter.SkipExcluded && !Included)) return;
-        if (Contents.Item == null || build.Store(Contents.Item)) QueueFree();
+        if (DroppedOrb is Orb drop ? build.CollectOrb(drop) : Contents.Item == null || build.Store(Contents.Item)) QueueFree();
     }
 
     public static Color Tint(Quality quality) => quality switch
@@ -62,8 +63,9 @@ public partial class LootDrop : Node2D
         var item = Included ? Contents.Item : null;
         var color = item == null ? new Color("ffcb54") : Tint(item.Quality);
         string text = item == null ? "" : $"{item.Quality} {item.Name} · Lv {item.RequiredLevel}{(item.Identified ? "" : " · ?")}";
+        if (DroppedOrb is Orb orb) text = $"{orb} orb";
         if (GoldVisible) text += $"  {Contents.Gold} gold";
-        if (_full && item != null) text += "  (Backpack full)";
+        if (_full && (item != null || DroppedOrb != null)) text += "  (Backpack full)";
         DrawColoredPolygon([new(-7,0),new(0,-12),new(7,0),new(0,6)], color);
         float width = ThemeDB.FallbackFont.GetStringSize(text, fontSize: 14).X + 14;
         DrawRect(new Rect2(-width/2,-39,width,22), new Color("100d17ed"));

@@ -125,18 +125,13 @@ public partial class GemView : Panel
             }
         }
         LabelAt(_page, "SUPPORTS   /   Green links are active", 600, 217);
-        SupportList(_page, new(600,247), 492, 264, _supportQuery, value => _supportQuery = value, (row, support) =>
+        SupportGrid.Populate(_page, new(600,247), 492, 264, _supportQuery, value => _supportQuery = value, (row, support) =>
         {
             var gem = Book.Stored(support);
             int count = Book.Copies(support).Count(g => !Book.Socketed(g));
-            var pick = ActionButton(row, "Support" + support, 0, 0, 112, () => Select(gem!), gem != null && _selected == gem);
-            pick.Text = $"{support} ×{count}";
-            pick.AddThemeFontSizeOverride("font_size", 14);
-            pick.Size = new(112,40);
-            pick.Disabled = gem == null;
             var shown = gem ?? Book.Copies(support).FirstOrDefault();
-            string state = shown?.Progress ?? $"Mara · {SkillBook.Price(support)} gold";
-            LabelAt(row, $"{state}\n{SkillBook.Description(support, shown?.Level ?? 1)}", 122, 1, 12);
+            var pick = SupportGrid.Icon(row, "Support", support, count, () => Select(gem!), shown, gem != null && _selected == gem);
+            pick.Disabled = gem == null;
         });
     }
 }

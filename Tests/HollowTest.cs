@@ -113,7 +113,7 @@ public partial class HollowTest : Node
         b.Skills.Socket(off, 0, b.Skills.ActiveGem(Skill.Frost)!);
         if (!b.Buy(Stock.Greatsword)) throw new Exception("Greatsword unavailable");
         var sword = b.Items[^1];
-        while (b.Items.Count < CharacterBuild.Capacity) b.Store(new Gear("Extra", GearSlot.Belt, new()));
+        while (!b.BagFull) b.Store(new Gear("Extra", GearSlot.Belt, new()));
         if (b.Toggle(sword) || b.Skills.Source(Skill.Frost) != off || !b.Equipped(main))
             throw new Exception("Full bag disrupted both hands");
         b.Sell(b.Items[^1]);
@@ -207,14 +207,39 @@ public partial class HollowTest : Node
             throw new Exception("Alchemy changed requirement");
         spare = b.Items[0];
         if (!b.Transfer(spare, true) || b.Store(spare) || b.Recycle(spare)) throw new Exception("Stash duplicated gear");
-        while (b.Items.Count < CharacterBuild.Capacity) b.Store(Crafting.Roll(GearSlot.Gloves, Quality.Common, random));
+        while (!b.BagFull) b.Store(Crafting.Roll(GearSlot.Gloves, Quality.Common, random));
         if (b.Transfer(spare, false) || b.Stash.Count != 1) throw new Exception("Full backpack lost item");
         b.SellAll();
         if (!b.Transfer(spare, false) || b.Items[0] != spare) throw new Exception("Withdrawal failed");
     }
 
+    private static void CheckCurrencySlots()
+    {
+        var bag = new CharacterBuild();
+        bag.CollectGold(20);
+        bag.RecycleAll();
+        if (!bag.BuyScroll() || !bag.MakeScroll() || !bag.CollectOrb(Orb.Chaos) ||
+            bag.UsedSlots != 2 || bag.StackAt(0) != Currency.Scroll || bag.StackAt(1) != Currency.Chaos)
+            throw new Exception("Currency stacks did not occupy two slots");
+        bag.MoveCurrency(Currency.Scroll, true);
+        while (!bag.BagFull) bag.Store(new Gear("Spare", GearSlot.Belt, new()));
+        int gold = bag.Gold;
+        var materials = bag.Materials;
+        bag.MoveCurrency(Currency.Scroll, false);
+        if (bag.Scrolls != 0 || bag.Amount(Currency.Scroll, true) != 2 || bag.BuyScroll() || bag.MakeScroll() ||
+            bag.MakeOrb(Orb.Alteration) || bag.Gold != gold || bag.Materials != materials || bag.CollectOrb(Orb.Regal))
+            throw new Exception("Full bag accepted a new stack or spent resources");
+        if (!bag.CollectOrb(Orb.Chaos) || bag.Count(Orb.Chaos) != 2 || bag.UsedSlots != CharacterBuild.Capacity)
+            throw new Exception("Failed to merge into a full bag");
+        bag.SellAll();
+        if (bag.UsedSlots != 1 || bag.Count(Orb.Chaos) != 2) throw new Exception("Bulk sale lost currency");
+        bag.MoveCurrency(Currency.Chaos, true);
+        if (bag.UsedSlots != 0) throw new Exception("Empty stack retained slot");
+    }
+
     private static void CheckIdentification()
     {
+        CheckCurrencySlots();
         var build = new CharacterBuild();
         var random = new Random(9);
         var gear = Crafting.Roll(GearSlot.Ring, Quality.Magic, random);
@@ -269,14 +294,14 @@ public partial class HollowTest : Node
         build.Recycle(build.Items[0]);
         build.Recycle(build.Items[0]);
         if (build.Materials != new Materials(5,3)) throw new Exception("Rare salvage failed");
-        while (build.Items.Count < CharacterBuild.Capacity)
+        while (!build.BagFull)
             build.Store(new Gear("Spare", GearSlot.Weapon, new Bonus(Power: 1)));
         var original = build.Items[0];
         build.Toggle(original);
         build.Store(new Gear("Replacement", original.Slot, new Bonus(Guard: 2)));
         var replacement = build.Items[^1];
         if (!build.Toggle(replacement) || build.Items[^1] != original || !build.Toggle(original) ||
-            !build.Equipped(original) || build.Items.Count != CharacterBuild.Capacity)
+            !build.Equipped(original) || build.UsedSlots != CharacterBuild.Capacity)
             throw new Exception("Full bag swap");
         if (build.Craft(GearSlot.Charm, Quality.Rare) != null || build.Materials != new Materials(5,3))
             throw new Exception("Full bag consumed materials");

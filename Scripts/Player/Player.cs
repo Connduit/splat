@@ -169,7 +169,8 @@ public partial class Player : CharacterBody2D
             if (!mob.TakeHit(hit)) continue;
             Health.SetCurrent(Health.Current + effects[Trait.HealthOnKill]);
             Mana.SetCurrent(Mana.Current + effects[Trait.ManaOnKill]);
-            Build.RewardKill(mob.Tier);
+            if (Build.RewardKill(mob.Tier) is Orb overflow)
+                GetParent().AddChild(new LootDrop { Position = mob.Position + new Vector2(0, 24), DroppedOrb = overflow });
             var loot = Loot.Roll(mob.Tier, System.Random.Shared, Build.Level);
             if (loot.Item != null || loot.Gold > 0)
                 GetParent().AddChild(new LootDrop { Position = mob.Position, Contents = loot });

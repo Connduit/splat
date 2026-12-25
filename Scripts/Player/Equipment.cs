@@ -66,10 +66,35 @@ public sealed partial class CharacterBuild
     private readonly int[] _orbs = new int[Enum.GetValues<Orb>().Length];
     public int Count(Orb orb) => _orbs[(int)orb];
 
+    public int UsedSlots => _items.Count + (Scrolls > 0 ? 1 : 0) + _orbs.Count(n => n > 0);
+    public bool BagFull => UsedSlots >= Capacity;
+    public bool CanCarry(Currency type) => type is Currency.Gold or Currency.Iron or Currency.Dust ||
+        Amount(type) > 0 || !BagFull;
+    public bool CanCarry(Orb orb) => Count(orb) > 0 || !BagFull;
+
+    // Gear is packed first. Each nonempty currency stack follows in a stable order.
+    public Currency? StackAt(int slot)
+    {
+        int index = slot - _items.Count;
+        if (index < 0) return null;
+        if (Scrolls > 0 && index-- == 0) return Currency.Scroll;
+        for (int i = 0; i < _orbs.Length; i++)
+            if (_orbs[i] > 0 && index-- == 0) return Enum.Parse<Currency>(((Orb)i).ToString());
+        return null;
+    }
+
+    public bool CollectOrb(Orb orb)
+    {
+        if (!CanCarry(orb)) return false;
+        _orbs[(int)orb]++;
+        Rewarded?.Invoke($"+1 {orb} orb");
+        return true;
+    }
+
     public bool Transfer(Gear item, bool deposit)
     {
         var destination = deposit ? _stash : _items;
-        if (destination.Count >= (deposit ? StashCapacity : Capacity) ||
+        if ((deposit ? _stash.Count >= StashCapacity : BagFull) ||
             !(deposit ? _items : _stash).Remove(item)) return false;
         destination.Add(item);
         return true;
@@ -92,7 +117,7 @@ public sealed partial class CharacterBuild
     public void MoveCurrency(Currency currency, bool deposit, int limit = int.MaxValue)
     {
         int count = Math.Min(limit, Amount(currency, !deposit));
-        if (count <= 0) return;
+        if (count <= 0 || (!deposit && !CanCarry(currency))) return;
         int change = deposit ? -count : count;
         _stored[currency] = Amount(currency, true) - change;
         ChangeCurrency(currency, change);
@@ -126,7 +151,7 @@ public sealed partial class CharacterBuild
     public bool MakeOrb(Orb orb)
     {
         var cost = Crafting.Price(orb);
-        if (!Materials.Covers(cost)) return false;
+        if (!CanCarry(orb) || !Materials.Covers(cost)) return false;
         Materials -= cost;
         _orbs[(int)orb]++;
         return true;

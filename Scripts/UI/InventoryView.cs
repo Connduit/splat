@@ -213,9 +213,9 @@ public partial class InventoryView : Panel
         _swap.TooltipText = $"Reserve: {Build.Reserve(GearSlot.Weapon)?.Name ?? "empty"} / {Build.Reserve(GearSlot.Offhand)?.Name ?? "empty"}\nSwapping returns hand gems to storage.";
         _level.Text = $"{hero.Name}   ·   {hero.Class}   ·   Level {Build.Level}   ·   {Build.Experience}/{Build.NextLevel} XP";
         _stats.Text = $"Damage  {_player.AttackDamage:0.##}     /     Armor  {Build.Armor}     /     Speed  {_player.MovementSpeed:0}     /     HP  {_player.Health.Current}/{_player.Health.Maximum}";
-        _space.Text = $"B A C K P A C K     {Build.Items.Count} / {_bag.Length}    ·    {Build.Gold} gold    ·    {Build.Materials}";
+        _space.Text = $"B A C K P A C K     {Build.UsedSlots} / {_bag.Length}    ·    {Build.Gold} gold    ·    {Build.Materials}";
         _scroll.Text = $"Make scroll · 2 iron     Owned ×{Build.Scrolls}";
-        _scroll.Disabled = !Build.Materials.Covers(CharacterBuild.ScrollCost);
+        _scroll.Disabled = !Build.CanCarry(Currency.Scroll) || !Build.Materials.Covers(CharacterBuild.ScrollCost);
         foreach (var slot in Enum.GetValues<GearSlot>())
             _rack[(int)slot].Display(Build.Worn(slot), false);
         _rack[(int)GearSlot.Offhand].Text = Build.HandsFull ? "2H" : "";
@@ -223,6 +223,7 @@ public partial class InventoryView : Panel
         {
             var item = Build.Items.ElementAtOrDefault(i);
             _bag[i].Display(item, false);
+            if (Build.StackAt(i) is Currency stack) _bag[i].DisplayStack(stack, Build.Amount(stack));
             _bag[i].Modulate = item?.RequiredLevel > Build.Level ? new Color("ff8888") : Colors.White;
         }
         if (_inspected != null) Inspect(_inspected);

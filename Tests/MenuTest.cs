@@ -440,6 +440,15 @@ public partial class MenuTest : Node
             Click("Leave");
             Talk("Merchant");
             Click("Skills");
+            foreach (var skill in Enum.GetValues<Skill>())
+            {
+                var icon = Find("Learn" + skill);
+                var info = SkillBook.Info(skill);
+                if (!icon.IsVisibleInTree() || icon.Size != new Vector2(58,58) || icon.Text != "" ||
+                    !icon.TooltipText.Contains($"{info.Price} gold") || !icon.TooltipText.Contains(info.Description))
+                    throw new Exception($"Missing skill gem icon or details for {skill}");
+            }
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
             Click("LearnFrost");
             if (player.Build.Skills[0] != null || player.Build.Gold != 19)
                 throw new Exception("First skill purchase failed");

@@ -262,40 +262,60 @@ public partial class ServicePanel : ColorRect
     private void SkillShop()
     {
         var book = Build.Skills;
-        _page.AddChild(new Label { Position = new(35,105), Text = "Buy a gem, then open Gems and socket it in equipped gear." });
+        _page.AddChild(new Label { Position = new(35,105), Text = "Click a gem to buy it. Open Gems to socket it in equipped gear." });
         foreach (var skill in Enum.GetValues<Skill>())
         {
-            int y = 134 + (int)skill * 47;
+            int x = 35 + (int)skill % 4 * 190;
+            int y = 150 + (int)skill / 4 * 155;
             var info = book.Effective(skill);
-            var text = new Label
+            var tint = new Color(info.Color);
+            bool owned = book.Known(skill);
+            bool socketed = book.Source(skill) != null;
+            var icon = ActionButton(_page, "Learn" + skill, x + 60, y, 58, () =>
             {
-                Position = new(35,y+3), Modulate = new Color(info.Color),
-                Text = $"{info.Name}     ·     {info.Mana} mana     ·     {info.Cooldown:0.##}s\n{book.Preview(skill, _player.Stats, Build.Damage)}   ·   {info.Description}"
-            };
-            text.AddThemeFontSizeOverride("font_size", 14);
-            _page.AddChild(text);
-            if (!book.Known(skill))
+                if (Build.BuySkill(skill)) Refresh($"{info.Name} stored. Open Gems to socket it.");
+            });
+            icon.Text = "";
+            icon.Size = new(58,58);
+            icon.Disabled = owned || Build.Gold < info.Price;
+            icon.AccessibilityName = info.Name;
+            icon.TooltipText = $"{info.Name}   ·   {info.Price} gold   ·   {book.ActiveGem(skill)?.Progress ?? "Lv 1"}\n" +
+                $"{info.Description}\n{book.Preview(skill, _player.Stats, Build.Damage)}   ·   {info.Mana} mana   ·   {info.Cooldown:0.##}s";
+            icon.Draw += () =>
             {
-                var buy = ActionButton(_page, "Learn" + skill, 550, y, 232, () =>
+                icon.DrawSetTransform(new(29,29));
+                var edge = tint.Darkened(.25f);
+                Vector2[] rim = [new(0,-26),new(19,-16),new(24,5),new(14,21),new(0,26),
+                    new(-14,21),new(-24,5),new(-19,-16)];
+                for (int j = 0; j < rim.Length; j++)
                 {
-                    if (Build.BuySkill(skill))
-                        Refresh($"{info.Name} stored. Open Gems to socket it.");
-                });
-                buy.Size = new(232,42);
-                buy.Text = $"Buy   ·   {info.Price} gold";
-                buy.Disabled = Build.Gold < info.Price;
-                continue;
-            }
-            if (book.Source(skill) == null)
+                    var left = rim[j];
+                    var right = rim[(j+1) % rim.Length];
+                    icon.DrawColoredPolygon([left,right,right*.78f,left*.78f], j % 2 == 0 ? edge : edge.Darkened(.42f));
+                }
+                icon.DrawColoredPolygon(rim.Select(v => v*.78f).ToArray(), tint.Darkened(.82f));
+                SkillSlot.DrawGlyph(icon, skill, tint);
+                icon.DrawSetTransform(Vector2.Zero);
+            };
+            void Caption(string text, int top, Color color)
             {
-                _page.AddChild(new Label { Position = new(550,y+14), Text = "Stored   ·   Open Gems" });
+                var label = new Label { Text = text, Position = new(x,top), Size = new(178,22),
+                    HorizontalAlignment = HorizontalAlignment.Center, Modulate = color };
+                label.AddThemeFontSizeOverride("font_size", 15);
+                _page.AddChild(label);
+            }
+            Caption(info.Name, y + 62, tint);
+            if (!socketed)
+            {
+                Caption(owned ? "Stored" : $"{info.Price} gold", y + 88,
+                    !owned && icon.Disabled ? new Color("ee9282") : new Color("edc68e"));
                 continue;
             }
             for (int i = 0; i < SkillBook.Keys.Length; i++)
             {
                 int index = i;
                 string key = Keybinds.Label(Command.Skill1 + i);
-                var button = ActionButton(_page, skill.ToString() + SkillBook.Keys[i], 550 + i*59, y, 54, () =>
+                var button = ActionButton(_page, skill.ToString() + SkillBook.Keys[i], x + i*45, y + 89, 42, () =>
                 {
                     book.Equip(skill, index);
                     Refresh($"{info.Name} assigned to {key}.");
@@ -303,7 +323,7 @@ public partial class ServicePanel : ColorRect
                 button.ClipText = true;
                 button.Text = button.TooltipText = key;
                 if (key.Length > 3) button.AddThemeFontSizeOverride("font_size", 10);
-                button.Size = new(54,42);
+                button.Size = new(42,34);
             }
         }
     }

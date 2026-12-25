@@ -46,49 +46,7 @@ public partial class SkillSlot : Control
         if (_link != Support.None)
             DrawString(ThemeDB.FallbackFont, new(46,15), System.Numerics.BitOperations.PopCount((uint)_link).ToString(), fontSize: 13, modulate: Brass);
         DrawSetTransform(new(31,21));
-        switch (_skill)
-        {
-            case Skill.Frost:
-                for (int i = 0; i < 6; i++)
-                {
-                    var ray = Vector2.Up.Rotated(i*Mathf.Tau/6);
-                    DrawLine(Vector2.Zero,ray*15,tint,2,true);
-                    DrawLine(ray*8,ray*11+ray.Orthogonal()*4,tint,2,true);
-                }
-                break;
-            case Skill.Lance:
-                DrawColoredPolygon([new(8,-16),new(-11,2),new(-2,2),new(-7,16),new(11,-3),new(2,-3)],tint);
-                break;
-            case Skill.Frostbolt:
-                DrawColoredPolygon([new(-13,13),new(-6,-5),new(13,-13),new(5,6)],tint);
-                DrawLine(new(-11,11),new(11,-11),Colors.White,2,true);
-                break;
-            case Skill.Cleave:
-                DrawArc(new(0,6),17,-2.9f,-.24f,24,tint,5,true);
-                DrawLine(new(-11,12),new(9,-6),tint,3,true);
-                break;
-            case Skill.Stab:
-                DrawColoredPolygon([new(-9,4),new(14,-14),new(-4,9)],tint);
-                DrawLine(new(-12,0),new(0,12),Colors.White,2,true);
-                DrawLine(new(-13,13),new(-6,6),tint,3,true);
-                break;
-            case Skill.Rain:
-                for (int i = -1; i <= 1; i++)
-                {
-                    var tip = new Vector2(i*10,14-5*Mathf.Abs(i));
-                    DrawLine(tip,tip+new Vector2(4,-22),tint,2,true);
-                    DrawPolyline([tip+new Vector2(-3,-6),tip,tip+new Vector2(5,-5)],tint,2,true);
-                }
-                break;
-            case Skill.Inferno:
-                DrawColoredPolygon([new(-11,6),new(-8,-7),new(-3,-1),new(2,-16),new(11,4),new(7,12),new(-5,13)],tint);
-                DrawCircle(new(0,7),5,Colors.Ivory);
-                break;
-            default:
-                DrawLine(new(-10,0),new(10,0),tint,_skill == null ? 2 : 6);
-                DrawLine(new(0,-10),new(0,10),tint,_skill == null ? 2 : 6);
-                break;
-        }
+        DrawGlyph(this, _skill, tint);
         DrawSetTransform(Vector2.Zero);
         if (_tenths > 0 || _emptyMana)
         {
@@ -98,5 +56,52 @@ public partial class SkillSlot : Control
         }
         DrawRect(new Rect2(17,39,28,22),new Color("100e16"));
         DrawRect(new Rect2(17,39,28,22),Brass,false);
+    }
+
+    internal static void DrawGlyph(CanvasItem canvas, Skill? skill, Color tint)
+    {
+        switch (skill)
+        {
+            case Skill.Frost:
+                for (int i = 0; i < 6; i++)
+                {
+                    var ray = Vector2.Up.Rotated(i*Mathf.Tau/6);
+                    canvas.DrawLine(Vector2.Zero,ray*15,tint,2,true);
+                    canvas.DrawLine(ray*8,ray*11+ray.Orthogonal()*4,tint,2,true);
+                }
+                break;
+            case Skill.Lance:
+                canvas.DrawColoredPolygon([new(8,-16),new(-11,2),new(-2,2),new(-7,16),new(11,-3),new(2,-3)],tint);
+                break;
+            case Skill.Frostbolt:
+                canvas.DrawColoredPolygon([new(-13,13),new(-6,-5),new(13,-13),new(5,6)],tint);
+                canvas.DrawLine(new(-11,11),new(11,-11),Colors.White,2,true);
+                break;
+            case Skill.Cleave:
+                canvas.DrawArc(new(0,6),17,-2.9f,-.24f,24,tint,5,true);
+                canvas.DrawLine(new(-11,12),new(9,-6),tint,3,true);
+                break;
+            case Skill.Stab:
+                canvas.DrawColoredPolygon([new(-9,4),new(14,-14),new(-4,9)],tint);
+                canvas.DrawLine(new(-12,0),new(0,12),Colors.White,2,true);
+                canvas.DrawLine(new(-13,13),new(-6,6),tint,3,true);
+                break;
+            case Skill.Rain:
+                for (int i = -1; i <= 1; i++)
+                {
+                    var tip = new Vector2(i*10,14-5*Mathf.Abs(i));
+                    canvas.DrawLine(tip,tip+new Vector2(4,-22),tint,2,true);
+                    canvas.DrawPolyline([tip+new Vector2(-3,-6),tip,tip+new Vector2(5,-5)],tint,2,true);
+                }
+                break;
+            case Skill.Inferno:
+                canvas.DrawColoredPolygon([new(-11,6),new(-8,-7),new(-3,-1),new(2,-16),new(11,4),new(7,12),new(-5,13)],tint);
+                canvas.DrawCircle(new(0,7),5,Colors.Ivory);
+                break;
+            default:
+                canvas.DrawLine(new(-10,0),new(10,0),tint,skill == null ? 2 : 6);
+                canvas.DrawLine(new(0,-10),new(0,10),tint,skill == null ? 2 : 6);
+                break;
+        }
     }
 }

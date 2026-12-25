@@ -30,6 +30,11 @@ public partial class ItemSocket : Button
         DrawRect(rect.Grow(-3), new Color(tint, Disabled ? .04f : .1f));
         DrawRect(rect.Grow(-1), new Color(edge, Disabled ? .7f : .85f),  false, 1);
         DrawRect(rect.Grow(-4), new Color(edge,.14f), false);
+        if (Placeholder == GearSlot.Offhand && Text == "2H")
+        {
+            DrawString(ThemeDB.FallbackFont, new(0, Size.Y/2 + 6), "2H", HorizontalAlignment.Center, Size.X, 18, Brass);
+            return;
+        }
         if (Item == null && Placeholder == null)
         {
             DrawCircle(Size/2, 2, tint);
@@ -49,7 +54,13 @@ public partial class ItemSocket : Button
                 DrawSetTransform(Size/2, .65f, Vector2.One * scale);
                 DrawLine(new(0,21),new(0,-16),new Color("975835"),5);
                 DrawCircle(new(0,21),3,Brass);
-                if (Item == null || Item.Name.Contains("blade"))
+                if (Item?.TwoHanded == true)
+                {
+                    DrawColoredPolygon([new(-7,5),new(-7,-17),new(0,-27),new(7,-17),new(7,5)],Steel);
+                    DrawLine(new(0,5),new(0,-23),Colors.Ivory,2);
+                    DrawLine(new(-13,6),new(13,6),Brass,4);
+                }
+                else if (Item == null || Item.Name.Contains("blade"))
                 {
                     DrawColoredPolygon([new(-4,8),new(-4,-15),new(0,-25),new(4,-15),new(4,8)],Steel);
                     DrawColoredPolygon([new(-4,8),new(-4,-15),new(0,-25),new(0,8)],Colors.Ivory);

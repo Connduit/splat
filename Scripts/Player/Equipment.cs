@@ -26,11 +26,13 @@ public sealed partial class CharacterBuild
         Recalculate();
     }
 
+    public bool HandsFull => Worn(GearSlot.Weapon)?.TwoHanded == true;
+
     public GearSlot Target(Gear item)
     {
         if (Worn(GearSlot.Offhand) == item) return GearSlot.Offhand;
         if (Equipped(item)) return item.Slot;
-        if (item.Slot == GearSlot.Weapon && Worn(GearSlot.Weapon) != null && Worn(GearSlot.Offhand) == null)
+        if (item.Slot == GearSlot.Weapon && !item.TwoHanded && !HandsFull && Worn(GearSlot.Weapon) != null && Worn(GearSlot.Offhand) == null)
             return GearSlot.Offhand;
         var kind = Crafting.Base(item.Slot);
         return Enum.GetValues<GearSlot>().FirstOrDefault(s => Crafting.Base(s) == kind && Worn(s) == null, kind);

@@ -24,10 +24,10 @@ public sealed record Bonus(int Power = 0, int Guard = 0, int Haste = 0,
     }.Where(text => text.Length > 0));
 }
 
-public sealed class Gear(string name, GearSlot slot, Bonus bonus, Quality quality = Quality.Common, int requiredLevel = 1)
+public sealed class Gear(string name, GearSlot slot, Bonus bonus, Quality quality = Quality.Common, int requiredLevel = 1, bool twoHanded = false)
 {
-    public static Gear FromRolls(string name, GearSlot slot, Quality quality, int level, IReadOnlyList<GearRoll> rolls) =>
-        new(name, slot, GearRoll.Total(rolls), quality, level) { Rolls = rolls };
+    public static Gear FromRolls(string name, GearSlot slot, Quality quality, int level, IReadOnlyList<GearRoll> rolls, bool twoHanded = false) =>
+        new(name, slot, GearRoll.Total(rolls), quality, level, twoHanded) { Rolls = rolls };
 
     public IReadOnlyList<GearRoll> Rolls { get; private init; } = GearRoll.FixedStats(bonus);
     public string Ranges => Identified ? string.Join("\n", Rolls) : "Unidentified";
@@ -45,7 +45,9 @@ public sealed class Gear(string name, GearSlot slot, Bonus bonus, Quality qualit
         _ => "Restore 20 HP and 15 mana"
     };
     public bool Identified { get; internal set; } = true;
-    public string Details => $"{Name} · {Quality} {Crafting.Label(Slot)} · Lv {RequiredLevel}\n{(Identified ? Bonus.Description : "Unidentified · use a scroll in your bag")}";
+    public bool TwoHanded { get; } = slot == GearSlot.Weapon && twoHanded;
+    public string TypeLabel => Slot == GearSlot.Weapon ? (TwoHanded ? "2H weapon" : "1H weapon") : Crafting.Label(Slot);
+    public string Details => $"{Name} · {Quality} {TypeLabel} · Lv {RequiredLevel}\n{(Identified ? Bonus.Description : "Unidentified · use a scroll in your bag")}";
     public Bonus Bonus { get; } = bonus;
     public Quality Quality { get; } = quality;
     internal Gem?[] Sockets { get; } = new Gem?[slot is GearSlot.Weapon or GearSlot.Armor ? 3 + (int)quality : 0];
@@ -120,8 +122,17 @@ public sealed partial class CharacterBuild
         else
         {
             if (index < 0) return false;
+            if (item.Slot == GearSlot.Offhand && HandsFull) return false;
+            var displaced = item.TwoHanded ? Worn(GearSlot.Offhand) : null;
+            if (displaced != null && previous != null && _items.Count >= Capacity) return false;
             if (previous == null) _items.RemoveAt(index);
             else _items[index] = previous;
+            if (displaced != null)
+            {
+                _equipped.Remove(GearSlot.Offhand);
+                Skills.Release(displaced);
+                _items.Add(displaced);
+            }
             _equipped[slot] = item;
         }
         if (previous != null) Skills.Release(previous);
@@ -279,14 +290,14 @@ public sealed partial class CharacterBuild
     {
         if (Gold < RefreshPrice) return false;
         Gold -= RefreshPrice;
-        foreach (var stock in new[] { Stock.Blade, Stock.Mail, Stock.Charm })
+        foreach (var stock in new[] { Stock.Blade, Stock.Mail, Stock.Charm, Stock.Greatsword })
         {
             var old = _offers[stock]!;
             Gear next;
             do
             {
                 var quality = System.Random.Shared.Next(5) == 0 ? Quality.Rare : Quality.Magic;
-                next = Crafting.Roll(old.Slot, quality, System.Random.Shared, Level);
+                next = Crafting.Roll(old.Slot, quality, System.Random.Shared, Level, old.TwoHanded);
             } while (next.Bonus == old.Bonus);
             _offers[stock] = next;
         }
@@ -306,7 +317,7 @@ public sealed partial class CharacterBuild
             foreach (var flask in Flasks) flask.Charges = Gear.MaxCharges;
             FlasksChanged?.Invoke();
         }
-        else _items.Add(Gear.FromRolls(item.Name, item.Slot, item.Quality, item.RequiredLevel, item.Rolls));
+        else _items.Add(Gear.FromRolls(item.Name, item.Slot, item.Quality, item.RequiredLevel, item.Rolls, item.TwoHanded));
         Rewarded?.Invoke($"Bought {item?.Name ?? "flask refill"}  −{cost} gold");
         return true;
     }
@@ -371,11 +382,11 @@ public sealed partial class CharacterBuild
         return true;
     }
 
-    public Gear? Craft(GearSlot slot, Quality quality)
+    public Gear? Craft(GearSlot slot, Quality quality, bool twoHanded = false)
     {
         var cost = Crafting.Cost(quality);
         if (!Materials.Covers(cost) || _items.Count >= Capacity) return null;
-        var item = Crafting.Roll(slot, quality, System.Random.Shared, Level);
+        var item = Crafting.Roll(slot, quality, System.Random.Shared, Level, twoHanded);
         Materials -= cost;
         _items.Add(item);
         return item;

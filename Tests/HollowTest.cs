@@ -1,3 +1,4 @@
+using System.Linq;
 using Godot;
 using System;
 
@@ -98,6 +99,38 @@ public partial class HollowTest : Node
         if (build.Skills.Effective(Skill.Frost).Mana != 15) throw new Exception("Starwell cost failed");
     }
 
+    private static void CheckTwoHanded()
+    {
+        var b = new CharacterBuild();
+        b.CollectGold(100);
+        var main = b.Items[0];
+        var off = b.Items[1];
+        var shield = new Gear("Shield", GearSlot.Offhand, new(Guard: 2));
+        b.Store(shield);
+        b.Toggle(main);
+        b.Toggle(off);
+        b.BuySkill(Skill.Frost);
+        b.Skills.Socket(off, 0, b.Skills.ActiveGem(Skill.Frost)!);
+        if (!b.Buy(Stock.Greatsword)) throw new Exception("Greatsword unavailable");
+        var sword = b.Items[^1];
+        while (b.Items.Count < CharacterBuild.Capacity) b.Store(new Gear("Extra", GearSlot.Belt, new()));
+        if (b.Toggle(sword) || b.Skills.Source(Skill.Frost) != off || !b.Equipped(main))
+            throw new Exception("Full bag disrupted both hands");
+        b.Sell(b.Items[^1]);
+        if (!b.Toggle(sword) || !b.HandsFull || b.Worn(GearSlot.Offhand) != null || b.Damage != 20 ||
+            b.Skills.Source(Skill.Frost) != null || !b.Items.Contains(off) || !b.Items.Contains(main) || b.Toggle(shield))
+            throw new Exception("Two-handed replacement failed");
+        b.SwapHands();
+        if (b.HandsFull) throw new Exception("Reserve blocked offhand");
+        b.SwapHands();
+        if (!b.HandsFull || !b.Forge(sword) || !b.HandsFull || !b.Toggle(main) || !b.Toggle(shield))
+            throw new Exception("Weapon set or upgrade lost handedness");
+        var rolled = Crafting.Roll(GearSlot.Weapon, Quality.Common, new Random(1), twoHanded: true);
+        if (rolled.Bonus.Power < 6 || !Crafting.Reforge(rolled, Orb.Transmutation, new Random(2)).TwoHanded ||
+            !b.RefreshStock() || !b.Offer(Stock.Greatsword)!.TwoHanded || b.Offer(Stock.Blade)!.TwoHanded)
+            throw new Exception("Weapon base changed during reroll");
+    }
+
     private static void CheckGear()
     {
         var b = new CharacterBuild();
@@ -124,6 +157,7 @@ public partial class HollowTest : Node
             throw new Exception("Offhand swap or removal failed");
 
         b = new CharacterBuild();
+        CheckTwoHanded();
         var ring = new Gear("Ward", GearSlot.Ring, new(Fire: 50, Lightning: 20, Cold: 30, Chaos: 40), requiredLevel: 2);
         if (!b.Store(ring) || b.Toggle(ring)) throw new Exception("Level gate failed");
         b.RewardKill(4);

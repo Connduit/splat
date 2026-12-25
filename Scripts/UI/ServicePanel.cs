@@ -157,7 +157,7 @@ public partial class ServicePanel : ColorRect
                 foreach (var stock in Enum.GetValues<Stock>())
                 {
                     var item = Build.Offer(stock);
-                    var button = ActionButton(_page, "Buy" + stock, 35, 112 + 66 * (int)stock, 750, () =>
+                    var button = ActionButton(_page, "Buy" + stock, 35, 106 + 56 * (int)stock, 750, () =>
                     {
                         if (Build.Buy(stock)) Refresh("Purchase complete.");
                         else _message.Text = Build.Gold < Trade.Price(stock) ? "Not enough gold." : "Backpack full.";
@@ -170,7 +170,7 @@ public partial class ServicePanel : ColorRect
                     }
                     if (item == null) button.Disabled = !Build.CanRefill;
                     var description = item == null ? "Refill all equipped flasks" :
-                        $"{item.Name} · Lv {item.RequiredLevel} · {item.Quality} {Crafting.Label(item.Slot)}";
+                        $"{item.Name} · Lv {item.RequiredLevel} · {item.Quality} {item.TypeLabel}";
                     button.Text = $"{description}      /      {Trade.Price(stock)} gold";
                     if (item != null) button.Text += $"\n{item.Bonus.Description}";
                     button.AddThemeFontSizeOverride("font_size", 15);
@@ -497,15 +497,20 @@ public partial class ServicePanel : ColorRect
             _ => "Random base stat and two bonuses"
         };
         _page.AddChild(new Label { Position = new(100,187), Text = $"Lv {Build.Level}   ·   {effect}     /     Cost: {cost}" });
-        foreach (var slot in Crafting.Bases)
+        foreach (var slot in Crafting.Bases) Recipe(slot, (int)slot);
+        Recipe(GearSlot.Weapon, Crafting.Bases.Length, true);
+
+        void Recipe(GearSlot slot, int index, bool twoHanded = false)
         {
-            var button = ActionButton(_page, "Craft" + slot, 35 + (int)slot % 3 * 255, 218 + (int)slot / 3 * 60, 240, () =>
+            var button = ActionButton(_page, twoHanded ? "CraftGreatsword" : "Craft" + slot,
+                35 + index % 3 * 255, 218 + index / 3 * 60, 240, () =>
             {
-                var item = Build.Craft(slot, _quality);
+                var item = Build.Craft(slot, _quality, twoHanded);
                 if (item != null) Refresh($"{item.Name}   ·   {item.Bonus.Description}");
             });
             AddIcon(button, slot, null);
-            button.Text = $"{Crafting.Name(slot)}\n{Crafting.Label(slot)}";
+            button.Text = twoHanded ? "Ember greatsword\n2H weapon" : slot == GearSlot.Weapon ? "Ember blade\n1H weapon" :
+                $"{Crafting.Name(slot)}\n{Crafting.Label(slot)}";
             button.AddThemeFontSizeOverride("font_size", 14);
             button.Disabled = !Build.Materials.Covers(cost) || Build.Items.Count >= CharacterBuild.Capacity;
         }

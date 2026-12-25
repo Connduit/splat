@@ -141,7 +141,7 @@ public partial class InventoryView : Panel
             }
             bool changed = Build.Toggle(item);
             Refresh();
-            if (!changed) _space.Text = Build.Level < item.RequiredLevel ? $"Requires level {item.RequiredLevel}" : "Backpack full. Free a slot or swap gear directly.";
+            if (!changed) _space.Text = item.Slot == GearSlot.Offhand && Build.HandsFull ? "Remove the two-handed weapon first." : Build.Level < item.RequiredLevel ? $"Requires level {item.RequiredLevel}" : "Backpack full. Free a slot or swap gear directly.";
         };
         socket.MouseEntered += () => Inspect(socket);
         socket.FocusEntered += () => Inspect(socket);
@@ -172,28 +172,34 @@ public partial class InventoryView : Panel
         _title.Modulate = tint;
         if (!item.Identified)
         {
-            _detail.Text = $"{item.Quality} {Crafting.Label(Build.Target(item))}   ·   Requires level {item.RequiredLevel}\n\nUnidentified\nTap to spend one identification scroll.\n\nRecycle common items at the forge for iron.";
+            _detail.Text = $"{item.Quality} {item.TypeLabel}   ·   Requires level {item.RequiredLevel}\n\nUnidentified\nTap to spend one identification scroll.\n\nRecycle common items at the forge for iron.";
             _card.Show();
             return;
         }
         if (_shift || _ranges.ButtonPressed)
         {
-            _detail.Text = $"{item.Quality} {Crafting.Label(Build.Target(item))}   ·   Level {item.RequiredLevel}\n\n{item.Ranges}";
+            _detail.Text = $"{item.Quality} {item.TypeLabel}   ·   Level {item.RequiredLevel}\n\n{item.Ranges}";
             _card.Show();
             return;
         }
         var worn = Build.Worn(Build.Target(item));
         bool active = worn == item;
         var before = worn?.Bonus ?? new Bonus();
+        var other = item.TwoHanded ? Build.Worn(GearSlot.Offhand) : null;
+        if (other?.Bonus is Bonus b)
+            before = new(before.Power + b.Power, before.Guard + b.Guard, before.Haste + b.Haste,
+                before.Fire + b.Fire, before.Lightning + b.Lightning, before.Cold + b.Cold, before.Chaos + b.Chaos);
         var after = active ? new Bonus() : item.Bonus;
         var changes = new Bonus(after.Power-before.Power, after.Guard-before.Guard, after.Haste-before.Haste);
         string sockets = Crafting.Base(item.Slot) == GearSlot.Flask ? $"{item.FlaskEffect} · {item.Charges}/{Gear.MaxCharges} charges"
             : item.SocketCount > 0 ? $"{item.SocketCount} linked sockets   [G]" : "";
         string action = Build.Level < item.RequiredLevel ? $"Locked until level {item.RequiredLevel}" :
             active ? "Click to remove" :
+            item.TwoHanded ? "Click to equip in both hands" :
+            item.Slot == GearSlot.Offhand && Build.HandsFull ? "Remove the two-handed weapon first" :
             item.Slot == GearSlot.Weapon && Build.Target(item) == GearSlot.Offhand ? "Click to dual wield in offhand" : "Click to equip";
-        _detail.Text = $"{item.Quality} {Crafting.Label(Build.Target(item))}   ·   Requires level {item.RequiredLevel}   ·   {Trade.Value(item)} gold\n{item.Bonus.Description}\n\n" +
-            (active ? "On removal" : $"Replacing   {worn?.Name ?? "empty slot"}") +
+        _detail.Text = $"{item.Quality} {item.TypeLabel}   ·   Requires level {item.RequiredLevel}   ·   {Trade.Value(item)} gold\n{item.Bonus.Description}\n\n" +
+            (active ? "On removal" : $"Replacing   {worn?.Name ?? "empty slot"}{(other == null ? "" : " + " + other.Name)}") +
             $"\n{changes.Power:+0;-0;0} damage   {changes.Guard:+0;-0;0} armor   {changes.Haste:+0;-0;0}% speed\n" +
             $"Resistance   {after.Fire-before.Fire:+0;-0;0}% fire   {after.Lightning-before.Lightning:+0;-0;0}% lightning   " +
             $"{after.Cold-before.Cold:+0;-0;0}% cold   {after.Chaos-before.Chaos:+0;-0;0}% chaos\n{sockets}\n{action}";
@@ -212,6 +218,7 @@ public partial class InventoryView : Panel
         _scroll.Disabled = !Build.Materials.Covers(CharacterBuild.ScrollCost);
         foreach (var slot in Enum.GetValues<GearSlot>())
             _rack[(int)slot].Display(Build.Worn(slot), false);
+        _rack[(int)GearSlot.Offhand].Text = Build.HandsFull ? "2H" : "";
         for (int i = 0; i < _bag.Length; i++)
         {
             var item = Build.Items.ElementAtOrDefault(i);

@@ -553,7 +553,13 @@ public partial class MenuTest : Node
             Click("ChestScope");
             if (!Find("Deposit0").Disabled) throw new Exception("Early shared deposit");
             Click("ChestScope");
+            var bag = Find("Deposit0").GetParent<InventoryView>();
+            if (!bag.IsVisibleInTree() || Find("Withdraw0").GetGlobalRect().End.X >= bag.GlobalPosition.X ||
+                Find("Withdraw0").GetParent() == bag)
+                throw new Exception("Chest and inventory must open side by side");
             Click("Deposit0");
+            if (((ItemSocket)Find("Withdraw0")).Item == null || ((ItemSocket)Find("Deposit0")).Item != null)
+                throw new Exception("Transfer did not refresh both panels");
             Click("Depositsupplies");
             if (player.Build.Materials != default || player.Build.Stash.Count != 1)
                 throw new Exception("Deposit failed");
@@ -561,7 +567,7 @@ public partial class MenuTest : Node
             foreach (var currency in Enum.GetValues<Currency>())
                 if (FindChild(currency + "Icon", true, false) is not Control icon || !icon.IsVisibleInTree())
                     throw new Exception($"Missing {currency} icon");
-            if (Find("DepositGold").Size.X > 86 || Find("DepositGold").Size.Y > 32)
+            if (Find("WithdrawGold").Size.X > 86 || Find("WithdrawGold").Size.Y > 32)
                 throw new Exception("Oversized currency button");
             int goldBefore = player.Build.Gold;
             Click("TransferQuantity");
@@ -576,6 +582,7 @@ public partial class MenuTest : Node
             if (player.Build.Materials == default || player.Build.Items.Count != 1)
                 throw new Exception("Withdrawal failed");
             Click("Leave");
+            if (bag.IsVisibleInTree()) throw new Exception("Inventory stayed open after leaving chest");
             var hidden = Crafting.Roll(GearSlot.Weapon, Quality.Magic, new Random(18), 5);
             hidden.Identified = false;
             player.Build.Store(hidden);
@@ -684,7 +691,7 @@ public partial class MenuTest : Node
                         Click("Currency");
                         Click("DepositGold");
                         Click("Gems");
-                        Click("VaultGem0");
+                        Click("DepositGem0");
                         Click("Leave");
                     }
                     if (wave == 15)

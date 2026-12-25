@@ -13,15 +13,19 @@ public partial class InventoryView : Panel
     private Button _swap = null!;
     private Button _ranges = null!;
     private bool _shift;
-    private Button _scroll = null!;
+    private Button? _scroll;
     private Label _level = null!, _space = null!, _stats = null!, _title = null!, _detail = null!;
     private ItemSocket? _inspected;
     private Orb? _selectedOrb;
     private static readonly Color Gold = new("e4bd80");
 
-    public void Bind(Player player, Action close, Action passives)
+    private Action<int>? _deposit;
+    public Action? EquipmentChanged { get; set; }
+
+    public void Bind(Player player, Action close, Action? passives, Action<int>? deposit = null)
     {
         _player = player;
+        _deposit = deposit;
         Size = new(536,688);
         SetAnchorsAndOffsetsPreset(LayoutPreset.CenterRight, LayoutPresetMode.KeepSize);
         Position -= new Vector2(16,0);
@@ -59,7 +63,7 @@ public partial class InventoryView : Panel
         var flaskLabel = TextLine(this, "FLASKS", 314, 12);
         flaskLabel.Position = new(34,314);
         flaskLabel.Size = new(90,20);
-        _swap = ActionButton(this, "SwapHands", 18, 14, 136, () => { Build.SwapHands(); Refresh(); });
+        _swap = ActionButton(this, "SwapHands", 18, 14, 136, () => { Build.SwapHands(); RefreshEquipment(); });
         _swap.Size = new(136,34);
         _swap.AddThemeFontSizeOverride("font_size", 13);
         _ranges = ActionButton(this, "Ranges", 368, 14, 92, null);
@@ -74,22 +78,26 @@ public partial class InventoryView : Panel
         _stats = TextLine(this, "", 351, 15);
         _space = TextLine(this, "", 382, 15);
         for (int i = 0; i < _bag.Length; i++)
-            _bag[i] = Socket("Gear" + i, 22 + i%8*62, 420 + i/8*62, 58);
+            _bag[i] = Socket((deposit == null ? "Gear" : "Deposit") + i, 22 + i%8*62, 420 + i/8*62, 58);
 
-        var flaskHint = TextLine(this, "Flasks   ·   Use hotkeys or HUD", 586, 14);
-        flaskHint.Position = new(20,586);
-        flaskHint.Size = new(270,22);
-        ShortcutButton(this, "Passives", Command.Passives, 296, 570, 218, passives);
-        _scroll = ActionButton(this, "MakeScroll", 22, 633, 266, () =>
+        if (passives != null)
         {
-            Build.MakeScroll();
-            Refresh();
-        });
-        _scroll.Size = new(266,36);
-        _scroll.AddThemeFontSizeOverride("font_size", 14);
-        var hint = TextLine(this, "Tap ? gear to identify", 640, 14);
-        hint.Position = new(296,640);
-        hint.Size = new(218,22);
+            var flaskHint = TextLine(this, "Flasks   ·   Use hotkeys or HUD", 586, 14);
+            flaskHint.Position = new(20,586);
+            flaskHint.Size = new(270,22);
+            ShortcutButton(this, "Passives", Command.Passives, 296, 570, 218, passives);
+            _scroll = ActionButton(this, "MakeScroll", 22, 633, 266, () =>
+            {
+                Build.MakeScroll();
+                Refresh();
+            });
+            _scroll.Size = new(266,36);
+            _scroll.AddThemeFontSizeOverride("font_size", 14);
+            var hint = TextLine(this, "Tap ? gear to identify", 640, 14);
+            hint.Position = new(296,640);
+            hint.Size = new(218,22);
+        }
+        _card.MouseFilter = MouseFilterEnum.Ignore;
         AddChild(_card);
         _title = TextLine(_card, "", 16, 20);
         _detail = TextLine(_card, "", 52, 15);
@@ -124,6 +132,11 @@ public partial class InventoryView : Panel
         AddChild(socket);
         socket.Pressed += () =>
         {
+            if (_deposit != null && socket.Placeholder == null)
+            {
+                _deposit(Array.IndexOf(_bag, socket));
+                return;
+            }
             if (socket.Item == null) return;
             if (_selectedOrb is Orb orb)
             {
@@ -156,7 +169,7 @@ public partial class InventoryView : Panel
                 return;
             }
             bool changed = Build.Toggle(item);
-            Refresh();
+            RefreshEquipment();
             if (!changed) _space.Text = item.Slot == GearSlot.Offhand && Build.HandsFull ? "Remove the two-handed weapon first." : Build.Level < item.RequiredLevel ? $"Requires level {item.RequiredLevel}" : "Backpack full. Free a slot or swap gear directly.";
         };
         socket.MouseEntered += () => Inspect(socket);
@@ -175,7 +188,7 @@ public partial class InventoryView : Panel
 
     private void Inspect(ItemSocket socket)
     {
-        if (socket.StackOrb is Orb orb)
+        if (_deposit == null && socket.StackOrb is Orb orb)
         {
             _inspected = socket;
             _title.Text = socket.AccessibilityName;
@@ -196,6 +209,15 @@ public partial class InventoryView : Panel
         _card.AddThemeStyleboxOverride("panel", Frame("100f16", tint.ToHtml(false)));
         _title.Text = item.Name;
         _title.Modulate = tint;
+        if (_deposit != null && !Build.Equipped(item))
+        {
+            string info = !item.Identified ? "Unidentified" : _shift || _ranges.ButtonPressed
+                ? item.Ranges : item.EffectiveBonus(_player.Stats).Description;
+            string transfer = socket.Disabled ? "Deposits locked" : "Click to deposit";
+            _detail.Text = $"{item.Quality} {item.TypeLabel}   ·   Level {item.RequiredLevel}\n\n{info}\n\n{transfer}";
+            _card.Show();
+            return;
+        }
         if (!item.Identified)
         {
             _detail.Text = $"{item.Quality} {item.TypeLabel}   ·   Requires level {item.RequiredLevel}\n\nUnidentified\nTap to spend one identification scroll.\n\nRecycle common items at the forge for iron.";
@@ -257,7 +279,13 @@ public partial class InventoryView : Panel
         return true;
     }
 
-    public void Refresh()
+    private void RefreshEquipment()
+    {
+        if (EquipmentChanged != null) EquipmentChanged();
+        else Refresh();
+    }
+
+    public void Refresh(bool canDeposit = true)
     {
         var hero = _player.GetNode<Adventurer>("Adventurer").Appearance;
         _swap.Text = Build.SecondSet ? "Set II  →  Swap I" : "Set I  →  Swap II";
@@ -267,8 +295,11 @@ public partial class InventoryView : Panel
         _space.Text = $"B A C K P A C K     {Build.UsedSlots} / {_bag.Length}    ·    {Build.Gold} gold    ·    {Build.Materials}";
         if (_selectedOrb is Orb selected)
             _space.Text = $"{selected}   ·   Left-click {Crafting.Requires(selected)} gear in your bag   ·   Esc cancels";
-        _scroll.Text = $"Make scroll · 2 iron     Owned ×{Build.Scrolls}";
-        _scroll.Disabled = !Build.CanCarry(Currency.Scroll) || !Build.Materials.Covers(CharacterBuild.ScrollCost);
+        if (_scroll != null)
+        {
+            _scroll.Text = $"Make scroll · 2 iron     Owned ×{Build.Scrolls}";
+            _scroll.Disabled = !Build.CanCarry(Currency.Scroll) || !Build.Materials.Covers(CharacterBuild.ScrollCost);
+        }
         foreach (var slot in Enum.GetValues<GearSlot>())
             _rack[(int)slot].Display(Build.Worn(slot), false);
         _rack[(int)GearSlot.Offhand].Text = Build.HandsFull ? "2H" : "";
@@ -278,7 +309,12 @@ public partial class InventoryView : Panel
             _bag[i].Display(item, false);
             if (Build.StackAt(i) is Currency stack) _bag[i].DisplayStack(stack, Build.Amount(stack));
             var slot = _bag[i];
-            if (slot.StackOrb is Orb orb)
+            if (_deposit != null)
+            {
+                slot.Disabled = !canDeposit || (item == null && Build.StackAt(i) == null);
+                slot.MouseDefaultCursorShape = slot.Disabled ? CursorShape.Arrow : CursorShape.PointingHand;
+            }
+            else if (slot.StackOrb is Orb orb)
             {
                 slot.Disabled = false;
                 slot.TooltipText += $"\n{Crafting.OrbEffect(orb)}\nRight-click, then left-click unequipped {Crafting.Requires(orb)} gear.";

@@ -41,7 +41,10 @@ public partial class ServicePanel : ColorRect
     }
 
     private SharedChest _vault = null!;
-    private bool _shared, _withdrawGems;
+    private bool _shared;
+    private readonly InventoryView _bag = new() { Visible = false };
+    private Control _footer = new();
+    private bool CanDeposit => !_shared || _vault.CanDeposit;
     private int _gemPage;
 
     public void Bind(Crypt crypt, string vaultPath)
@@ -60,6 +63,10 @@ public partial class ServicePanel : ColorRect
         _ranges.Position = new(6,234);
         _ranges.AddThemeFontSizeOverride("font_size", 12);
         AddChild(_ranges);
+        AddChild(_bag);
+        _bag.Bind(_player, Close, null, Deposit);
+        _bag.EquipmentChanged = () => Refresh();
+        _bag.AddChild(_footer);
         _frame.AddChild(_balance);
         _frame.AddChild(_message);
         _frame.AddChild(_page);
@@ -79,7 +86,11 @@ public partial class ServicePanel : ColorRect
         _supportQuery = "";
         _shared = _crypt.BossCleared;
         _gemPage = 0;
-        _withdrawGems = !_shared;
+        _single = false;
+        _bag.Visible = role == Service.Chest;
+        _frame.Scale = _bag.Visible ? Vector2.One * .85f : Vector2.One;
+        _frame.Position = (Size - _frame.Size * _frame.Scale) / 2;
+        if (_bag.Visible) _frame.Position = new(15, _frame.Position.Y);
         _role = role;
         _mode = role switch { Service.Merchant => Mode.Buy, Service.Chest => Mode.Gear, _ => Mode.Upgrade };
         GetTree().Paused = true;
@@ -290,6 +301,27 @@ public partial class ServicePanel : ColorRect
     }
 
     private bool _single;
+    private void MoveGear(Gear item, bool deposit)
+    {
+        if (_shared ? _vault.MoveGear(item, deposit) : Build.Transfer(item, deposit)) Refresh($"{item.Name} moved.");
+        else _message.Text = _shared && _vault.Error != "" ? _vault.Error : deposit ? "Chest full." : "Backpack full.";
+    }
+
+    private void Deposit(int index)
+    {
+        if (!CanDeposit) return;
+        if (Build.StackAt(index) is Currency stack) MoveStack(stack, true);
+        else if (Build.Items.ElementAtOrDefault(index) is Gear item) MoveGear(item, true);
+    }
+
+    private void MoveStack(Currency currency, bool deposit)
+    {
+        int amount = _mode == Mode.Currency && _single ? 1 : int.MaxValue;
+        if (_shared) _vault.MoveFunds(currency, deposit, amount);
+        else Build.MoveCurrency(currency, deposit, amount);
+        Refresh();
+    }
+
     private void CurrencyTab()
     {
         var quantity = ActionButton(_page, "TransferQuantity", 35, 106, 160, () =>
@@ -300,56 +332,39 @@ public partial class ServicePanel : ColorRect
         quantity.Text = _single ? "Move one" : "Move full stack";
         quantity.AddThemeFontSizeOverride("font_size", 14);
         quantity.Size = new(160,32);
-        _page.AddChild(new Label { Position = new(215,110), Text = "Tap Pack to deposit   ·   Tap Chest to withdraw" });
+        _page.AddChild(new Label { Position = new(215,110), Text = "Click a stored stack to withdraw" });
         foreach (var currency in Enum.GetValues<Currency>())
         {
             int x = 35 + (int)currency % 3 * 254;
             int y = 154 + (int)currency / 3 * 88;
             CurrencyIcon(_page, currency, x, y + 10);
-            var title = new Label
-            {
-                Text = currency == Currency.Scroll ? "Identification scroll" : currency.ToString(),
-                HorizontalAlignment = HorizontalAlignment.Center, Position = new(x+44,y), Size = new(178,26),
-                Modulate = new Color("efc587")
-            };
-            _page.AddChild(title);
-            void Stack(bool deposit)
-            {
-                int count = _shared && !deposit ? _vault.Count(currency) : Build.Amount(currency, !deposit);
-                var button = ActionButton(_page, (deposit ? "Deposit" : "Withdraw") + currency,
-                    x + (deposit ? 44 : 136), y + 26, 86, () =>
-                    {
-                        int amount = _single ? 1 : int.MaxValue;
-                        if (_shared) _vault.MoveFunds(currency, deposit, amount);
-                        else Build.MoveCurrency(currency, deposit, amount);
-                        Refresh();
-                    });
-                button.Text = $"{(deposit ? "Pack" : "Chest")} {count}";
-                button.TooltipText = button.Text;
-                button.ClipText = true;
-                button.AddThemeFontSizeOverride("font_size", 12);
-                button.Size = new(86,32);
-                button.Disabled = count == 0 || (!deposit && !Build.CanCarry(currency)) || (_shared && deposit && !_vault.CanDeposit);
-            }
-            Stack(true);
-            Stack(false);
+            _page.AddChild(new Label { Text = currency == Currency.Scroll ? "Identification scroll" : currency.ToString(),
+                Position = new(x+54,y), Modulate = new Color("efc587") });
+            int count = _shared ? _vault.Count(currency) : Build.Amount(currency, true);
+            var button = ActionButton(_page, "Withdraw" + currency, x + 54, y + 26, 86, () => MoveStack(currency, false));
+            button.Text = count.ToString();
+            button.TooltipText = $"Withdraw {currency} ×{count}";
+            button.ClipText = true;
+            button.AddThemeFontSizeOverride("font_size", 12);
+            button.Size = new(86,32);
+            button.Disabled = count == 0 || !Build.CanCarry(currency);
         }
-        if (!_shared) _message.Text = "Withdraw stored currency before spending it.";
+        foreach (var currency in new[] { Currency.Gold, Currency.Iron, Currency.Dust })
+        {
+            int count = Build.Amount(currency);
+            var deposit = ActionButton(_footer, "Deposit" + currency, 24 + (int)currency * 166, 604, 156,
+                () => MoveStack(currency, true));
+            deposit.Text = $"{currency} ×{count}";
+            deposit.Disabled = !CanDeposit || count == 0;
+        }
     }
 
     private void GemStorage()
     {
         var book = Build.Skills;
-        var gems = (_withdrawGems ? _vault.Gems : book.Owned.Where(g => !book.Socketed(g))).ToArray();
-        int pages = Math.Max(1, (gems.Length + 11) / 12);
+        var loose = book.Owned.Where(g => !book.Socketed(g)).ToArray();
+        int pages = Math.Max(1, Math.Max((_vault.Gems.Count + 11) / 12, (loose.Length + 3) / 4));
         _gemPage = Math.Min(_gemPage, pages - 1);
-        var toggle = ActionButton(_page, "GemTransfer", 35, 110, 290, () =>
-        {
-            _withdrawGems = !_withdrawGems;
-            _gemPage = 0;
-            Refresh();
-        });
-        toggle.Text = _withdrawGems ? "Show stored gems in bag" : "Show shared gems";
         var page = ActionButton(_page, "VaultPage", 598, 110, 185, () =>
         {
             _gemPage = (_gemPage + 1) % pages;
@@ -357,25 +372,38 @@ public partial class ServicePanel : ColorRect
         });
         page.Text = $"Page {_gemPage + 1} / {pages}";
         page.Disabled = pages == 1;
-        _page.AddChild(new Label { Position = new(335,124), Text = _withdrawGems ? "Tap to withdraw" : "Tap to deposit" });
-        int i = 0;
-        foreach (var gem in gems.Skip(_gemPage * 12).Take(12))
+        _page.AddChild(new Label { Position = new(35,124), Text = "Stored gems   ·   Click to withdraw" });
+        foreach (bool deposit in new[] { false, true })
         {
-            var move = ActionButton(_page, "VaultGem" + i, 35 + i%3 * 252, 182 + i/3 * 68, 244, () =>
+            int limit = deposit ? 4 : 12;
+            int i = 0;
+            var gems = deposit ? loose : _vault.Gems.ToArray();
+            foreach (var gem in gems.Skip(_gemPage * limit).Take(limit))
             {
-                if (_vault.MoveGem(gem, !_withdrawGems)) Refresh($"{gem.Name} transferred.");
-            });
-            move.Text = $"{gem.Name}\n{gem.Progress}";
-            move.AddThemeFontSizeOverride("font_size", 14);
-            move.Disabled = _withdrawGems ? gem.Active is Skill skill && book.Known(skill) : !_vault.CanDeposit;
-            i++;
+                var move = ActionButton(deposit ? _footer : _page, (deposit ? "DepositGem" : "VaultGem") + i,
+                    deposit ? 22 + i%2 * 248 : 35 + i%3 * 252, deposit ? 588 + i/2 * 44 : 182 + i/3 * 68, 244, () =>
+                {
+                    if (_vault.MoveGem(gem, deposit)) Refresh($"{gem.Name} transferred.");
+                });
+                move.Text = $"{gem.Name}\n{gem.Progress}";
+                move.AddThemeFontSizeOverride("font_size", 14);
+                if (deposit) move.Size = new(244,42);
+                move.Disabled = deposit ? !CanDeposit : gem.Active is Skill skill && book.Known(skill);
+                i++;
+            }
         }
-        if (gems.Length == 0) _page.AddChild(new Label { Position = new(120,255),
-            Text = _withdrawGems ? "No shared gems." : "Remove gems from equipped gear before depositing them." });
     }
 
     private void Chest()
     {
+        _bag.Refresh(CanDeposit);
+        _bag.RemoveChild(_footer);
+        _footer.QueueFree();
+        _footer = new Control();
+        _bag.AddChild(_footer);
+        _footer.AddChild(new Label { Position = new(22,560), Text = !CanDeposit ? "Shared deposits locked until a boss wave is cleared."
+            : _mode == Mode.Gems ? "Loose gems   ·   Click to deposit" : "Click a backpack item or stack to deposit" });
+        _balance.Text = _mode == Mode.Currency ? "Stored currency" : "Shared gems";
         Heading(_shared ? "Shared chest" : "Run chest");
         var swap = ActionButton(_page, "ChestScope", 595, 15, 190, () =>
         {
@@ -400,53 +428,27 @@ public partial class ServicePanel : ColorRect
             CurrencyTab();
             return;
         }
-        void Grid(bool deposit, int x)
+        var items = _shared ? _vault.Items : Build.Stash;
+        _balance.Text = $"Stored gear   {items.Count}/{CharacterBuild.StashCapacity}     ·     Click to withdraw";
+        for (int i = 0; i < CharacterBuild.StashCapacity; i++)
         {
-            var items = deposit ? Build.Items : _shared ? _vault.Items : Build.Stash;
-            int capacity = deposit ? CharacterBuild.Capacity : CharacterBuild.StashCapacity;
-            string title = deposit ? "Backpack   →   Deposit" : "Chest   →   Withdraw";
-            _page.AddChild(new Label { Position = new(x,112), Text = $"{title}     {(deposit ? Build.UsedSlots : items.Count)}/{capacity}" });
-            for (int i = 0; i < capacity; i++)
+            var item = items.ElementAtOrDefault(i);
+            var button = new ItemSocket
             {
-                var item = items.ElementAtOrDefault(i);
-                var button = new ItemSocket
-                {
-                    Name = (deposit ? "Deposit" : "Withdraw") + i, Flat = true,
-                    Position = new(x + i % 8 * 46,148 + i / 8 * 46), Size = new(43,43),
-                    TooltipText = item?.Details ?? ""
-                };
-                _page.AddChild(button);
-                button.Display(item, false);
-                if (deposit && Build.StackAt(i) is Currency stack)
-                {
-                    button.DisplayStack(stack, Build.Amount(stack));
-                    button.Disabled = _shared && !_vault.CanDeposit;
-                    button.Pressed += () =>
-                    {
-                        if (_shared) _vault.MoveFunds(stack, true, int.MaxValue);
-                        else Build.MoveCurrency(stack, true);
-                        Refresh();
-                    };
-                    continue;
-                }
-                if (item != null) TrackGear(button, item);
-                if (_shared && deposit && !_vault.CanDeposit) button.Disabled = true;
-                if (item != null) button.Pressed += () =>
-                {
-                    if (_shared ? _vault.MoveGear(item, deposit) : Build.Transfer(item, deposit)) Refresh($"{item.Name} moved.");
-                    else _message.Text = _shared && _vault.Error != "" ? _vault.Error : deposit ? "Chest full." : "Backpack full.";
-                };
-            }
-            if (_shared) return;
-            var summary = new Label { Position = new(x,345),
-                Text = $"{Build.Amount(Currency.Iron,!deposit)} iron   ·   {Build.Amount(Currency.Dust,!deposit)} dust   ·   {Build.Amount(Currency.Scroll,!deposit)} scrolls" };
-            _page.AddChild(summary);
-            ActionButton(_page, deposit ? "Deposit supplies" : "Withdraw supplies",
-                x, 402, 365, () => { Build.TransferSupplies(deposit); Refresh(); });
+                Name = "Withdraw" + i, Flat = true,
+                Position = new(100 + i % 8 * 78,110 + i / 8 * 70), Size = new(66,66),
+                TooltipText = item?.Details ?? ""
+            };
+            _page.AddChild(button);
+            button.Display(item, false);
+            if (item == null) continue;
+            TrackGear(button, item);
+            button.Pressed += () => MoveGear(item, false);
         }
+        if (_shared) return;
+        ActionButton(_page, "Withdraw supplies", 100, 402, 280, () => { Build.TransferSupplies(false); Refresh(); });
+        ActionButton(_footer, "Deposit supplies", 22, 604, 250, () => { Build.TransferSupplies(true); Refresh(); });
         if (_message.Text == "") _message.Text = "Supplies include materials, scrolls and orbs. Gold moves separately.";
-        Grid(true, 35);
-        Grid(false, 420);
     }
 
     private void Orbs()

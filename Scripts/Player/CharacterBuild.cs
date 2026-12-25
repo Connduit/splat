@@ -6,6 +6,7 @@ public enum GearSlot
     Weapon, Armor, Charm, Offhand, Helmet, Gloves, Boots, Belt, Ring, Flask,
     Ring2, Flask2, Flask3, Flask4, Flask5
 }
+public enum FlaskKind { Life, Mana, Hybrid }
 public enum IncomingDamage { Physical, Fire, Lightning, Cold, Chaos }
 
 public sealed record Bonus(int Power = 0, int Guard = 0, int Haste = 0,
@@ -33,6 +34,16 @@ public sealed class Gear(string name, GearSlot slot, Bonus bonus, Quality qualit
     public string Name { get; } = name;
     public GearSlot Slot { get; internal set; } = slot;
     public int RequiredLevel { get; } = requiredLevel;
+    public FlaskKind Flask { get; internal set; } = FlaskKind.Hybrid;
+    public const int MaxCharges = 9;
+    public const int ChargeCost = 3;
+    public int Charges { get; internal set; } = MaxCharges;
+    public string FlaskEffect => Flask switch
+    {
+        FlaskKind.Life => "Restore 35 HP",
+        FlaskKind.Mana => "Restore 25 mana",
+        _ => "Restore 20 HP and 15 mana"
+    };
     public bool Identified { get; internal set; } = true;
     public string Details => $"{Name} · {Quality} {Crafting.Label(Slot)} · Lv {RequiredLevel}\n{(Identified ? Bonus.Description : "Unidentified · use a scroll in your bag")}";
     public Bonus Bonus { get; } = bonus;
@@ -69,13 +80,18 @@ public sealed partial class CharacterBuild
     public int Gold { get; private set; }
     public int Points => 3 + (Level - 1) - _learned.Count;
     public event System.Action<string>? Rewarded;
-    public int Potions { get; private set; } = 2;
+    public static readonly GearSlot[] FlaskSlots =
+        [GearSlot.Flask, GearSlot.Flask2, GearSlot.Flask3, GearSlot.Flask4, GearSlot.Flask5];
+    public event System.Action? FlasksChanged;
+    private IEnumerable<Gear> Flasks => _equipped.Values.Where(item => Crafting.Base(item.Slot) == GearSlot.Flask);
+    public bool CanRefill => Flasks.Any(f => f.Charges < Gear.MaxCharges);
     public int Damage { get; private set; } = 10;
     public int Armor { get; private set; }
     public int SpeedPercent { get; private set; } = 100;
 
     private void Recalculate()
     {
+        FlasksChanged?.Invoke();
         var bonuses = _equipped.Values.Select(item => item.Bonus).ToArray();
         Damage = 10 + bonuses.Sum(b => b.Power) + Effects[Trait.Damage];
         Armor = bonuses.Sum(b => b.Guard) + Effects[Trait.Armor] + 5 * Effects[Trait.Bastion];
@@ -85,7 +101,7 @@ public sealed partial class CharacterBuild
 
     public bool Equipped(Gear item) => _equipped.GetValueOrDefault(item.Slot) == item;
 
-    public IEnumerable<Gear> ForgeItems => _equipped.Values.Concat(_items);
+    public IEnumerable<Gear> ForgeItems => _equipped.OrderBy(pair => pair.Key).Select(pair => pair.Value).Concat(_items);
 
     public bool Toggle(Gear item)
     {
@@ -188,6 +204,8 @@ public sealed partial class CharacterBuild
     public void RewardKill(int tier)
     {
         int xp = Loot.Experience(tier);
+        int leveled = Skills.AwardExperience(xp);
+        if (leveled > 0) Rewarded?.Invoke(leveled == 1 ? "Gem leveled up" : $"{leveled} gems leveled up");
         int previous = Level;
         Experience += xp;
         while (Experience >= NextLevel)
@@ -195,14 +213,15 @@ public sealed partial class CharacterBuild
             Experience -= NextLevel;
             Level++;
         }
-        Potions++;
+        foreach (var flask in Flasks) flask.Charges = System.Math.Min(Gear.MaxCharges, flask.Charges + 1);
+        FlasksChanged?.Invoke();
         if (System.Random.Shared.Next(100) < 15 + 7 * tier)
         {
             var orb = (Orb)System.Random.Shared.Next(_orbs.Length);
             _orbs[(int)orb]++;
             Rewarded?.Invoke($"+1 {orb} orb");
         }
-        Rewarded?.Invoke($"+{xp} XP   +1 potion" + (Level > previous ? $"   Level {Level}  +1 skill point" : ""));
+        Rewarded?.Invoke($"+{xp} XP" + (Level > previous ? $"   Level {Level}  +1 skill point" : ""));
     }
 
     public void CollectGold(int amount)
@@ -220,7 +239,12 @@ public sealed partial class CharacterBuild
     }
 
     public SkillBook Skills { get; }
-    public CharacterBuild() => Skills = new SkillBook(_equipped);
+    public CharacterBuild()
+    {
+        Skills = new SkillBook(_equipped);
+        _equipped[GearSlot.Flask] = new Gear("Life flask", GearSlot.Flask, new()) { Flask = FlaskKind.Life };
+        _equipped[GearSlot.Flask2] = new Gear("Mana flask", GearSlot.Flask2, new()) { Flask = FlaskKind.Mana };
+    }
     public Gear? Worn(GearSlot slot) => _equipped.GetValueOrDefault(slot);
 
     public bool BuySkill(Skill skill)
@@ -229,7 +253,18 @@ public sealed partial class CharacterBuild
         if (Skills.Known(skill) || Gold < cost) return false;
         Gold -= cost;
         Skills.Learn(skill);
-        Rewarded?.Invoke($"Learned {SkillBook.Info(skill).Name}  −{cost} gold");
+        Rewarded?.Invoke($"Bought {SkillBook.Info(skill).Name}  −{cost} gold");
+        return true;
+    }
+
+    public bool BuySupport(Support support)
+    {
+        if (support == Support.None || !System.Enum.IsDefined(support)) return false;
+        int cost = SkillBook.Price(support);
+        if (Gold < cost) return false;
+        Gold -= cost;
+        Skills.AddSupport(support);
+        Rewarded?.Invoke($"Bought {support}  −{cost} gold");
         return true;
     }
 
@@ -262,11 +297,15 @@ public sealed partial class CharacterBuild
         int cost = Trade.Price(stock);
         if (Gold < cost) return false;
         var item = Offer(stock);
-        if (item != null && _items.Count >= Capacity) return false;
+        if (item == null ? !CanRefill : _items.Count >= Capacity) return false;
         Gold -= cost;
-        if (item == null) Potions++;
+        if (item == null)
+        {
+            foreach (var flask in Flasks) flask.Charges = Gear.MaxCharges;
+            FlasksChanged?.Invoke();
+        }
         else _items.Add(Gear.FromRolls(item.Name, item.Slot, item.Quality, item.RequiredLevel, item.Rolls));
-        Rewarded?.Invoke($"Bought {item?.Name ?? "potion"}  −{cost} gold");
+        Rewarded?.Invoke($"Bought {item?.Name ?? "flask refill"}  −{cost} gold");
         return true;
     }
 
@@ -354,6 +393,8 @@ public sealed partial class CharacterBuild
 
     private void Replace(Gear item, Gear improved, int index)
     {
+        improved.Flask = item.Flask;
+        improved.Charges = item.Charges;
         if (index >= 0) _items[index] = improved;
         else
         {
@@ -364,11 +405,17 @@ public sealed partial class CharacterBuild
         Recalculate();
     }
 
-    public void Drink(ResourcePool health)
+    public bool UseFlask(int index, ResourcePool health, ResourcePool mana)
     {
-        if (Potions == 0 || health.Current == 0 || health.Current == health.Maximum) return;
-        health.SetCurrent(health.Current + 35);
-        Potions--;
-        Rewarded?.Invoke("Used health potion");
+        if ((uint)index >= FlaskSlots.Length || health.Current == 0 ||
+            Worn(FlaskSlots[index]) is not Gear flask || flask.Charges < Gear.ChargeCost) return false;
+        int life = flask.Flask switch { FlaskKind.Life => 35, FlaskKind.Hybrid => 20, _ => 0 };
+        int magic = flask.Flask switch { FlaskKind.Mana => 25, FlaskKind.Hybrid => 15, _ => 0 };
+        if ((life == 0 || health.Current == health.Maximum) && (magic == 0 || mana.Current == mana.Maximum)) return false;
+        flask.Charges -= Gear.ChargeCost;
+        health.SetCurrent(health.Current + life);
+        mana.SetCurrent(mana.Current + magic);
+        FlasksChanged?.Invoke();
+        return true;
     }
 }

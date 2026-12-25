@@ -32,7 +32,6 @@ public partial class TouchControls : Control
         Tab("Gems", 4, () => panel.Open(Key.G));
         Tab("Loot", 5, filter.ToggleVisibility);
         Tab("Filter", 6, pause.OpenFilter);
-        ActionButton(this, "Heal", 972, 386, 116, () => player.Build.Drink(player.Health), true);
 
         var pad = new Control { Name = "Stick", Position = new(50,446), Size = new(220,220) };
         AddChild(pad);

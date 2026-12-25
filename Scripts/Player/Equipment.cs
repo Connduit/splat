@@ -89,6 +89,18 @@ public sealed partial class CharacterBuild
         int count = Math.Min(limit, Amount(currency, !deposit));
         if (count <= 0) return;
         int change = deposit ? -count : count;
+        _stored[currency] = Amount(currency, true) - change;
+        ChangeCurrency(currency, change);
+    }
+
+    internal void TransferSharedGear(Gear item, bool deposit)
+    {
+        if (deposit) _items.Remove(item);
+        else _items.Add(item);
+    }
+
+    internal void ChangeCurrency(Currency currency, int change)
+    {
         switch (currency)
         {
             case Currency.Gold: Gold += change; break;
@@ -97,8 +109,7 @@ public sealed partial class CharacterBuild
             case Currency.Scroll: Scrolls += change; break;
             default: _orbs[(int)Enum.Parse<Orb>(currency.ToString())] += change; break;
         }
-        _stored[currency] = Amount(currency, true) - change;
-        if (currency == Currency.Gold) Rewarded?.Invoke($"{(deposit ? "Stored" : "Withdrew")} {count} gold");
+        if (currency == Currency.Gold) Rewarded?.Invoke($"{(change < 0 ? "Stored" : "Withdrew")} {Math.Abs(change)} gold");
     }
 
     public void TransferSupplies(bool deposit)

@@ -1,10 +1,10 @@
-public enum Stock { Potion, Blade, Mail, Charm }
+public enum Stock { Refill, Blade, Mail, Charm }
 
 public static class Trade
 {
     public static int Price(Stock stock) => stock switch
     {
-        Stock.Potion => 3, Stock.Blade => 15, Stock.Mail => 12, Stock.Charm => 10,
+        Stock.Refill => 3, Stock.Blade => 15, Stock.Mail => 12, Stock.Charm => 10,
         _ => throw new System.ArgumentOutOfRangeException(nameof(stock))
     };
 
@@ -21,7 +21,7 @@ public static class Trade
 
     public static Gear Improve(Gear item)
     {
-        var stat = GearRoll.FixedStats(item.Bonus)[0].Stat;
+        var stat = item.Rolls.Count == 0 ? GearStat.Fire : GearRoll.FixedStats(item.Bonus)[0].Stat;
         int increase = stat switch
         {
             GearStat.Damage => 2, GearStat.Armor => 1, GearStat.Speed => 5, _ => 6

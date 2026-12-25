@@ -31,13 +31,13 @@ DOTNET_NOLOGO=1 godot-mono --headless --export-debug Android build/android/DarkA
 adb install -r build/android/DarkARPG.apk
 ```
 
-Tap the ground to walk or steer with the left stick. Hold Attack or a skill slot to repeat. The nearest unobstructed enemy is targeted automatically. Drag from a combat button to aim manually. Rush follows movement or facing when used without dragging. Tap Heal to use a potion. The top row opens menus and controls loot visibility. Android Back navigates like Escape. Leaving the game pauses the fight.
+Tap the ground to walk or steer with the left stick. Hold Attack or a skill slot to repeat. The nearest unobstructed enemy is targeted automatically. Drag from a combat button to aim manually. Rush follows movement or facing when used without dragging. Tap a numbered flask above the skill bar to use it. The top row opens menus and controls loot visibility. Android Back navigates like Escape. Leaving the game pauses the fight.
 
 Use `godot-mono --path . -- --touch` to preview the layout on desktop. The touch HUD stays enabled so the player can always access the controls. To run the simulated multi-touch checks use `godot-mono --headless --fixed-fps 60 res://Tests/MenuTest.tscn -- --touch`. On a physical phone, check multi-touch, keyboard entry, resuming from background and performance during late waves.
 
 ## Crypt survival
 
-Clear 15 waves on one life. Every enemy hunts you immediately. Kill the entire wave to start a five-second break. Loot stays on the floor across waves. Use **Shop & Skills**, **Forge**, **Chest** or **Wave Options** from anywhere during the break. Menus pause the countdown. Disable **Auto waves** for longer breaks and start the next fight manually when ready.
+Clear 15 waves on one life. Every enemy hunts you immediately. Clear a regular wave for a five-second break. Boss breaks wait for manual confirmation. Loot stays on the floor across waves. Use **Shop & Skills**, **Forge**, **Chest** or **Wave Options** from anywhere during the break. Menus pause the countdown. Disable **Auto waves** for longer breaks and start the next fight manually when ready.
 
 | Wave | Guardian | Dodge |
 | --- | --- | --- |
@@ -47,7 +47,11 @@ Clear 15 waves on one life. Every enemy hunts you immediately. Kill the entire w
 
 Guardians give one second of warning. Pillars provide cover. Specials deal 150% melee damage before resistance and have a four-second recovery during which the boss can still attack normally.
 
-Victory or death ends the run. **Retry** keeps your character selection and difficulty and starts a fresh build. Returning to the title also resets progress.
+After waves **5, 10 and 15**, clear all remaining enemies and reinforcements to unlock shared deposits. The timer stops so you can collect drops and use the **Shared chest**. Select **Wave Options → Start wave** to continue, or **End run → Claim victory** after wave 15.
+
+The shared chest holds 32 gear items, currency and gems on the current device. Unequip items or unsocket gems before depositing them. You can withdraw at any time via **Chest → View shared chest**. A withdrawal moves the item into the current run. Deposit it again at a later boss break to keep it. Gear rolls, identification, requirements, flask charges and gem XP are saved in `user://shared-chest.json`.
+
+Victory or death ends the run. **Retry** keeps your character selection and difficulty and starts a fresh build. Only shared deposits persist.
 
 ## Character stats, inventory and passive skills
 
@@ -65,11 +69,15 @@ Press **C** to see attributes, combat stats and level progress. All heroes start
 - Each DEX adds 2 accuracy and every 5 DEX adds 1% evasion rating.
 - Every 2 INT adds 1 mana and every 10 INT adds 1% maximum energy shield.
 
-Sweep and Piercing Shot use accuracy. Arcane Burst and active gems bypass accuracy. Normal enemy attacks can be evaded. Guardian specials require dodging. Hit chance is accuracy / (accuracy + 10) and evade chance is evasion / (evasion + 1000). Fractional chances accumulate across hits. After armor, shield absorbs damage before life. After two seconds without damage, it regenerates 20% of its maximum per second.
+Sweep and Piercing Shot use accuracy. Arcane Burst and active gems bypass accuracy. Normal enemy attacks can be evaded. Guardian specials require dodging. Hit chance is accuracy / (accuracy + 10) and evade chance is evasion / (evasion + 1000). Fractional chances accumulate across hits. After armor, shield absorbs damage before life. Shield regenerates at 20% of maximum per second only while no enemy is pursuing or attacking you and at least two seconds have passed since you dealt or took damage.
 
-Press **I** to equip a main hand, offhand, helmet, body armor, gloves, boots, belt, amulet, two rings and five passive ward flasks. Rings and flasks fill empty slots first. The **Swap** button switches both hands between two sets, returning the outgoing gems to storage. Only the active set grants bonuses. Ward flasks grant resistance while equipped and are separate from healing potions.
+Press **I** to equip a main hand, offhand, helmet, body armor, gloves, boots, belt, amulet, two rings and five flasks. Rings and flasks fill empty slots first. The **Swap** button switches both hands between two sets, returning the outgoing gems to storage. Only the active set grants bonuses.
 
-The backpack holds 16 items and starts with six. Drops require between two levels below and one level above your current level, with a minimum of level 1. Crafted and refreshed vendor items match your level. Red-tinted items require a higher level. Equipped gear frees its backpack slot. Swap directly with another item even when full. Removing gear without a replacement requires a free slot. Hover or focus an item to see quality, sale value and stat changes. Click an item to equip it or click the matching gear slot to remove it. Drink a potion to recover up to 35 health. You start with two potions. The HUD tracks the count beside gold.
+The backpack holds 16 items and starts with six. Drops require between two levels below and one level above your current level, with a minimum of level 1. Crafted and refreshed vendor items match your level. Red-tinted items require a higher level. Equipped gear frees its backpack slot. Swap directly with another item even when full. Removing gear without a replacement requires a free slot. Hover or focus an item to see quality, sale value and stat changes. Click an item to equip it or click the matching gear slot to remove it.
+
+### Flask belt
+
+Press **1–5** or tap the corresponding HUD flask. You start with Life (35 health) and Mana (25 mana). Hybrid flasks restore 20 health and 15 mana. Each holds nine charges, spends three per use and regains one per kill while equipped. A flask spends nothing if it cannot restore anything. Find more as loot or craft them at the forge. Their resistance bonuses apply while equipped.
 
 ### Passive tree
 
@@ -98,7 +106,7 @@ Diamonds mark keystones. The six outer keystones share the one-keystone limit wi
 
 Click a learned node to refund it if every dependent node still has a path to your class marker. **Refund All** resets the tree for free. Changing maximum HP or mana never refills a pool. Removing capacity caps the current value at the new maximum.
 
-Each kill grants XP and a potion. Earn one passive point per level. Level 2 takes 100 XP and each following level requires 50 more than the previous one. Excess XP carries forward. Damage bonuses increase every default attack, armor reduces physical hits to a minimum of one damage, and speed bonuses add together. All three panels pause gameplay. Esc closes them. Gear, potions and skills carry between waves and reset when you leave the run. C, I and P are reserved for these panels.
+Each kill grants XP and flask charges. Earn one passive point per level. Level 2 takes 100 XP and each following level requires 50 more than the previous one. Excess XP carries forward. Damage bonuses increase every default attack, armor reduces physical hits to a minimum of one damage, and speed bonuses add together. All three panels pause gameplay. Esc closes them. Gear and gems stay with you across waves. Store valuables in the shared chest before ending the run. C, I and P are reserved for these panels.
 
 ## Difficulty and loot
 
@@ -125,14 +133,14 @@ Click a resident or their nameplate, or press **Space** within 82 pixels. Conver
 | Resident | Service |
 | --- | --- |
 | Vey, far west corner | Toggle Auto waves or start the next wave manually after a clear. Opening groups grow from 3 to 25. Two packs arrive at 3.5 and 7 seconds of combat regardless of kills or survivors, even with Auto waves off. Clear all groups to earn the break. Each cleared wave adds 3 health to future Hollows and every two add 1 damage. Character progress and uncollected loot carry over. |
-| Mara, west corner (upper) | Buy potions for 3 gold or gear for 10–15. Refresh gear for 5 gold to reroll all three offers with a 20% chance of Rare per item. Select Sell, choose spare gear, then confirm. Common, Magic and Rare gear sell for 2, 5 and 8 gold. Equipped items are protected. |
+| Mara, west corner (upper) | Refill all equipped flasks for 3 gold or buy gear for 10–15. Refresh gear for 5 gold to reroll all three offers with a 20% chance of Rare per item. Select Sell, choose spare gear, then confirm. Common, Magic and Rare gear sell for 2, 5 and 8 gold. Equipped items are protected. |
 | Bram, west corner (lower) | Preview and confirm an upgrade from Common to Magic for 6 gold or Magic to Rare for 12. Equipped items stay equipped. |
 
-Open the **Chest** between Mara and Bram or use the break menu. Click an item to transfer it between your pack and the 32-slot chest. The supply buttons move iron, dust, scrolls and orbs together. Open **Currency** for separate stacks, including gold. Choose one unit or the full stack, then tap Pack to deposit or Chest to withdraw. Stored items are safe from bulk sales and recycling. Withdraw supplies before crafting. The chest resets with the run.
+Open the **Chest** between Mara and Bram or use the break menu. Click an item to transfer it between your pack and the 32-slot chest. The supply buttons move iron, dust, scrolls and orbs together. Open **Currency** for separate stacks, including gold. Choose one unit or the full stack, then tap Pack to deposit or Chest to withdraw. Stored items are safe from bulk sales and recycling. Withdraw supplies before crafting. Only the run chest resets. Switch to the shared chest to access deposits from prior runs.
 
 ### Active skills
 
-Every class starts with four empty slots and its basic right-click attack. Visit **Mara → Skills** to buy active skills with gold. New gems fill an available equipped socket and hotbar slot when possible. Otherwise they remain available in the gem panel. Use the key buttons in the shop to move or swap skills, or replace one when all four slots are filled. A replaced skill stays learned for this run. Reassignment keeps cooldowns intact.
+Every class starts with four empty slots and its basic right-click attack. Visit **Mara → Skills** to buy active skills with gold. Buy support gems under **Mara → Supports**. Both kinds start in gem storage. Open **G** and socket them in equipped gear. An active gem fills a free hotbar slot when socketed. Use the key buttons in the shop to move or swap skills, or replace one when all four slots are filled. A replaced skill stays learned for this run. Reassignment keeps cooldowns intact.
 
 Tap or hold **Q, E, R, F** to cast. Aim with the mouse. The HUD shows cooldowns and insufficient mana. Mana regenerates at 5 per second during play. Damage scales with your character’s attack damage.
 
@@ -148,11 +156,15 @@ The table shows base effects. Each point of the associated attribute adds 2% to 
 
 ### Linked sockets
 
-Equip items with **I** and press **G** to manage gems. Cycle gear pages to see all slots. Flasks have no sockets. Other Common items have 3 linked sockets, Magic 4 and Rare 5. All sockets on a single item form one group and accept any gem. Select a stored active gem or free support and click an empty socket. Click a filled socket to remove it. Bind socketed abilities with the Q, E, R and F buttons.
+Equip items with **I** and press **G** to manage gems. Cycle gear pages to see all slots. Flasks have no sockets. Other Common items have 3 linked sockets, Magic 4 and Rare 5. All sockets on a single item form one group and accept any gem. Select a stored active or support gem and click an empty socket. Click a filled socket to remove it. Bind socketed abilities with the Q, E, R and F buttons.
 
 Every compatible active in a row benefits from all its supports. Each support can appear once per item. Green indicates an active support and muted red means no compatible skill. For example, Storm Lance and Inferno can share Rime and Drain on one Magic weapon. Hover the hotbar to see the resulting links. Forging preserves gems. Unequipping returns gems to the panel and removes those abilities from the bar. Cooldowns keep running during gameplay.
 
-| Support | Effect |
+Each equipped gem earns the full XP from each kill even if you never cast it. Stored gems earn none. Gems start at level 1 and need 100 × current level XP to advance, carrying excess XP up to level 20. **G** shows individual levels and progress. Each active level adds 8% of base power to damage, healing or dash distance. Each support copy levels independently. When more than one copy is stored, socketing selects the most experienced one first.
+
+Thrift and Haste cost 4 and 6 gold respectively and improve by one percentage point per level. Empower and Focus cost 8 gold each and gain two percentage points per level. Rime costs 4 gold and adds 0.1 seconds per level. Drain and Cull cost 6 gold each. Drain gains one HP every three levels, while Cull gains three percentage points per level.
+
+| Support | Level 1 effect |
 | --- | --- |
 | Thrift | Halve base mana cost before other modifiers, rounded up |
 | Haste | Reduce cooldown by 25% for 2 extra mana |
@@ -206,7 +218,7 @@ The first wave opens with three skeletal Hollows. Within 36 pixels, enemies imme
 | Ranger | Piercing Shot (physical bow) | A line toward the cursor, up to 560 pixels | 0.45 s |
 | Mage | Arcane Burst (wand spell) | An 85-pixel radius at the cursor, up to 420 pixels away | 0.65 s |
 
-At zero health the run ends. Use potions from your inventory to stay alive.
+At zero health the run ends. Use your Life or Hybrid flask before health reaches zero.
 
 ## Design and status
 
@@ -220,7 +232,7 @@ The main scene is Scenes/UI/Main.tscn. Choose **New Character**, enter a name (1
 - Settings toggles the HUD and cycles camera zoom through 100%, 125% and 150%. Settings and bindings last for the session.
 - Exit to Main Menu and Quit Game both ask for confirmation before discarding the run.
 
-The character form retains your choices until you quit. There are no disk saves yet.
+The character form retains your choices until you quit. The shared chest is saved locally. Runs cannot be resumed after quitting.
 
 Scenes/Environment/Crypt.tscn remains playable on its own. Crypt projects grid coordinates onto 128 × 64 diamonds. Masonry creates static collision polygons matching each block's footprint. The scene sorts by foot position for depth. All graphics are drawn locally with Godot primitives.
 

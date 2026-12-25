@@ -37,6 +37,14 @@ public partial class SkillTest : Node
                     build.CollectGold(41);
                     foreach (var skill in new[] { Skill.Frost, Skill.Lance, Skill.Mend, Skill.Rush, Skill.Inferno })
                         if (!build.BuySkill(skill)) throw new Exception("Purchase failed");
+                    if (book[0] != null || book.TrySpend(Skill.Frost, player.Mana) ||
+                        build.BuySupport(Support.Haste) || book.Socket(build.Worn(GearSlot.Armor)!, 0, new Gem(null, Support.Haste)))
+                        throw new Exception("Unowned support or unsocketed skill");
+                    foreach (var skill in Enum.GetValues<Skill>())
+                    {
+                        var item = build.Worn((int)skill < 3 ? GearSlot.Armor : GearSlot.Charm)!;
+                        if (!book.Socket(item, (int)skill % 3, book.ActiveGem(skill)!)) throw new Exception("Active socket");
+                    }
                     if (build.Gold != 0 || book.SlotOf(Skill.Inferno) != -1) throw new Exception("Full bar");
                     break;
                 case 3:
@@ -86,28 +94,45 @@ public partial class SkillTest : Node
                     if (player.Position.Y is < 32 or > 35) throw new Exception($"Rush collision {player.Position}");
                     book.Tick(1);
                     var armor = build.Worn(GearSlot.Armor)!;
+                    build.CollectGold(100);
+                    foreach (var support in new[] { Support.Thrift, Support.Haste, Support.Empower, Support.Haste })
+                        if (!build.BuySupport(support)) throw new Exception("Support purchase");
                     book.Remove(armor, 2);
-                    if (!book.Socket(armor, 2, new Gem(null, Support.Thrift))) throw new Exception("Thrift");
+                    if (!book.Socket(armor, 2, book.Stored(Support.Thrift)!)) throw new Exception("Thrift");
                     var pool = new ResourcePool(5);
                     if (!book.TrySpend(Skill.Lance, pool) || pool.Current != 0) throw new Exception("Mana");
                     book.Remove(armor, 0);
-                    book.Socket(armor, 0, new Gem(null, Support.Haste));
+                    book.Socket(armor, 0, book.Stored(Support.Haste)!);
                     if (Math.Abs(book.Effective(Skill.Lance).Cooldown - .6) > .001 ||
                         book.Effective(Skill.Lance).Mana != 7 || book.Remaining(Skill.Lance) <= 0)
                         throw new Exception("Stacked supports");
                     build.CollectGold(100);
                     if (!build.Forge(armor)) throw new Exception("Upgrade");
                     var improved = book.Source(Skill.Lance)!;
-                    if (improved.SocketCount != 4 || book.Socket(improved, 3, new Gem(null, Support.Haste)) ||
-                        !book.Socket(improved, 3, new Gem(null, Support.Empower)) ||
+                    if (improved.SocketCount != 4 || book.Socket(improved, 3, book.Stored(Support.Haste)!) ||
+                        !book.Socket(improved, 3, book.Stored(Support.Empower)!) ||
                         book.Power(Skill.Lance, player.Stats, 10) != 28) throw new Exception("Socket upgrade");
+                    var haste = improved.Sockets[0]!;
+                    var lance = book.ActiveGem(Skill.Lance)!;
+                    if (lance.Experience != 70 || haste.Experience != 0 ||
+                        book.Socket(build.Worn(GearSlot.Charm)!, 2, haste)) throw new Exception("Gem ownership or kill XP");
+                    build.RewardKill(4);
+                    if (lance.Level != 2 || lance.Experience != 70 || haste.Level != 2 ||
+                        book.Stored(Support.Haste)!.Experience != 0 || book.ActiveGem(Skill.Frost)!.Experience != 70 ||
+                        book.Power(Skill.Lance, player.Stats, 10) <= 28 || book.Effective(Skill.Lance).Cooldown >= .6)
+                        throw new Exception("Gem progression");
                     build.Toggle(improved);
+                    build.RewardKill(0);
+                    if (lance.Experience != 70 || haste.Experience != 0) throw new Exception("Stored gem earned XP");
                     if (book.Source(Skill.Lance) != null || !book.Known(Skill.Lance) ||
                         book.SlotOf(Skill.Lance) >= 0 || book.TrySpend(Skill.Lance, player.Mana))
                         throw new Exception("Unequipped skill");
                     build.Toggle(improved);
-                    if (!book.Socket(improved, 0, new Gem(Skill.Lance)) || book.Remaining(Skill.Lance) <= 0)
+                    if (!book.Socket(improved, 0, book.ActiveGem(Skill.Lance)!) || book.Remaining(Skill.Lance) <= 0)
                         throw new Exception("Resocket reset cooldown");
+                    for (int i = 0; i < 200; i++) build.RewardKill(4);
+                    if (lance.Level != Gem.MaxLevel || lance.Experience != 0 || haste.Level != 2)
+                        throw new Exception("Gem cap or persistent XP");
                     GD.Print("PASS skill purchase, swap, cooldown, hold, mana, damage, healing, rush and XP");
                     GetTree().Quit();
                     break;

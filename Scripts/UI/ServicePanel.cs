@@ -13,7 +13,7 @@ public partial class ServicePanel : ColorRect
     private readonly Label _message = new() { Position = new(35,488) };
     private Control _page = new();
     private Service _role;
-    private enum Mode { Buy, Sell, Skills, Upgrade, Recycle, QuickRecycle, Craft, Orbs, Gear, Currency }
+    private enum Mode { Buy, Sell, Skills, Supports, Upgrade, Recycle, QuickRecycle, Craft, Orbs, Gear, Currency, Gems }
     private Mode _mode;
     private bool _quickSell;
     private Quality _quality;
@@ -38,10 +38,15 @@ public partial class ServicePanel : ColorRect
         };
     }
 
-    public void Bind(Crypt crypt)
+    private SharedChest _vault = null!;
+    private bool _shared, _withdrawGems;
+    private int _gemPage;
+
+    public void Bind(Crypt crypt, string vaultPath)
     {
         _crypt = crypt;
         _player = crypt.GetNode<Player>("Player");
+        _vault = new SharedChest(crypt, Build, vaultPath);
         ProcessMode = ProcessModeEnum.WhenPaused;
         Color = new Color("08060bcc");
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
@@ -69,6 +74,9 @@ public partial class ServicePanel : ColorRect
     public void Open(Service role)
     {
         _quickSell = false;
+        _shared = _crypt.BossCleared;
+        _gemPage = 0;
+        _withdrawGems = !_shared;
         _role = role;
         _mode = role switch { Service.Merchant => Mode.Buy, Service.Chest => Mode.Gear, _ => Mode.Upgrade };
         GetTree().Paused = true;
@@ -82,7 +90,7 @@ public partial class ServicePanel : ColorRect
         _ranges.Hide();
         _selected = null;
         _message.Text = message;
-        _balance.Text = $"{_role}     ·     {Build.Gold} gold     ·     Pack {Build.Items.Count}/{CharacterBuild.Capacity}     ·     {Build.Potions} potions     ·     {Build.Materials}";
+        _balance.Text = $"{_role}     ·     {Build.Gold} gold     ·     Pack {Build.Items.Count}/{CharacterBuild.Capacity}     ·     {Build.Materials}";
         _frame.RemoveChild(_page);
         _page.QueueFree();
         _page = new Control();
@@ -105,6 +113,12 @@ public partial class ServicePanel : ColorRect
                 Text = $"{_crypt.Location}\n\n{goal}\n\n" +
                     (guardian == null ? "Guardians arrive on waves 5, 10 and 15." : $"Next guardian   ·   {guardian}")
             });
+            if (_crypt.BossCleared)
+            {
+                ActionButton(_page, "Shared chest", 240, 288, 340, () => Open(Service.Chest), true);
+                if (_crypt.Wave == Crypt.FinalWave)
+                    ActionButton(_page, "Claim victory", 240, 365, 340, () => { _crypt.FinishRun(); Close(); });
+            }
             if (_crypt.Wave < Crypt.FinalWave)
             {
                 var start = ActionButton(_page, "StartWave", 100, 365, 335, () =>
@@ -125,7 +139,12 @@ public partial class ServicePanel : ColorRect
         if (_role == Service.Merchant)
         {
             Heading("Mara   /   Trade");
-            Tabs(Mode.Buy, Mode.Sell, Mode.Skills);
+            Tabs(Mode.Buy, Mode.Sell, Mode.Skills, Mode.Supports);
+            if (_mode == Mode.Supports)
+            {
+                SupportShop();
+                return;
+            }
             if (_mode == Mode.Skills)
             {
                 SkillShop();
@@ -153,7 +172,8 @@ public partial class ServicePanel : ColorRect
                         button.AddChild(icon);
                         button.AddThemeColorOverride("font_color", LootDrop.Tint(item.Quality));
                     }
-                    var description = item == null ? "Potion   ·   Heal 35" :
+                    if (item == null) button.Disabled = !Build.CanRefill;
+                    var description = item == null ? "Refill all equipped flasks" :
                         $"{item.Name} · Lv {item.RequiredLevel} · {item.Quality} {Crafting.Label(item.Slot)}";
                     button.Text = $"{description}      /      {Trade.Price(stock)} gold";
                     if (item != null) button.Text += $"\n{item.Bonus.Description}";
@@ -197,10 +217,35 @@ public partial class ServicePanel : ColorRect
         }
     }
 
+    private void SupportShop()
+    {
+        _page.AddChild(new Label { Position = new(35,102), Text = "Socket a support beside an active gem in Gems [G]. Each copy levels separately." });
+        int y = 136;
+        foreach (var support in Enum.GetValues<Support>().Where(s => s != Support.None))
+        {
+            int cost = SkillBook.Price(support);
+            var row = new Label
+            {
+                Position = new(35,y+8), Modulate = new Color("9ae5c9"),
+                Text = $"{support}  ×{Build.Skills.Copies(support).Count()}     ·     {SkillBook.Description(support)}"
+            };
+            row.AddThemeFontSizeOverride("font_size", 15);
+            _page.AddChild(row);
+            var buy = ActionButton(_page, "Buy" + support, 585,y,200, () =>
+            {
+                if (Build.BuySupport(support)) Refresh($"{support} stored. Open Gems [G] to socket it.");
+            });
+            buy.Size = new(200,40);
+            buy.Text = $"Buy   ·   {cost} gold";
+            buy.Disabled = Build.Gold < cost;
+            y += 46;
+        }
+    }
+
     private void SkillShop()
     {
         var book = Build.Skills;
-        _page.AddChild(new Label { Position = new(35,105), Text = "Equip gear first. Press G in play to manage linked sockets and keys." });
+        _page.AddChild(new Label { Position = new(35,105), Text = "Buy a gem, then open Gems [G] and socket it in equipped gear." });
         foreach (var skill in Enum.GetValues<Skill>())
         {
             int y = 143 + (int)skill * 64;
@@ -217,9 +262,9 @@ public partial class ServicePanel : ColorRect
                 var buy = ActionButton(_page, "Learn" + skill, 550, y, 232, () =>
                 {
                     if (Build.BuySkill(skill))
-                        Refresh(book.Source(skill) == null ? "Gem stored. Equip gear and press G." : book.SlotOf(skill) < 0 ? "Learned. Choose a key to replace a skill." : $"Learned {info.Name}.");
+                        Refresh($"{info.Name} stored. Open Gems [G] to socket it.");
                 });
-                buy.Text = $"Learn   ·   {info.Price} gold";
+                buy.Text = $"Buy   ·   {info.Price} gold";
                 buy.Disabled = Build.Gold < info.Price;
                 continue;
             }
@@ -267,26 +312,82 @@ public partial class ServicePanel : ColorRect
             _page.AddChild(title);
             void Stack(bool deposit)
             {
-                int count = Build.Amount(currency, !deposit);
+                int count = _shared && !deposit ? _vault.Count(currency) : Build.Amount(currency, !deposit);
                 var button = ActionButton(_page, (deposit ? "Deposit" : "Withdraw") + currency,
                     x + (deposit ? 0 : 122), y + 28, 118, () =>
                     {
-                        Build.MoveCurrency(currency, deposit, _single ? 1 : int.MaxValue);
+                        int amount = _single ? 1 : int.MaxValue;
+                        if (_shared) _vault.MoveFunds(currency, deposit, amount);
+                        else Build.MoveCurrency(currency, deposit, amount);
                         Refresh();
                     });
                 button.Text = $"{(deposit ? "Pack" : "Chest")}  {count}";
-                button.Disabled = count == 0;
+                button.Disabled = count == 0 || (_shared && deposit && !_vault.CanDeposit);
             }
             Stack(true);
             Stack(false);
         }
-        _message.Text = "Withdraw stored currency before spending it.";
+        if (!_shared) _message.Text = "Withdraw stored currency before spending it.";
+    }
+
+    private void GemStorage()
+    {
+        var book = Build.Skills;
+        var gems = (_withdrawGems ? _vault.Gems : book.Owned.Where(g => !book.Socketed(g))).ToArray();
+        int pages = Math.Max(1, (gems.Length + 11) / 12);
+        _gemPage = Math.Min(_gemPage, pages - 1);
+        var toggle = ActionButton(_page, "GemTransfer", 35, 110, 290, () =>
+        {
+            _withdrawGems = !_withdrawGems;
+            _gemPage = 0;
+            Refresh();
+        });
+        toggle.Text = _withdrawGems ? "Show stored gems in bag" : "Show shared gems";
+        var page = ActionButton(_page, "VaultPage", 598, 110, 185, () =>
+        {
+            _gemPage = (_gemPage + 1) % pages;
+            Refresh();
+        });
+        page.Text = $"Page {_gemPage + 1} / {pages}";
+        page.Disabled = pages == 1;
+        _page.AddChild(new Label { Position = new(335,124), Text = _withdrawGems ? "Tap to withdraw" : "Tap to deposit" });
+        int i = 0;
+        foreach (var gem in gems.Skip(_gemPage * 12).Take(12))
+        {
+            var move = ActionButton(_page, "VaultGem" + i, 35 + i%3 * 252, 182 + i/3 * 68, 244, () =>
+            {
+                if (_vault.MoveGem(gem, !_withdrawGems)) Refresh($"{gem.Name} transferred.");
+            });
+            move.Text = $"{gem.Name}\n{gem.Progress}";
+            move.AddThemeFontSizeOverride("font_size", 14);
+            move.Disabled = _withdrawGems ? gem.Active is Skill skill && book.Known(skill) : !_vault.CanDeposit;
+            i++;
+        }
+        if (gems.Length == 0) _page.AddChild(new Label { Position = new(120,255),
+            Text = _withdrawGems ? "No shared gems." : "Remove gems from equipped gear before depositing them." });
     }
 
     private void Chest()
     {
-        Heading("Run chest");
-        Tabs(Mode.Gear, Mode.Currency);
+        Heading(_shared ? "Shared chest" : "Run chest");
+        var swap = ActionButton(_page, "ChestScope", 595, 15, 190, () =>
+        {
+            _shared = !_shared;
+            _mode = Mode.Gear;
+            Refresh();
+        });
+        swap.Text = _shared ? "View run chest" : "View shared chest";
+        if (_shared)
+        {
+            Tabs(Mode.Gear, Mode.Currency, Mode.Gems);
+            if (_vault.Error != "") _message.Text = _vault.Error;
+            else if (_message.Text == "") _message.Text = _vault.CanDeposit
+                ? "Saved on this device. Withdrawals remove items from shared storage."
+                : "Withdraw anytime. Deposit after clearing waves 5, 10 or 15.";
+            if (!_vault.Available) return;
+            if (_mode == Mode.Gems) { GemStorage(); return; }
+        }
+        else Tabs(Mode.Gear, Mode.Currency);
         if (_mode == Mode.Currency)
         {
             CurrencyTab();
@@ -294,7 +395,7 @@ public partial class ServicePanel : ColorRect
         }
         void Grid(bool deposit, int x)
         {
-            var items = deposit ? Build.Items : Build.Stash;
+            var items = deposit ? Build.Items : _shared ? _vault.Items : Build.Stash;
             int capacity = deposit ? CharacterBuild.Capacity : CharacterBuild.StashCapacity;
             string title = deposit ? "Backpack   →   Deposit" : "Chest   →   Withdraw";
             _page.AddChild(new Label { Position = new(x,112), Text = $"{title}     {items.Count}/{capacity}" });
@@ -310,12 +411,14 @@ public partial class ServicePanel : ColorRect
                 _page.AddChild(button);
                 button.Display(item, false);
                 if (item != null) TrackGear(button, item);
+                if (_shared && deposit && !_vault.CanDeposit) button.Disabled = true;
                 if (item != null) button.Pressed += () =>
                 {
-                    if (Build.Transfer(item, deposit)) Refresh($"{item.Name} moved.");
-                    else _message.Text = deposit ? "Chest full." : "Backpack full.";
+                    if (_shared ? _vault.MoveGear(item, deposit) : Build.Transfer(item, deposit)) Refresh($"{item.Name} moved.");
+                    else _message.Text = _shared && _vault.Error != "" ? _vault.Error : deposit ? "Chest full." : "Backpack full.";
                 };
             }
+            if (_shared) return;
             var summary = new Label { Position = new(x,345),
                 Text = $"{Build.Amount(Currency.Iron,!deposit)} iron   ·   {Build.Amount(Currency.Dust,!deposit)} dust   ·   {Build.Amount(Currency.Scroll,!deposit)} scrolls" };
             _page.AddChild(summary);

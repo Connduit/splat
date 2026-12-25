@@ -33,6 +33,11 @@ public partial class AttackTest : Node
             throw new Exception("Shield overflow failed");
         player._PhysicsProcess(2);
         if (player.Shield.Current != 0) throw new Exception("Early shield recharge");
+        var hunter = player.GetNode<Hollow>("../East");
+        hunter.Hunt();
+        player._PhysicsProcess(3);
+        if (player.Shield.Current != 0) throw new Exception("Shield recharged during pursuit");
+        hunter.ResetPatrol();
         player._PhysicsProcess(1);
         if (player.Shield.Current != 40) throw new Exception("Shield recharge failed");
     }
@@ -59,12 +64,13 @@ public partial class AttackTest : Node
             {
                 case 0:
                     foreach (var mob in crypt.GetChildren().OfType<Hollow>()) mob.SetPhysicsProcess(false);
-                    near.Position = new(120,96);
+
                     far!.Position = new(300,96);
                     side.Position = new(300,152);
                     if (player.Character.Stats != new Attributes(15, 5, 5) || player.Health.Maximum != 87 || player.AttackDamage != 10.3)
                         throw new Exception("Warrior stats failed");
                     CheckAttributes(player);
+                    near.Position = new(120,96);
                     player.Configure(Hero.Default with { Class = Archetype.Ranger });
                     if (player.Character.Stats != new Attributes(5, 15, 5) || player.Health.Maximum != 82 ||
                         player.Mana.Maximum != 42 || player.MovementSpeed != 240 || player.Stats.Accuracy != 130)

@@ -20,7 +20,7 @@ public partial class Hollow : CharacterBody2D
     public float StrikeAngle { get; private set; }
     private double _chill;
     public bool Chilled => _chill > 0;
-    public void Chill() => _chill = 2;
+    public void Chill(double duration = 2) => _chill = System.Math.Max(_chill, duration);
     public bool Hit => _flash > 0;
     private NavigationAgent2D _agent = null!;
     private Player _player = null!;
@@ -57,6 +57,8 @@ public partial class Hollow : CharacterBody2D
         QueueFree();
         return true;
     }
+
+    public bool Engaged => Health.Current > 0 && (_provoked || _chasing || WindingUp || Warnings.Length > 0);
 
     public void Hunt() => _provoked = true;
 

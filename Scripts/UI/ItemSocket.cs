@@ -110,7 +110,10 @@ public partial class ItemSocket : Button
             case GearSlot.Flask:
                 DrawRect(new Rect2(-6,-17,12,16),Steel);
                 DrawCircle(new(0,6),15,Steel);
-                DrawCircle(new(0,6),12,new Color("469d95"));
+                DrawCircle(new(0,6),12,new Color(Item?.Flask switch
+                {
+                    FlaskKind.Life => "c63842", FlaskKind.Mana => "337cef", _ => "9c5cd9"
+                }));
                 DrawLine(new(-8,-17),new(8,-17),Brass,5);
                 break;
             case GearSlot.Charm:

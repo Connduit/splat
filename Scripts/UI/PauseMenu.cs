@@ -253,9 +253,9 @@ public partial class PauseMenu : ColorRect
             _hint.Text = "Use a letter or number. Esc cancels.";
             return;
         }
-        if (code is Key.I or Key.P or Key.C or Key.G or Key.Z or Key.L || MovementInput.SkillSlot(code) >= 0)
+        if (code is >= Key.Key1 and <= Key.Key5 or Key.I or Key.P or Key.C or Key.G or Key.Z or Key.L || MovementInput.SkillSlot(code) >= 0)
         {
-            _hint.Text = "Reserved for skills or character panels.";
+            _hint.Text = "Reserved for flasks, skills or menus.";
             return;
         }
         int used = Array.IndexOf(_keys, code);

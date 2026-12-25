@@ -4,8 +4,30 @@ using System.Linq;
 
 [Flags]
 public enum Support { None = 0, Thrift = 1, Haste = 2, Empower = 4, Rime = 8, Drain = 16, Cull = 32, Focus = 64 }
-public sealed record Gem(Skill? Active, Support Modifier = Support.None)
+public sealed class Gem(Skill? active, Support modifier = Support.None)
 {
+    public const int MaxLevel = 20;
+    public Skill? Active { get; } = active;
+    public Support Modifier { get; } = modifier;
+    public int Level { get; private set; } = 1;
+    public int Experience { get; private set; }
+    public int NextLevel => 100 * Level;
+    public string Progress => Level == MaxLevel ? "Lv 20 · MAX" : $"Lv {Level} · {Experience}/{NextLevel} XP";
+
+    internal static Gem Restore(Skill? skill, Support support, int level, int experience) =>
+        new(skill, support) { Level = level, Experience = experience };
+
+    internal void Gain(int xp)
+    {
+        Experience += xp;
+        while (Level < MaxLevel && Experience >= NextLevel)
+        {
+            Experience -= NextLevel;
+            Level++;
+        }
+        if (Level == MaxLevel) Experience = 0;
+    }
+
     public string Name => Active is Skill skill ? SkillBook.Info(skill).Name : Modifier.ToString();
 }
 public enum Skill { Frost, Lance, Mend, Rush, Inferno }
@@ -34,17 +56,65 @@ public sealed class SkillBook(IReadOnlyDictionary<GearSlot, Gear> equipment)
     public int SlotOf(Skill skill) => Array.IndexOf(_slots, skill);
     public double Remaining(Skill skill) => _timers.GetValueOrDefault(skill);
 
-    public static string Description(Support support) => support switch
+    private readonly List<Gem> _owned = new();
+    public IReadOnlyList<Gem> Owned => _owned;
+
+    internal void TransferSharedGem(Gem gem, bool deposit)
     {
-        Support.Thrift => "Half base mana cost, rounded up",
-        Support.Haste => "25% shorter cooldown, +2 mana",
-        Support.Empower => "+30% power, +4 mana",
-        Support.Rime => "Chill on hit for 2s, +2 mana",
-        Support.Drain => "Heal 2 HP per target hit, +3 mana",
-        Support.Cull => "+50% damage below half HP, +2 mana",
-        Support.Focus => "+40% power, 35% longer cooldown",
+        if (deposit) _owned.Remove(gem);
+        else _owned.Add(gem);
+        if (gem.Active is Skill skill)
+        {
+            if (deposit) _timers.Remove(skill);
+            else _timers.Add(skill, 0);
+        }
+        Revision++;
+    }
+
+    public int Revision { get; private set; }
+    public Gem? ActiveGem(Skill skill) => _owned.FirstOrDefault(g => g.Active == skill);
+    public IEnumerable<Gem> Copies(Support support) => _owned.Where(g => g.Modifier == support && g.Active == null);
+    public bool Socketed(Gem gem) => equipment.Values.Any(item => item.Sockets.Contains(gem));
+    public Gem? Stored(Support support) => Copies(support).Where(g => !Socketed(g))
+        .OrderByDescending(g => g.Level).ThenByDescending(g => g.Experience).FirstOrDefault();
+
+    public static int Price(Support support) => support switch
+    {
+        Support.Thrift or Support.Rime => 4,
+        Support.Haste or Support.Drain or Support.Cull => 6,
+        Support.Empower or Support.Focus => 8,
+        _ => throw new ArgumentOutOfRangeException(nameof(support))
+    };
+
+    public static string Description(Support support, int level = 1) => support switch
+    {
+        Support.Thrift => $"{49 + level}% lower base mana cost, rounded up",
+        Support.Haste => $"{24 + level}% shorter cooldown, +2 mana",
+        Support.Empower => $"+{28 + 2 * level}% power, +4 mana",
+        Support.Rime => $"Chill on hit for {1.9 + .1 * level:0.#}s, +2 mana",
+        Support.Drain => $"Heal {2 + (level - 1) / 3} HP per target hit, +3 mana",
+        Support.Cull => $"+{47 + 3 * level}% damage below half HP, +2 mana",
+        Support.Focus => $"+{38 + 2 * level}% power, 35% longer cooldown",
         _ => ""
     };
+
+    public int SupportLevel(Skill skill, Support support) => Compatible(skill, support)
+        ? Source(skill)?.Sockets.FirstOrDefault(g => g?.Modifier == support)?.Level ?? 0 : 0;
+
+    internal int AwardExperience(int xp)
+    {
+        int leveled = 0;
+        foreach (var item in equipment.Values)
+            foreach (var gem in item.Sockets)
+            {
+                if (gem == null) continue;
+                int previous = gem.Level;
+                gem.Gain(xp);
+                if (gem.Level > previous) leveled++;
+            }
+        Revision++;
+        return leveled;
+    }
 
     public static bool Compatible(Skill skill, Support support) => support switch
     {
@@ -68,7 +138,7 @@ public sealed class SkillBook(IReadOnlyDictionary<GearSlot, Gear> equipment)
 
     public bool Socket(Gear item, int index, Gem gem)
     {
-        if (!equipment.TryGetValue(item.Slot, out var worn) || worn != item ||
+        if (!_owned.Contains(gem) || Socketed(gem) || !equipment.TryGetValue(item.Slot, out var worn) || worn != item ||
             (uint)index >= item.SocketCount || item.Sockets[index] != null) return false;
         if (gem.Active is Skill skill)
         {
@@ -77,8 +147,9 @@ public sealed class SkillBook(IReadOnlyDictionary<GearSlot, Gear> equipment)
             if (free >= 0) _slots[free] = skill;
         }
         else if (gem.Modifier == Support.None || !Enum.IsDefined(gem.Modifier) ||
-                 item.Sockets.Contains(gem)) return false;
+                 item.Sockets.Any(g => g?.Modifier == gem.Modifier)) return false;
         item.Sockets[index] = gem;
+        Revision++;
         return true;
     }
 
@@ -90,6 +161,7 @@ public sealed class SkillBook(IReadOnlyDictionary<GearSlot, Gear> equipment)
             if (key >= 0) _slots[key] = null;
         }
         item.Sockets[index] = null;
+        Revision++;
     }
 
     internal void Release(Gear item)
@@ -101,9 +173,10 @@ public sealed class SkillBook(IReadOnlyDictionary<GearSlot, Gear> equipment)
     {
         var info = Info(skill);
         var links = Linked(skill);
-        int mana = links.HasFlag(Support.Thrift) ? (info.Mana + 1) / 2 : info.Mana;
+        int mana = links.HasFlag(Support.Thrift)
+            ? (info.Mana * (51 - SupportLevel(skill, Support.Thrift)) + 99) / 100 : info.Mana;
         double cooldown = info.Cooldown;
-        if (links.HasFlag(Support.Haste)) { cooldown *= .75; mana += 2; }
+        if (links.HasFlag(Support.Haste)) { cooldown *= (76 - SupportLevel(skill, Support.Haste)) / 100.0; mana += 2; }
         if (links.HasFlag(Support.Empower)) mana += 4;
         if (links.HasFlag(Support.Rime)) mana += 2;
         if (links.HasFlag(Support.Drain)) mana += 3;
@@ -133,8 +206,10 @@ public sealed class SkillBook(IReadOnlyDictionary<GearSlot, Gear> equipment)
             _ => throw new ArgumentOutOfRangeException(nameof(skill))
         };
         var links = Linked(skill);
-        if (links.HasFlag(Support.Focus)) baseValue *= 1.4;
-        return (int)(baseValue * (100 + 2 * points) * (links.HasFlag(Support.Empower) ? 1.3 : 1) * Effects.SkillPower / 10000);
+        baseValue *= 1 + .08 * ((ActiveGem(skill)?.Level ?? 1) - 1);
+        if (links.HasFlag(Support.Focus)) baseValue *= (138 + 2 * SupportLevel(skill, Support.Focus)) / 100.0;
+        if (links.HasFlag(Support.Empower)) baseValue *= (128 + 2 * SupportLevel(skill, Support.Empower)) / 100.0;
+        return (int)(baseValue * (100 + 2 * points) * Effects.SkillPower / 10000);
     }
 
     public string Preview(Skill skill, Attributes stats, int damage)
@@ -146,12 +221,10 @@ public sealed class SkillBook(IReadOnlyDictionary<GearSlot, Gear> equipment)
     internal void Learn(Skill skill)
     {
         _timers.Add(skill, 0);
-        foreach (var item in equipment.Values)
-        {
-            int index = Array.IndexOf(item.Sockets, null);
-            if (index >= 0 && Socket(item, index, new Gem(skill))) break;
-        }
+        _owned.Add(new Gem(skill));
     }
+
+    internal void AddSupport(Support support) => _owned.Add(new Gem(null, support));
 
     public void Equip(Skill skill, int slot)
     {

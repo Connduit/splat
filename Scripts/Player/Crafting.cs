@@ -58,7 +58,7 @@ public static class Crafting
         GearSlot.Boots => "Wind boots",
         GearSlot.Belt => "Hide belt",
         GearSlot.Ring => "Rune ring",
-        GearSlot.Flask => "Ward flask",
+        GearSlot.Flask => "Random flask",
         _ => throw new ArgumentOutOfRangeException(nameof(slot))
     };
 
@@ -140,6 +140,10 @@ public static class Crafting
             for (int i = 0; i < count; i++)
                 Add(Resistance(random), 7 + scaling, 14 + scaling, tier);
         }
-        return Gear.FromRolls(Name(slot), slot, quality, level, rolls);
+        if (kind != GearSlot.Flask) return Gear.FromRolls(Name(slot), slot, quality, level, rolls);
+        var type = (FlaskKind)random.Next(3);
+        var flask = Gear.FromRolls($"{type} flask", slot, quality, level, rolls);
+        flask.Flask = type;
+        return flask;
     }
 }

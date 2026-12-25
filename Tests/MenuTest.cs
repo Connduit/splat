@@ -61,8 +61,9 @@ public partial class MenuTest : Node
             field.EmitSignal(LineEdit.SignalName.TextChanged, field.Text);
             Click("Mage");
             Click("Difficulty");
-            Click("EnterCrypt");
             var main = GetNode<Main>("Main");
+            main.VaultPath = ProjectSettings.GlobalizePath($"user://vault-test-{Guid.NewGuid()}.json");
+            Click("EnterCrypt");
             var avatar = main.GetNode<Adventurer>("Crypt/Player/Adventurer");
             if (avatar.Appearance != new Hero("Ash", Archetype.Mage, Hero.Default.Mantle, Difficulty.Hard))
                 throw new Exception("Appearance mismatch");
@@ -164,11 +165,17 @@ public partial class MenuTest : Node
             Click("WornWeapon");
             if (player.Build.Damage != 10 || !Find("WornWeapon").Disabled)
                 throw new Exception("Equipment removal failed");
-            Click("Drink");
+            Click("CloseBag");
+            Press(Key.Key1);
+            Press(Key.Key1);
+            Click("Flask2");
+            if (player.Mana.Current != 25) throw new Exception("Mana flask failed");
+            player.Mana.SetCurrent(0);
+            Press(Key.I);
             Click("Gear0");
-            if (player.Health.Current != 82 || player.Build.Potions != 1 || player.Build.Damage != 13)
-                throw new Exception("Potion or weapon failed");
-            if (!hud.GetNode<Label>("Progress").Text.Contains("Potions ×1")) throw new Exception("Potion HUD stale");
+            if (player.Health.Current != 82 || player.Build.Worn(GearSlot.Flask)!.Charges != 6 || player.Build.Damage != 13)
+                throw new Exception("Flask or weapon failed");
+            if (!Find("Flask1").Text.Contains("6/9")) throw new Exception("Flask HUD stale");
             Click("Gear0");
             if (player.Build.Damage != 11 || player.MovementSpeed < 259)
                 throw new Exception("Weapon swap failed");
@@ -312,11 +319,11 @@ public partial class MenuTest : Node
             Talk("Merchant");
             Click("BuyBlade");
             if (player.Build.Gold != 9) throw new Exception("Overspent");
-            Click("BuyPotion");
+            Click("BuyRefill");
             Click("Sell");
             Click("Item5");
             Click("ConfirmTrade");
-            if (player.Build.Gold != 14 || player.Build.Items.Count != 5 || player.Build.Potions != 2)
+            if (player.Build.Gold != 14 || player.Build.Items.Count != 5 || player.Build.CanRefill)
                 throw new Exception("Merchant transaction failed");
             Click("Leave");
             Talk("Smith");
@@ -383,13 +390,26 @@ public partial class MenuTest : Node
             Talk("Merchant");
             Click("Skills");
             Click("LearnFrost");
-            if (player.Build.Skills[0] != Skill.Frost || player.Build.Gold != 19)
+            if (player.Build.Skills[0] != null || player.Build.Gold != 19)
                 throw new Exception("First skill purchase failed");
             Click("LearnLance");
-            if (player.Build.Gold != 13 || player.Build.Skills[1] != Skill.Lance ||
+            if (player.Build.Gold != 13 || player.Build.Skills[1] != null ||
                 player.Build.BuySkill(Skill.Lance)) throw new Exception("Skill purchase failed");
             Click("Leave");
             Press(Key.G);
+            if (!Find("SupportThrift").Disabled) throw new Exception("Support available for free");
+            Press(Key.G);
+            Talk("Merchant");
+            Click("Supports");
+            Click("BuyThrift");
+            Click("BuyRime");
+            if (player.Build.Gold != 5) throw new Exception("Support cost");
+            Click("Leave");
+            Press(Key.G);
+            Click("GemFrost");
+            Click("SocketWeapon0");
+            Click("GemLance");
+            Click("SocketWeapon1");
             Click("SupportThrift");
             Click("SocketWeapon2");
             Click("SupportRime");
@@ -453,6 +473,9 @@ public partial class MenuTest : Node
             Click("Leave");
             player.Build.Store(new Gear("Band", GearSlot.Ring, new(Fire: 20)));
             Talk("Chest");
+            Click("ChestScope");
+            if (!Find("Deposit0").Disabled) throw new Exception("Early shared deposit");
+            Click("ChestScope");
             Click("Deposit0");
             Click("Depositsupplies");
             if (player.Build.Materials != default || player.Build.Stash.Count != 1)
@@ -529,7 +552,33 @@ public partial class MenuTest : Node
                     mob.TakeHit(mob.MaxHealth);
                 }
                 await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
-                if (wave == 15) break;
+                if (wave % 5 == 0)
+                {
+                    crypt.SetAutoWaves(true);
+                    crypt._PhysicsProcess(10);
+                    if (!crypt.BossCleared || crypt.Wave != wave || crypt.Finished)
+                        throw new Exception("Skipped boss storage");
+                    for (int frame = 0; frame < 16; frame++)
+                        await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+                    if (wave == 5)
+                    {
+                        player.Build.Skills.Stored(Support.Rime)!.Gain(125);
+                        Click("Chest");
+                        Click("Deposit1");
+                        if (player.Build.Items.Contains(hidden)) throw new Exception("Gear deposit failed");
+                        Click("Currency");
+                        Click("DepositGold");
+                        Click("Gems");
+                        Click("VaultGem0");
+                        Click("Leave");
+                    }
+                    if (wave == 15)
+                    {
+                        Click("WaveOptions");
+                        Click("Claimvictory");
+                        break;
+                    }
+                }
                 if (wave == 4)
                 {
                     for (int frame = 0; frame < 18; frame++)
@@ -564,6 +613,17 @@ public partial class MenuTest : Node
                     throw new Exception("Retry did not reset build");
             }
             await Retry();
+            var shared = new SharedChest(main.GetNode<Crypt>("Crypt"), player.Build, main.VaultPath);
+            if (!shared.Available || shared.Items.Count != 1 || shared.Items[0].Bonus != hidden.Bonus ||
+                !shared.Items[0].Identified || shared.Items[0].RequiredLevel != 5 || shared.Gems.Count != 1 || shared.Gems[0] is not { Level: 2, Experience: 25 } ||
+                shared.Count(Currency.Gold) == 0 || shared.CanDeposit) throw new Exception("Shared storage reload failed");
+            if (!shared.MoveGear(shared.Items[0], false) || !shared.MoveGem(shared.Gems[0], false) ||
+                !shared.MoveFunds(Currency.Gold, false, int.MaxValue) || player.Build.Skills.Stored(Support.Rime) == null)
+                throw new Exception("Shared withdrawal failed");
+            var reopened = new SharedChest(main.GetNode<Crypt>("Crypt"), player.Build, main.VaultPath);
+            if (reopened.Items.Count != 0 || reopened.Gems.Count != 0 || reopened.Count(Currency.Gold) != 0)
+                throw new Exception("Vault withdrawal duplicated items");
+            System.IO.File.Delete(main.VaultPath);
             player.Health.SetCurrent(0);
             await Retry(died: true);
             player.Position = new(80, 96);

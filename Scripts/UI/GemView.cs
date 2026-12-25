@@ -45,13 +45,13 @@ public partial class GemView : Panel
     public void Refresh()
     {
         _selected = null;
-        Render("Each gearRow shares compatible supports. Unequipping returns its gems here. Buy active gems from Mara.");
+        Render("Buy gems from Mara. Socketed gems earn full kill XP. Removing a gem keeps its level and XP.");
     }
 
     private void Select(Gem gem)
     {
         _selected = gem;
-        Render(gem.Active == null ? $"{gem.Name}   ·   {SkillBook.Description(gem.Modifier)}   ·   Choose an empty socket."
+        Render(gem.Active == null ? $"{gem.Name}   ·   {SkillBook.Description(gem.Modifier, gem.Level)}   ·   Choose an empty socket."
             : $"{gem.Name}   ·   Choose an empty socket on equipped gear.");
     }
 
@@ -86,7 +86,7 @@ public partial class GemView : Panel
                 int x = 235 + 172 * i;
                 var gem = gear.Sockets[i];
                 if (i > 0) _page.AddChild(new ColorRect { Color = new("bb935f"), Position = new(x-22,y+25), Size = new(22,3) });
-                var button = Choice($"Socket{slot}{i}", gem?.Name ?? "+ Empty", x, y, 150, () =>
+                var button = Choice($"Socket{slot}{i}", gem == null ? "+ Empty" : $"{gem.Name}\n{gem.Progress}", x, y, 150, () =>
                 {
                     if (gem != null) Book.Remove(gear, index);
                     else if (_selected == null || !Book.Socket(gear, index, _selected))
@@ -96,12 +96,13 @@ public partial class GemView : Panel
                     }
                     Refresh();
                 }, gem?.Active != null);
+                button.AddThemeFontSizeOverride("font_size", 12);
                 if (gem?.Active is Skill skill) button.TooltipText = $"Supports · {Book.Linked(skill)}";
                 else if (gem != null)
                 {
                     bool linked = gear.Sockets.Any(g => g?.Active is Skill s && SkillBook.Compatible(s, gem.Modifier));
                     button.Modulate = new Color(linked ? "92e9c6" : "d49a8a");
-                    button.TooltipText = SkillBook.Description(gem.Modifier) + (linked ? "" : "\nNo compatible active gem in this row.");
+                    button.TooltipText = SkillBook.Description(gem.Modifier, gem.Level) + (linked ? "" : "\nNo compatible active gem in this row.");
                 }
             }
         }
@@ -110,12 +111,13 @@ public partial class GemView : Panel
         {
             int y = 248 + (int)skill * 52;
             var info = Book.Effective(skill);
-            var gem = new Gem(skill);
+            var gem = Book.ActiveGem(skill);
             var source = Book.Source(skill);
-            var pick = Choice("Gem" + skill, info.Name, 32, y, 142, () => Select(gem), _selected == gem);
+            var pick = Choice("Gem" + skill, gem == null ? info.Name : $"{info.Name} · {gem.Level}", 32, y, 142, () => Select(gem!), gem != null && _selected == gem);
             pick.Size = new(142,44);
+            pick.AddThemeFontSizeOverride("font_size", 12);
             pick.Disabled = !Book.Known(skill) || source != null;
-            LabelAt(_page, !Book.Known(skill) ? $"Mara   ·   {info.Price} gold" : source == null ? "Stored" :
+            LabelAt(_page, !Book.Known(skill) ? $"Mara   ·   {info.Price} gold" : source == null ? gem!.Progress :
                 $"{source.Slot}   ·   {info.Mana} MP   ·   {info.Cooldown:0.##}s\n{Book.Preview(skill, _player.Stats, _player.Build.Damage)}", 187, y+2, 13);
             if (source == null) continue;
             for (int i = 0; i < SkillBook.Keys.Length; i++)
@@ -131,10 +133,14 @@ public partial class GemView : Panel
         foreach (var support in Enum.GetValues<Support>().Where(s => s != Support.None))
         {
             int y = 248 + row++ * 37;
-            var gem = new Gem(null, support);
-            var pick = Choice("Support" + support, support.ToString(), 600, y, 116, () => Select(gem), _selected == gem);
+            var gem = Book.Stored(support);
+            int count = Book.Copies(support).Count(g => !Book.Socketed(g));
+            var pick = Choice("Support" + support, $"{support} ×{count}", 600, y, 116, () => Select(gem!), gem != null && _selected == gem);
             pick.Size = new(116,33);
-            LabelAt(_page, SkillBook.Description(support), 728, y + 6, 14);
+            pick.Disabled = gem == null;
+            var shown = gem ?? Book.Copies(support).FirstOrDefault();
+            string state = shown?.Progress ?? $"Mara · {SkillBook.Price(support)} gold";
+            LabelAt(_page, $"{state}   ·   {SkillBook.Description(support, shown?.Level ?? 1)}", 728, y + 6, 12);
         }
     }
 }

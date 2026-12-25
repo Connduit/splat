@@ -14,7 +14,6 @@ public partial class InventoryView : Panel
     private Button _ranges = null!;
     private bool _shift;
     private Button _scroll = null!;
-    private Button _drink = null!;
     private Label _level = null!, _space = null!, _stats = null!, _title = null!, _detail = null!;
     private ItemSocket? _inspected;
     private static readonly Color Gold = new("e4bd80");
@@ -54,7 +53,7 @@ public partial class InventoryView : Panel
         Wear(GearSlot.Ring2, 362, 151, 44, 44);
         Wear(GearSlot.Gloves, 153, 220, 60, 56);
         Wear(GearSlot.Boots, 383, 220, 60, 56);
-        GearSlot[] flasks = [GearSlot.Flask, GearSlot.Flask2, GearSlot.Flask3, GearSlot.Flask4, GearSlot.Flask5];
+        var flasks = CharacterBuild.FlaskSlots;
         for (int i = 0; i < flasks.Length; i++) Wear(flasks[i], 164 + i * 52, 300, 46, 46);
         var flaskLabel = TextLine(this, "FLASKS", 314, 12);
         flaskLabel.Position = new(34,314);
@@ -76,11 +75,9 @@ public partial class InventoryView : Panel
         for (int i = 0; i < _bag.Length; i++)
             _bag[i] = Socket("Gear" + i, 22 + i%8*62, 420 + i/8*62, 58);
 
-        _drink = ActionButton(this, "Drink", 22, 570, 260, () =>
-        {
-            Build.Drink(_player.Health);
-            Refresh();
-        }, true);
+        var flaskHint = TextLine(this, "Flasks   ·   Use 1–5 or tap the HUD", 586, 14);
+        flaskHint.Position = new(20,586);
+        flaskHint.Size = new(270,22);
         ActionButton(this, "Passives [P]", 296, 570, 218, passives);
         _scroll = ActionButton(this, "MakeScroll", 22, 633, 266, () =>
         {
@@ -190,7 +187,7 @@ public partial class InventoryView : Panel
         var before = worn?.Bonus ?? new Bonus();
         var after = active ? new Bonus() : item.Bonus;
         var changes = new Bonus(after.Power-before.Power, after.Guard-before.Guard, after.Haste-before.Haste);
-        string sockets = item.SocketCount == 0 ? "Passive ward flask" : $"{item.SocketCount} linked sockets   [G]";
+        string sockets = item.SocketCount == 0 ? $"{item.FlaskEffect} · {item.Charges}/{Gear.MaxCharges} charges" : $"{item.SocketCount} linked sockets   [G]";
         string action = Build.Level < item.RequiredLevel ? $"Locked until level {item.RequiredLevel}" :
             active ? "Click to remove" : "Click to equip";
         _detail.Text = $"{item.Quality} {Crafting.Label(item.Slot)}   ·   Requires level {item.RequiredLevel}   ·   {Trade.Value(item)} gold\n{item.Bonus.Description}\n\n" +
@@ -211,8 +208,6 @@ public partial class InventoryView : Panel
         _space.Text = $"B A C K P A C K     {Build.Items.Count} / {_bag.Length}    ·    {Build.Gold} gold    ·    {Build.Materials}";
         _scroll.Text = $"Make scroll · 2 iron     Owned ×{Build.Scrolls}";
         _scroll.Disabled = !Build.Materials.Covers(CharacterBuild.ScrollCost);
-        _drink.Text = $"Health potion   ×{Build.Potions}    (+35)";
-        _drink.Disabled = Build.Potions == 0 || _player.Health.Current == _player.Health.Maximum;
         foreach (var slot in Enum.GetValues<GearSlot>())
             _rack[(int)slot].Display(Build.Worn(slot), false);
         for (int i = 0; i < _bag.Length; i++)

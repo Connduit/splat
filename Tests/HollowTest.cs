@@ -131,6 +131,7 @@ public partial class HollowTest : Node
         b.Toggle(blade);
         b.CollectGold(5);
         b.BuySkill(Skill.Frost);
+        b.Skills.Socket(blade, 0, b.Skills.ActiveGem(Skill.Frost)!);
         for (int i = 0; i < 3; i++) b.Store(Crafting.Roll(GearSlot.Belt, Quality.Rare, random));
         b.RecycleAll();
         foreach (var orb in new[] { Orb.Transmutation, Orb.Alteration, Orb.Regal, Orb.Chaos })
@@ -298,6 +299,7 @@ public partial class HollowTest : Node
                     Sweep();
                     break;
                 case 145:
+                    player.Build.Worn(GearSlot.Flask)!.Charges = 3;
                     if (east.Health.Current != 20) throw new Exception("Sweep cooldown failed");
                     break;
                 case 166:
@@ -306,7 +308,7 @@ public partial class HollowTest : Node
                     break;
                 case 196:
                     if (east != null) throw new Exception("Dead Hollow still present");
-                    if (player.Build.Experience != 40 || player.Build.Points != 3 || player.Build.Potions != 3)
+                    if (player.Build.Experience != 40 || player.Build.Points != 3 || player.Build.Worn(GearSlot.Flask)!.Charges != 4)
                         throw new Exception("Kill rewards missing");
                     break;
                 case 235:

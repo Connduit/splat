@@ -11,7 +11,13 @@ public partial class Crypt : Node2D
     private (StringName Name, Vector2 Position, MonsterRank Rank)[] _spawns = [];
     public const int FinalWave = 15;
     public string Location => $"Sunless Crypt   ·   Wave {Wave} / {FinalWave}";
-    public bool Complete => Wave == FinalWave && Remaining == 0;
+    public bool BossCleared => GuardianName(Wave) != null && Remaining == 0 && _player.Health.Current > 0;
+    public bool Complete { get; private set; }
+
+    public void FinishRun()
+    {
+        if (Wave == FinalWave && BossCleared) Complete = true;
+    }
     public bool Finished => Complete || _player.Health.Current == 0;
     private Player _player = null!;
     public static string? GuardianName(int wave) => wave switch
@@ -56,7 +62,7 @@ public partial class Crypt : Node2D
             }
             return;
         }
-        if (!AutoWaves || Wave == FinalWave) return;
+        if (!AutoWaves || GuardianName(Wave) != null) return;
         if (WaveCountdown == WaveDelay)
         {
             _checkDelay -= delta;

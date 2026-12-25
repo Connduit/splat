@@ -9,6 +9,7 @@ public partial class Main : Node
     private CharacterPanel? _panel;
     private ServicePanel? _services;
     private GameHud? _hud;
+    internal string VaultPath { get; set; } = ProjectSettings.GlobalizePath("user://shared-chest.json");
 
     public override void _Ready()
     {
@@ -37,7 +38,7 @@ public partial class Main : Node
         _panel.Bind(_crypt.GetNode<Player>("Player"));
         _services = new ServicePanel();
         _interface.AddChild(_services);
-        _services.Bind(_crypt);
+        _services.Bind(_crypt, VaultPath);
         _interface.MoveChild(_pause, -1);
         _hud.Bind(_crypt.GetNode<Player>("Player"), hero, _services);
         if (TouchControls.Enabled)
@@ -132,6 +133,13 @@ public partial class Main : Node
 
     public override void _Input(InputEvent input)
     {
+        if (_crypt != null && input is InputEventKey { Pressed: true, Echo: false, PhysicalKeycode: >= Key.Key1 and <= Key.Key5 } flask)
+        {
+            GetViewport().SetInputAsHandled();
+            var player = _crypt.GetNode<Player>("Player");
+            player.Build.UseFlask((int)flask.PhysicalKeycode - (int)Key.Key1, player.Health, player.Mana);
+            return;
+        }
         if (_crypt != null && input is InputEventKey { Pressed: true, Echo: false, PhysicalKeycode: Key.Z or Key.L } loot)
         {
             GetViewport().SetInputAsHandled();

@@ -79,6 +79,8 @@ public partial class Player : CharacterBody2D
         _rechargeDelay -= waiting;
         delta -= waiting;
         if (delta <= 0 || Shield.Current == Shield.Maximum) return;
+        foreach (var child in GetParent().GetChildren())
+            if (child is Hollow { Engaged: true }) return;
         _shieldCredit += delta * Shield.Maximum / 5;
         int amount = (int)_shieldCredit;
         Shield.SetCurrent(Shield.Current + amount);
@@ -130,8 +132,10 @@ public partial class Player : CharacterBody2D
         Move(_input.ReadDirection(MovementSpeed * (float)delta));
     }
 
-    private void Strike(BasicAttack attack, Vector2 end, int damage, bool chill = false, bool basic = false, Support links = Support.None)
+    private void Strike(BasicAttack attack, Vector2 end, int damage, bool basic = false, Skill? skill = null)
     {
+        int Level(Support support) => skill is Skill active ? Build.Skills.SupportLevel(active, support) : 0;
+        int drain = Level(Support.Drain), cull = Level(Support.Cull), rime = Level(Support.Rime);
         foreach (var child in GetParent().GetChildren())
         {
             if (child is not Hollow mob || mob.IsQueuedForDeletion() || !attack.Hits(this, end, mob)) continue;
@@ -144,11 +148,13 @@ public partial class Player : CharacterBody2D
                 hit += _meleeRemainder / 100;
                 _meleeRemainder %= 100;
             }
-            if (links.HasFlag(Support.Cull) && mob.Health.Current * 2 < mob.Health.Maximum) hit = hit * 3 / 2;
-            if (links.HasFlag(Support.Drain)) Health.SetCurrent(Health.Current + 2);
+            if (cull > 0 && mob.Health.Current * 2 < mob.Health.Maximum) hit = hit * (147 + 3 * cull) / 100;
+            if (drain > 0) Health.SetCurrent(Health.Current + 2 + (drain - 1) / 3);
             if (basic && effects[Trait.Pact] > 0) Health.SetCurrent(Health.Current + 2);
-            if (links.HasFlag(Support.Rime) || chill || (basic && effects[Trait.Whiteout] > 0)) mob.Chill();
+            if (rime > 0) mob.Chill(1.9 + .1 * rime);
+            else if (skill == Skill.Frost || (basic && effects[Trait.Whiteout] > 0)) mob.Chill();
             if (basic) Mana.SetCurrent(Mana.Current + effects[Trait.ManaOnHit]);
+            _rechargeDelay = 2;
             if (!mob.TakeHit(hit)) continue;
             Health.SetCurrent(Health.Current + effects[Trait.HealthOnKill]);
             Mana.SetCurrent(Mana.Current + effects[Trait.ManaOnKill]);
@@ -165,7 +171,6 @@ public partial class Player : CharacterBody2D
         if (skill == Skill.Rush && aim.IsEqualApprox(GlobalPosition)) return;
         if (!Build.Skills.TrySpend(skill, Mana)) return;
 
-        var links = Build.Skills.Linked(skill);
         int power = Build.Skills.Power(skill, Stats, Build.Damage);
         Vector2 start = Position;
         Vector2 end = GlobalPosition;
@@ -173,16 +178,16 @@ public partial class Player : CharacterBody2D
         switch (skill)
         {
             case Skill.Frost:
-                Strike(shape, end, power, true, links: links);
+                Strike(shape, end, power, skill: skill);
                 break;
             case Skill.Lance:
                 shape = BasicAttack.Pierce;
                 end = shape.EndPoint(this, aim);
-                Strike(shape, end, power, links: links);
+                Strike(shape, end, power, skill: skill);
                 break;
             case Skill.Inferno:
                 end = shape.EndPoint(this, aim);
-                Strike(shape, end, power, links: links);
+                Strike(shape, end, power, skill: skill);
                 break;
             case Skill.Mend:
                 Health.SetCurrent(Health.Current + power);

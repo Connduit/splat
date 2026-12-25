@@ -29,13 +29,16 @@ public partial class GameHud : Control
         }
         MenuStyle.ActionButton(breakMenu, "Shop & Skills", 0, 0, 190, () => Visit(Service.Merchant));
         MenuStyle.ActionButton(breakMenu, "Forge", 205, 0, 190, () => Visit(Service.Smith));
-        MenuStyle.ActionButton(breakMenu, "Wave Options", 410, 0, 190, () => Visit(Service.Caller));
-        MenuStyle.ActionButton(breakMenu, "Chest", 615, 0, 190, () => Visit(Service.Chest));
+        var waveButton = MenuStyle.ActionButton(breakMenu, "Wave Options", 410, 0, 190, () => Visit(Service.Caller));
+        var chestButton = MenuStyle.ActionButton(breakMenu, "Chest", 615, 0, 190, () => Visit(Service.Chest));
         void UpdateMission()
         {
             int left = crypt.Remaining;
             breakMenu.Visible = left == 0 && !crypt.Finished;
+            waveButton.Text = crypt.Wave == Crypt.FinalWave ? "End run" : "Wave Options";
+            chestButton.Text = crypt.BossCleared ? "Shared chest" : "Chest";
             string goal = left > 0 ? $"Hollows remaining   ·   {left}"
+                : crypt.BossCleared ? "Boss cleared · Shared deposits open"
                 : crypt.AutoWaves ? $"Next wave in {Mathf.CeilToInt(crypt.WaveCountdown)}s"
                 : "Wave cleared   ·   Choose Wave Options";
             if (crypt.Incoming > 0)
@@ -75,7 +78,7 @@ public partial class GameHud : Control
         }
         void UpdateProgress()
         {
-            progress.Text = $"{hero.Difficulty}     Level {build.Level}     {build.Experience} / {build.NextLevel} XP     {build.Gold} gold     Potions ×{build.Potions}";
+            progress.Text = $"{hero.Difficulty}     Level {build.Level}     {build.Experience} / {build.NextLevel} XP     {build.Gold} gold";
         }
         var rewards = new VBoxContainer { Position = new(24, 101), MouseFilter = MouseFilterEnum.Ignore };
         AddChild(rewards);
@@ -115,6 +118,7 @@ public partial class GameHud : Control
         AddOrb(bar, "Health", player.Health, 0, new Color("d32842"));
         AddOrb(bar, "Mana", player.Mana, 436, new Color("237dea"), player);
 
+        BindFlasks(player);
         const string keys = SkillBook.Keys;
         for (int i = 0; i < keys.Length; i++)
         {
@@ -127,6 +131,59 @@ public partial class GameHud : Control
             bar.AddChild(slot);
             AddText(slot, key, 39, 15);
         }
+    }
+
+    private void BindFlasks(Player player)
+    {
+        var buttons = new Button[CharacterBuild.FlaskSlots.Length];
+        for (int i = 0; i < buttons.Length; i++)
+        {
+            int index = i;
+            var button = MenuStyle.ActionButton(this, $"Flask{i+1}", 384 + 103*i, 519, 100,
+                () => player.Build.UseFlask(index, player.Health, player.Mana));
+            button.FocusMode = FocusModeEnum.None;
+            button.AddThemeFontSizeOverride("font_size", 13);
+            button.Alignment = HorizontalAlignment.Right;
+            button.Draw += () =>
+            {
+                var item = player.Build.Worn(CharacterBuild.FlaskSlots[index]);
+                if (item == null) return;
+                Color liquid = new(item.Flask switch
+                {
+                    FlaskKind.Life => "e54751", FlaskKind.Mana => "419cff", _ => "ad69e6"
+                });
+                button.DrawRect(new Rect2(15,11,10,9), Bronze);
+                button.DrawRect(new Rect2(12,9,16,4), Gold);
+                button.DrawCircle(new(20,30), 13, Ink);
+                button.DrawCircle(new(20,30), 12, Gold, false, 1.5f, true);
+                for (int j = 0; j < item.Charges; j++)
+                {
+                    float y = 38 - j * 2;
+                    float half = Mathf.Sqrt(100 - (y - 30) * (y - 30));
+                    button.DrawLine(new(20-half,y), new(20+half,y), liquid, 2);
+                }
+            };
+            buttons[i] = button;
+        }
+        void Update()
+        {
+            for (int i = 0; i < buttons.Length; i++)
+            {
+                var flask = player.Build.Worn(CharacterBuild.FlaskSlots[i]);
+                var button = buttons[i];
+                button.QueueRedraw();
+                button.Disabled = flask == null || flask.Charges < Gear.ChargeCost;
+                button.Text = flask == null ? $"{i+1}   –" : $"{i+1}  {flask.Flask}\n{flask.Charges}/{Gear.MaxCharges}";
+                button.TooltipText = flask == null ? "Equip a flask in your bag" : $"{flask.FlaskEffect} · costs {Gear.ChargeCost} charges";
+                button.AddThemeColorOverride("font_color", new Color(flask?.Flask switch
+                {
+                    FlaskKind.Life => "ff9486", FlaskKind.Mana => "86c7ff", _ => "dfafff"
+                }));
+            }
+        }
+        player.Build.FlasksChanged += Update;
+        TreeExiting += () => player.Build.FlasksChanged -= Update;
+        Update();
     }
 
     private static Label AddText(Control parent, string text, int y, int size)

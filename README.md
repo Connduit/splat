@@ -137,7 +137,7 @@ At zero health the run ends. Use potions from your inventory to stay alive.
 
 ## Design and status
 
-The main scene is Scenes/UI/Main.tscn. Choose **New Character**, enter a name (1–18 characters), select Warrior, Ranger or Mage, and pick a mantle color. The preview and player share the Adventurer renderer. All classes share the same equipment options and passive tree.
+The main scene is Scenes/UI/Main.tscn. Choose **New Character**, enter a name (1–18 characters), select Warrior, Ranger or Mage, and choose a difficulty. The preview and player share the Adventurer renderer. All classes share the same equipment options and passive tree.
 
 **Enter Crypt** starts at the spawn point. The bottom HUD shows current and maximum health (100) and mana (50). Hover over the four ability slots (Q, E, R, F) to check their assignment. Clicking a slot does not move your character.
 

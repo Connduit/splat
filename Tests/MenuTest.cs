@@ -31,12 +31,11 @@ public partial class MenuTest : Node
             field.Text = " Ash ";
             field.EmitSignal(LineEdit.SignalName.TextChanged, field.Text);
             Click("Mage");
-            Click("Frost");
             Click("Difficulty");
             Click("EnterCrypt");
             var main = GetNode<Main>("Main");
             var avatar = main.GetNode<Adventurer>("Crypt/Player/Adventurer");
-            if (avatar.Appearance != new Hero("Ash", Archetype.Mage, new Color("568ac2"), Difficulty.Hard))
+            if (avatar.Appearance != new Hero("Ash", Archetype.Mage, Hero.Default.Mantle, Difficulty.Hard))
                 throw new Exception("Appearance mismatch");
             void Escape() => GetViewport().PushInput(new InputEventKey
                 { Keycode = Key.Escape, PhysicalKeycode = Key.Escape, Pressed = true }, true);

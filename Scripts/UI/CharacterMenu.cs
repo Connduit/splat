@@ -82,22 +82,7 @@ public partial class CharacterMenu : CenterContainer
             Group(button, classes, role == _hero.Class);
         }
         SelectClass(_hero.Class);
-        Caption(_creator, "MANTLE", 746, 410);
-        var colors = new ButtonGroup();
-        int index = 0;
-        foreach (var (label, color) in new[] { ("Ember","bf4651"), ("Moss","538f71"),
-                     ("Frost","568ac2"), ("Dusk","956aba") })
-        {
-            var dye = new Color(color);
-            var button = ActionButton(_creator, label, 746 + index++ * 114, 442, 106, () =>
-            {
-                _hero = _hero with { Mantle = dye };
-                _preview.Apply(_hero);
-            });
-            Group(button, colors, dye == _hero.Mantle);
-            button.AddThemeColorOverride("font_color", dye.Lightened(.45f));
-        }
-        var difficulty = ActionButton(_creator, "Difficulty", 746, 510, 448, null);
+        var difficulty = ActionButton(_creator, "Difficulty", 746, 438, 448, null);
         difficulty.Text = "Difficulty     Normal";
         difficulty.TooltipText = "Cycle difficulty for stronger enemies and better loot.";
         difficulty.Pressed += () =>
@@ -106,8 +91,8 @@ public partial class CharacterMenu : CenterContainer
             _hero = _hero with { Difficulty = next };
             difficulty.Text = $"Difficulty     {next}";
         };
-        ActionButton(_creator, "Back", 746, 580, 128, ShowTitle);
-        _enter = ActionButton(_creator, "Enter Crypt", 886, 580, 308, () =>
+        ActionButton(_creator, "Back", 746, 518, 128, ShowTitle);
+        _enter = ActionButton(_creator, "Enter Crypt", 886, 518, 308, () =>
         {
             if (!_enter.Disabled) Play?.Invoke(_hero with { Name = _name.Text.Trim() });
         }, true);

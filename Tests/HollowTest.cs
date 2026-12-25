@@ -36,7 +36,15 @@ public partial class HollowTest : Node
             if (build.Learned(root + 2)) throw new Exception("Alternate route blocked");
             if (build.CanRefund(root + 8)) throw new Exception("Keystone bridge disconnected");
             build.Learn(root + 2);
-            int other = (root + Passive.BranchSize) % CharacterBuild.Tree.Count;
+            int other = (root + Passive.BranchSize) % Passive.TravelStart;
+            int first = Passive.TravelStart + build.FirstPath * Passive.TravelLength;
+            for (int i = first; i < first + Passive.TravelLength; i++)
+            {
+                if (build.Available(other) || !build.Available(i)) throw new Exception("Class shortcut");
+                build.Learn(i);
+            }
+            if (build.CanRefund(first) || !build.Available(other) || build.Effects[Trait.AllAttributes] != 1)
+                throw new Exception("Travel path or refund protection failed");
             for (int i = other; i < other + Passive.BranchSize; i++) build.Learn(i);
             if (build.Learned(other + 8) || !build.Learned(other + 7)) throw new Exception("Hybrid path failed");
             build.Refund(root + 8);

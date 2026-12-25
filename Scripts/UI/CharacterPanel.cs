@@ -15,7 +15,7 @@ public partial class CharacterPanel : ColorRect
     private Label _detail = null!;
     private static readonly Vector2[] Side =
     [
-        new(490,425), new(365,425), new(300,354), new(300,496), new(177,316),
+        new(490,451), new(365,425), new(300,354), new(300,496), new(177,316),
         new(177,534), new(76,360), new(76,490), new(165,425)
     ];
     private static readonly Vector2[] Top =
@@ -23,8 +23,16 @@ public partial class CharacterPanel : ColorRect
         new(610,342), new(610,272), new(455,263), new(765,263), new(337,205),
         new(883,205), new(455,151), new(765,151), new(610,151)
     ];
+    private static readonly Vector2[] Travel =
+    [
+        new(467,398), new(472,353), new(513,308),
+        new(707,308), new(748,353), new(753,398),
+        new(705,515), new(610,526), new(515,515)
+    ];
+
     private static Vector2 PositionOf(int i)
     {
+        if (i >= Passive.TravelStart) return Travel[i - Passive.TravelStart];
         int branch = i / Passive.BranchSize;
         int node = i % Passive.BranchSize;
         if (branch == 1) return Top[node];
@@ -193,7 +201,7 @@ public partial class CharacterPanel : ColorRect
         for (int i = 0; i < CharacterBuild.Tree.Count; i++)
         {
             int index = i;
-            var size = new Vector2(104, CharacterBuild.Tree[i].Keystone ? 48 : 38);
+            var size = i >= Passive.TravelStart ? new Vector2(82,32) : new Vector2(104, CharacterBuild.Tree[i].Keystone ? 48 : 38);
             var pos = PositionOf(i) - size / 2;
             var button = ActionButton(_skills, "Passive" + i, (int)pos.X, (int)pos.Y, (int)size.X, () =>
             {
@@ -282,7 +290,13 @@ public partial class CharacterPanel : ColorRect
             var button = _nodes[i];
             bool learned = Build.Learned(i);
             bool available = Build.Available(i);
-            string accent = Accents[i / Passive.BranchSize];
+            string accent = i < Passive.TravelStart ? Accents[i / Passive.BranchSize] : node.Effect switch
+            {
+                Trait.Strength => Accents[0],
+                Trait.Intelligence => Accents[1],
+                Trait.Dexterity => Accents[2],
+                _ => "e5c28e"
+            };
             button.Text = (learned ? "✓ " : node.Keystone ? "◆ " : "") + node.Summary;
             button.Disabled = !available && !learned;
             button.TooltipText = node.Name + "\n" + (node.Keystone ? node.Detail : node.Summary);

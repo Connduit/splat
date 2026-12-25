@@ -54,7 +54,7 @@ The backpack holds 16 items and starts with six. Drops require between two level
 
 ### Passive tree
 
-Press **P** to spend your three starting points. Each class starts at the gold marker on its own +3 attribute node. The three starting nodes connect in a triangle. Spend a point on another class’s starting node to mix branches. Each branch has nine nodes and two routes to its keystone. Only one keystone can be active.
+Press **P** to spend your three starting points. Each class starts at the gold marker on its own +3 attribute node. Three travel nodes separate each pair of class starts. Gain +3 to your class attribute, then +1 to all attributes, then +3 to the destination attribute. Reaching the other starting node costs four additional points. Each branch has nine nodes and two routes to its keystone. Only one keystone can be active.
 
 Use the mouse wheel or **− / +** to zoom from 75% to 250%. Drag empty space to pan. Click the percentage to reset the view. Press **Ctrl+F** or select the search box and type part of a passive name. **Enter** or **Next** cycles through matches, including locked nodes. Clear the field to remove highlights.
 

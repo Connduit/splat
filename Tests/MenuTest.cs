@@ -146,6 +146,11 @@ public partial class MenuTest : Node
             if (!Find("Passive17").Disabled) throw new Exception("Capstone unlocked early");
             if (!Find("Passive0").Disabled) throw new Exception("Mage started in Warrior branch");
             var search = (LineEdit)main.FindChild("PassiveSearch", true, false);
+            var nodes = Enumerable.Range(0, CharacterBuild.Tree.Count)
+                .Select(i => Find("Passive" + i).GetGlobalRect()).ToArray();
+            for (int i = 0; i < nodes.Length; i++)
+                for (int j = i + 1; j < nodes.Length; j++)
+                    if (nodes[i].Intersects(nodes[j])) throw new Exception($"Overlapping nodes {i}, {j}");
             Click("ZoomIn");
             if (Find("FitTree").Text != "125%") throw new Exception("Zoom button failed");
             search.GrabFocus();

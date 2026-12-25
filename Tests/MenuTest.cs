@@ -550,9 +550,13 @@ public partial class MenuTest : Node
             hidden.Identified = false;
             player.Build.Store(hidden);
             Press(Key.I);
+            var unidentified = (ItemSocket)Find("Gear1");
+            if (unidentified.Item != hidden || !unidentified.AccessibilityName.Contains("Unidentified") ||
+                unidentified.AccessibilityName.Contains(hidden.Bonus.Description))
+                throw new Exception("Unidentified slot lost its item or revealed modifiers");
             Click("MakeScroll");
             Click("Gear1");
-            if (!hidden.Identified || player.Build.Scrolls != 0 || player.Build.Equipped(hidden))
+            if (!hidden.Identified || unidentified.AccessibilityName.Contains("Unidentified") || player.Build.Scrolls != 0 || player.Build.Equipped(hidden))
                 throw new Exception("Scroll identification failed");
             void Shift(bool pressed) => SendInput(new InputEventKey
                 { Keycode = Key.Shift, PhysicalKeycode = Key.Shift, Pressed = pressed }, true);

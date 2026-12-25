@@ -41,11 +41,6 @@ public partial class ItemSocket : Button
             return;
         }
 
-        if (!Preview && Item is { Identified: false })
-        {
-            DrawString(ThemeDB.FallbackFont, new(0, Size.Y/2 + 9), "?", HorizontalAlignment.Center, Size.X, 28, tint);
-            return;
-        }
         float scale = (Mathf.Min(Size.X, Size.Y)-8)/56;
         DrawSetTransform(Size/2, 0, Vector2.One * scale);
         switch (Crafting.Base(Item?.Slot ?? Placeholder!.Value))
@@ -74,7 +69,7 @@ public partial class ItemSocket : Button
                 }
                 break;
             case GearSlot.Armor:
-                if (Item?.Bonus.Haste > 0)
+                if (Item?.Name == "Scout cloak")
                 {
                     DrawColoredPolygon([new(-10,-12),new(0,-20),new(10,-12),new(19,19),new(-19,19)],new Color("548376"));
                     DrawColoredPolygon([new(0,-12),new(10,17),new(-9,13)],Shadow);
@@ -136,13 +131,23 @@ public partial class ItemSocket : Button
                 {
                     DrawCircle(new(0,8),11,Brass);
                     DrawColoredPolygon([new(0,-2),new(8,8),new(0,18),new(-8,8)],
-                        Item?.Bonus.Guard > 0 ? new Color("995170") : new Color("3a999c"));
+                        Item?.Name == "Bone ward" ? new Color("995170") : new Color("3a999c"));
                     DrawLine(new(-4,8),new(0,3),Colors.Ivory,2,true);
                 }
                 break;
         }
         DrawSetTransform(Vector2.Zero);
         if (!Preview && Item == null) DrawRect(rect.Grow(-2), new Color("110d16ba"));
+        if (Item is { Identified: false })
+        {
+            float radius = Mathf.Clamp(Mathf.Min(Size.X, Size.Y) * .17f, 7f, 11f);
+            var center = new Vector2(Size.X - radius - 2, radius + 2);
+            DrawCircle(center, radius, new Color("851e2c"), antialiased: true);
+            DrawCircle(center, radius, new Color("ffbe87"), false, 1.2f, true);
+            int fontSize = Mathf.RoundToInt(radius * 1.55f);
+            DrawString(ThemeDB.FallbackFont, center + new Vector2(-radius, fontSize * .36f),
+                "?", HorizontalAlignment.Center, radius * 2, fontSize, Colors.White);
+        }
         if (_equipped)
         {
             DrawColoredPolygon([new(0,0),new(20,0),new(0,20)],Brass);

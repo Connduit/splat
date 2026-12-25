@@ -52,7 +52,6 @@ public partial class ServicePanel : ColorRect
         _crypt = crypt;
         _player = crypt.GetNode<Player>("Player");
         _vault = new SharedChest(crypt, Build, vaultPath);
-        ProcessMode = ProcessModeEnum.WhenPaused;
         Color = new Color("08060bcc");
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         Hide();
@@ -93,9 +92,16 @@ public partial class ServicePanel : ColorRect
         if (_bag.Visible) _frame.Position = new(15, _frame.Position.Y);
         _role = role;
         _mode = role switch { Service.Merchant => Mode.Buy, Service.Chest => Mode.Gear, _ => Mode.Upgrade };
-        GetTree().Paused = true;
         Show();
         Refresh();
+    }
+
+    private (int Wave, int Left) _callerState;
+
+    public override void _Process(double delta)
+    {
+        if (Visible && _role == Service.Caller && _callerState != (_crypt.Wave, _crypt.Remaining))
+            Refresh();
     }
 
     private void Refresh(string message = "")
@@ -118,6 +124,7 @@ public partial class ServicePanel : ColorRect
         {
             Heading("Vey   /   Wave Caller");
             int left = _crypt.Remaining;
+            _callerState = (_crypt.Wave, left);
             var guardian = Crypt.GuardianName(_crypt.Wave + 1);
             string goal = left == 0 ? "Wave cleared. Prepare your gear." : $"Hollows remaining   ·   {left}";
             _page.AddChild(new Label
@@ -144,7 +151,7 @@ public partial class ServicePanel : ColorRect
                 var auto = ActionButton(_page, "AutoWaves", 450, 365, 270, () =>
                 {
                     _crypt.SetAutoWaves(!_crypt.AutoWaves);
-                    Refresh(_crypt.AutoWaves ? "Auto waves enabled. Leave to resume." : "Auto waves disabled.");
+                    Refresh(_crypt.AutoWaves ? "Auto waves enabled." : "Auto waves disabled.");
                 }, _crypt.AutoWaves);
                 auto.Text = $"Auto waves   ·   {(_crypt.AutoWaves ? "On" : "Off")}   ·   {Crypt.WaveDelay}s";
             }
@@ -688,7 +695,6 @@ public partial class ServicePanel : ColorRect
     {
         _shift = false;
         Hide();
-        GetTree().Paused = false;
     }
 
     public override void _Input(InputEvent input)

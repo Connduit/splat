@@ -65,7 +65,6 @@ public partial class CharacterPanel : ColorRect
     public void Bind(Player player)
     {
         _player = player;
-        ProcessMode = ProcessModeEnum.WhenPaused;
         Color = new Color("08060bcc");
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         Hide();
@@ -354,7 +353,6 @@ public partial class CharacterPanel : ColorRect
 
     public void Open(Key page)
     {
-        GetTree().Paused = true;
         Color = new Color(page == Key.I ? "08060b66" : "08060bcc");
         Show();
         _active = page;
@@ -370,7 +368,6 @@ public partial class CharacterPanel : ColorRect
     private void Close()
     {
         Hide();
-        GetTree().Paused = false;
     }
 
     public override void _Input(InputEvent input)

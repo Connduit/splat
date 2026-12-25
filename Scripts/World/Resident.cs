@@ -28,7 +28,7 @@ public partial class Resident : Node2D
 
     public override void _UnhandledInput(InputEvent input)
     {
-        if (!input.IsPressed() || input.IsEcho()) return;
+        if (_player.GetNode<MovementInput>("MovementInput").MenuOpen || !input.IsPressed() || input.IsEcho()) return;
         var action = Keybinds.Resolve(input);
         if (action == Command.Move && input is InputEventMouseButton click)
         {

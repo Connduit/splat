@@ -27,7 +27,7 @@ public partial class PauseMenu : ColorRect
     [
         "Move up", "Move down", "Move left", "Move right", "Move to cursor", "Basic attack", "Interact",
         "Skill 1", "Skill 2", "Skill 3", "Skill 4", "Next wave", "Show / hide loot", "Loot filter",
-        "Flask 1", "Flask 2", "Flask 3", "Flask 4", "Flask 5", "Inspect rolls", "Pause (also Esc)",
+        "Flask 1", "Flask 2", "Flask 3", "Flask 4", "Flask 5", "Inspect rolls", "Menu (also Esc)",
         "Inventory", "Passive tree", "Character stats", "Gems", "Move up", "Move down", "Move left", "Move right", "Next wave"
     ];
     private int _capture = -1;
@@ -35,7 +35,7 @@ public partial class PauseMenu : ColorRect
 
     public override void _Ready()
     {
-        ProcessMode = ProcessModeEnum.WhenPaused;
+        ProcessMode = ProcessModeEnum.Always;
         Color = new Color("07050bd4");
         Hide();
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
@@ -50,10 +50,11 @@ public partial class PauseMenu : ColorRect
             page.Hide();
         }
 
-        Heading(_home, "Paused");
+        Heading(_home, "Game Menu");
+        Note(_home, new Label { Text = "Combat continues until you open Settings." });
         Row(_home, "Resume", 0, Resume, true);
         Row(_home, "Controls", 1, () => Display(_controls));
-        Row(_home, "Settings", 2, () => Display(_settings));
+        Row(_home, "Settings", 2, OpenSettings);
         Row(_home, "Exit to Main Menu", 3, () => Confirm(false));
         Row(_home, "Quit Game", 4, () => Confirm(true));
 
@@ -215,15 +216,25 @@ public partial class PauseMenu : ColorRect
 
     public void OpenFilter()
     {
-        Open();
+        Show();
         Display(_loot);
     }
 
-    private void Home() => Display(_home);
+    private void Home()
+    {
+        GetTree().Paused = false;
+        Display(_home);
+    }
+
+    public void OpenSettings()
+    {
+        Show();
+        Display(_settings);
+        GetTree().Paused = true;
+    }
 
     public void Open()
     {
-        GetTree().Paused = true;
         Show();
         Home();
     }

@@ -25,7 +25,7 @@ public partial class TouchControls : Control
             var button = ActionButton(this, title, 28 + index * 111, 14, 104, action);
             button.Name = "Touch" + title;
         }
-        Tab("Pause", 0, pause.Open);
+        Tab("Menu", 0, pause.Open);
         Tab("Bag", 1, () => panel.Open(Key.I));
         Tab("Stats", 2, () => panel.Open(Key.C));
         Tab("Tree", 3, () => panel.Open(Key.P));
@@ -60,7 +60,7 @@ public partial class TouchControls : Control
     {
         if (input is InputEventScreenTouch touch)
         {
-            if (touch.Pressed && !touch.Canceled)
+            if (touch.Pressed && !touch.Canceled && !_input.MenuOpen)
             {
                 foreach (var (action, control) in _targets)
                 {

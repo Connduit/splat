@@ -46,7 +46,7 @@ public partial class MenuTest : Node
         main._Notification((int)NotificationWMGoBackRequest);
         if (GetTree().Paused) throw new Exception("Android Back failed");
         Click("TouchBag");
-        if (!GetTree().Paused) throw new Exception("Touch inventory failed");
+        if (GetTree().Paused || !Find("CloseBag").IsVisibleInTree()) throw new Exception("Touch inventory failed");
         Click("CloseBag");
     }
 
@@ -90,7 +90,7 @@ public partial class MenuTest : Node
             Press(Key.Z);
             if (!drop.Visible) throw new Exception("Existing drop stayed hidden");
             Press(Key.L);
-            if (!GetTree().Paused) throw new Exception("Loot editor did not pause");
+            if (GetTree().Paused) throw new Exception("Loot editor paused combat");
             Click("RareWeapon");
             if (!drop.Visible) throw new Exception("Filtering gear hid its gold");
             Click("GoldLabels");
@@ -151,7 +151,7 @@ public partial class MenuTest : Node
                 { PhysicalKeycode = key, Keycode = key, Pressed = true }, true);
             Press(Key.C);
             var sheet = (StatsView)main.FindChild("CharacterStats", true, false);
-            if (!GetTree().Paused || !sheet.IsVisibleInTree() || player.Character.Stats != new Attributes(5, 5, 15))
+            if (GetTree().Paused || !sheet.IsVisibleInTree() || player.Character.Stats != new Attributes(5, 5, 15))
                 throw new Exception("Mage stats failed");
             Escape();
             if (GetTree().Paused || sheet.IsVisibleInTree()) throw new Exception("Sheet did not close");
@@ -159,7 +159,7 @@ public partial class MenuTest : Node
             Press(Key.C);
             if (!sheet.IsVisibleInTree()) throw new Exception("Cannot switch to stats");
             Press(Key.I);
-            if (!GetTree().Paused) throw new Exception("Inventory did not pause");
+            if (GetTree().Paused) throw new Exception("Inventory paused combat");
             var axe = player.Build.Items[6];
             Click("Gear6");
             if (player.Build.Damage != 18) throw new Exception("Loot equip failed");
@@ -291,7 +291,7 @@ public partial class MenuTest : Node
                 foreach (bool pressed in new[] { true, false })
                     SendInput(new InputEventMouseButton
                         { ButtonIndex = MouseButton.Left, Pressed = pressed, Position = point }, true);
-                if (!GetTree().Paused) throw new Exception("Could not talk to " + name);
+                if (GetTree().Paused || !Find("Leave").IsVisibleInTree()) throw new Exception("Could not talk to " + name);
             }
             var crypt = main.GetNode<Crypt>("Crypt");
             Talk("Caller");
@@ -706,7 +706,7 @@ public partial class MenuTest : Node
                     for (int frame = 0; frame < 18; frame++)
                         await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
                     Click("Shop&Skills");
-                    if (!GetTree().Paused) throw new Exception("Intermission shop failed");
+                    if (GetTree().Paused || !Find("Leave").IsVisibleInTree()) throw new Exception("Intermission shop failed");
                     Click("Leave");
                 }
                 player.Position = new(0,365);
@@ -776,7 +776,7 @@ public partial class MenuTest : Node
             if (player.Build.Worn(GearSlot.Weapon) == null || player.Build.Count(Orb.Transmutation) != 1 ||
                 player.Build.Items[6].Quality != Quality.Magic) throw new Exception("Invalid orb target changed gear");
             Escape();
-            if (!GetTree().Paused || !stack.IsVisibleInTree()) throw new Exception("Esc did not cancel targeting");
+            if (GetTree().Paused || !stack.IsVisibleInTree()) throw new Exception("Esc did not cancel targeting");
             Click(orbSlot, MouseButton.Right);
             Click("Gear0");
             if (player.Build.Items[0].Quality != Quality.Magic || player.Build.Count(Orb.Transmutation) != 0 ||
@@ -787,12 +787,27 @@ public partial class MenuTest : Node
             if (xp.Value != 30 || xp.MaxValue != 100) throw new Exception("XP bar did not advance");
             player.Build.RewardKill(4);
             if (xp.Value != 0 || xp.MaxValue != 150) throw new Exception("XP bar lost level overflow");
+            var arena = main.GetNode<Crypt>("Crypt");
+            foreach (bool shop in new[] { false, true })
+            {
+                var attacker = arena.GetNode<Hollow>(shop ? "East" : "North");
+                attacker.Position = player.Position + new Vector2(shop ? -32 : 32, 0);
+                int before = player.Health.Current + player.Shield.Current;
+                double arrival = arena.ArrivalTime;
+                if (shop) Talk("Merchant");
+                else Press(Key.I);
+                for (int frame = 0; frame < 6; frame++)
+                    await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+                if (player.Health.Current + player.Shield.Current >= before || arena.ArrivalTime >= arrival)
+                    throw new Exception($"Combat or wave timer stopped during {(shop ? "trade" : "inventory")}");
+                if (!shop) Escape();
+            }
             player.Health.SetCurrent(0);
             await Retry(died: true);
             if (hud.GetNode<ProgressBar>("Bar/Experience").Value != 0) throw new Exception("XP bar did not reset");
             player.Position = new(80, 96);
             Escape();
-            if (!GetTree().Paused || player.CanProcess()) throw new Exception("Game still running");
+            if (GetTree().Paused || !player.CanProcess()) throw new Exception("Game menu paused combat");
             Click("Controls");
             Click("BindUp");
             SendInput(new InputEventKey { Keycode = Key.K, PhysicalKeycode = Key.K, Pressed = true }, true);
@@ -836,6 +851,11 @@ public partial class MenuTest : Node
             System.IO.File.Delete(ProjectSettings.GlobalizePath(main.BindingPath));
             Escape();
             Click("Settings");
+            if (!GetTree().Paused || player.CanProcess()) throw new Exception("Settings did not pause combat");
+            var frozenTime = current.ArrivalTime;
+            for (int frame = 0; frame < 4; frame++)
+                await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+            if (current.ArrivalTime != frozenTime) throw new Exception("Settings did not freeze wave timers");
             Click("CameraZoom");
             Click("ShowHUD");
             if (hud.Visible != TouchControls.Enabled) throw new Exception("Unexpected HUD visibility");
@@ -844,6 +864,7 @@ public partial class MenuTest : Node
             if (player.GetNode<Camera2D>("Camera2D").Zoom.X != 1.25f)
                 throw new Exception("Zoom failed");
             Escape();
+            if (GetTree().Paused) throw new Exception("Leaving settings did not restore combat");
             Click("Resume");
             await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
             await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);

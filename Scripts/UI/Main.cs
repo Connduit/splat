@@ -19,6 +19,7 @@ public partial class Main : Node
         _menu.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         _menu.Play += EnterCrypt;
         _interface.AddChild(_pause);
+        _pause.VisibilityChanged += UpdateInput;
         _pause.ExitToTitle += LeaveCrypt;
         _pause.SettingsChanged += ApplySettings;
     }
@@ -40,6 +41,8 @@ public partial class Main : Node
         _services = new ServicePanel();
         _interface.AddChild(_services);
         _services.Bind(_crypt, VaultPath);
+        _panel.VisibilityChanged += UpdateInput;
+        _services.VisibilityChanged += UpdateInput;
         _interface.MoveChild(_pause, -1);
         _hud.Bind(_crypt.GetNode<Player>("Player"), hero, _services);
         if (TouchControls.Enabled)
@@ -49,6 +52,16 @@ public partial class Main : Node
             controls.Bind(_hud, _crypt.GetNode<Player>("Player"), _panel, _pause);
         }
         ApplySettings();
+    }
+
+    private bool MenuOpen => _pause.Visible || _panel?.Visible == true || _services?.Visible == true;
+
+    private void UpdateInput()
+    {
+        if (_crypt == null || !_crypt.IsInsideTree()) return;
+        var movement = _crypt.GetNode<MovementInput>("Player/MovementInput");
+        movement.MenuOpen = MenuOpen;
+        if (movement.MenuOpen) movement.Stop();
     }
 
     public override void _PhysicsProcess(double delta)
@@ -69,6 +82,9 @@ public partial class Main : Node
 
     private void ShowDeathDialog(string summary, Hero hero)
     {
+        _panel?.Hide();
+        _services?.Hide();
+        _pause.Hide();
         GetTree().Paused = true;
         var shade = new ColorRect
         {
@@ -130,11 +146,12 @@ public partial class Main : Node
                 GetViewport().PushInput(new InputEventKey { Keycode = Key.Escape, PhysicalKeycode = Key.Escape, Pressed = down }, true);
         }
         if ((what == NotificationApplicationPaused || what == NotificationApplicationFocusOut) &&
-            _crypt != null && !_crypt.Finished && !GetTree().Paused) _pause.Open();
+            _crypt != null && !_crypt.Finished && !GetTree().Paused) _pause.OpenSettings();
     }
 
     public override void _Input(InputEvent input)
     {
+        if (MenuOpen) return;
         if (input.IsActionPressed("ui_cancel"))
         {
             GetViewport().SetInputAsHandled();
@@ -151,7 +168,7 @@ public partial class Main : Node
 
     private void Shortcut(InputEvent input)
     {
-        if (_crypt == null || _crypt.Finished || GetTree().Paused || !input.IsPressed() || input.IsEcho()) return;
+        if (MenuOpen || _crypt == null || _crypt.Finished || GetTree().Paused || !input.IsPressed() || input.IsEcho()) return;
         var action = Keybinds.Resolve(input);
         if (action is Command.Wave or Command.AltWave)
         {

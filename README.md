@@ -37,7 +37,7 @@ Use `godot-mono --path . -- --touch` to preview the layout on desktop. The touch
 
 ## Crypt survival
 
-Clear 15 waves on one life. Every enemy hunts you immediately. Clear a regular wave for a five-second break. Boss breaks wait for manual confirmation. Loot stays on the floor across waves. Use **Shop & Skills**, **Forge**, **Chest** or **Wave Options** from anywhere during the break. Menus pause the countdown. Press **Enter** or **Num Enter** during gameplay to turn off automatic waves. If the arena is clear, the same press starts the next wave. Re-enable automatic starts in **Wave Options**.
+Clear 15 waves on one life. Every enemy hunts you immediately. Clear a regular wave for a five-second break. Boss breaks wait for manual confirmation. Loot stays on the floor across waves. Use **Shop & Skills**, **Forge**, **Chest** or **Wave Options** from anywhere during the break. The countdown continues while shopping or managing gear. Press **Enter** or **Num Enter** during gameplay to turn off automatic waves. If the arena is clear, the same press starts the next wave. Re-enable automatic starts in **Wave Options**.
 
 | Wave | Guardian | Dodge |
 | --- | --- | --- |
@@ -108,7 +108,7 @@ Diamonds mark keystones. The six outer keystones share the one-keystone limit wi
 
 Click a learned node to refund it if every dependent node still has a path to your class marker. **Refund All** resets the tree for free. Changing maximum HP or mana never refills a pool. Removing capacity caps the current value at the new maximum.
 
-Each kill grants XP and flask charges. The gold bar below your skills tracks progress toward the next level. Each character level-up restores health and mana to full and grants one passive point. Level 2 takes 100 XP and each following level requires 50 more than the previous one. Excess XP carries forward. Damage bonuses increase every default attack, armor reduces physical hits to a minimum of one damage, and speed bonuses add together. All three panels pause gameplay. Esc closes them. Gear and gems stay with you across waves. Store valuables in the shared chest before ending the run. C, I and P are reserved for these panels.
+Each kill grants XP and flask charges. The gold bar below your skills tracks progress toward the next level. Each character level-up restores health and mana to full and grants one passive point. Level 2 takes 100 XP and each following level requires 50 more than the previous one. Excess XP carries forward. Damage bonuses increase every default attack, armor reduces physical hits to a minimum of one damage, and speed bonuses add together. Combat continues in all three panels. Esc closes them. Gear and gems stay with you across waves. Store valuables in the shared chest before ending the run. C, I and P are reserved for these panels.
 
 ## Difficulty and loot
 
@@ -130,7 +130,7 @@ Walk within 54 pixels to pick up drops automatically. Gold rolls independently o
 
 ## Crypt residents
 
-Click a resident or their nameplate, or press **Space** within 82 pixels. Conversations stop movement and pause combat. Press **Esc** or Leave to return.
+Click a resident or their nameplate, or press **Space** within 82 pixels. Conversations stop your movement. Enemies keep attacking. Press **Esc** or Leave to return.
 
 | Resident | Service |
 | --- | --- |
@@ -234,7 +234,7 @@ The main scene is Scenes/UI/Main.tscn. Choose **New Character**, enter a name (1
 
 **Enter Crypt** starts at the spawn point. The bottom HUD shows life and mana. The icy crescent over the right side of the mana orb shows energy shield (ES). Its fill and numbers update independently of mana. Hover over the four ability slots (Q, E, R, F) to check their assignment. Clicking a slot does not move your character.
 
-**Esc** pauses the game. Press it again or choose Resume to continue in place. In submenus, Esc goes back.
+**Esc** opens the game menu. Combat and timers continue until you select **Settings**. Returning to the game menu resumes combat. Press Esc again or choose Resume to close the menu. In submenus, Esc goes back.
 
 - Open **Settings → Keybinds** or **Controls**. Cycle through the five groups with the arrows, click an action, then press a keyboard key or a mouse button (left, right, middle or either side button). Assigning an occupied input swaps the two bindings. Esc cancels capture and always works as a menu fallback. Menu clicks still use the left button.
 - Bindings save to `user://keybinds.cfg` and carry across launches. **Reset bindings** restores all defaults. The shortcuts in this guide are the defaults.

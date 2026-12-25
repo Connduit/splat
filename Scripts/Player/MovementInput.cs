@@ -12,11 +12,13 @@ public partial class MovementInput : Node
     private bool _attackHeld;
     private readonly bool[] _heldSkills = new bool[SkillBook.Keys.Length];
     private readonly bool[] _pressedSkills = new bool[SkillBook.Keys.Length];
+    public bool MenuOpen { get; set; }
     public Vector2 Stick { get; set; }
     private readonly Vector2?[] _touchAim = new Vector2?[SkillBook.Keys.Length + 1];
 
     public void TouchAction(int slot, bool down)
     {
+        if (MenuOpen) return;
         if (down) _touchAim[slot + 1] = Vector2.Zero;
         if (slot < 0)
         {
@@ -116,7 +118,7 @@ public partial class MovementInput : Node
 
     public override void _UnhandledInput(InputEvent input)
     {
-        if (!input.IsPressed() || input.IsEcho()) return;
+        if (MenuOpen || !input.IsPressed() || input.IsEcho()) return;
         var action = Keybinds.Resolve(input);
         if (action is >= Command.Skill1 and <= Command.Skill4)
         {
@@ -147,6 +149,7 @@ public partial class MovementInput : Node
 
     public Vector2 ReadDirection(float step)
     {
+        if (MenuOpen) return Vector2.Zero;
         if (!Stick.IsZeroApprox())
         {
             StopMovement();

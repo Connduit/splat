@@ -47,7 +47,7 @@ public partial class CharacterMenu : CenterContainer
         _newGame.GrabFocus();
     }
 
-    public void ShowResult(bool victory, string summary, Hero hero)
+    public void ShowVictory(string summary, Hero hero)
     {
         _title.Hide();
         foreach (var old in _result.GetChildren())
@@ -56,7 +56,7 @@ public partial class CharacterMenu : CenterContainer
             old.QueueFree();
         }
         _result.Show();
-        Caption(_result, victory ? "Crypt conquered" : "Run ended", 770, 206, 38);
+        Caption(_result, "Crypt conquered", 770, 206, 38);
         Caption(_result, summary, 770, 280, 15);
         ActionButton(_result, "Retry", 770, 356, 400, () => Play?.Invoke(hero), true).GrabFocus();
         ActionButton(_result, "Main Menu", 770, 422, 400, ShowTitle);

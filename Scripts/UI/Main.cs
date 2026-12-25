@@ -50,8 +50,59 @@ public partial class Main : Node
         var hero = player.Character;
         bool victory = player.Health.Current > 0;
         string summary = $"{hero.Name}   ·   Level {player.Build.Level}   ·   Wave {_crypt.Wave}/{Crypt.FinalWave}   ·   {player.Build.Gold} gold";
+        if (!victory)
+        {
+            ShowDeathDialog(summary, hero);
+            return;
+        }
         LeaveCrypt();
-        _menu.ShowResult(victory, summary, hero);
+        _menu.ShowVictory(summary, hero);
+    }
+
+    private void ShowDeathDialog(string summary, Hero hero)
+    {
+        GetTree().Paused = true;
+        var shade = new ColorRect
+        {
+            Name = "DeathDialog", Color = new Color("09071088"),
+            ProcessMode = ProcessModeEnum.WhenPaused
+        };
+        _interface.AddChild(shade);
+        shade.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        var card = new Panel { Size = new(520, 210) };
+        card.AddThemeStyleboxOverride("panel", MenuStyle.Frame("19151f", "b58152"));
+        shade.AddChild(card);
+        card.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.Center, Control.LayoutPresetMode.KeepSize);
+
+        void CenterText(string text, int y, int size, string color)
+        {
+            var label = new Label
+            {
+                Text = text, Position = new(12, y), Size = new(496, 0),
+                HorizontalAlignment = HorizontalAlignment.Center, Modulate = new Color(color),
+                TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis
+            };
+            label.AddThemeFontSizeOverride("font_size", size);
+            card.AddChild(label);
+        }
+        CenterText("You died", 20, 36, "edbd87");
+        CenterText(summary, 82, 16, "e4d8c9");
+
+        void Close()
+        {
+            shade.Hide();
+            shade.QueueFree();
+            GetTree().Paused = false;
+            LeaveCrypt();
+        }
+        var retry = MenuStyle.ActionButton(card, "Retry", 32, 130, 220, () =>
+        {
+            Close();
+            EnterCrypt(hero);
+        }, true);
+        retry.Name = "DeathRetry";
+        MenuStyle.ActionButton(card, "Main Menu", 268, 130, 220, Close).Name = "DeathMainMenu";
+        retry.GrabFocus();
     }
 
     private void ApplySettings()
@@ -84,12 +135,14 @@ public partial class Main : Node
 
     private void LeaveCrypt()
     {
+        _crypt?.GetParent().RemoveChild(_crypt);
         _crypt?.QueueFree();
         _crypt = null;
         _services?.QueueFree();
         _services = null;
         _panel?.QueueFree();
         _panel = null;
+        _hud?.GetParent().RemoveChild(_hud);
         _hud?.QueueFree();
         _hud = null;
         _menu.ShowTitle();

@@ -412,11 +412,19 @@ public partial class MenuTest : Node
                     spawned.Any(other => other != m && other.Position.DistanceTo(m.Position) < 22)))
                     throw new Exception("Unsafe survival spawn");
             }
-            async System.Threading.Tasks.Task Retry()
+            async System.Threading.Tasks.Task Retry(bool died = false)
             {
                 for (int i = 0; i < 4; i++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
-                if (main.HasNode("Crypt")) throw new Exception("Run did not end");
-                Click("Retry");
+                if (died)
+                {
+                    Escape();
+                    if (!GetTree().Paused || player.CanProcess() || !hud.IsVisibleInTree() ||
+                        main.GetNode<Player>("Crypt/Player") != player || !Find("DeathMainMenu").IsVisibleInTree())
+                        throw new Exception("Death dialog did not preserve the paused arena");
+                }
+                else if (main.HasNode("Crypt")) throw new Exception("Victory did not end the run");
+                Click(died ? "DeathRetry" : "Retry");
+                if (GetTree().Paused) throw new Exception("Retry left game paused");
                 player = main.GetNode<Player>("Crypt/Player");
                 hud = (GameHud)main.FindChild("GameHud", true, false);
                 if (player.Character.Name != "Ash" || player.Build.Skills[0] != null || player.Build.Gold != 0)
@@ -424,7 +432,7 @@ public partial class MenuTest : Node
             }
             await Retry();
             player.Health.SetCurrent(0);
-            await Retry();
+            await Retry(died: true);
             player.Position = new(80, 96);
             Escape();
             if (!GetTree().Paused || player.CanProcess()) throw new Exception("Game still running");
@@ -461,6 +469,13 @@ public partial class MenuTest : Node
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
             if (!Find("NewCharacter").IsVisibleInTree() || main.HasNode("Crypt"))
                 throw new Exception("Return failed");
+            Click("NewCharacter");
+            Click("EnterCrypt");
+            main.GetNode<Player>("Crypt/Player").Health.SetCurrent(0);
+            for (int i = 0; i < 4; i++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            Click("DeathMainMenu");
+            if (GetTree().Paused || main.HasNode("Crypt") || !Find("NewCharacter").IsVisibleInTree())
+                throw new Exception("Death dialog did not return to title");
             GD.Print("PASS 15 survival waves, victory, defeat and retry, guardians, navigation, quick sell, recycling, crafting, wave caller, trading, smithing, inventory, passives, HUD and menu navigation, name validation, customization, pause, rebinding, settings and exit");
             GetTree().Quit();
         }

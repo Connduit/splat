@@ -9,6 +9,7 @@ public partial class Main : Node
     private CharacterPanel? _panel;
     private ServicePanel? _services;
     private GameHud? _hud;
+    internal string BindingPath { get => _pause.BindingPath; set => _pause.BindingPath = value; }
     internal string VaultPath { get; set; } = ProjectSettings.GlobalizePath("user://shared-chest.json");
 
     public override void _Ready()
@@ -116,6 +117,9 @@ public partial class Main : Node
     {
         if (_hud == null || _crypt == null) return;
         _hud.Visible = _pause.ShowHud;
+        _hud.RefreshBindings();
+        foreach (var child in _crypt.GetChildren())
+            if (child is Resident resident) resident.QueueRedraw();
         _crypt.GetNode<Camera2D>("Player/Camera2D").Zoom = Vector2.One * _pause.Zoom;
     }
 
@@ -133,38 +137,40 @@ public partial class Main : Node
 
     public override void _Input(InputEvent input)
     {
-        if (_crypt is { Finished: false } && !GetTree().Paused &&
-            input is InputEventKey { Pressed: true, Echo: false, PhysicalKeycode: Key.Enter or Key.KpEnter })
+        if (input.IsActionPressed("ui_cancel"))
         {
             GetViewport().SetInputAsHandled();
+            if (_crypt == null) _menu.ShowTitle();
+            else _pause.Open();
+        }
+        else if (input is InputEventKey) Shortcut(input);
+    }
+
+    public override void _UnhandledInput(InputEvent input)
+    {
+        if (input is InputEventMouseButton) Shortcut(input);
+    }
+
+    private void Shortcut(InputEvent input)
+    {
+        if (_crypt == null || _crypt.Finished || GetTree().Paused || !input.IsPressed() || input.IsEcho()) return;
+        var action = Keybinds.Resolve(input);
+        if (action is Command.Wave or Command.AltWave)
+        {
             _crypt.SetAutoWaves(false);
             _crypt.StartNextWave();
-            return;
         }
-        if (_crypt != null && input is InputEventKey { Pressed: true, Echo: false, PhysicalKeycode: >= Key.Key1 and <= Key.Key5 } flask)
+        else if (action is >= Command.Flask1 and <= Command.Flask5)
         {
-            GetViewport().SetInputAsHandled();
             var player = _crypt.GetNode<Player>("Player");
-            player.Build.UseFlask((int)flask.PhysicalKeycode - (int)Key.Key1, player.Health, player.Mana);
-            return;
+            player.Build.UseFlask(action - Command.Flask1, player.Health, player.Mana);
         }
-        if (_crypt != null && input is InputEventKey { Pressed: true, Echo: false, PhysicalKeycode: Key.Z or Key.L } loot)
-        {
-            GetViewport().SetInputAsHandled();
-            if (loot.PhysicalKeycode == Key.Z) _crypt.Filter.ToggleVisibility();
-            else _pause.OpenFilter();
-            return;
-        }
-        if (_panel != null && input is InputEventKey { Pressed: true, Echo: false, PhysicalKeycode: Key.I or Key.P or Key.C or Key.G } key)
-        {
-            GetViewport().SetInputAsHandled();
-            _panel.Open(key.PhysicalKeycode);
-            return;
-        }
-        if (!input.IsActionPressed("ui_cancel")) return;
+        else if (action == Command.Loot) _crypt.Filter.ToggleVisibility();
+        else if (action == Command.Filter) _pause.OpenFilter();
+        else if (action == Command.Pause) _pause.Open();
+        else if (Keybinds.Page(action) != Key.None) _panel!.Open(Keybinds.Page(action));
+        else return;
         GetViewport().SetInputAsHandled();
-        if (_crypt == null) _menu.ShowTitle();
-        else _pause.Open();
     }
 
     private void LeaveCrypt()

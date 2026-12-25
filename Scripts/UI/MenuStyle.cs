@@ -26,6 +26,15 @@ internal static class MenuStyle
         return button;
     }
 
+    internal static void ShortcutButton(Control parent, string title, Command action, int x, int y, int width, Action pressed)
+    {
+        var button = ActionButton(parent, "Open" + title, x, y, width, pressed);
+        button.ClipText = true;
+        void Update() => button.Text = $"{title}   [{Keybinds.Label(action)}]";
+        button.VisibilityChanged += Update;
+        Update();
+    }
+
     internal static void SupportList(Control parent, Vector2 position, int width, int height,
         string query, Action<string> changed, Action<Control, Support> populate)
     {

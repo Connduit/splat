@@ -28,13 +28,15 @@ public partial class Resident : Node2D
 
     public override void _UnhandledInput(InputEvent input)
     {
-        if (input is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } click)
+        if (!input.IsPressed() || input.IsEcho()) return;
+        var action = Keybinds.Resolve(input);
+        if (action == Command.Move && input is InputEventMouseButton click)
         {
             var point = GetGlobalTransformWithCanvas().AffineInverse() * click.Position;
             if (!new Rect2(-25,-54,50,65).HasPoint(point) &&
                 !new Rect2(-80,-82,160,28).HasPoint(point)) return;
         }
-        else if (!_near || input is not InputEventKey { Pressed: true, Echo: false, Keycode: Key.Space }) return;
+        else if (!_near || action != Command.Interact) return;
         GetViewport().SetInputAsHandled();
         _player.GetNode<MovementInput>("MovementInput").Stop();
         Talk?.Invoke(Role);
@@ -61,7 +63,7 @@ public partial class Resident : Node2D
         }
         else DrawResident(robe, gold);
         DrawRect(new Rect2(-80,-82,160,26),new Color("110f19de"));
-        DrawString(ThemeDB.FallbackFont,new(-80,-64),_near ? $"Space · {Role}" : Title,
+        DrawString(ThemeDB.FallbackFont,new(-80,-64),_near ? $"{Keybinds.Label(Command.Interact)} · {Role}" : Title,
             HorizontalAlignment.Center,160,15,gold);
     }
 

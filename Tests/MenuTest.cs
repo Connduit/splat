@@ -6,13 +6,18 @@ public partial class MenuTest : Node
 {
     private Button Find(string name) => (Button)FindChild(name, true, false);
 
+    private void SendInput(InputEvent input, bool local)
+    {
+        using (input) GetViewport().PushInput(input, local);
+    }
+
     private void Click(string name)
     {
         var button = Find(name);
         if (!button.IsVisibleInTree()) throw new Exception(name + " hidden");
         var point = button.GetGlobalRect().GetCenter();
         foreach (bool pressed in new[] { true, false })
-            GetViewport().PushInput(new InputEventMouseButton
+            SendInput(new InputEventMouseButton
                 { Position = point, ButtonIndex = MouseButton.Left, Pressed = pressed }, true);
     }
 
@@ -21,7 +26,7 @@ public partial class MenuTest : Node
         var controls = (TouchControls)main.FindChild("TouchControls", true, false);
         var movement = player.GetNode<MovementInput>("MovementInput");
         Vector2 Center(string name) => ((Control)main.FindChild(name, true, false)).GetGlobalRect().GetCenter();
-        void Finger(int finger, Vector2 pos, bool down) => GetViewport().PushInput(
+        void Finger(int finger, Vector2 pos, bool down) => SendInput(
             new InputEventScreenTouch { Index = finger, Position = pos, Pressed = down }, true);
         var stick = Center("Stick") + Vector2.Right * 68;
         var attack = controls.GetNode<Control>("Attack").GetGlobalRect().GetCenter();
@@ -30,7 +35,7 @@ public partial class MenuTest : Node
         Finger(2, Center("SlotQ"), true);
         if (movement.Stick.X < .99f || !movement.ConsumeAttack() || !movement.ConsumeSkill(0))
             throw new Exception("Multi-touch failed");
-        GetViewport().PushInput(new InputEventScreenDrag { Index = 1, Position = attack + new Vector2(0,-50) }, true);
+        SendInput(new InputEventScreenDrag { Index = 1, Position = attack + new Vector2(0,-50) }, true);
         if (movement.AimFor(-1) != player.GlobalPosition + new Vector2(0,-200))
             throw new Exception("Manual aim failed");
         Finger(1, attack, false);
@@ -44,6 +49,8 @@ public partial class MenuTest : Node
         if (!GetTree().Paused) throw new Exception("Touch inventory failed");
         Click("CloseBag");
     }
+
+    public override void _EnterTree() => GetNode<Main>("Main").BindingPath = $"user://keys-test-{Guid.NewGuid()}.cfg";
 
     public override async void _Ready()
     {
@@ -67,7 +74,7 @@ public partial class MenuTest : Node
             var avatar = main.GetNode<Adventurer>("Crypt/Player/Adventurer");
             if (avatar.Appearance != new Hero("Ash", Archetype.Mage, Hero.Default.Mantle, Difficulty.Hard))
                 throw new Exception("Appearance mismatch");
-            void Escape() => GetViewport().PushInput(new InputEventKey
+            void Escape() => SendInput(new InputEventKey
                 { Keycode = Key.Escape, PhysicalKeycode = Key.Escape, Pressed = true }, true);
             var player = avatar.GetParent<Player>();
             if (TouchControls.Enabled) CheckTouch(main, player);
@@ -134,13 +141,13 @@ public partial class MenuTest : Node
                 var point = slot.GetGlobalRect().GetCenter();
                 if (!GetViewport().GetVisibleRect().HasPoint(point)) throw new Exception("Slot off screen");
                 foreach (bool pressed in new[] { true, false })
-                    GetViewport().PushInput(new InputEventMouseButton
+                    SendInput(new InputEventMouseButton
                         { Position = point, ButtonIndex = MouseButton.Left, Pressed = pressed }, true);
             }
             await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
             await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
             if (player.Position != start) throw new Exception("HUD click moved player");
-            void Press(Key key) => GetViewport().PushInput(new InputEventKey
+            void Press(Key key) => SendInput(new InputEventKey
                 { PhysicalKeycode = key, Keycode = key, Pressed = true }, true);
             Press(Key.C);
             var sheet = (StatsView)main.FindChild("CharacterStats", true, false);
@@ -225,15 +232,15 @@ public partial class MenuTest : Node
                 throw new Exception("Search missed locked keystone");
             var anchor = treeView.GetGlobalRect().Position + new Vector2(15,15);
             var oldPosition = Find("Passive8").GlobalPosition;
-            GetViewport().PushInput(new InputEventMouseButton { Pressed = true, ButtonIndex = MouseButton.Left,
+            SendInput(new InputEventMouseButton { Pressed = true, ButtonIndex = MouseButton.Left,
                 Position = anchor }, true);
-            GetViewport().PushInput(new InputEventMouseMotion { ButtonMask = MouseButtonMask.Left,
+            SendInput(new InputEventMouseMotion { ButtonMask = MouseButtonMask.Left,
                 Position = anchor - new Vector2(10,0), Relative = new(-10,0) }, true);
-            GetViewport().PushInput(new InputEventMouseButton { ButtonIndex = MouseButton.Left,
+            SendInput(new InputEventMouseButton { ButtonIndex = MouseButton.Left,
                 Position = anchor - new Vector2(10,0) }, true);
             if (Find("Passive8").GlobalPosition.X >= oldPosition.X) throw new Exception("Pan failed");
             Query("");
-            GetViewport().PushInput(new InputEventMouseButton { Pressed = true, ButtonIndex = MouseButton.WheelDown,
+            SendInput(new InputEventMouseButton { Pressed = true, ButtonIndex = MouseButton.WheelDown,
                 Position = treeView.GetGlobalRect().GetCenter() }, true);
             if (Find("FitTree").Text != "100%") throw new Exception("Wheel zoom failed");
             Click("ZoomOut");
@@ -274,7 +281,7 @@ public partial class MenuTest : Node
                     throw new Exception("Resident unreachable or outside west corner");
                 var point = npc.GetGlobalTransformWithCanvas() * new Vector2(0,-22);
                 foreach (bool pressed in new[] { true, false })
-                    GetViewport().PushInput(new InputEventMouseButton
+                    SendInput(new InputEventMouseButton
                         { ButtonIndex = MouseButton.Left, Pressed = pressed, Position = point }, true);
                 if (!GetTree().Paused) throw new Exception("Could not talk to " + name);
             }
@@ -515,6 +522,9 @@ public partial class MenuTest : Node
             if (player.Build.Materials != default || player.Build.Stash.Count != 1)
                 throw new Exception("Deposit failed");
             Click("Currency");
+            foreach (var currency in Enum.GetValues<Currency>())
+                if (FindChild(currency + "Icon", true, false) is not Control icon || !icon.IsVisibleInTree())
+                    throw new Exception($"Missing {currency} icon");
             int goldBefore = player.Build.Gold;
             Click("TransferQuantity");
             Click("DepositGold");
@@ -536,7 +546,7 @@ public partial class MenuTest : Node
             Click("Gear1");
             if (!hidden.Identified || player.Build.Scrolls != 0 || player.Build.Equipped(hidden))
                 throw new Exception("Scroll identification failed");
-            void Shift(bool pressed) => GetViewport().PushInput(new InputEventKey
+            void Shift(bool pressed) => SendInput(new InputEventKey
                 { Keycode = Key.Shift, PhysicalKeycode = Key.Shift, Pressed = pressed }, true);
             Shift(true);
             if (!comparison.Text.Contains("6–8") || !comparison.Text.Contains("T2"))
@@ -547,6 +557,22 @@ public partial class MenuTest : Node
             Click("Gear1");
             if (!comparison.Text.Contains("6–8")) throw new Exception("Touch ranges failed");
             Click("CloseBag");
+            player.Build.CollectGold(2);
+            Talk("Merchant");
+            int scrollGold = player.Build.Gold;
+            Click("BuyScroll");
+            if (player.Build.Scrolls != 1 || player.Build.Gold != scrollGold - 2) throw new Exception("Scroll purchase failed");
+            Click("Leave");
+            Talk("Smith");
+            player.Build.Store(new Gear("Scrap", GearSlot.Belt, new()));
+            player.Build.Recycle(player.Build.Items[^1]);
+            player.Build.Store(new Gear("Scrap", GearSlot.Belt, new()));
+            player.Build.Recycle(player.Build.Items[^1]);
+            Click("Craft");
+            var iron = player.Build.Materials.Iron;
+            Click("CraftScroll");
+            if (player.Build.Scrolls != 2 || player.Build.Materials.Iron != iron - 2) throw new Exception("Forge scroll failed");
+            Click("Leave");
             for (int wave = 4; wave <= 15; wave++)
             {
                 if (!player.Build.Equipped(weapon) ||
@@ -665,11 +691,45 @@ public partial class MenuTest : Node
             if (!GetTree().Paused || player.CanProcess()) throw new Exception("Game still running");
             Click("Controls");
             Click("BindUp");
-            GetViewport().PushInput(new InputEventKey { Keycode = Key.K, PhysicalKeycode = Key.K, Pressed = true }, true);
+            SendInput(new InputEventKey { Keycode = Key.K, PhysicalKeycode = Key.K, Pressed = true }, true);
             if (!InputMap.ActionHasEvent("move_up", new InputEventKey { PhysicalKeycode = Key.K }) ||
                 InputMap.ActionHasEvent("move_up", new InputEventKey { PhysicalKeycode = Key.W }) ||
                 !InputMap.ActionHasEvent("move_up", new InputEventKey { Keycode = Key.Up }))
                 throw new Exception("Rebind failed");
+            Escape();
+            Click("Settings");
+            Click("Keybinds");
+            Click("NextKeys");
+            Click("BindSkill1");
+            Press(Key.Key1);
+            Keybinds.Load(main.BindingPath);
+            if (Keybinds.Label(Command.Skill1) != "1" || Keybinds.Label(Command.Flask1) != "Q" || !Find("Flask1").Text.Contains("Q"))
+                throw new Exception("Key swap, persistence or HUD refresh failed");
+            Click("BindSkill2");
+            Press(Key.F8);
+            if (Keybinds.Label(Command.Skill2) != "F8") throw new Exception("Function key failed");
+            Click("BindLoot");
+            void MiddleClick()
+            {
+                foreach (bool pressed in new[] { true, false })
+                    SendInput(new InputEventMouseButton
+                        { ButtonIndex = MouseButton.Middle, Position = new(640,360), Pressed = pressed }, true);
+            }
+            MiddleClick();
+            Escape();
+            Click("Resume");
+            var current = main.GetNode<Crypt>("Crypt");
+            bool wasHidden = current.Filter.Hidden;
+            Press(Key.Z);
+            if (current.Filter.Hidden != wasHidden) throw new Exception("Old loot binding still active");
+            MiddleClick();
+            if (current.Filter.Hidden == wasHidden) throw new Exception("Mouse binding inactive");
+            MiddleClick();
+            Escape();
+            Click("Controls");
+            Click("Resetbindings");
+            if (Keybinds.Label(Command.Skill1) != "Q") throw new Exception("Binding reset");
+            System.IO.File.Delete(ProjectSettings.GlobalizePath(main.BindingPath));
             Escape();
             Click("Settings");
             Click("CameraZoom");
@@ -703,6 +763,13 @@ public partial class MenuTest : Node
             Click("DeathMainMenu");
             if (GetTree().Paused || main.HasNode("Crypt") || !Find("NewCharacter").IsVisibleInTree())
                 throw new Exception("Death dialog did not return to title");
+            // Let the last run's queued nodes and event handlers leave the tree before shutdown.
+            main.QueueFree();
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
             GD.Print("PASS 15 survival waves, victory, defeat and retry, guardians, navigation, quick sell, recycling, crafting, wave caller, trading, smithing, inventory, passives, HUD and menu navigation, name validation, customization, pause, rebinding, settings and exit");
             GetTree().Quit();
         }

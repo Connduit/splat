@@ -17,9 +17,19 @@ public partial class PauseMenu : ColorRect
     private readonly Control _confirm = new();
     private readonly Label _prompt = new();
     private readonly Label _hint = new();
-    private readonly string[] _directions = ["Up", "Down", "Left", "Right"];
-    private readonly Key[] _keys = [Key.W, Key.S, Key.A, Key.D];
-    private readonly Button[] _bindings = new Button[4];
+    public string BindingPath { get; set; } = "user://keybinds.cfg";
+    private readonly Button[] _bindings = new Button[(int)Command.None];
+    private readonly Button _category = new();
+    private int _group;
+    private static readonly string[] Groups = ["Movement", "Skills & waves", "Flasks & utility", "Character", "Alternate keys"];
+    private static readonly int[] Starts = [0, 7, 14, 21, 25, 30];
+    private static readonly string[] Labels =
+    [
+        "Move up", "Move down", "Move left", "Move right", "Move to cursor", "Basic attack", "Interact",
+        "Skill 1", "Skill 2", "Skill 3", "Skill 4", "Next wave", "Show / hide loot", "Loot filter",
+        "Flask 1", "Flask 2", "Flask 3", "Flask 4", "Flask 5", "Inspect rolls", "Pause (also Esc)",
+        "Inventory", "Passive tree", "Character stats", "Gems", "Move up", "Move down", "Move left", "Move right", "Next wave"
+    ];
     private int _capture = -1;
     private bool _quit;
 
@@ -47,19 +57,34 @@ public partial class PauseMenu : ColorRect
         Row(_home, "Exit to Main Menu", 3, () => Confirm(false));
         Row(_home, "Quit Game", 4, () => Confirm(true));
 
-        Heading(_controls, "Movement");
-        for (int i = 0; i < _keys.Length; i++)
+        Keybinds.Load(BindingPath);
+        _category.Name = "BindingPage";
+        _category.Position = new(65,14);
+        _category.Size = new(310,42);
+        _controls.AddChild(_category);
+        void Cycle(int step)
+        {
+            _group = (_group + step + Groups.Length) % Groups.Length;
+            RefreshKeys();
+        }
+        _category.Pressed += () => Cycle(1);
+        ActionButton(_controls, "PreviousKeys", 12, 14, 48, () => Cycle(-1)).Text = "‹";
+        ActionButton(_controls, "NextKeys", 380, 14, 48, () => Cycle(1)).Text = "›";
+        for (int i = 0; i < _bindings.Length; i++)
         {
             int index = i;
-            _bindings[i] = Row(_controls, "Bind" + _directions[i], i, () =>
+            int row = i - Starts[Array.FindLastIndex(Starts, first => first <= index)];
+            _bindings[i] = ActionButton(_controls, "Bind" + (Command)i, 24, 70 + row * 43, 392, () =>
             {
                 _capture = index;
-                _hint.Text = "Press a letter or number. Esc cancels.";
                 RefreshKeys();
             });
+            _bindings[i].Size = new(392,39);
         }
-        Row(_controls, "Back", 4, Home);
+        ActionButton(_controls, "Reset bindings", 24, 378, 190, () => Changed(Keybinds.Save(BindingPath)));
+        ActionButton(_controls, "Back", 226, 378, 190, Home);
         Note(_controls, _hint);
+        _hint.AddThemeFontSizeOverride("font_size", 14);
         RefreshKeys();
 
         Heading(_settings, "Settings");
@@ -84,10 +109,11 @@ public partial class PauseMenu : ColorRect
             SettingsChanged?.Invoke();
         }
         UpdateSettings();
-        Row(_settings, "Loot Filter   [L]", 2, OpenFilter);
+        Row(_settings, "Loot Filter", 2, OpenFilter);
+        Row(_settings, "Keybinds", 3, () => Display(_controls));
         BuildFilter();
         Row(_settings, "Back", 4, Home);
-        Note(_settings, new Label { Text = "Changes last until you quit the game." });
+        Note(_settings, new Label { Text = "Keybinds save automatically on this device." });
 
         Heading(_confirm, "End this run?");
         Note(_confirm, _prompt, 140);
@@ -179,7 +205,7 @@ public partial class PauseMenu : ColorRect
         {
             gold.Text = Filter.ShowGold ? "Gold visible" : "Gold hidden";
             pickup.Text = Filter.SkipExcluded ? "Pick up matching gear" : "Pick up all gear";
-            hint.Text = Filter.Hidden ? "Z has hidden all drops. Press Z in play to show." : "Z toggles visibility. Gold always collects.";
+            hint.Text = Filter.Hidden ? "Loot hidden. Toggle visibility in play to show." : "Gold always collects.";
         }
         Filter.Changed += UpdateOptions;
         UpdateOptions();
@@ -217,10 +243,21 @@ public partial class PauseMenu : ColorRect
 
     private void RefreshKeys()
     {
-        if (_capture < 0) _hint.Text = "Left click moves. Hold right click to repeat attacks.";
-        for (int i = 0; i < _keys.Length; i++)
-            _bindings[i].Text = i == _capture ? "Listening..." :
-                $"Move {_directions[i]}     ·     {OS.GetKeycodeString(_keys[i])} / {_directions[i]} arrow";
+        _category.Text = $"{Groups[_group]}    {_group+1}/{Groups.Length}";
+        _hint.Text = _capture < 0 ? "Choose an action. Assigned keys swap automatically." : "Press a key or mouse button. Esc cancels.";
+        for (int i = 0; i < _bindings.Length; i++)
+        {
+            _bindings[i].Visible = i >= Starts[_group] && i < Starts[_group+1];
+            _bindings[i].Text = Labels[i] + "     ·     " + (i == _capture ? "Listening…" : Keybinds.Label((Command)i));
+        }
+    }
+
+    private void Changed(bool saved)
+    {
+        _capture = -1;
+        RefreshKeys();
+        if (!saved) _hint.Text = "Could not save. Changes apply for this session.";
+        SettingsChanged?.Invoke();
     }
 
     public override void _Input(InputEvent input)
@@ -238,7 +275,7 @@ public partial class PauseMenu : ColorRect
             else Home();
             return;
         }
-        if (_loot.Visible && input is InputEventKey { Pressed: true, Echo: false, PhysicalKeycode: Key.L })
+        if (_loot.Visible && input is InputEventKey { Pressed: true, Echo: false } && Keybinds.Resolve(input) == Command.Filter)
         {
             GetViewport().SetInputAsHandled();
             Resume();
@@ -246,29 +283,7 @@ public partial class PauseMenu : ColorRect
         }
         if (_capture < 0) return;
         GetViewport().SetInputAsHandled();
-        if (input is not InputEventKey { Pressed: true, Echo: false } key) return;
-        var code = key.PhysicalKeycode;
-        if (code is not (>= Key.A and <= Key.Z or >= Key.Key0 and <= Key.Key9))
-        {
-            _hint.Text = "Use a letter or number. Esc cancels.";
-            return;
-        }
-        if (code is >= Key.Key1 and <= Key.Key5 or Key.I or Key.P or Key.C or Key.G or Key.Z or Key.L || MovementInput.SkillSlot(code) >= 0)
-        {
-            _hint.Text = "Reserved for flasks, skills or menus.";
-            return;
-        }
-        int used = Array.IndexOf(_keys, code);
-        if (used >= 0 && used != _capture)
-        {
-            _hint.Text = $"Already used for {_directions[used]}. Try another key.";
-            return;
-        }
-        string action = "move_" + _directions[_capture].ToLowerInvariant();
-        InputMap.ActionEraseEvent(action, new InputEventKey { PhysicalKeycode = _keys[_capture] });
-        InputMap.ActionAddEvent(action, new InputEventKey { PhysicalKeycode = code });
-        _keys[_capture] = code;
-        _capture = -1;
-        RefreshKeys();
+        long code = Keybinds.Code(input);
+        if (code != 0 && input.IsPressed() && !input.IsEcho()) Changed(Keybinds.Save(BindingPath, (Command)_capture, code));
     }
 }

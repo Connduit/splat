@@ -33,9 +33,9 @@ public partial class StatsView : Panel
         _values.AddThemeConstantOverride("line_spacing", 3);
         _resists = Text(this, "", 12, 548, 536, 15, "a6d8ed");
         _resists.TooltipText = "Damage resistance · capped at 75%";
-        ActionButton(this, "Inventory   [I]", 30, 585, 160, inventory);
-        ActionButton(this, "Passive Tree   [P]", 201, 585, 178, passives);
-        ActionButton(this, "Close   [C]", 390, 585, 140, close);
+        ShortcutButton(this, "Inventory", Command.Inventory, 30, 585, 160, inventory);
+        ShortcutButton(this, "Passive Tree", Command.Passives, 201, 585, 178, passives);
+        ShortcutButton(this, "Close", Command.Stats, 390, 585, 140, close);
     }
 
     private void AttributeCard(int index, string title, string color)

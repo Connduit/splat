@@ -71,7 +71,7 @@ public partial class GemView : Panel
             if (slot == GearSlot.Offhand && _player.Build.Worn(slot)?.Slot != GearSlot.Weapon) continue;
             int y = gearRow++ * 73;
             var gear = _player.Build.Worn(slot);
-            LabelAt(_page, $"{Crafting.Label(slot)}\n{gear?.Name ?? "Equip with I"}", 32, y + 3);
+            LabelAt(_page, $"{Crafting.Label(slot)}\n{gear?.Name ?? "Equip in inventory"}", 32, y + 3);
             if (gear == null) continue;
             for (int i = 0; i < gear.SocketCount; i++)
             {
@@ -116,8 +116,11 @@ public partial class GemView : Panel
             for (int i = 0; i < SkillBook.Keys.Length; i++)
             {
                 int key = i;
-                var bind = Choice($"Bind{skill}{i}", SkillBook.Keys[i].ToString(), 370 + i*49, y, 44,
+                var bind = Choice($"Bind{skill}{i}", Keybinds.Label(Command.Skill1 + i), 370 + i*49, y, 44,
                     () => { Book.Equip(skill, key); Refresh(); }, Book[i] == skill);
+                bind.ClipText = true;
+                bind.TooltipText = bind.Text;
+                if (bind.Text.Length > 2) bind.AddThemeFontSizeOverride("font_size", 10);
                 bind.Size = new(44,44);
             }
         }

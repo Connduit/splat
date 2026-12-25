@@ -12,8 +12,6 @@ public partial class MovementInput : Node
     private bool _attackHeld;
     private readonly bool[] _heldSkills = new bool[SkillBook.Keys.Length];
     private readonly bool[] _pressedSkills = new bool[SkillBook.Keys.Length];
-    public static int SkillSlot(Key key) => key is >= Key.A and <= Key.Z ? SkillBook.Keys.IndexOf((char)key) : -1;
-
     public Vector2 Stick { get; set; }
     private readonly Vector2?[] _touchAim = new Vector2?[SkillBook.Keys.Length + 1];
 
@@ -109,43 +107,37 @@ public partial class MovementInput : Node
 
     public override void _Input(InputEvent input)
     {
-        if (input is InputEventKey { Pressed: false } key)
-        {
-            int index = SkillSlot(key.PhysicalKeycode);
-            if (index >= 0) _heldSkills[index] = false;
-        }
-        if (input is InputEventMouseMotion motion) _cursor = motion.Position;
+        if (input is InputEventMouse mouse) _cursor = mouse.Position;
+        if (input.IsPressed() || input is not (InputEventKey or InputEventMouseButton)) return;
         // Releases over UI may never reach _UnhandledInput.
-        if (input is InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: false })
-            _attackHeld = false;
-        if (input is InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: false })
-            _held = false;
+        var action = Keybinds.Resolve(input);
+        if (action is >= Command.Skill1 and <= Command.Skill4) _heldSkills[action - Command.Skill1] = false;
+        if (action == Command.Attack) _attackHeld = false;
+        if (action == Command.Move) _held = false;
     }
 
     public override void _UnhandledInput(InputEvent input)
     {
-        if (input is InputEventKey { Pressed: true, Echo: false } key)
+        if (!input.IsPressed() || input.IsEcho()) return;
+        var action = Keybinds.Resolve(input);
+        if (action is >= Command.Skill1 and <= Command.Skill4)
         {
-            int index = SkillSlot(key.PhysicalKeycode);
-            if (index < 0) return;
+            int index = action - Command.Skill1;
             _touchAim[index + 1] = null;
             _heldSkills[index] = _pressedSkills[index] = true;
-            GetViewport().SetInputAsHandled();
-            return;
         }
-        if (input is InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true } attack)
+        else if (action == Command.Attack)
         {
-            _cursor = attack.Position;
             _touchAim[0] = null;
             _attackPressed = _attackHeld = true;
-            GetViewport().SetInputAsHandled();
-            return;
         }
-        if (input is not InputEventMouseButton { ButtonIndex: MouseButton.Left } click) return;
-        _held = click.Pressed;
-        if (!_held) return;
-        _target = _player.GetCanvasTransform().AffineInverse() * click.Position;
-        _refresh = Engine.GetPhysicsFrames() + 6;
+        else if (action == Command.Move)
+        {
+            _held = true;
+            _target = Aim;
+            _refresh = Engine.GetPhysicsFrames() + 6;
+        }
+        else return;
         GetViewport().SetInputAsHandled();
     }
 

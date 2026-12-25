@@ -64,7 +64,7 @@ public partial class InventoryView : Panel
         _ranges = ActionButton(this, "Ranges", 368, 14, 92, null);
         _ranges.Size = new(92,34);
         _ranges.ToggleMode = true;
-        _ranges.TooltipText = "Inspect roll ranges without equipping. Hold Shift for a quick look.";
+        _ranges.TooltipText = "Inspect roll ranges without equipping. Hold the Inspect rolls binding for a quick look.";
         _ranges.Toggled += on =>
         {
             _ranges.Text = on ? "Inspecting" : "Ranges";
@@ -75,10 +75,10 @@ public partial class InventoryView : Panel
         for (int i = 0; i < _bag.Length; i++)
             _bag[i] = Socket("Gear" + i, 22 + i%8*62, 420 + i/8*62, 58);
 
-        var flaskHint = TextLine(this, "Flasks   ·   Use 1–5 or tap the HUD", 586, 14);
+        var flaskHint = TextLine(this, "Flasks   ·   Use hotkeys or HUD", 586, 14);
         flaskHint.Position = new(20,586);
         flaskHint.Size = new(270,22);
-        ActionButton(this, "Passives [P]", 296, 570, 218, passives);
+        ShortcutButton(this, "Passives", Command.Passives, 296, 570, 218, passives);
         _scroll = ActionButton(this, "MakeScroll", 22, 633, 266, () =>
         {
             Build.MakeScroll();
@@ -136,7 +136,7 @@ public partial class InventoryView : Panel
                     Refresh();
                     Inspect(socket);
                 }
-                else _space.Text = "Make a scroll with 2 iron. Recycle gear at the forge.";
+                else _space.Text = "Craft a scroll for 2 iron or buy one from Mara for 2 gold.";
                 return;
             }
             bool changed = Build.Toggle(item);
@@ -164,7 +164,7 @@ public partial class InventoryView : Panel
             Dismiss(socket);
             return;
         }
-        if (Input.IsKeyPressed(Key.Shift)) _shift = true;
+        if (Keybinds.Held(Command.Ranges)) _shift = true;
         _inspected = socket;
         var tint = LootDrop.Tint(item.Quality);
         _card.AddThemeStyleboxOverride("panel", Frame("100f16", tint.ToHtml(false)));
@@ -192,7 +192,7 @@ public partial class InventoryView : Panel
         var after = active ? new Bonus() : item.Bonus;
         var changes = new Bonus(after.Power-before.Power, after.Guard-before.Guard, after.Haste-before.Haste);
         string sockets = Crafting.Base(item.Slot) == GearSlot.Flask ? $"{item.FlaskEffect} · {item.Charges}/{Gear.MaxCharges} charges"
-            : item.SocketCount > 0 ? $"{item.SocketCount} linked sockets   [G]" : "";
+            : item.SocketCount > 0 ? $"{item.SocketCount} linked sockets" : "";
         string action = Build.Level < item.RequiredLevel ? $"Locked until level {item.RequiredLevel}" :
             active ? "Click to remove" :
             item.TwoHanded ? "Click to equip in both hands" :
@@ -230,9 +230,8 @@ public partial class InventoryView : Panel
 
     public override void _Input(InputEvent input)
     {
-        if (!IsVisibleInTree() || input is not InputEventKey key || key.Echo ||
-            (key.Keycode != Key.Shift && key.PhysicalKeycode != Key.Shift)) return;
-        _shift = key.Pressed;
+        if (!IsVisibleInTree() || input.IsEcho() || Keybinds.Resolve(input) != Command.Ranges) return;
+        _shift = input.IsPressed();
         if (_inspected != null) Inspect(_inspected);
     }
 

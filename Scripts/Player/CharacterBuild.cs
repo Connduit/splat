@@ -343,6 +343,15 @@ public sealed partial class CharacterBuild
         return true;
     }
 
+    public const int ScrollPrice = 2;
+    public bool BuyScroll()
+    {
+        if (Gold < ScrollPrice) return false;
+        Gold -= ScrollPrice;
+        Scrolls++;
+        return true;
+    }
+
     public int Scrolls { get; private set; }
     public static readonly Materials ScrollCost = new(2, 0);
 

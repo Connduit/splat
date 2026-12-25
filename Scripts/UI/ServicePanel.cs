@@ -30,7 +30,7 @@ public partial class ServicePanel : ColorRect
         {
             _hovered = item;
             _ranges.Text = $"{item.Name}  ·  Lv {item.RequiredLevel}\n{item.Ranges}";
-            _ranges.Visible = _shift || Input.IsKeyPressed(Key.Shift);
+            _ranges.Visible = _shift || Keybinds.Held(Command.Ranges);
         };
         control.MouseExited += () =>
         {
@@ -175,12 +175,19 @@ public partial class ServicePanel : ColorRect
                     if (item != null) button.Text += $"\n{item.Bonus.Description}";
                     button.AddThemeFontSizeOverride("font_size", 15);
                 }
-                var refresh = ActionButton(_page, "RefreshStock", 245, 392, 330, () =>
+                var refresh = ActionButton(_page, "RefreshStock", 35, 392, 320, () =>
                 {
                     if (Build.RefreshStock()) Refresh("New gear available.");
                 });
                 refresh.Text = $"Refresh gear   ·   {CharacterBuild.RefreshPrice} gold";
                 refresh.Disabled = Build.Gold < CharacterBuild.RefreshPrice;
+                var scroll = ActionButton(_page, "BuyScroll", 370, 392, 415, () =>
+                {
+                    if (Build.BuyScroll()) Refresh($"Identification scrolls   ×{Build.Scrolls}");
+                });
+                scroll.Text = $"Identification scroll   ·   {CharacterBuild.ScrollPrice} gold   ·   ×{Build.Scrolls}";
+                scroll.Disabled = Build.Gold < CharacterBuild.ScrollPrice;
+                CurrencyIcon(scroll, Currency.Scroll, 8, 6);
                 return;
             }
         }
@@ -214,7 +221,7 @@ public partial class ServicePanel : ColorRect
 
     private void SupportShop()
     {
-        _page.AddChild(new Label { Position = new(35,102), Text = "Socket a support beside an active gem in Gems [G]. Each copy levels separately." });
+        _page.AddChild(new Label { Position = new(35,102), Text = "Socket a support beside an active gem in Gems. Each copy levels separately." });
         SupportList(_page, new(35,132), 750, 325, _supportQuery, value => _supportQuery = value, (parent, support) =>
         {
             int cost = SkillBook.Price(support);
@@ -227,7 +234,7 @@ public partial class ServicePanel : ColorRect
             parent.AddChild(row);
             var buy = ActionButton(parent, "Buy" + support, 530,0,200, () =>
             {
-                if (Build.BuySupport(support)) Refresh($"{support} stored. Open Gems [G] to socket it.");
+                if (Build.BuySupport(support)) Refresh($"{support} stored. Open Gems to socket it.");
             });
             buy.Size = new(200,40);
             buy.Text = $"Buy   ·   {cost} gold";
@@ -238,7 +245,7 @@ public partial class ServicePanel : ColorRect
     private void SkillShop()
     {
         var book = Build.Skills;
-        _page.AddChild(new Label { Position = new(35,105), Text = "Buy a gem, then open Gems [G] and socket it in equipped gear." });
+        _page.AddChild(new Label { Position = new(35,105), Text = "Buy a gem, then open Gems and socket it in equipped gear." });
         foreach (var skill in Enum.GetValues<Skill>())
         {
             int y = 143 + (int)skill * 64;
@@ -255,7 +262,7 @@ public partial class ServicePanel : ColorRect
                 var buy = ActionButton(_page, "Learn" + skill, 550, y, 232, () =>
                 {
                     if (Build.BuySkill(skill))
-                        Refresh($"{info.Name} stored. Open Gems [G] to socket it.");
+                        Refresh($"{info.Name} stored. Open Gems to socket it.");
                 });
                 buy.Text = $"Buy   ·   {info.Price} gold";
                 buy.Disabled = Build.Gold < info.Price;
@@ -263,25 +270,92 @@ public partial class ServicePanel : ColorRect
             }
             if (book.Source(skill) == null)
             {
-                _page.AddChild(new Label { Position = new(550,y+14), Text = "Stored   ·   Socket with G" });
+                _page.AddChild(new Label { Position = new(550,y+14), Text = "Stored   ·   Open Gems" });
                 continue;
             }
             for (int i = 0; i < SkillBook.Keys.Length; i++)
             {
                 int index = i;
-                string key = SkillBook.Keys[i].ToString();
-                var button = ActionButton(_page, skill + key, 550 + i*59, y, 54, () =>
+                string key = Keybinds.Label(Command.Skill1 + i);
+                var button = ActionButton(_page, skill.ToString() + SkillBook.Keys[i], 550 + i*59, y, 54, () =>
                 {
                     book.Equip(skill, index);
                     Refresh($"{info.Name} assigned to {key}.");
                 }, book[index] == skill);
-                button.Text = key;
+                button.ClipText = true;
+                button.Text = button.TooltipText = key;
+                if (key.Length > 3) button.AddThemeFontSizeOverride("font_size", 10);
                 button.Size = new(54,52);
             }
         }
     }
 
     private bool _single;
+    private static void CurrencyIcon(Control parent, Currency kind, int x, int y)
+    {
+        var icon = new Control
+        {
+            Name = kind + "Icon", Position = new(x,y), Size = new(40,40),
+            MouseFilter = MouseFilterEnum.Ignore
+        };
+        parent.AddChild(icon);
+        icon.Draw += () =>
+        {
+            Color dark = new("241728"), shine = new("fff2c4");
+            switch (kind)
+            {
+                case Currency.Gold:
+                    for (int row = 0; row < 3; row++)
+                    {
+                        Vector2 center = new(17 + row * 3, 25 - row * 5);
+                        icon.DrawCircle(center, 13, new Color("95451c"));
+                        icon.DrawCircle(center, 11, new Color("f5b837"));
+                        icon.DrawCircle(center, 8, shine, false, 1.5f, true);
+                    }
+                    icon.DrawColoredPolygon([new(23,9),new(27,15),new(23,21),new(19,15)], new Color("ad5c19"));
+                    return;
+                case Currency.Iron:
+                    icon.DrawColoredPolygon([new(2,22),new(8,13),new(28,7),new(38,16),new(37,24),new(13,33),new(2,29)], new Color("607188"));
+                    icon.DrawColoredPolygon([new(8,13),new(28,7),new(34,12),new(13,19)], new Color("e1eff7"));
+                    icon.DrawColoredPolygon([new(13,19),new(34,12),new(38,20),new(14,28)], new Color("93a8b8"));
+                    return;
+                case Currency.Dust:
+                    icon.DrawColoredPolygon([new(2,32),new(10,20),new(22,14),new(37,31),new(21,35)], new Color("945ec9"));
+                    for (int i = 0; i < 17; i++) icon.DrawCircle(new(7 + i*11%27, 22 + i*7%11), 1.5f, new Color("e1b3fb"));
+                    foreach (Vector2 p in new Vector2[] { new(10,12), new(21,6), new(31,15) })
+                    {
+                        icon.DrawLine(p-Vector2.Up*4, p+Vector2.Up*4, shine, 2);
+                        icon.DrawLine(p-Vector2.Right*3, p+Vector2.Right*3, shine, 2);
+                    }
+                    return;
+                case Currency.Scroll:
+                    icon.DrawRect(new(9,6,22,27), new Color("e7c48c"));
+                    foreach (int h in new[] { 6, 33 }) icon.DrawLine(new(6,h), new(34,h), new Color("b67f49"), 5);
+                    for (int h = 12; h < 22; h+=4) icon.DrawLine(new(13,h), new(25,h), dark);
+                    icon.DrawCircle(new(25,25), 6, new Color("a42836"));
+                    icon.DrawCircle(new(25,25), 3, shine, false, 1);
+                    return;
+            }
+            Color tint = new(kind switch
+            {
+                Currency.Transmutation => "6dbce5", Currency.Alteration => "63e9b6",
+                Currency.Alchemy => "ffbe50", Currency.Regal => "c994fa", _ => "ff655f"
+            });
+            Vector2 middle = new(20,20);
+            icon.DrawCircle(middle, 18, dark);
+            icon.DrawCircle(middle, 16, tint, false, 2, true);
+            icon.DrawCircle(middle, 13, new Color(tint, .3f));
+            int sides = 3 + (int)kind - (int)Currency.Transmutation;
+            for (int i = 0; i < sides; i++)
+            {
+                Vector2 point = middle + Vector2.Up.Rotated(Mathf.Tau*i/sides)*10;
+                icon.DrawLine(middle, point, tint, 2, true);
+                icon.DrawCircle(point, 2, shine);
+            }
+            icon.DrawCircle(middle, 4, shine);
+        };
+    }
+
     private void CurrencyTab()
     {
         var quantity = ActionButton(_page, "TransferQuantity", 35, 106, 230, () =>
@@ -296,10 +370,11 @@ public partial class ServicePanel : ColorRect
         {
             int x = 35 + (int)currency % 3 * 254;
             int y = 156 + (int)currency / 3 * 102;
+            CurrencyIcon(_page, currency, x, y + 20);
             var title = new Label
             {
                 Text = currency == Currency.Scroll ? "Identification scroll" : currency.ToString(),
-                HorizontalAlignment = HorizontalAlignment.Center, Position = new(x,y), Size = new(240,26),
+                HorizontalAlignment = HorizontalAlignment.Center, Position = new(x+44,y), Size = new(196,26),
                 Modulate = new Color("efc587")
             };
             _page.AddChild(title);
@@ -307,14 +382,15 @@ public partial class ServicePanel : ColorRect
             {
                 int count = _shared && !deposit ? _vault.Count(currency) : Build.Amount(currency, !deposit);
                 var button = ActionButton(_page, (deposit ? "Deposit" : "Withdraw") + currency,
-                    x + (deposit ? 0 : 122), y + 28, 118, () =>
+                    x + (deposit ? 44 : 144), y + 28, 96, () =>
                     {
                         int amount = _single ? 1 : int.MaxValue;
                         if (_shared) _vault.MoveFunds(currency, deposit, amount);
                         else Build.MoveCurrency(currency, deposit, amount);
                         Refresh();
                     });
-                button.Text = $"{(deposit ? "Pack" : "Chest")}  {count}";
+                button.Text = $"{(deposit ? "Pack" : "Chest")}\n{count}";
+                button.AddThemeFontSizeOverride("font_size", 14);
                 button.Disabled = count == 0 || (_shared && deposit && !_vault.CanDeposit);
             }
             Stack(true);
@@ -499,6 +575,14 @@ public partial class ServicePanel : ColorRect
         _page.AddChild(new Label { Position = new(100,187), Text = $"Lv {Build.Level}   ·   {effect}     /     Cost: {cost}" });
         foreach (var slot in Crafting.Bases) Recipe(slot, (int)slot);
         Recipe(GearSlot.Weapon, Crafting.Bases.Length, true);
+        var scroll = ActionButton(_page, "CraftScroll", 545, 398, 240, () =>
+        {
+            if (Build.MakeScroll()) Refresh($"Identification scrolls   ×{Build.Scrolls}");
+        });
+        scroll.Text = $"Identification scroll\n2 iron   ·   ×{Build.Scrolls}";
+        scroll.AddThemeFontSizeOverride("font_size", 14);
+        scroll.Disabled = !Build.Materials.Covers(CharacterBuild.ScrollCost);
+        CurrencyIcon(scroll, Currency.Scroll, 6, 6);
 
         void Recipe(GearSlot slot, int index, bool twoHanded = false)
         {
@@ -655,9 +739,9 @@ public partial class ServicePanel : ColorRect
     public override void _Input(InputEvent input)
     {
         if (!Visible) return;
-        if (input is InputEventKey key && (key.Keycode == Key.Shift || key.PhysicalKeycode == Key.Shift))
+        if (Keybinds.Resolve(input) == Command.Ranges)
         {
-            _shift = key.Pressed;
+            _shift = input.IsPressed();
             _ranges.Visible = _shift && _hovered != null;
         }
         if (!input.IsActionPressed("ui_cancel")) return;

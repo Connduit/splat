@@ -192,7 +192,7 @@ Kills award a random orb with a chance of 15% plus 7 percentage points per loot 
 
 ### Identification and roll ranges
 
-Magic and Rare drops marked **?** hide their properties until identified. Purchased and crafted gear is already identified. At Bram, recycle two Common (white or gray) items to get two iron. In the bag, choose **Make scroll** and tap a marked item to reveal its stats. Each identification consumes one scroll. Equip it with another tap once you meet the level requirement. Unidentified gear can be sold, stored or recycled, but cannot be equipped, upgraded or modified with orbs.
+Magic and Rare drops marked **?** hide their properties until identified. Purchased and crafted gear is already identified. Buy identification scrolls from **Mara → Buy** for 2 gold each, or spend 2 iron per scroll at **Bram → Craft** or **Inventory → Make scroll**. Recycling two Common items supplies 2 iron. Scrolls stack in currency and do not use backpack slots. Tap a marked item to reveal its stats. Each identification consumes one scroll. Equip it with another tap once you meet the level requirement. Unidentified gear can be sold, stored or recycled, but cannot be equipped, upgraded or modified with orbs.
 
 Hold **Shift** over gear to see the actual rolls and inclusive ranges. On a touchscreen, enable **Ranges** in the bag and tap gear to inspect without changing equipment. Switch it off to resume normal actions. Base rolls use T1 for levels 1–4, T2 for 5–8 and so on. Secondary stats with a single range stay at T1. Repeated rolls of one resistance appear separately. Fixed bonuses have no random range.
 
@@ -232,8 +232,9 @@ The main scene is Scenes/UI/Main.tscn. Choose **New Character**, enter a name (1
 
 **Esc** pauses the game. Press it again or choose Resume to continue in place. In submenus, Esc goes back.
 
-- Controls lets you select a direction and press a letter or number to replace its primary binding. Arrow keys stay available. Esc cancels key capture.
-- Settings toggles the HUD and cycles camera zoom through 100%, 125% and 150%. Settings and bindings last for the session.
+- Open **Settings → Keybinds** or **Controls**. Cycle through the five groups with the arrows, click an action, then press a keyboard key or a mouse button (left, right, middle or either side button). Assigning an occupied input swaps the two bindings. Esc cancels capture and always works as a menu fallback. Menu clicks still use the left button.
+- Bindings save to `user://keybinds.cfg` and carry across launches. **Reset bindings** restores all defaults. The shortcuts in this guide are the defaults.
+- Settings toggles the HUD and cycles camera zoom through 100%, 125% and 150%. HUD and zoom settings last for the session.
 - Exit to Main Menu and Quit Game both ask for confirmation before discarding the run.
 
 The character form retains your choices until you quit. The shared chest is saved locally. Runs cannot be resumed after quitting.

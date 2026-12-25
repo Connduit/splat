@@ -33,7 +33,7 @@ public partial class SkillSlot : Control
             var info = book.Effective(selected);
             TooltipText = $"{info.Name}   ·   {book.ActiveGem(selected)?.Progress}\n   {info.Mana} mana   ·   {info.Cooldown:0.##}s\n{info.Description}\n{book.Preview(selected, Player.Stats, _damage)}   ·   Support: {link}";
         }
-        else TooltipText = "Buy skills at Mara. Press G to socket gems.";
+        else TooltipText = "Buy skills at Mara. Socket gems in the Gems panel.";
         QueueRedraw();
     }
 

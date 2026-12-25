@@ -77,14 +77,14 @@ public partial class CharacterPanel : ColorRect
         BuildNavigation();
         AddChild(_inventory);
         _inventory.Bind(player, Close, () => Open(Key.P));
-        ActionButton(panel, "Inventory   [I]", 32, 24, 210, () => Open(Key.I));
-        ActionButton(panel, "Passive Tree   [P]", 256, 24, 210, () => Open(Key.P));
-        ActionButton(panel, "Stats   [C]", 480, 24, 166, () => Open(Key.C));
+        ShortcutButton(panel, "Inventory", Command.Inventory, 32, 24, 210, () => Open(Key.I));
+        ShortcutButton(panel, "Passive Tree", Command.Passives, 256, 24, 210, () => Open(Key.P));
+        ShortcutButton(panel, "Stats", Command.Stats, 480, 24, 166, () => Open(Key.C));
         AddChild(_sheet);
         _sheet.Bind(player, Close, () => Open(Key.I), () => Open(Key.P));
         AddChild(_gems);
         _gems.Bind(player, Close);
-        ActionButton(panel, "Gems   [G]", 660, 24, 166, () => Open(Key.G));
+        ShortcutButton(panel, "Gems", Command.Gems, 660, 24, 166, () => Open(Key.G));
         ActionButton(panel, "Close", 1060, 24, 128, Close);
         _stats = Caption(panel, "", 624);
         _detail = Caption(panel, "", 590);
@@ -395,11 +395,12 @@ public partial class CharacterPanel : ColorRect
             }
             if (_search.HasFocus() && !input.IsActionPressed("ui_cancel")) return;
         }
+        var page = Keybinds.Page(Keybinds.Resolve(input));
         if (input.IsActionPressed("ui_cancel")) Close();
-        else if (input is InputEventKey { Pressed: true, Echo: false, PhysicalKeycode: Key.I or Key.P or Key.C or Key.G } key)
+        else if (input.IsPressed() && !input.IsEcho() && input is not InputEventMouseButton { ButtonIndex: MouseButton.Left } && page != Key.None)
         {
-            if (key.PhysicalKeycode == _active) Close();
-            else Open(key.PhysicalKeycode);
+            if (page == _active) Close();
+            else Open(page);
         }
         else return;
         GetViewport().SetInputAsHandled();

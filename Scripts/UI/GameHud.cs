@@ -6,6 +6,9 @@ public partial class GameHud : Control
     private static readonly Color Bronze = new("775132");
     private static readonly Color Ink = new("100e16");
 
+    private event System.Action? BindingsChanged;
+    public void RefreshBindings() => BindingsChanged?.Invoke();
+
     public void Bind(Player player, Hero hero, ServicePanel services)
     {
         MouseFilter = MouseFilterEnum.Ignore;
@@ -43,7 +46,7 @@ public partial class GameHud : Control
                 : "Wave cleared   ·   Auto off";
             if (crypt.Incoming > 0)
                 goal = $"{left - crypt.Incoming} active   ·   {crypt.NextPack} arriving in {Mathf.CeilToInt(crypt.ArrivalTime)}s";
-            if (left == 0 && crypt.Wave < Crypt.FinalWave) goal += "\nEnter · Start next wave manually";
+            if (left == 0 && crypt.Wave < Crypt.FinalWave) goal += $"\n{Keybinds.Label(Command.Wave)} · Start next wave manually";
             else if (left > 0 && !crypt.AutoWaves) goal += "   ·   Auto off";
             var guardian = Crypt.GuardianName(crypt.Wave);
             mission.Text = $"{crypt.Location}\n{goal}" + (guardian == null ? "" : $"\n{guardian}");
@@ -54,19 +57,20 @@ public partial class GameHud : Control
         UpdateMission();
         var identity = new Label
         {
-            Text = $"{hero.Name}   ·   {hero.Class}      |      C   Stats     I   Inventory     P   Passives     RMB   {player.Attack.Name}      |      Esc   Pause",
             Position = new(24, 18), Modulate = new Color("f5d7a1"),
             MouseFilter = MouseFilterEnum.Ignore
         };
         identity.AddThemeConstantOverride("outline_size", 5);
         AddChild(identity);
+        BindingsChanged += () => identity.Text = $"{hero.Name}   ·   {hero.Class}    |    {Keybinds.Label(Command.Stats)} Stats    {Keybinds.Label(Command.Inventory)} Inventory    {Keybinds.Label(Command.Passives)} Passives    {Keybinds.Label(Command.Attack)} {player.Attack.Name}    |    Esc Pause";
         var progress = new Label { Name = "Progress", Position = new(24, 47), MouseFilter = MouseFilterEnum.Ignore };
         progress.AddThemeConstantOverride("outline_size", 4);
         AddChild(progress);
         var lootHint = new Label { Position = new(24, 74), Modulate = Gold, MouseFilter = MouseFilterEnum.Ignore };
         lootHint.AddThemeConstantOverride("outline_size", 4);
         AddChild(lootHint);
-        void UpdateLootHint() => lootHint.Text = $"Z   {(crypt.Filter.Hidden ? "Show loot" : "Hide loot")}     L   Loot filter     G   Gems";
+        void UpdateLootHint() => lootHint.Text = $"{Keybinds.Label(Command.Loot)}   {(crypt.Filter.Hidden ? "Show loot" : "Hide loot")}     {Keybinds.Label(Command.Filter)}   Loot filter     {Keybinds.Label(Command.Gems)}   Gems";
+        BindingsChanged += UpdateLootHint;
         crypt.Filter.Changed += UpdateLootHint;
         TreeExiting += () => crypt.Filter.Changed -= UpdateLootHint;
         UpdateLootHint();
@@ -129,7 +133,13 @@ public partial class GameHud : Control
                 Player = player, Index = i
             };
             bar.AddChild(slot);
-            AddText(slot, key, 39, 15);
+            var label = AddText(slot, key, 39, 15);
+            var action = Command.Skill1 + i;
+            BindingsChanged += () =>
+            {
+                label.Text = Keybinds.Label(action);
+                label.AddThemeFontSizeOverride("font_size", label.Text.Length > 5 ? 10 : 15);
+            };
         }
     }
 
@@ -176,7 +186,9 @@ public partial class GameHud : Control
                 var button = buttons[i];
                 button.QueueRedraw();
                 button.Disabled = flask == null || flask.Charges < Gear.ChargeCost;
-                button.Text = flask == null ? $"{i+1}   –" : $"{i+1}\n{flask.Charges}/{Gear.MaxCharges}";
+                string hotkey = Keybinds.Label(Command.Flask1 + i);
+                button.AddThemeFontSizeOverride("font_size", hotkey.Length > 3 ? 8 : 11);
+                button.Text = flask == null ? hotkey : $"{hotkey}\n{flask.Charges}/{Gear.MaxCharges}";
                 button.TooltipText = flask == null ? "Equip a flask in your bag" : $"{flask.Flask} · {flask.FlaskEffect} · costs {Gear.ChargeCost} charges";
                 button.AddThemeColorOverride("font_color", new Color(flask?.Flask switch
                 {
@@ -184,6 +196,7 @@ public partial class GameHud : Control
                 }));
             }
         }
+        BindingsChanged += Update;
         player.Build.FlasksChanged += Update;
         TreeExiting += () => player.Build.FlasksChanged -= Update;
         Update();

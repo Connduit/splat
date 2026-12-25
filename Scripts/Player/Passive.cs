@@ -7,7 +7,7 @@ public enum Trait
     HealthOnKill, ManaOnKill, ManaOnHit, SkillPower, Recovery, BossDamage,
     Bastion, Conduit, Pursuit, AllAttributes,
     Health, Mana, Shield, Fire, Cold, Lightning, Chaos, ChillDamage,
-    Pact, Starwell, Whiteout, Frenzy, Nightfall, Overrun
+    Pact, Starwell, Whiteout, Frenzy, Nightfall, Overrun, MeleeLeech, EvadeMana, ShieldOnKill, Evasion
 }
 
 public sealed record Passive(string Name, string Summary, Trait Effect, int Value, string Detail = "")
@@ -273,12 +273,106 @@ public sealed record Passive(string Name, string Summary, Trait Effect, int Valu
     };
 }
 
+// Each class has three independent roots. Each root splits into two two-node paths.
+public static class ClassPassives
+{
+    public const int PathSize = 5;
+    public static int Start => Passive.Nodes.Count;
+    public static int Level(int index) => index < Start ? 1 : ((index - Start) % PathSize) switch
+    {
+        0 => 2, 1 or 2 => 3, _ => 5
+    };
+
+    public static IEnumerable<int> Neighbors(int index)
+    {
+        if (index < Start) return Passive.Neighbors(index);
+        return ((index - Start) % PathSize) switch
+        {
+            0 => [index + 1, index + 2],
+            1 => [index - 1, index + 2],
+            2 => [index - 2, index + 2],
+            _ => [index - 2]
+        };
+    }
+
+    public static IReadOnlyList<Passive> For(Archetype role) => role switch
+    {
+        Archetype.Warrior => Warrior,
+        Archetype.Ranger => Ranger,
+        Archetype.Mage => Mage,
+        _ => throw new System.ArgumentOutOfRangeException(nameof(role))
+    };
+
+    private static readonly Passive[] Warrior =
+    [
+        new("Juggernaut", "+5 STR", Trait.Strength, 5),
+        new("Steel Skin", "+2 armor", Trait.Armor, 2),
+        new("Endurance", "+10 life", Trait.Health, 10),
+        new("Iron Wall", "+4 armor", Trait.Armor, 4),
+        new("Last Stand", "+25 life", Trait.Health, 25),
+
+        new("Berserker", "+2 damage", Trait.Damage, 2),
+        new("Frenzied Blows", "+12% attack rate", Trait.AttackRate, 12),
+        new("Bloodlust", "+3 life per kill", Trait.HealthOnKill, 3),
+        new("Skullsplitter", "+5 damage", Trait.Damage, 5),
+        new("Blood Price", "+1 life per melee hit", Trait.MeleeLeech, 1),
+
+        new("Warlord", "+6% skill power", Trait.SkillPower, 6),
+        new("Siege", "+15% boss damage", Trait.BossDamage, 15),
+        new("War Cry", "+3 mana per kill", Trait.ManaOnKill, 3),
+        new("Kingslayer", "+30% boss damage", Trait.BossDamage, 30),
+        new("Battle Rhythm", "−15% cooldown", Trait.Recovery, 15)
+    ];
+
+    private static readonly Passive[] Ranger =
+    [
+        new("Scout", "+5 DEX", Trait.Dexterity, 5),
+        new("Footwork", "+40 evasion", Trait.Evasion, 40),
+        new("Trailblazer", "+10% speed", Trait.Speed, 10),
+        new("Sidestep", "+8 mana per evade", Trait.EvadeMana, 8),
+        new("Windrunner", "+100 evasion", Trait.Evasion, 100),
+
+        new("Marksman", "+2 damage", Trait.Damage, 2),
+        new("Quick Draw", "+15% attack rate", Trait.AttackRate, 15),
+        new("Quarry", "+15% boss damage", Trait.BossDamage, 15),
+        new("Volley", "+25% attack rate", Trait.AttackRate, 25),
+        new("Deadeye", "+35% boss damage", Trait.BossDamage, 35),
+
+        new("Skirmisher", "+8% skill power", Trait.SkillPower, 8),
+        new("Momentum", "+2 mana per hit", Trait.ManaOnHit, 2),
+        new("Quickstep", "−8% cooldown", Trait.Recovery, 8),
+        new("Second Wind", "+5 life per kill", Trait.HealthOnKill, 5),
+        new("Ambuscade", "+18% skill power", Trait.SkillPower, 18)
+    ];
+
+    private static readonly Passive[] Mage =
+    [
+        new("Arcanist", "+5 INT", Trait.Intelligence, 5),
+        new("Deep Well", "+12 mana", Trait.Mana, 12),
+        new("Meditation", "+2 mana per sec", Trait.ManaRegen, 2),
+        new("Arcane Surge", "+20% skill power", Trait.SkillPower, 20),
+        new("Spellweaver", "−15% cooldown", Trait.Recovery, 15),
+
+        new("Frostbinder", "+10% vs chilled", Trait.ChillDamage, 10),
+        new("Ice Mantle", "+15% cold res", Trait.Cold, 15),
+        new("Brittle", "+15% vs chilled", Trait.ChillDamage, 15),
+        new("Glacier", "+20 shield", Trait.Shield, 20),
+        new("Deep Freeze", "+30% vs chilled", Trait.ChillDamage, 30),
+
+        new("Wardsmith", "+8 shield", Trait.Shield, 8),
+        new("Runic Shell", "+12 shield", Trait.Shield, 12),
+        new("Null Field", "+12% chaos res", Trait.Chaos, 12),
+        new("Soul Ward", "+4 shield per kill", Trait.ShieldOnKill, 4),
+        new("Spellguard", "+25% chaos res", Trait.Chaos, 25)
+    ];
+}
+
 public sealed class PassiveEffects
 {
     private readonly Dictionary<Trait, int> _totals;
-    public PassiveEffects(IEnumerable<int> learned)
+    public PassiveEffects(IEnumerable<int> learned, Archetype role = Archetype.Warrior)
     {
-        _totals = learned.Select(i => Passive.Nodes[i]).GroupBy(p => p.Effect)
+        _totals = learned.Select(i => i < ClassPassives.Start ? Passive.Nodes[i] : ClassPassives.For(role)[i - ClassPassives.Start]).GroupBy(p => p.Effect)
             .ToDictionary(group => group.Key, group => group.Sum(p => p.Value));
     }
 
@@ -296,7 +390,8 @@ public sealed class PassiveEffects
 
     public int MaxHealth(Attributes stats) => stats.MaxHealth + this[Trait.Health];
     public int MaxMana(Attributes stats) => (stats.MaxMana + this[Trait.Mana]) * (1 + this[Trait.Starwell]);
-    public int ShieldTenths(Attributes stats) => (stats.MaxShieldTenths + 10 * this[Trait.Shield]) / (1 + this[Trait.Pact]);
+    public int ShieldTenths(Attributes stats, int gear = 0) =>
+        (20 + gear + this[Trait.Shield]) * (100 + stats.ShieldPercent) / 10 / (1 + this[Trait.Pact]);
 
     public int Hit(int damage, bool guardian, bool chilled = false, bool wounded = false)
     {

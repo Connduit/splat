@@ -16,13 +16,26 @@ public partial class AttackTest : Node
         {
             var stats = new Attributes(10 * n, 10 * n, 10 * n);
             if (stats.BonusHealth != 5 * n || stats.MeleePercent != 2 * n ||
-                stats.BonusAccuracy != 20 * n || stats.EvasionPercent != 2 * n ||
+                stats.ActionSpeed != 2 * n || stats.EvasionPercent != 2 * n ||
                 stats.BonusMana != 5 * n || stats.MaxShieldTenths != 200 + 2 * n)
                 throw new Exception("Attribute scaling failed");
         }
         var ranger = Attributes.For(Archetype.Ranger);
-        if (ranger.MissChance >= player.Stats.MissChance || ranger.EvadeChance <= player.Stats.EvadeChance)
+        if (ranger.Evasion(0) <= player.Build.Evasion)
             throw new Exception("Dexterity ratings did not improve combat chances");
+        foreach (var stat in Enum.GetValues<GearAttribute>())
+        {
+            var piece = new Gear("Test base", GearSlot.Armor, new(Guard: 2), attribute: stat);
+            if (!player.Build.Store(piece) || !player.Build.Toggle(piece) ||
+                player.Build.Armor != (stat == GearAttribute.Str ? 3 : 0) ||
+                player.Build.Evasion != (stat == GearAttribute.Dex ? 141 : 101) ||
+                player.Shield.Maximum != (stat == GearAttribute.Int ? 300 : 200))
+                throw new Exception($"Wrong defense for {stat}");
+            player.Build.Toggle(piece);
+            player.Build.Recycle(piece);
+            if (player.Shield.Maximum != 200 || player.Build.Armor != 0 || player.Build.Evasion != 101)
+                throw new Exception("Unequipped defenses still active");
+        }
         var ring = new Gear("Test ward", GearSlot.Ring, new(Fire: 50));
         player.Build.Store(ring);
         player.Build.Toggle(ring);
@@ -73,7 +86,7 @@ public partial class AttackTest : Node
                     near.Position = new(120,96);
                     player.Configure(Hero.Default with { Class = Archetype.Ranger });
                     if (player.Character.Stats != new Attributes(5, 15, 5) || player.Health.Maximum != 82 ||
-                        player.Mana.Maximum != 42 || player.MovementSpeed != 240 || player.Stats.Accuracy != 130)
+                        player.Mana.Maximum != 42 || player.MovementSpeed != 240 || player.Build.AttackRate != 102 || player.Build.Skills.Effective(Skill.Frost).Cooldown >= 2)
                         throw new Exception("Ranger stats failed");
                     break;
                 case 3:

@@ -545,7 +545,12 @@ public partial class ServicePanel : ColorRect
             var select = ActionButton(_page, "Base" + stat, 520 + (int)stat * 90, 119, 84,
                 () => { _attribute = stat; Refresh(); }, _attribute == stat);
             select.Text = stat.ToString().ToUpperInvariant();
-            select.TooltipText = "Weapons and armor scale with this attribute.";
+            select.TooltipText = stat switch
+            {
+                GearAttribute.Str => "STR gear grants armor.",
+                GearAttribute.Dex => "DEX gear grants evasion.",
+                _ => "INT gear grants energy shield."
+            };
         }
         var cost = Crafting.Cost(_quality);
         var effect = _quality switch

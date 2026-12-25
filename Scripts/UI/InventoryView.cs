@@ -7,7 +7,7 @@ public partial class InventoryView : Panel
 {
     private readonly ItemSocket[] _bag = new ItemSocket[CharacterBuild.Capacity];
     private readonly ItemSocket[] _rack = new ItemSocket[Enum.GetValues<GearSlot>().Length];
-    private readonly Panel _card = new() { Size = new(442,284), Position = new(-458,346), Visible = false };
+    private readonly Panel _card = new() { Size = new(442,322), Position = new(-458,346), Visible = false };
     private Player _player = null!;
     private CharacterBuild Build => _player.Build;
     private Button _swap = null!;
@@ -242,8 +242,13 @@ public partial class InventoryView : Panel
         if (_selectedOrb is Orb selected)
             action = active ? "Unequip this item first" : item.Quality != Crafting.Requires(selected)
                 ? $"Requires {Crafting.Requires(selected)} gear" : $"Left-click to apply {selected}";
-        string scaling = item.Attribute is GearAttribute stat
-            ? $"+{(item.TwoHanded ? 2 : 1)} {(item.Slot == GearSlot.Weapon ? "damage" : "armor")} per 10 {stat.ToString().ToUpperInvariant()}" : "";
+        string gain = item.Slot == GearSlot.Weapon ? (item.TwoHanded ? "2 damage" : "1 damage") : item.Attribute switch
+        {
+            GearAttribute.Dex => $"{Gear.EvasionPerPoint} evasion",
+            GearAttribute.Int => $"{Gear.ShieldPerPoint} energy shield",
+            _ => "1 armor"
+        };
+        string scaling = item.Attribute is GearAttribute stat ? $"+{gain} per 10 {stat.ToString().ToUpperInvariant()}" : "";
         string comparison = "";
         if (!active)
         {
@@ -251,11 +256,13 @@ public partial class InventoryView : Panel
             var other = item.TwoHanded ? Build.Worn(GearSlot.Offhand) : null;
             if (other?.EffectiveBonus(_player.Stats) is Bonus b)
                 before = new(before.Power + b.Power, before.Guard + b.Guard, before.Haste + b.Haste,
-                    before.Fire + b.Fire, before.Lightning + b.Lightning, before.Cold + b.Cold, before.Chaos + b.Chaos);
+                    before.Fire + b.Fire, before.Lightning + b.Lightning, before.Cold + b.Cold, before.Chaos + b.Chaos,
+                    before.Evasion + b.Evasion, before.Shield + b.Shield);
             var after = item.EffectiveBonus(_player.Stats);
             var changes = new Bonus(after.Power-before.Power, after.Guard-before.Guard, after.Haste-before.Haste);
             comparison = $"Replacing   {worn?.Name ?? "empty slot"}{(other == null ? "" : " + " + other.Name)}" +
-                $"\n{changes.Power:+0;-0;0} damage   {changes.Guard:+0;-0;0} armor   {changes.Haste:+0;-0;0}% speed\n" +
+                $"\n{changes.Power:+0;-0;0} damage   {changes.Haste:+0;-0;0}% speed\n" +
+                $"{changes.Guard:+0;-0;0} armor   {after.Evasion-before.Evasion:+0;-0;0} evasion   {after.Shield-before.Shield:+0;-0;0} shield\n" +
                 $"Resistance   {after.Fire-before.Fire:+0;-0;0}% fire   {after.Lightning-before.Lightning:+0;-0;0}% lightning   " +
                 $"{after.Cold-before.Cold:+0;-0;0}% cold   {after.Chaos-before.Chaos:+0;-0;0}% chaos\n";
         }

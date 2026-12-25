@@ -6,7 +6,7 @@ public partial class Player : CharacterBody2D
     [Export(PropertyHint.Range, "0,800,1")] public float Speed { get; set; } = 240;
     public Hero Character { get; private set; } = Hero.Default;
     public CharacterBuild Build { get; } = new();
-    public Attributes Stats => Build.Effects.Apply(Character.Stats);
+    public Attributes Stats => Build.Stats;
     public Player()
     {
         Build.LeveledUp += () =>
@@ -14,11 +14,11 @@ public partial class Player : CharacterBody2D
             Health.SetCurrent(Health.Maximum);
             Mana.SetCurrent(Mana.Maximum);
         };
-        Build.PassivesChanged += () =>
+        Build.StatsChanged += () =>
         {
             Health.Resize(Build.Effects.MaxHealth(Stats));
             Mana.Resize(Build.Effects.MaxMana(Stats));
-            Shield.Resize(Build.Effects.ShieldTenths(Stats));
+            Shield.Resize(Build.ShieldTenths);
         };
     }
 
@@ -43,7 +43,7 @@ public partial class Player : CharacterBody2D
         Build.Origin = hero.Class;
         Health.Reset(Stats.MaxHealth);
         Mana.Reset(Stats.MaxMana);
-        Shield.Reset(Stats.MaxShieldTenths);
+        Shield.Reset(Build.ShieldTenths);
         _missCredit = _evadeCredit = _rechargeDelay = _shieldCredit = 0;
         _meleeRemainder = _shieldRemainder = 0;
         Attack = BasicAttack.For(hero.Class);
@@ -69,7 +69,12 @@ public partial class Player : CharacterBody2D
 
     public void TakeDamage(int damage, bool evadable = true, IncomingDamage type = IncomingDamage.Physical)
     {
-        if (damage <= 0 || Health.Current == 0 || (evadable && Avoid(ref _evadeCredit, Stats.EvadeChance))) return;
+        if (damage <= 0 || Health.Current == 0) return;
+        if (evadable && Avoid(ref _evadeCredit, Build.EvadeChance))
+        {
+            Mana.SetCurrent(Mana.Current + Build.Effects[Trait.EvadeMana]);
+            return;
+        }
         _rechargeDelay = 2;
         int incoming = Build.Mitigate(damage, type) * 10;
         int absorbed = Mathf.Min(Shield.Current, incoming);
@@ -109,7 +114,7 @@ public partial class Player : CharacterBody2D
         _cooldown -= delta;
         if (_input.ConsumeAttack() && _cooldown <= 1e-9)
         {
-            _cooldown = Attack.Cooldown * 100 / Build.Effects.AttackRate;
+            _cooldown = Attack.Cooldown * 100 / Build.AttackRate;
             var end = Attack.EndPoint(this, _input.AimFor(-1));
             if (Attack == BasicAttack.Sweep) SweepTime = .2;
             else
@@ -154,6 +159,7 @@ public partial class Player : CharacterBody2D
             int hit = effects.Hit(damage, mob.Guardian != null, mob.Chilled, mob.Health.Current * 2 < mob.Health.Maximum);
             if (attack.Type == DamageType.MeleePhysical)
             {
+                if (effects[Trait.MeleeLeech] > 0) Health.SetCurrent(Health.Current + effects[Trait.MeleeLeech]);
                 _meleeRemainder += hit * Stats.MeleePercent;
                 hit += _meleeRemainder / 100;
                 _meleeRemainder %= 100;
@@ -170,6 +176,7 @@ public partial class Player : CharacterBody2D
             if (basic) Mana.SetCurrent(Mana.Current + effects[Trait.ManaOnHit]);
             _rechargeDelay = 2;
             if (!mob.TakeHit(hit)) continue;
+            Shield.SetCurrent(Shield.Current + 10 * effects[Trait.ShieldOnKill]);
             Health.SetCurrent(Health.Current + effects[Trait.HealthOnKill]);
             Mana.SetCurrent(Mana.Current + effects[Trait.ManaOnKill]);
             if (Build.RewardKill(mob.Tier) is Orb overflow)

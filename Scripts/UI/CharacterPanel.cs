@@ -42,8 +42,18 @@ public partial class CharacterPanel : ColorRect
         new(-116,78), new(-150,0), new(-116,-78), Vector2.Zero
     ];
 
+    private bool _classView;
+    private readonly List<Label> _sharedLabels = new();
     private static Vector2 PositionOf(int i)
     {
+        if (i >= ClassPassives.Start)
+        {
+            int local = i - ClassPassives.Start;
+            int branchIndex = local / ClassPassives.PathSize;
+            int step = local % ClassPassives.PathSize;
+            int x = 220 + branchIndex * 390;
+            return step == 0 ? new(x,205) : new(x + (step % 2 == 1 ? -92 : 92), step <= 2 ? 350 : 495);
+        }
         if (i >= Passive.OuterStart)
         {
             int outer = i - Passive.OuterStart;
@@ -77,7 +87,6 @@ public partial class CharacterPanel : ColorRect
         AddChild(_inventory);
         _inventory.Bind(player, Close, () => Open(Key.P));
         ShortcutButton(panel, "Inventory", Command.Inventory, 32, 24, 210, () => Open(Key.I));
-        ShortcutButton(panel, "Passive Tree", Command.Passives, 256, 24, 210, () => Open(Key.P));
         ShortcutButton(panel, "Stats", Command.Stats, 480, 24, 166, () => Open(Key.C));
         AddChild(_sheet);
         _sheet.Bind(player, Close, () => Open(Key.I), () => Open(Key.P));
@@ -135,7 +144,7 @@ public partial class CharacterPanel : ColorRect
         _next.Disabled = true;
         _search.TextChanged += Search;
         _search.TextSubmitted += _ => NextMatch();
-        Tool("Overview", "Overview", 822, 124, () => SetView(.4f, Center));
+        Tool("Overview", "Overview", 822, 124, () => SetView(_classView ? 1 : .4f, Center));
         Tool("ZoomOut", "−", 970, 48, () => Zoom(-.25f, _view.Size / 2));
         _fit = Tool("FitTree", "100%", 1026, 106, () => SetView(1, Center));
         _fit.TooltipText = "Reset zoom and center tree";
@@ -176,7 +185,7 @@ public partial class CharacterPanel : ColorRect
         _route = [];
         for (int i = 0; i < _nodes.Count; i++)
         {
-            bool match = query.Length > 0 && CharacterBuild.Tree[i].Name.Contains(query, System.StringComparison.OrdinalIgnoreCase);
+            bool match = _nodes[i].Visible && query.Length > 0 && Build.Node(i).Name.Contains(query, System.StringComparison.OrdinalIgnoreCase);
             if (match) _matches.Add(i);
             _nodes[i].Modulate = match || query.Length == 0 ? Colors.White : new Color("999999");
         }
@@ -205,6 +214,7 @@ public partial class CharacterPanel : ColorRect
         _points = Caption(_treePanel, "", 90);
         _points.Position = new(460,90);
         _points.Size = new(350,28);
+        _points.AddThemeFontSizeOverride("font_size", 15);
         _skills.Draw += DrawConnections;
         for (int c = 0; c < ClusterCenters.Length; c++)
         {
@@ -214,6 +224,7 @@ public partial class CharacterPanel : ColorRect
                 Size = new(210,24), HorizontalAlignment = HorizontalAlignment.Center, Modulate = new Color("edc68e")
             };
             title.AddThemeFontSizeOverride("font_size", 14);
+            _sharedLabels.Add(title);
             _skills.AddChild(title);
         }
         for (int row = 0; row < Passive.Paths.Length; row++)
@@ -225,12 +236,27 @@ public partial class CharacterPanel : ColorRect
                 Size = new(200,32), HorizontalAlignment = HorizontalAlignment.Center,
                 Modulate = new Color(Accents[row])
             };
+            _sharedLabels.Add(label);
             _skills.AddChild(label);
         }
-        for (int i = 0; i < CharacterBuild.Tree.Count; i++)
+        int shared = ClassPassives.Start;
+        var switchTree = ActionButton(_treePanel, "ClassTree", 256, 24, 210, null);
+        switchTree.Text = $"{Build.Origin} paths";
+        switchTree.Pressed += () =>
+        {
+            _classView = !_classView;
+            switchTree.Text = _classView ? "Shared tree" : $"{Build.Origin} paths";
+            foreach (var label in _sharedLabels) label.Visible = !_classView;
+            for (int i = 0; i < _nodes.Count; i++) _nodes[i].Visible = (i >= shared) == _classView;
+            _search.Clear();
+            Search("");
+            SetView(1, Center);
+            Refresh();
+        };
+        for (int i = 0; i < shared + ClassPassives.For(Build.Origin).Count; i++)
         {
             int index = i;
-            var size = i >= Passive.TravelStart && i < Passive.OuterStart ? new Vector2(82,32) : new Vector2(104, CharacterBuild.Tree[i].Keystone ? 48 : 38);
+            var size = i >= shared ? new Vector2(170,68) : i >= Passive.TravelStart && i < Passive.OuterStart ? new Vector2(82,32) : new Vector2(104, CharacterBuild.Tree[i].Keystone ? 48 : 38);
             var pos = PositionOf(i) - size / 2;
             var button = ActionButton(_skills, "Passive" + i, (int)pos.X, (int)pos.Y, (int)size.X, () =>
             {
@@ -239,6 +265,7 @@ public partial class CharacterPanel : ColorRect
                 Refresh();
                 Inspect(index);
             });
+            button.Visible = i < shared;
             button.Text = "";
             button.AddThemeFontSizeOverride("font_size", 12);
             button.Size = size;
@@ -258,11 +285,12 @@ public partial class CharacterPanel : ColorRect
 
     private void Inspect(int index)
     {
-        var node = CharacterBuild.Tree[index];
+        var node = Build.Node(index);
         _route = Build.RouteTo(index);
         _skills.QueueRedraw();
         string state = Build.Learned(index)
             ? Build.CanRefund(index) ? "Click to refund" : "Reconnect or refund dependent nodes first"
+            : Build.Level < ClassPassives.Level(index) ? $"Requires level {ClassPassives.Level(index)}"
             : node.Keystone && Build.HasKeystone ? "Refund your keystone first"
             : Build.Available(index) ? "Click to learn" : $"{_route.Count} pts to reach · {Build.Points} free";
         _detail.Text = $"{node.Name}   ·   {(node.Keystone ? node.Detail : node.Summary)}   ·   {state}";
@@ -283,8 +311,9 @@ public partial class CharacterPanel : ColorRect
         var muted = new Color("5b4a54");
         for (int i = 0; i < _nodes.Count; i++)
         {
+            if (!_nodes[i].Visible) continue;
             var pos = PositionOf(i);
-            foreach (int other in Passive.Neighbors(i))
+            foreach (int other in ClassPassives.Neighbors(i))
             {
                 if (other <= i) continue;
                 var color = Build.Learned(i) || Build.Learned(other) ? gold : muted;
@@ -304,6 +333,7 @@ public partial class CharacterPanel : ColorRect
             _skills.DrawStyleBox(Orb("00000000", current ? "ffda77" : "81e8ff"),
                 _nodes[index].GetRect().Grow(current ? 6 : 3));
         }
+        if (_classView) return;
         var start = PositionOf(Build.FirstPath * Passive.BranchSize);
         _skills.DrawString(ThemeDB.FallbackFont, new(510,394), Build.Origin.ToString(),
             HorizontalAlignment.Center, 200, 16, gold);
@@ -316,19 +346,21 @@ public partial class CharacterPanel : ColorRect
     {
         var stats = _player.Stats;
         var effects = Build.Effects;
-        _stats.Text = $"STR {stats.Strength}    DEX {stats.Dexterity}    INT {stats.Intelligence}     ·     Damage {_player.AttackDamage:0.##}    Armor {Build.Armor}    Speed {_player.MovementSpeed:0}     ·     Attack rate {effects.AttackRate}%    Skill power {effects.SkillPower}%    Cooldowns {effects.Cooldown}%";
-        _points.Text = $"{Build.Points} points   ·   Scroll to zoom   ·   Drag to pan";
-        _detail.Text = "Hover a node to inspect its effect. Each node costs one point.";
+        _stats.Text = $"STR {stats.Strength}    DEX {stats.Dexterity}    INT {stats.Intelligence}     ·     Damage {_player.AttackDamage:0.##}    Armor {Build.Armor}    Speed {_player.MovementSpeed:0}     ·     Attack rate {Build.AttackRate}%    Skill power {effects.SkillPower}%    Cooldowns {effects.Cooldown}%";
+        _points.Text = _classView ? $"{Build.Origin} paths   ·   Lv {Build.Level}   ·   {Build.Points} points" :
+            $"Shared tree   ·   {Build.Points} points   ·   Drag to pan";
+        _detail.Text = _classView ? "Choose any path. Each node costs one passive point. Refund All resets both trees." :
+            "Hover a node to inspect its effect. Refund All resets both trees.";
         _route = [];
         if (_matches.Count > 0) Inspect(_matches[_match]);
         _inventory.Refresh();
         for (int i = 0; i < _nodes.Count; i++)
         {
-            var node = CharacterBuild.Tree[i];
+            var node = Build.Node(i);
             var button = _nodes[i];
             bool learned = Build.Learned(i);
             bool available = Build.Available(i);
-            bool notable = i >= Passive.OuterStart && (i - Passive.OuterStart) % Passive.ClusterSize == 8;
+            bool notable = i < ClassPassives.Start && i >= Passive.OuterStart && (i - Passive.OuterStart) % Passive.ClusterSize == 8;
             string accent = i < Passive.TravelStart ? Accents[i / Passive.BranchSize] : node.Effect switch
             {
                 Trait.Strength => Accents[0],
@@ -341,6 +373,11 @@ public partial class CharacterPanel : ColorRect
                 _ => "e5c28e"
             };
             button.Text = (learned ? "✓ " : node.Keystone ? "◆ " : notable ? "★ " : "") + node.Summary;
+            if (i >= ClassPassives.Start)
+            {
+                accent = Accents[Build.FirstPath];
+                button.Text = $"{(learned ? "✓ " : "")}{node.Name}  ·  Lv {ClassPassives.Level(i)}\n{node.Summary}";
+            }
             button.Disabled = !available && !learned;
             button.TooltipText = node.Name + "\n" + (node.Keystone ? node.Detail : node.Summary);
             button.AddThemeStyleboxOverride("normal", Orb(learned ? "633a29" : "25202b", learned || Build.Root(i) ? "ffc376" : accent));

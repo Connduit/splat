@@ -12,14 +12,13 @@ public readonly record struct Attributes(int Strength, int Dexterity, int Intell
 {
     public int BonusHealth => Strength / 2;
     public int MeleePercent => Strength / 5;
-    public int BonusAccuracy => Dexterity * 2;
+    public int ActionSpeed => Dexterity / 10 * 2;
     public int EvasionPercent => Dexterity / 5;
     public int ShieldPercent => Intelligence / 10;
-    public int Accuracy => 100 + BonusAccuracy;
-    public int Evasion => 100 * (100 + EvasionPercent) / 100;
+    public int Accuracy => 100;
+    public int Evasion(int gear) => (100 + gear) * (100 + EvasionPercent) / 100;
     public int MaxShieldTenths => 200 * (100 + ShieldPercent) / 100;
     public double MissChance => 10.0 / (Accuracy + 10);
-    public double EvadeChance => (double)Evasion / (1000 + Evasion);
     public int BonusMana => Intelligence / 2;
     public int MaxHealth => 80 + BonusHealth;
     public int MaxMana => 40 + BonusMana;

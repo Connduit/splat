@@ -30,12 +30,14 @@ public enum FlaskKind { Life, Mana, Hybrid }
 public enum IncomingDamage { Physical, Fire, Lightning, Cold, Chaos }
 
 public sealed record Bonus(int Power = 0, int Guard = 0, int Haste = 0,
-    int Fire = 0, int Lightning = 0, int Cold = 0, int Chaos = 0)
+    int Fire = 0, int Lightning = 0, int Cold = 0, int Chaos = 0, int Evasion = 0, int Shield = 0)
 {
     public string Description => string.Join("  ", new[]
     {
         Power == 0 ? "" : $"+{Power} damage",
         Guard == 0 ? "" : $"+{Guard} armor",
+        Evasion == 0 ? "" : $"+{Evasion} evasion",
+        Shield == 0 ? "" : $"+{Shield} energy shield",
         Haste == 0 ? "" : $"+{Haste}% speed",
         Fire == 0 ? "" : $"+{Fire}% fire res",
         Lightning == 0 ? "" : $"+{Lightning}% lightning res",
@@ -46,12 +48,14 @@ public sealed record Bonus(int Power = 0, int Guard = 0, int Haste = 0,
 
 public enum GearAttribute { Str, Dex, Int }
 
-public sealed class Gear(string name, GearSlot slot, Bonus bonus, Quality quality = Quality.Common, int requiredLevel = 1, bool twoHanded = false, GearAttribute attribute = GearAttribute.Str, WeaponType? weapon = null)
+public sealed class Gear(string name, GearSlot slot, Bonus bonus, Quality quality = Quality.Common, int requiredLevel = 1, bool twoHanded = false, GearAttribute attribute = GearAttribute.Str, WeaponType? weapon = null, IReadOnlyList<GearRoll>? rolls = null)
 {
+    public const int EvasionPerPoint = 20;
+    public const int ShieldPerPoint = 5;
     public static Gear FromRolls(string name, GearSlot slot, Quality quality, int level, IReadOnlyList<GearRoll> rolls, bool twoHanded = false, GearAttribute attribute = GearAttribute.Str, WeaponType? weapon = null) =>
-        new(name, slot, GearRoll.Total(rolls), quality, level, twoHanded, attribute, weapon) { Rolls = rolls };
+        new(name, slot, new Bonus(), quality, level, twoHanded, attribute, weapon, rolls);
 
-    public IReadOnlyList<GearRoll> Rolls { get; private init; } = GearRoll.FixedStats(bonus);
+    public IReadOnlyList<GearRoll> Rolls { get; } = GearRoll.ForBase(rolls ?? GearRoll.FixedStats(bonus), slot, attribute);
     public string Ranges => Identified ? string.Join("\n", Rolls) : "Unidentified";
     public string Name { get; } = name;
     public GearSlot Slot { get; internal set; } = slot;
@@ -69,8 +73,7 @@ public sealed class Gear(string name, GearSlot slot, Bonus bonus, Quality qualit
     public bool Identified { get; internal set; } = true;
     public WeaponType? Weapon { get; } = Weapons.Validate(slot, twoHanded, weapon);
     public bool TwoHanded { get; } = slot == GearSlot.Weapon && twoHanded;
-    public static bool Scales(GearSlot slot) => slot is GearSlot.Weapon or GearSlot.Armor or GearSlot.Helmet
-        or GearSlot.Gloves or GearSlot.Boots or GearSlot.Offhand;
+    public static bool Scales(GearSlot slot) => Crafting.Base(slot) != GearSlot.Flask;
     public GearAttribute? Attribute { get; } = Scales(slot) ? attribute : null;
     public string TypeLabel
     {
@@ -92,12 +95,17 @@ public sealed class Gear(string name, GearSlot slot, Bonus bonus, Quality qualit
         };
         int steps = points / 10;
         if (steps == 0) return Bonus;
-        return Slot == GearSlot.Weapon
-            ? Bonus with { Power = Bonus.Power + steps * (TwoHanded ? 2 : 1) }
-            : Bonus with { Guard = Bonus.Guard + steps };
+        if (Slot == GearSlot.Weapon) return Bonus with { Power = Bonus.Power + steps * (TwoHanded ? 2 : 1) };
+        return Attribute switch
+        {
+            GearAttribute.Dex => Bonus with { Evasion = Bonus.Evasion + steps * EvasionPerPoint },
+            GearAttribute.Int => Bonus with { Shield = Bonus.Shield + steps * ShieldPerPoint },
+            _ => Bonus with { Guard = Bonus.Guard + steps }
+        };
     }
     public string Details => $"{Name} · {Quality} {TypeLabel} · Lv {RequiredLevel}\n{(Identified ? Bonus.Description : "Unidentified · use a scroll in your bag")}";
-    public Bonus Bonus { get; } = bonus;
+    private Bonus? _bonus;
+    public Bonus Bonus => _bonus ??= GearRoll.Total(Rolls);
     public Quality Quality { get; } = quality;
     internal Gem?[] Sockets { get; } = new Gem?[Crafting.Base(slot) switch
     {
@@ -126,9 +134,9 @@ public sealed partial class CharacterBuild
 
     public static IReadOnlyList<Passive> Tree => Passive.Nodes;
     public PassiveEffects Effects => Skills.Effects;
-    public event System.Action? PassivesChanged;
+    public event System.Action? StatsChanged;
     public event System.Action? LeveledUp;
-    public bool HasKeystone => _learned.Any(i => Tree[i].Keystone);
+    public bool HasKeystone => _learned.Any(i => Node(i).Keystone);
 
     private readonly Dictionary<GearSlot, Gear> _equipped = new();
     private readonly HashSet<int> _learned = new();
@@ -147,15 +155,25 @@ public sealed partial class CharacterBuild
     public int Armor { get; private set; }
     public int SpeedPercent { get; private set; } = 100;
 
+    public Attributes Stats => Effects.Apply(Attributes.For(Origin));
+    public int Evasion { get; private set; }
+    public double EvadeChance => (double)Evasion / (1000 + Evasion);
+    public int ShieldTenths { get; private set; }
+    public int AttackRate => Effects.AttackRate + Stats.ActionSpeed;
+
     private void Recalculate()
     {
         FlasksChanged?.Invoke();
-        var stats = Effects.Apply(Attributes.For(Origin));
+        var stats = Stats;
+        Skills.ActionSpeed = stats.ActionSpeed;
         var bonuses = _equipped.Values.Select(item => item.EffectiveBonus(stats)).ToArray();
         Damage = 10 + bonuses.Sum(b => b.Power) + Effects[Trait.Damage];
         Armor = bonuses.Sum(b => b.Guard) + Effects[Trait.Armor] + 5 * Effects[Trait.Bastion];
         if (Effects[Trait.Nightfall] > 0) Armor = 0;
         SpeedPercent = 100 + bonuses.Sum(b => b.Haste) + Effects[Trait.Speed] - 25 * Effects[Trait.Bastion];
+        Evasion = stats.Evasion(bonuses.Sum(b => b.Evasion) + Effects[Trait.Evasion]);
+        ShieldTenths = Effects.ShieldTenths(stats, bonuses.Sum(b => b.Shield));
+        StatsChanged?.Invoke();
     }
 
     public bool Equipped(Gear item) => _equipped.ContainsValue(item);
@@ -198,32 +216,44 @@ public sealed partial class CharacterBuild
     }
 
     public bool Learned(int index) => _learned.Contains(index);
-    public Archetype Origin { get; internal set; } = Archetype.Warrior;
+    private Archetype _origin;
+    public Archetype Origin
+    {
+        get => _origin;
+        internal set
+        {
+            if (_origin != value) _learned.Clear();
+            _origin = value;
+            ApplyPassives();
+        }
+    }
     public int FirstPath => Origin switch { Archetype.Warrior => 0, Archetype.Mage => 1, _ => 2 };
-    public bool Root(int index) => index == FirstPath * Passive.BranchSize;
+    public Passive Node(int index) => index < Tree.Count ? Tree[index] : ClassPassives.For(Origin)[index - Tree.Count];
+    public bool Root(int index) => index < Tree.Count ? index == FirstPath * Passive.BranchSize :
+        (index - Tree.Count) % ClassPassives.PathSize == 0;
 
-    public bool Available(int index) => Points > 0 && !Learned(index) &&
-        (!Tree[index].Keystone || !HasKeystone) && (Root(index) || Passive.Neighbors(index).Any(Learned));
+    public bool Available(int index) => Points > 0 && Level >= ClassPassives.Level(index) && !Learned(index) &&
+        (!Node(index).Keystone || !HasKeystone) && (Root(index) || ClassPassives.Neighbors(index).Any(Learned));
 
     // Walk back to the nearest allocated node without forcing a keystone choice.
     public IReadOnlyList<int> RouteTo(int target)
     {
-        if (Learned(target) || (HasKeystone && Tree[target].Keystone)) return [];
+        if (Learned(target) || (HasKeystone && Node(target).Keystone)) return [];
         var pending = new Queue<int>();
         var towardTarget = new Dictionary<int,int> { [target] = -1 };
         pending.Enqueue(target);
         while (pending.TryDequeue(out int node))
         {
-            if (Learned(node) || (_learned.Count == 0 && Root(node)))
+            if (Learned(node) || Root(node))
             {
                 var route = new List<int>();
                 for (int i = Learned(node) ? towardTarget[node] : node; i >= 0; i = towardTarget[i])
                     route.Add(i);
                 return route;
             }
-            foreach (int next in Passive.Neighbors(node))
+            foreach (int next in ClassPassives.Neighbors(node))
             {
-                if (Tree[next].Keystone && !Learned(next)) continue;
+                if (Node(next).Keystone && !Learned(next)) continue;
                 if (towardTarget.TryAdd(next, node)) pending.Enqueue(next);
             }
         }
@@ -238,7 +268,7 @@ public sealed partial class CharacterBuild
         while (pending.TryDequeue(out int current))
         {
             if (current == index || !reached.Add(current)) continue;
-            foreach (int next in Passive.Neighbors(current))
+            foreach (int next in ClassPassives.Neighbors(current))
                 if (Learned(next)) pending.Enqueue(next);
         }
         return reached.Count == _learned.Count - 1;
@@ -266,9 +296,8 @@ public sealed partial class CharacterBuild
 
     private void ApplyPassives()
     {
-        Skills.Effects = new PassiveEffects(_learned);
+        Skills.Effects = new PassiveEffects(_learned, Origin);
         Recalculate();
-        PassivesChanged?.Invoke();
     }
 
     public Orb? RewardKill(int tier)
@@ -314,6 +343,7 @@ public sealed partial class CharacterBuild
     public CharacterBuild()
     {
         Skills = new SkillBook(_equipped);
+        Recalculate();
     }
     public Gear? Worn(GearSlot slot) => _equipped.GetValueOrDefault(slot);
 

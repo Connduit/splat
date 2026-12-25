@@ -8,6 +8,34 @@ public partial class HollowTest : Node
 
     private static void CheckPassives()
     {
+        foreach (var role in Enum.GetValues<Archetype>())
+        {
+            var hero = new CharacterBuild { Origin = role };
+            int first = ClassPassives.Start;
+            if (hero.Available(first)) throw new Exception("Class paths unlocked too early");
+            hero.RewardKill(4);
+            hero.RewardKill(0);
+            hero.Learn(first);
+            if (!hero.Learned(first) || hero.Points != 3 || hero.Available(first + 1))
+                throw new Exception("Class path level gate or point cost");
+            for (int i = 0; i < 12; i++) hero.RewardKill(4);
+            hero.Reset();
+            hero.Learn(hero.FirstPath * Passive.BranchSize);
+            foreach (int path in new[] { 0, 5, 10 })
+            {
+                int root = first + path;
+                foreach (int leaf in new[] { root + 3, root + 4 })
+                {
+                    var route = hero.RouteTo(leaf);
+                    if (route.Count != 3 || route[0] != root) throw new Exception("Class path disconnected");
+                    foreach (int step in route) hero.Learn(step);
+                    if (!hero.Learned(leaf) || hero.Effects[hero.Node(leaf).Effect] < hero.Node(leaf).Value ||
+                        hero.CanRefund(root)) throw new Exception("Class passive or dependency failed");
+                    foreach (var step in route.Reverse()) hero.Refund(step);
+                    if (hero.Learned(root)) throw new Exception("Class refund failed");
+                }
+            }
+        }
         var build = new CharacterBuild();
         for (int i = 0; i < 300; i++) build.RewardKill(2);
         foreach (var role in new[] { Archetype.Warrior, Archetype.Mage, Archetype.Ranger })
@@ -159,7 +187,12 @@ public partial class HollowTest : Node
             var baseRandom = new Random(13);
             var armorBase = Crafting.Roll(GearSlot.Armor, Quality.Common, baseRandom, attribute: stat);
             var weaponBase = Crafting.Roll(GearSlot.Weapon, Quality.Common, baseRandom, twoHanded: true, attribute: stat);
-            if (armorBase.EffectiveBonus(primary).Guard != armorBase.Bonus.Guard + 2 ||
+            var saved = Gear.FromRolls(armorBase.Name, armorBase.Slot, armorBase.Quality, 1, armorBase.Rolls, attribute: stat);
+            if (!saved.Rolls.SequenceEqual(armorBase.Rolls) || saved.Bonus != armorBase.Bonus)
+                throw new Exception("Defense converted twice on reload");
+            var defense = armorBase.EffectiveBonus(primary);
+            if (defense.Guard + defense.Evasion / Gear.EvasionPerPoint + defense.Shield / Gear.ShieldPerPoint !=
+                armorBase.Bonus.Guard + armorBase.Bonus.Evasion / Gear.EvasionPerPoint + armorBase.Bonus.Shield / Gear.ShieldPerPoint + 2 ||
                 weaponBase.EffectiveBonus(primary).Power != weaponBase.Bonus.Power + 4 ||
                 weaponBase.EffectiveBonus(new Attributes(5, 5, 5)) != weaponBase.Bonus ||
                 Trade.Improve(weaponBase).Attribute != stat ||
@@ -198,7 +231,7 @@ public partial class HollowTest : Node
         b.RewardKill(0);
         if (!b.Toggle(ring) || b.Mitigate(100, IncomingDamage.Fire) != 50 ||
             b.Mitigate(100, IncomingDamage.Lightning) != 80 || b.Mitigate(100, IncomingDamage.Cold) != 70 ||
-            b.Mitigate(100, IncomingDamage.Chaos) != 60 || b.Mitigate(100, IncomingDamage.Physical) != 100)
+            b.Mitigate(100, IncomingDamage.Chaos) != 60 || b.Mitigate(100, IncomingDamage.Physical) != 98)
             throw new Exception("Resistance mismatch");
         var second = new Gear("Ward", GearSlot.Ring, new(Fire: 40));
         b.Store(second);

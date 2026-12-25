@@ -65,15 +65,15 @@ Press **C** to see attributes, combat stats and level progress. All heroes start
 | Ranger | 5 | 15 | 5 | 82 | 42 | 20 |
 | Mage | 5 | 5 | 15 | 82 | 47 | 20.2 |
 
-- Every 2 STR adds 1 life and every 5 STR adds 1% melee physical damage to Sweep.
-- Each DEX adds 2 accuracy and every 5 DEX adds 1% evasion rating.
+- Every 2 STR adds 1 life and every 5 STR adds 1% melee physical damage to Sweep, Cleave and Stab.
+- Every 5 DEX adds 1% evasion rating. Every 10 DEX adds 2% attack and cast speed.
 - Every 2 INT adds 1 mana and every 10 INT adds 1% maximum energy shield.
 
 Sweep and Piercing Shot use accuracy. Arcane Burst and active gems bypass accuracy. Normal enemy attacks can be evaded. Guardian specials require dodging. Hit chance is accuracy / (accuracy + 10) and evade chance is evasion / (evasion + 1000). Fractional chances accumulate across hits. After armor, shield absorbs damage before life. Shield regenerates at 20% of maximum per second only while no enemy is pursuing or attacking you and at least two seconds have passed since you dealt or took damage.
 
 Press **I** to equip a main hand, offhand, helmet, body armor, gloves, boots, belt, amulet, two rings and five flasks. Equip two **1H** weapons to dual wield, or pair one with a shield. Both weapons contribute their full bonuses and have independent gem links. A **2H** weapon uses both hands and doubles the base damage range. Equipping it returns displaced gear to the backpack and gems to storage. A full backpack blocks the swap if both hands hold gear. All weapon types can drop, appear in Mara’s refreshed stock or be crafted at Bram. Rings and flasks fill empty slots first. The **Swap** button switches both hands between two sets, returning the outgoing gems to storage. Only the active set grants bonuses.
 
-Weapons, body armor, helmets, gloves, boots and shields scale with STR, DEX or INT. Every 10 points of the matching attribute grant 1 damage per one-handed weapon, 2 damage per two-handed weapon or 1 armor per defensive piece. These bonuses include passive attributes. Choose the attribute when crafting at Bram. Upgrading or rerolling an item keeps its attribute. All classes can use any base.
+Every item except flasks has a defensive base. Each defense point grants 1 armor on STR gear, 20 evasion on DEX gear or 5 energy shield on INT gear. Every 10 points of the matching attribute grant 1 damage per one-handed weapon, 2 damage per two-handed weapon or 1 extra defense point per other gear piece. These bonuses include passive attributes. Choose the attribute when crafting at Bram. Upgrading or rerolling an item keeps its attribute. All classes can use any base.
 
 The backpack holds 16 items and starts with six. Drops require between two levels below and one level above your current level, with a minimum of level 1. Crafted and refreshed vendor items match your level. Red-tinted items require a higher level. Equipped gear frees its backpack slot. Swap directly with another item even when full. Removing gear without a replacement requires a free slot. Hover or focus an item to see quality, sale value and stat changes. Click an item to equip it or click the matching gear slot to remove it.
 
@@ -84,6 +84,14 @@ Press **1–5** or tap the corresponding HUD flask. Every run starts with five e
 ### Passive tree
 
 Press **P** to spend your three starting points. Each class starts at the gold marker on its own +3 attribute node. Three travel nodes separate each pair of class starts. Gain +3 to your class attribute, then +1 to all attributes, then +3 to the destination attribute. Reaching the other starting node costs four additional points. Each branch has nine nodes and two routes to its keystone. Only one keystone can be active.
+
+Select **Warrior paths**, **Ranger paths** or **Mage paths** on the passive screen to see your class’s three exclusive trees. Each tree splits into two branches. Roots unlock at level 2, branches at level 3 and final nodes at level 5. Mix paths freely using the same points as the shared tree. Each node costs one point. Click a learned leaf to refund it. **Refund All** resets both trees.
+
+| Class | First path | Second path | Third path |
+| --- | --- | --- | --- |
+| Warrior | Juggernaut grants armor and life | Berserker restores life on melee hits | Warlord improves skills and boss damage |
+| Ranger | Scout restores mana on evasion | Marksman improves basic attacks | Skirmisher improves skill damage and recovery |
+| Mage | Arcanist grants mana and skill power | Frostbinder rewards chilling enemies | Wardsmith restores shield on kills |
 
 Use the mouse wheel or **− / +** to zoom from 40% to 250%. Drag empty space to pan. **Overview** shows all 144 nodes. Hover or search for a distant node to preview a route and its remaining point cost. The preview avoids unallocated keystones so it never assumes a tradeoff. Click the percentage to reset the view. Press **Ctrl+F** or select the search box and type part of a passive name. **Enter** or **Next** cycles through matches, including locked nodes. Clear the field to remove highlights.
 

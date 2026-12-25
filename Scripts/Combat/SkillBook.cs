@@ -37,6 +37,7 @@ public sealed record SkillInfo(string Name, string Description, int Price, int M
 
 public sealed class SkillBook(IReadOnlyDictionary<GearSlot, Gear> equipment)
 {
+    internal int ActionSpeed { get; set; }
     public PassiveEffects Effects { get; internal set; } = new([]);
     public const string Keys = "QERF";
     public static SkillInfo Info(Skill skill) => skill switch
@@ -193,7 +194,7 @@ public sealed class SkillBook(IReadOnlyDictionary<GearSlot, Gear> equipment)
         if (links.HasFlag(Support.Focus)) cooldown *= 1.35;
         if (Effects[Trait.Starwell] > 0) mana = (mana * 5 + 3) / 4;
         return info with { Mana = mana + 5 * Effects[Trait.Conduit],
-            Cooldown = cooldown * Effects.Cooldown / 100 };
+            Cooldown = cooldown * Effects.Cooldown / (100 + ActionSpeed) };
     }
 
     public static string Scaling(Skill skill) => skill switch

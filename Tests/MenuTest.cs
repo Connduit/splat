@@ -209,6 +209,11 @@ public partial class MenuTest : Node
             if (player.Build.Damage != 11 || player.MovementSpeed < 259)
                 throw new Exception("Weapon swap failed");
             Press(Key.P);
+            Click("ClassTree");
+            var mageRoot = Find("Passive" + ClassPassives.Start);
+            if (!mageRoot.IsVisibleInTree() || !mageRoot.Disabled || !mageRoot.Text.Contains("Arcanist") ||
+                Find("Passive9").IsVisibleInTree()) throw new Exception("Missing Mage paths");
+            Click("ClassTree");
             if (!Find("Passive17").Disabled) throw new Exception("Capstone unlocked early");
             if (!Find("Passive0").Disabled) throw new Exception("Mage started in Warrior branch");
             var search = (LineEdit)main.FindChild("PassiveSearch", true, false);
@@ -801,6 +806,12 @@ public partial class MenuTest : Node
             if (xp.Value != 30 || xp.MaxValue != 100) throw new Exception("XP bar did not advance");
             player.Build.RewardKill(4);
             if (xp.Value != 0 || xp.MaxValue != 150) throw new Exception("XP bar lost level overflow");
+            Press(Key.P);
+            Click("ClassTree");
+            Click("Passive" + ClassPassives.Start);
+            if (player.Stats.Intelligence != 20 || player.Build.Points != 3) throw new Exception("Mage path purchase");
+            Click("RefundAll");
+            Escape();
             var arena = main.GetNode<Crypt>("Crypt");
             foreach (bool shop in new[] { false, true })
             {

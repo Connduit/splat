@@ -112,16 +112,17 @@ public partial class GemView : Panel
         LabelAt(_page, "ACTIVE GEMS   /   Select a stored gem or assign a key", 32, 217);
         foreach (var skill in Enum.GetValues<Skill>())
         {
-            int y = 248 + (int)skill * 52;
+            int y = 248 + (int)skill * 38;
             var info = Book.Effective(skill);
             var gem = Book.ActiveGem(skill);
             var source = Book.Source(skill);
             var pick = Choice("Gem" + skill, gem == null ? info.Name : $"{info.Name} · {gem.Level}", 32, y, 142, () => Select(gem!), gem != null && _selected == gem);
-            pick.Size = new(142,44);
+            pick.Size = new(142,36);
+            pick.TooltipText = $"{info.Description} {Book.Preview(skill, _player.Stats, _player.Build.Damage)}";
             pick.AddThemeFontSizeOverride("font_size", 12);
             pick.Disabled = !Book.Known(skill) || source != null;
             LabelAt(_page, !Book.Known(skill) ? $"Mara   ·   {info.Price} gold" : source == null ? gem!.Progress :
-                $"{_player.Build.Target(source)}   ·   {info.Mana} MP   ·   {info.Cooldown:0.##}s\n{Book.Preview(skill, _player.Stats, _player.Build.Damage)}", 187, y+2, 13);
+                $"{_player.Build.Target(source)}   ·   {info.Mana} MP   ·   {info.Cooldown:0.##}s\n{Book.Preview(skill, _player.Stats, _player.Build.Damage)}", 187, y, 12);
             if (source == null) continue;
             for (int i = 0; i < SkillBook.Keys.Length; i++)
             {
@@ -131,7 +132,7 @@ public partial class GemView : Panel
                 bind.ClipText = true;
                 bind.TooltipText = bind.Text;
                 if (bind.Text.Length > 2) bind.AddThemeFontSizeOverride("font_size", 10);
-                bind.Size = new(44,44);
+                bind.Size = new(44,36);
             }
         }
         LabelAt(_page, "SUPPORTS   /   Green links are active", 600, 217);

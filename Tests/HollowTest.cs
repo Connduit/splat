@@ -162,7 +162,7 @@ public partial class HollowTest : Node
         foreach (var support in new[] { Support.Ambush, Support.Siphon, Support.Shatter, Support.Slayer })
         {
             if (!b.BuySupport(support) || !b.Skills.Socket(off, 1, b.Skills.Stored(support)!) ||
-                b.Skills.Linked(Skill.Frost) != support || SkillBook.Compatible(Skill.Mend, support) ||
+                b.Skills.Linked(Skill.Frost) != support || !SkillBook.Compatible(Skill.Cleave, support) ||
                 b.Skills.Effective(Skill.Frost).Mana != (support == Support.Siphon ? 12 : 14))
                 throw new Exception($"Invalid link for {support}");
             b.Skills.Remove(off, 1);

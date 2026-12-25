@@ -18,6 +18,7 @@ public partial class SkillTest : Node
             var build = player.Build;
             var book = build.Skills;
             var mob = crypt.GetNodeOrNull<Hollow>("North");
+            var second = crypt.GetChildren().OfType<Hollow>().FirstOrDefault(h => h != mob);
             void Aim(Vector2 point) => GetViewport().PushInput(new InputEventMouseMotion
                 { Position = player.GetCanvasTransform() * point }, true);
             switch (_tick++)
@@ -26,7 +27,7 @@ public partial class SkillTest : Node
                     foreach (var enemy in crypt.GetChildren().OfType<Hollow>()) enemy.SetPhysicsProcess(false);
                     mob!.Position = new(50,96);
                     mob.Health.Reset(60);
-                    if (build.BuySkill(Skill.Mend)) throw new Exception("Bought without gold");
+                    if (build.BuySkill(Skill.Frostbolt)) throw new Exception("Bought without gold");
                     if (Enum.GetValues<Skill>().Any(book.Known) || Enumerable.Range(0, SkillBook.Keys.Length).Any(i => book[i] != null))
                         throw new Exception("New character started with skills");
                     if (book.Power(Skill.Frost, Attributes.For(Archetype.Mage), 10) != 19 ||
@@ -51,16 +52,16 @@ public partial class SkillTest : Node
                     var weapon = new Gear("Training blade", GearSlot.Weapon, new Bonus(), attribute: GearAttribute.Dex);
                     build.Store(weapon);
                     build.Toggle(weapon);
-                    build.CollectGold(41);
-                    foreach (var skill in new[] { Skill.Frost, Skill.Lance, Skill.Mend, Skill.Rush, Skill.Inferno })
+                    build.CollectGold(51);
+                    foreach (var skill in Enum.GetValues<Skill>())
                         if (!build.BuySkill(skill)) throw new Exception("Purchase failed");
                     if (book[0] != null || book.TrySpend(Skill.Frost, player.Mana) ||
                         build.BuySupport(Support.Haste) || book.Socket(build.Worn(GearSlot.Armor)!, 0, new Gem(null, Support.Haste)))
                         throw new Exception("Unowned support or unsocketed skill");
                     foreach (var skill in Enum.GetValues<Skill>())
                     {
-                        var item = build.Worn((int)skill < 3 ? GearSlot.Armor : GearSlot.Weapon)!;
-                        if (!book.Socket(item, (int)skill % 3, book.ActiveGem(skill)!)) throw new Exception("Active socket");
+                        var item = build.Worn((int)skill < 3 || skill == Skill.Stab ? GearSlot.Armor : GearSlot.Weapon)!;
+                        if (!book.Socket(item, skill == Skill.Stab ? 3 : (int)skill % 3, book.ActiveGem(skill)!)) throw new Exception("Active socket");
                     }
                     if (build.Gold != 0 || book.SlotOf(Skill.Inferno) != -1) throw new Exception("Full bar");
                     break;
@@ -85,30 +86,48 @@ public partial class SkillTest : Node
                     break;
                 case 128:
                     if (mob!.Health.Current != 6) throw new Exception("Lance");
-                    player.Health.SetCurrent(30);
+                    mob.Health.Reset(200);
+                    second!.Position = new(80,96);
+                    second.Health.Reset(200);
+                    player.Mana.SetCurrent(42);
                     Press(Key.R);
                     Press(Key.R,false);
                     break;
                 case 131:
-                    if (player.Health.Current != 75) throw new Exception("Mend");
+                    if (mob!.Health.Current != 183 || second!.Health.Current != 183 || !second.Chilled) throw new Exception("Frostbolt");
+                    Aim(mob.Position);
+                    Press(Key.F);
+                    Press(Key.F,false);
+                    break;
+                case 134:
+                    if (mob!.Health.Current != 157 || second!.Health.Current != 157) throw new Exception("Rain");
+                    book.Equip(Skill.Cleave, 2);
+                    Press(Key.R);
+                    Press(Key.R,false);
+                    break;
+                case 137:
+                    if (mob!.Health.Current is < 128 or > 129 || second!.Health.Current is < 128 or > 129) throw new Exception("Cleave");
+                    second.Health.Reset(200);
+                    book.Equip(Skill.Stab, 2);
+                    Press(Key.R);
+                    Press(Key.R,false);
+                    break;
+                case 140:
+                    if (mob!.Health.Current is < 112 or > 114 || second!.Health.Current != 200) throw new Exception("Stab");
+                    second.Position = new(-400,96);
+                    mob.Health.Reset(6);
                     book.Equip(Skill.Inferno,1);
                     player.Mana.SetCurrent(0);
                     Press(Key.E);
                     break;
-                case 135:
+                case 144:
                     if (mob == null || book.Remaining(Skill.Inferno) > 0) throw new Exception("Mana gate");
                     player.Mana.SetCurrent(50);
                     Aim(mob.Position);
                     break;
-                case 139:
+                case 148:
                     Press(Key.E,false);
                     if (mob != null || build.Experience != 50) throw new Exception("Inferno rewards");
-                    Aim(new(0,-80));
-                    Press(Key.F);
-                    Press(Key.F,false);
-                    break;
-                case 142:
-                    if (player.Position.Y is < 32 or > 35) throw new Exception($"Rush collision {player.Position}");
                     book.Tick(1);
                     var armor = build.Worn(GearSlot.Armor)!;
                     build.CollectGold(100);
@@ -126,7 +145,7 @@ public partial class SkillTest : Node
                     build.CollectGold(100);
                     if (!build.Forge(armor)) throw new Exception("Upgrade");
                     var improved = book.Source(Skill.Lance)!;
-                    if (improved.SocketCount != 6 || book.Socket(improved, 3, book.Stored(Support.Haste)!) ||
+                    if (improved.SocketCount != 6 || book.Socket(improved, 4, book.Stored(Support.Haste)!) ||
                         !book.Socket(improved, 5, book.Stored(Support.Empower)!) ||
                         book.Power(Skill.Lance, player.Stats, 10) != 28) throw new Exception("Socket upgrade");
                     var haste = improved.Sockets[0]!;
@@ -159,7 +178,7 @@ public partial class SkillTest : Node
                     for (int i = 0; i < 300; i++) build.RewardKill(4);
                     if (lance.Level != Gem.MaxLevel || lance.Experience != 0 || haste.Level != 2)
                         throw new Exception("Gem cap or persistent XP");
-                    GD.Print("PASS skill purchase, swap, cooldown, hold, mana, damage, healing, rush and XP");
+                    GD.Print("PASS skill purchase, swap, cooldown, hold, mana, all seven attacks and XP");
                     GetTree().Quit();
                     break;
             }

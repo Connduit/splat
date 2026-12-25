@@ -30,7 +30,8 @@ public sealed class Gem(Skill? active, Support modifier = Support.None)
 
     public string Name => Active is Skill skill ? SkillBook.Info(skill).Name : Modifier.ToString();
 }
-public enum Skill { Frost, Lance, Mend, Rush, Inferno }
+// Shared chests serialize numeric IDs. Inherit the two retired gems' progress.
+public enum Skill { Frost = 0, Lance = 1, Frostbolt = 2, Rain = 3, Inferno = 4, Cleave = 5, Stab = 6 }
 
 public sealed record SkillInfo(string Name, string Description, int Price, int Mana, double Cooldown, string Color);
 
@@ -42,8 +43,10 @@ public sealed class SkillBook(IReadOnlyDictionary<GearSlot, Gear> equipment)
     {
         Skill.Frost => new("Frost Nova", "Chill nearby foes for 2s.", 5, 12, 2, "83dfff"),
         Skill.Lance => new("Storm Lance", "Pierce foes in a line.", 6, 9, .8, "ffd468"),
-        Skill.Mend => new("Mend", "Restore health.", 8, 18, 5, "82e9a1"),
-        Skill.Rush => new("Shadow Rush", "Dash toward the cursor.", 10, 8, 1.2, "ce9aff"),
+        Skill.Frostbolt => new("Frostbolt", "Pierce and chill for 2s.", 8, 8, .7, "67baff"),
+        Skill.Rain => new("Rain of Arrows", "Volley over the cursor area.", 10, 15, 1.6, "aedf71"),
+        Skill.Cleave => new("Cleave", "Sweep a wide frontal arc.", 5, 7, .65, "ff9966"),
+        Skill.Stab => new("Stab", "Thrust at the first foe.", 5, 3, .3, "62efc7"),
         Skill.Inferno => new("Inferno", "Blast the cursor area.", 12, 20, 2.5, "ff8056"),
         _ => throw new ArgumentOutOfRangeException(nameof(skill))
     };
@@ -122,9 +125,7 @@ public sealed class SkillBook(IReadOnlyDictionary<GearSlot, Gear> equipment)
 
     public static bool Compatible(Skill skill, Support support) => support switch
     {
-        Support.Rime => skill is Skill.Lance or Skill.Inferno,
-        Support.Drain or Support.Cull or Support.Ambush or Support.Shatter or Support.Siphon or Support.Slayer
-            => skill is Skill.Lance or Skill.Inferno or Skill.Frost,
+        Support.Rime => skill is not (Skill.Frost or Skill.Frostbolt),
         _ => true
     };
 
@@ -197,8 +198,8 @@ public sealed class SkillBook(IReadOnlyDictionary<GearSlot, Gear> equipment)
 
     public static string Scaling(Skill skill) => skill switch
     {
-        Skill.Mend => "STR",
-        Skill.Lance or Skill.Rush => "DEX",
+        Skill.Cleave => "STR",
+        Skill.Lance or Skill.Rain or Skill.Stab => "DEX",
         _ => "INT"
     };
 
@@ -206,8 +207,10 @@ public sealed class SkillBook(IReadOnlyDictionary<GearSlot, Gear> equipment)
     {
         var (baseValue, points) = skill switch
         {
-            Skill.Mend => (35, stats.Strength),
-            Skill.Rush => (180, stats.Dexterity),
+            Skill.Cleave => (damage * 2.2, stats.Strength),
+            Skill.Stab => (damage * 1.4, stats.Dexterity),
+            Skill.Rain => (damage * 2.4, stats.Dexterity),
+            Skill.Frostbolt => (damage * 1.6, stats.Intelligence),
             Skill.Lance => (damage * 2, stats.Dexterity),
             Skill.Frost => (damage * 1.5, stats.Intelligence),
             Skill.Inferno => (damage * 3, stats.Intelligence),
@@ -222,8 +225,7 @@ public sealed class SkillBook(IReadOnlyDictionary<GearSlot, Gear> equipment)
 
     public string Preview(Skill skill, Attributes stats, int damage)
     {
-        var unit = skill switch { Skill.Mend => "HP", Skill.Rush => "px", _ => "damage" };
-        return $"{Scaling(skill)}  ·  {Power(skill, stats, damage)} {unit}";
+        return $"{Scaling(skill)}  ·  {Power(skill, stats, damage)} damage";
     }
 
     internal void Learn(Skill skill)

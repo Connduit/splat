@@ -258,7 +258,7 @@ public partial class ServicePanel : ColorRect
         _page.AddChild(new Label { Position = new(35,105), Text = "Buy a gem, then open Gems and socket it in equipped gear." });
         foreach (var skill in Enum.GetValues<Skill>())
         {
-            int y = 143 + (int)skill * 64;
+            int y = 134 + (int)skill * 47;
             var info = book.Effective(skill);
             var text = new Label
             {
@@ -274,6 +274,7 @@ public partial class ServicePanel : ColorRect
                     if (Build.BuySkill(skill))
                         Refresh($"{info.Name} stored. Open Gems to socket it.");
                 });
+                buy.Size = new(232,42);
                 buy.Text = $"Buy   ·   {info.Price} gold";
                 buy.Disabled = Build.Gold < info.Price;
                 continue;
@@ -295,7 +296,7 @@ public partial class ServicePanel : ColorRect
                 button.ClipText = true;
                 button.Text = button.TooltipText = key;
                 if (key.Length > 3) button.AddThemeFontSizeOverride("font_size", 10);
-                button.Size = new(54,52);
+                button.Size = new(54,42);
             }
         }
     }

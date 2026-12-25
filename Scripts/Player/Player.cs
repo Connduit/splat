@@ -1,4 +1,5 @@
 using Godot;
+using System.Linq;
 
 public partial class Player : CharacterBody2D
 {
@@ -143,13 +144,15 @@ public partial class Player : CharacterBody2D
         int drain = Level(Support.Drain), cull = Level(Support.Cull), rime = Level(Support.Rime);
         int ambush = Level(Support.Ambush), shatter = Level(Support.Shatter);
         int slayer = Level(Support.Slayer), siphon = Level(Support.Siphon);
-        foreach (var child in GetParent().GetChildren())
+        var targets = GetParent().GetChildren().OfType<Hollow>().Where(mob =>
+            !mob.IsQueuedForDeletion() && mob.Health.Current > 0 && attack.Hits(this, end, mob));
+        if (skill == Skill.Stab) targets = targets.OrderBy(mob => GlobalPosition.DistanceSquaredTo(mob.GlobalPosition)).Take(1);
+        foreach (var mob in targets)
         {
-            if (child is not Hollow mob || mob.IsQueuedForDeletion() || !attack.Hits(this, end, mob)) continue;
             if (basic && attack.Type != DamageType.Spell && Avoid(ref _missCredit, Stats.MissChance)) continue;
             var effects = Build.Effects;
             int hit = effects.Hit(damage, mob.Guardian != null, mob.Chilled, mob.Health.Current * 2 < mob.Health.Maximum);
-            if (basic && attack.Type == DamageType.MeleePhysical)
+            if (attack.Type == DamageType.MeleePhysical)
             {
                 _meleeRemainder += hit * Stats.MeleePercent;
                 hit += _meleeRemainder / 100;
@@ -163,7 +166,7 @@ public partial class Player : CharacterBody2D
             if (drain > 0) Health.SetCurrent(Health.Current + 2 + (drain - 1) / 3);
             if (basic && effects[Trait.Pact] > 0) Health.SetCurrent(Health.Current + 2);
             if (rime > 0) mob.Chill(1.9 + .1 * rime);
-            else if (skill == Skill.Frost || (basic && effects[Trait.Whiteout] > 0)) mob.Chill();
+            else if (skill is Skill.Frost or Skill.Frostbolt || (basic && effects[Trait.Whiteout] > 0)) mob.Chill();
             if (basic) Mana.SetCurrent(Mana.Current + effects[Trait.ManaOnHit]);
             _rechargeDelay = 2;
             if (!mob.TakeHit(hit)) continue;
@@ -179,38 +182,20 @@ public partial class Player : CharacterBody2D
 
     private void Cast(Skill skill, Vector2 aim)
     {
-        if (skill == Skill.Mend && Health.Current == Health.Maximum) return;
-        if (skill == Skill.Rush && aim.IsEqualApprox(GlobalPosition)) return;
         if (!Build.Skills.TrySpend(skill, Mana)) return;
-
         int power = Build.Skills.Power(skill, Stats, Build.Damage);
         Vector2 start = Position;
-        Vector2 end = GlobalPosition;
-        BasicAttack shape = BasicAttack.Burst;
-        switch (skill)
+        var shape = skill switch
         {
-            case Skill.Frost:
-                Strike(shape, end, power, skill: skill);
-                break;
-            case Skill.Lance:
-                shape = BasicAttack.Pierce;
-                end = shape.EndPoint(this, aim);
-                Strike(shape, end, power, skill: skill);
-                break;
-            case Skill.Inferno:
-                end = shape.EndPoint(this, aim);
-                Strike(shape, end, power, skill: skill);
-                break;
-            case Skill.Mend:
-                Health.SetCurrent(Health.Current + power);
-                break;
-            case Skill.Rush:
-                _input.StopMovement();
-                MoveAndCollide((aim - GlobalPosition).LimitLength(power));
-                end = GlobalPosition;
-                shape = BasicAttack.Pierce;
-                break;
-        }
+            Skill.Lance => BasicAttack.Pierce,
+            Skill.Frostbolt => BasicAttack.Frostbolt,
+            Skill.Rain => BasicAttack.Rain,
+            Skill.Cleave => BasicAttack.Cleave,
+            Skill.Stab => BasicAttack.Stab,
+            _ => BasicAttack.Burst
+        };
+        var end = skill == Skill.Frost ? GlobalPosition : shape.EndPoint(this, aim);
+        Strike(shape, end, power, skill: skill);
         GetParent().AddChild(new AttackEffect
         {
             Position = start, Offset = GetParent<Node2D>().ToLocal(end) - start,

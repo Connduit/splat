@@ -39,8 +39,6 @@ public partial class MovementInput : Node
         var origin = _player.GlobalPosition;
         if (slot < 0 && _player.Attack == BasicAttack.Sweep) return origin;
         if (offset.LengthSquared() > 16 * 16) return origin + (offset * 4).LimitLength(560);
-        if (slot >= 0 && _player.Build.Skills[slot] == Skill.Rush)
-            return origin + (Stick.IsZeroApprox() ? _player.Facing : Stick.Normalized()) * 400;
         var target = origin + _player.Facing * 400;
         float best = 560 * 560;
         foreach (var child in _player.GetParent().GetChildren())

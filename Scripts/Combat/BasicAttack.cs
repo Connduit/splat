@@ -8,6 +8,13 @@ public sealed record BasicAttack(DamageType Type, string Name, string Descriptio
     public static readonly BasicAttack Pierce = new(DamageType.RangedPhysical, "Piercing Shot", "Bow · physical piercing arrow.", .45, 560, 23);
     public static readonly BasicAttack Burst = new(DamageType.Spell, "Arcane Burst", "Wand · magic blast at cursor.", .65, 420, 85);
 
+    public static readonly BasicAttack Frostbolt = Pierce with { Name = "Frostbolt", Type = DamageType.Spell, Radius = 16 };
+    public static readonly BasicAttack Rain = Burst with { Name = "Rain of Arrows", Type = DamageType.RangedPhysical, Range = 500, Radius = 120 };
+    public static readonly BasicAttack Cleave = Sweep with { Name = "Cleave", Range = 108, Radius = 108 };
+    public static readonly BasicAttack Stab = Sweep with { Name = "Stab", Range = 88, Radius = 16 };
+    public const float HalfArc = Mathf.Pi / 3;
+    public bool Line => this == Pierce || this == Frostbolt || this == Stab;
+
     public static BasicAttack For(Archetype role) => role switch
     {
         Archetype.Warrior => Sweep,
@@ -21,7 +28,7 @@ public sealed record BasicAttack(DamageType Type, string Name, string Descriptio
         var start = player.GlobalPosition;
         if (this == Sweep) return start;
         var offset = aim - start;
-        if (this == Pierce)
+        if (Line || this == Cleave)
             offset = (offset.IsZeroApprox() ? player.Facing : offset.Normalized()) * Range;
         var end = start + offset.LimitLength(Range);
         // Keep the burst origin on the near side of the first wall.
@@ -32,8 +39,10 @@ public sealed record BasicAttack(DamageType Type, string Name, string Descriptio
     public bool Hits(Player player, Vector2 end, Hollow mob)
     {
         var point = mob.GlobalPosition;
-        var origin = this == Burst ? end : player.GlobalPosition;
-        var closest = this == Pierce
+        var origin = this == Burst || this == Rain ? end : player.GlobalPosition;
+        if (this == Cleave && Mathf.Abs((end - origin).AngleTo(point - origin)) > HalfArc) return false;
+        if (this == Stab && (point - origin).Dot(end - origin) < 0) return false;
+        var closest = Line
             ? Geometry2D.GetClosestPointToSegment(point, origin, end)
             : origin;
         return closest.DistanceSquaredTo(point) <= Radius * Radius &&

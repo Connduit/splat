@@ -59,9 +59,26 @@ public partial class SkillSlot : Control
             case Skill.Lance:
                 DrawColoredPolygon([new(8,-16),new(-11,2),new(-2,2),new(-7,16),new(11,-3),new(2,-3)],tint);
                 break;
-            case Skill.Rush:
+            case Skill.Frostbolt:
+                DrawColoredPolygon([new(-13,13),new(-6,-5),new(13,-13),new(5,6)],tint);
+                DrawLine(new(-11,11),new(11,-11),Colors.White,2,true);
+                break;
+            case Skill.Cleave:
+                DrawArc(new(0,6),17,-2.9f,-.24f,24,tint,5,true);
+                DrawLine(new(-11,12),new(9,-6),tint,3,true);
+                break;
+            case Skill.Stab:
+                DrawColoredPolygon([new(-9,4),new(14,-14),new(-4,9)],tint);
+                DrawLine(new(-12,0),new(0,12),Colors.White,2,true);
+                DrawLine(new(-13,13),new(-6,6),tint,3,true);
+                break;
+            case Skill.Rain:
                 for (int i = -1; i <= 1; i++)
-                    DrawPolyline([new(i*9-4,-10),new(i*9+4,0),new(i*9-4,10)],tint,3,true);
+                {
+                    var tip = new Vector2(i*10,14-5*Mathf.Abs(i));
+                    DrawLine(tip,tip+new Vector2(4,-22),tint,2,true);
+                    DrawPolyline([tip+new Vector2(-3,-6),tip,tip+new Vector2(5,-5)],tint,2,true);
+                }
                 break;
             case Skill.Inferno:
                 DrawColoredPolygon([new(-11,6),new(-8,-7),new(-3,-1),new(2,-16),new(11,4),new(7,12),new(-5,13)],tint);

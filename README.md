@@ -31,7 +31,7 @@ DOTNET_NOLOGO=1 godot-mono --headless --export-debug Android build/android/DarkA
 adb install -r build/android/DarkARPG.apk
 ```
 
-Tap the ground to walk or steer with the left stick. Hold Attack or a skill slot to repeat. The nearest unobstructed enemy is targeted automatically. Drag from a combat button to aim manually. Rush follows movement or facing when used without dragging. Tap a numbered flask above the skill bar to use it. The top row opens menus and controls loot visibility. Android Back navigates like Escape. Leaving the game pauses the fight.
+Tap the ground to walk or steer with the left stick. Hold Attack or a skill slot to repeat. The nearest unobstructed enemy is targeted automatically. Drag from a combat button to aim manually. Tap a numbered flask above the skill bar to use it. The top row opens menus and controls loot visibility. Android Back navigates like Escape. Leaving the game pauses the fight.
 
 Use `godot-mono --path . -- --touch` to preview the layout on desktop. The touch HUD stays enabled so the player can always access the controls. To run the simulated multi-touch checks use `godot-mono --headless --fixed-fps 60 res://Tests/MenuTest.tscn -- --touch`. On a physical phone, check multi-touch, keyboard entry, resuming from background and performance during late waves.
 
@@ -150,11 +150,13 @@ Tap or hold **Q, E, R, F** to cast. Aim with the mouse. The HUD shows cooldowns 
 | --- | ---: | ---: | ---: | --- |
 | Frost Nova | 5 | 12 | 2s | 150% damage around you and half movement speed for 2 seconds |
 | Storm Lance | 6 | 9 | 0.8s | 200% damage in a piercing line |
-| Mend | 8 | 18 | 5s | Recover 35 HP, skipped at full health |
-| Shadow Rush | 10 | 8 | 1.2s | Dash up to 180 pixels toward the cursor, stopping at obstacles |
+| Frostbolt | 8 | 8 | 0.7s | 160% damage in a piercing line, chills for 2 seconds |
+| Rain of Arrows | 10 | 15 | 1.6s | 240% damage once per enemy within 120 pixels of the target |
+| Cleave | 5 | 7 | 0.65s | 220% damage in a 120° forward arc |
+| Stab | 5 | 3 | 0.3s | 140% damage to the nearest enemy in a narrow thrust |
 | Inferno | 12 | 20 | 2.5s | 300% damage around the cursor within 420 pixels |
 
-The table shows base effects. Each point of the associated attribute adds 2% to the effect, rounded down after all modifiers. Intelligence boosts Frost Nova and Inferno damage. Dexterity boosts Storm Lance damage and Shadow Rush distance. Strength boosts Mend healing.
+The table shows base effects. Each point of the associated attribute adds 2% to the effect, rounded down after all modifiers. Intelligence boosts Frost Nova, Frostbolt and Inferno. Dexterity boosts Storm Lance, Rain of Arrows and Stab. Strength boosts Cleave. Cleave and Stab also receive the melee physical bonus.
 
 ### Linked sockets
 
@@ -162,7 +164,7 @@ Equip items with **I** and press **G** to manage gems. Body armor and two-handed
 
 Every compatible active in a row benefits from all its supports. Each support can appear once per item. Green indicates an active support and muted red means no compatible skill. For example, Storm Lance and Inferno can share Rime and Drain on one two-handed weapon. Hover the hotbar to see the resulting links. Forging preserves gems. Unequipping returns gems to the panel and removes those abilities from the bar. Cooldowns keep running during gameplay.
 
-Each equipped gem earns the full XP from each kill even if you never cast it. Stored gems earn none. Gems start at level 1 and need 100 × current level XP to advance, carrying excess XP up to level 20. **G** shows individual levels and progress. Each active level adds 8% of base power to damage, healing or dash distance. Each support copy levels independently. When more than one copy is stored, socketing selects the most experienced one first.
+Each equipped gem earns the full XP from each kill even if you never cast it. Stored gems earn none. Gems start at level 1 and need 100 × current level XP to advance, carrying excess XP up to level 20. **G** shows individual levels and progress. Each active level adds 8% of base power to damage. Each support copy levels independently. When more than one copy is stored, socketing selects the most experienced one first.
 
 Thrift and Haste cost 4 and 6 gold respectively and improve by one percentage point per level. Empower and Focus cost 8 gold each and gain two percentage points per level. Rime costs 4 gold and adds 0.1 seconds per level. Drain and Cull cost 6 gold each. Drain gains one HP every three levels, while Cull gains three percentage points per level.
 
@@ -170,8 +172,8 @@ Thrift and Haste cost 4 and 6 gold respectively and improve by one percentage po
 | --- | --- |
 | Thrift | Halve base mana cost before other modifiers, rounded up |
 | Haste | Reduce cooldown by 25% for 2 extra mana |
-| Empower | Increase damage, healing or dash distance by 30% for 4 extra mana |
-| Rime | Storm Lance and Inferno chill for 2 seconds, +2 mana |
+| Empower | Increase damage by 30% for 4 extra mana |
+| Rime | Skills without built-in chill now chill for 2 seconds, +2 mana |
 | Drain | Damaging skills heal 2 HP per enemy hit, +3 mana |
 | Cull | Damaging skills deal 50% more damage to enemies below half health, +2 mana |
 | Ambush | Deal 50% more damage to full-health enemies, +2 mana |

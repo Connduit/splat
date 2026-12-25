@@ -116,7 +116,7 @@ public sealed class Gear(string name, GearSlot slot, Bonus bonus, Quality qualit
     {
         GearSlot.Weapon => twoHanded ? 6 : 3,
         GearSlot.Armor => 6,
-        GearSlot.Flask => 0,
+        GearSlot.Flask or GearSlot.Charm or GearSlot.Ring or GearSlot.Belt => 0,
         _ => 4
     }];
     public int SocketCount => Sockets.Length;

@@ -810,7 +810,7 @@ public partial class MenuTest : Node
                 RequiredPoints: 13, SocketCount: 6, Bonus: { Power: 8, Shield: 0 } })
                 throw new Exception("Legacy weapon migration failed");
             System.IO.File.Delete(main.VaultPath);
-            foreach (var slot in new[] { GearSlot.Weapon, GearSlot.Armor, GearSlot.Helmet, GearSlot.Belt })
+            foreach (var slot in new[] { GearSlot.Weapon, GearSlot.Armor, GearSlot.Helmet, GearSlot.Belt, GearSlot.Boots })
             {
                 var piece = new Gear("Test", slot, new(), twoHanded: slot == GearSlot.Weapon, weapon: WeaponType.Staff);
                 if (!player.Build.Store(piece) || !player.Build.Toggle(piece)) throw new Exception("Socket test setup");
@@ -820,8 +820,8 @@ public partial class MenuTest : Node
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
             Click("SupportRime");
             Click("GemPage");
-            Click("SocketBelt3");
-            if (player.Build.Worn(GearSlot.Belt)!.Sockets[3]?.Modifier != Support.Rime)
+            Click("SocketBoots3");
+            if (player.Build.Worn(GearSlot.Boots)!.Sockets[3]?.Modifier != Support.Rime)
                 throw new Exception("Lost selected gem across gear pages");
             Press(Key.G);
             player.Build.CollectOrb(Orb.Transmutation);

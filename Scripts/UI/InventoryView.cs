@@ -213,8 +213,8 @@ public partial class InventoryView : Panel
             _shift || _ranges.ButtonPressed ? item.Ranges : item.Bonus.Describe("\n");
         string sockets = Crafting.Base(item.Slot) == GearSlot.Flask
             ? $"{item.FlaskEffect} · {item.Charges}/{Gear.MaxCharges} charges"
-            : $"{item.SocketCount} linked sockets";
-        _detail.Text = $"{item.Quality} {item.TypeLabel}   ·   {item.Requirements}\n{sockets}\n\n{properties}";
+            : item.SocketCount > 0 ? $"{item.SocketCount} linked sockets" : "";
+        _detail.Text = $"{item.Quality} {item.TypeLabel}   ·   {item.Requirements}{(sockets == "" ? "" : "\n" + sockets)}\n\n{properties}";
         ShowDetails();
     }
 

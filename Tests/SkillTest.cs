@@ -42,7 +42,7 @@ public partial class SkillTest : Node
                         {
                             GearSlot.Weapon => 3,
                             GearSlot.Armor => 6,
-                            GearSlot.Flask or >= GearSlot.Flask2 => 0,
+                            GearSlot.Charm or GearSlot.Ring or GearSlot.Ring2 or GearSlot.Belt or GearSlot.Flask or >= GearSlot.Flask2 => 0,
                             _ => 4
                         };
                         if (slot == GearSlot.Weapon && new Gear("Greatsword", slot, new(), quality, twoHanded: true).SocketCount != 6)

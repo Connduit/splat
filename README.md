@@ -56,6 +56,8 @@ The backpack holds 16 items and starts with six. Drops require between two level
 
 Press **P** to spend your three starting points. Each class starts at the gold marker on its own +3 attribute node. The three starting nodes connect in a triangle. Spend a point on another class’s starting node to mix branches. Each branch has nine nodes and two routes to its keystone. Only one keystone can be active.
 
+Use the mouse wheel or **− / +** to zoom from 75% to 250%. Drag empty space to pan. Click the percentage to reset the view. Press **Ctrl+F** or select the search box and type part of a passive name. **Enter** or **Next** cycles through matches, including locked nodes. Clear the field to remove highlights.
+
 | Branch | Focus | Keystone | Tradeoff |
 | --- | --- | --- | --- |
 | Warrior (STR) | Damage, armor and health on kill | Bastion adds 5 armor and 10 STR | −25% movement speed |

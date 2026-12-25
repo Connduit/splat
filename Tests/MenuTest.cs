@@ -145,6 +145,44 @@ public partial class MenuTest : Node
             Press(Key.P);
             if (!Find("Passive17").Disabled) throw new Exception("Capstone unlocked early");
             if (!Find("Passive0").Disabled) throw new Exception("Mage started in Warrior branch");
+            var search = (LineEdit)main.FindChild("PassiveSearch", true, false);
+            Click("ZoomIn");
+            if (Find("FitTree").Text != "125%") throw new Exception("Zoom button failed");
+            search.GrabFocus();
+            Press(Key.I);
+            if (!search.IsVisibleInTree()) throw new Exception("Search opened inventory");
+            void Query(string text)
+            {
+                search.Text = text;
+                search.EmitSignal(LineEdit.SignalName.TextChanged, text);
+            }
+            Query("oVeR");
+            if (Find("NextPassive").Disabled) throw new Exception("Partial name search failed");
+            Click("NextPassive");
+            if (!Find("NextPassive").Text.StartsWith("2 /")) throw new Exception("Match navigation failed");
+            Query("missing passive");
+            if (Find("NextPassive").Text != "No matches") throw new Exception("No-match feedback missing");
+            Query("Bastion");
+            var treeView = (Control)main.FindChild("TreeViewport", true, false);
+            if (!treeView.GetGlobalRect().HasPoint(Find("Passive8").GetGlobalRect().GetCenter()) ||
+                !Find("Passive8").Disabled || Find("NextPassive").Text != "1 match")
+                throw new Exception("Search missed locked keystone");
+            var anchor = treeView.GetGlobalRect().Position + new Vector2(15,15);
+            var oldPosition = Find("Passive8").GlobalPosition;
+            GetViewport().PushInput(new InputEventMouseButton { Pressed = true, ButtonIndex = MouseButton.Left,
+                Position = anchor }, true);
+            GetViewport().PushInput(new InputEventMouseMotion { ButtonMask = MouseButtonMask.Left,
+                Position = anchor - new Vector2(10,0), Relative = new(-10,0) }, true);
+            GetViewport().PushInput(new InputEventMouseButton { ButtonIndex = MouseButton.Left,
+                Position = anchor - new Vector2(10,0) }, true);
+            if (Find("Passive8").GlobalPosition.X >= oldPosition.X) throw new Exception("Pan failed");
+            Query("");
+            GetViewport().PushInput(new InputEventMouseButton { Pressed = true, ButtonIndex = MouseButton.WheelDown,
+                Position = treeView.GetGlobalRect().GetCenter() }, true);
+            if (Find("FitTree").Text != "100%") throw new Exception("Wheel zoom failed");
+            Click("ZoomOut");
+            if (Find("FitTree").Text != "75%") throw new Exception("Zoom out failed");
+            Click("FitTree");
             Click("Passive9");
             Click("Passive10");
             Click("Passive11");

@@ -49,8 +49,7 @@ public partial class CharacterPanel : ColorRect
         panel.AddThemeStyleboxOverride("panel", Frame("15121c", "bd9058"));
         AddChild(panel);
         panel.SetAnchorsAndOffsetsPreset(LayoutPreset.Center, LayoutPresetMode.KeepSize);
-        panel.AddChild(_skills);
-        _skills.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        BuildNavigation();
         AddChild(_inventory);
         _inventory.Bind(player, Close, () => Open(Key.P));
         ActionButton(panel, "Inventory   [I]", 32, 24, 210, () => Open(Key.I));
@@ -79,9 +78,106 @@ public partial class CharacterPanel : ColorRect
         return label;
     }
 
+    private readonly Control _view = new()
+    {
+        Name = "TreeViewport", Position = new(10,128), Size = new(1200,454), ClipContents = true
+    };
+    private readonly LineEdit _search = new()
+    {
+        Name = "PassiveSearch", PlaceholderText = "Find passive by name", ClearButtonEnabled = true,
+        Position = new(32,82), Size = new(265,40)
+    };
+    private readonly List<int> _matches = new();
+    private int _match;
+    private Button _next = null!, _fit = null!;
+    private static readonly Vector2 Center = new(610,350);
+
+    private void BuildNavigation()
+    {
+        _treePanel.AddChild(_view);
+        _view.AddChild(_skills);
+        _skills.Size = new(1220,580);
+        _skills.MouseFilter = MouseFilterEnum.Ignore;
+        _treePanel.AddChild(_search);
+        Button Tool(string id, string title, int x, int width, System.Action action)
+        {
+            var button = ActionButton(_treePanel, id, x, 82, width, action);
+            button.Text = title;
+            button.Size = new(width,40);
+            return button;
+        }
+        _next = Tool("NextPassive", "Next", 305, 150, NextMatch);
+        _next.Disabled = true;
+        _search.TextChanged += Search;
+        _search.TextSubmitted += _ => NextMatch();
+        Tool("ZoomOut", "−", 970, 48, () => Zoom(-.25f, _view.Size / 2));
+        _fit = Tool("FitTree", "100%", 1026, 106, () => SetView(1, Center));
+        _fit.TooltipText = "Reset zoom and center tree";
+        Tool("ZoomIn", "+", 1140, 48, () => Zoom(.25f, _view.Size / 2));
+        SetView(1, Center);
+        _view.GuiInput += input =>
+        {
+            if (input is InputEventMouseMotion motion && motion.ButtonMask.HasFlag(MouseButtonMask.Left))
+                Pan(_skills.Position + motion.Relative);
+        };
+    }
+
+    private void Pan(Vector2 position)
+    {
+        var middle = _view.Size / 2 - Center * _skills.Scale;
+        var limit = _view.Size / 2 * Mathf.Max(0, _skills.Scale.X - 1);
+        _skills.Position = position.Clamp(middle - limit, middle + limit);
+    }
+
+    private void SetView(float scale, Vector2 center)
+    {
+        _skills.Scale = Vector2.One * scale;
+        Pan(_view.Size / 2 - center * scale);
+        _fit.Text = $"{scale * 100:0}%";
+    }
+
+    private void Zoom(float step, Vector2 anchor)
+    {
+        var scale = Mathf.Clamp(_skills.Scale.X + step, .75f, 2.5f);
+        var point = (anchor - _skills.Position) / _skills.Scale;
+        SetView(scale, point + (_view.Size / 2 - anchor) / scale);
+    }
+
+    private void Search(string text)
+    {
+        string query = text.Trim();
+        _matches.Clear();
+        for (int i = 0; i < _nodes.Count; i++)
+        {
+            bool match = query.Length > 0 && CharacterBuild.Tree[i].Name.Contains(query, System.StringComparison.OrdinalIgnoreCase);
+            if (match) _matches.Add(i);
+            _nodes[i].Modulate = match || query.Length == 0 ? Colors.White : new Color("999999");
+        }
+        _next.Disabled = _matches.Count < 2;
+        _next.Text = query.Length == 0 ? "Next" : "No matches";
+        _detail.Text = query.Length == 0 ? "Hover a node to inspect its effect. Each node costs one point." :
+            "No passive names match. Try a shorter name.";
+        _match = -1;
+        NextMatch();
+        _skills.QueueRedraw();
+    }
+
+    private void NextMatch()
+    {
+        if (_matches.Count == 0) return;
+        _match = (_match + 1) % _matches.Count;
+        int index = _matches[_match];
+        _next.Text = _matches.Count == 1 ? "1 match" : $"{_match + 1} / {_matches.Count}   Next ›";
+        SetView(_skills.Scale.X, PositionOf(index));
+        Inspect(index);
+        _skills.QueueRedraw();
+    }
+
     private void BuildTree()
     {
-        _points = Caption(_skills, "", 90);
+        _points = Caption(_treePanel, "", 90);
+        _points.Position = new(460,90);
+        _points.Size = new(500,28);
         _skills.Draw += DrawConnections;
         for (int row = 0; row < Passive.Paths.Length; row++)
         {
@@ -116,7 +212,7 @@ public partial class CharacterPanel : ColorRect
             button.FocusEntered += () => Inspect(index);
             _nodes.Add(button);
         }
-        ActionButton(_skills, "Refund All", 852, 24, 190, () =>
+        ActionButton(_treePanel, "Refund All", 852, 24, 190, () =>
         {
             Build.Reset();
             Refresh();
@@ -157,6 +253,12 @@ public partial class CharacterPanel : ColorRect
                 _skills.DrawLine(pos, PositionOf(other), color, 3, true);
             }
         }
+        foreach (int index in _matches)
+        {
+            bool current = index == _matches[_match];
+            _skills.DrawStyleBox(Orb("00000000", current ? "ffda77" : "81e8ff"),
+                _nodes[index].GetRect().Grow(current ? 6 : 3));
+        }
         var start = PositionOf(Build.FirstPath * Passive.BranchSize);
         _skills.DrawString(ThemeDB.FallbackFont, new(510,394), Build.Origin.ToString(),
             HorizontalAlignment.Center, 200, 16, gold);
@@ -170,8 +272,9 @@ public partial class CharacterPanel : ColorRect
         var stats = _player.Stats;
         var effects = Build.Effects;
         _stats.Text = $"STR {stats.Strength}    DEX {stats.Dexterity}    INT {stats.Intelligence}     ·     Damage {_player.AttackDamage:0.##}    Armor {Build.Armor}    Speed {_player.MovementSpeed:0}     ·     Attack rate {effects.AttackRate}%    Skill power {effects.SkillPower}%    Cooldowns {effects.Cooldown}%";
-        _points.Text = $"{Build.Points} points available     ·     Start at your class marker and follow gold links     ·     One keystone per build     ·     Click a learned node to refund";
+        _points.Text = $"{Build.Points} points available   ·   Scroll to zoom   ·   Drag to pan";
         _detail.Text = "Hover a node to inspect its effect. Each node costs one point.";
+        if (_matches.Count > 0) Inspect(_matches[_match]);
         _inventory.Refresh();
         for (int i = 0; i < _nodes.Count; i++)
         {
@@ -215,6 +318,24 @@ public partial class CharacterPanel : ColorRect
     public override void _Input(InputEvent input)
     {
         if (!Visible) return;
+        if (_treePanel.Visible)
+        {
+            if (input is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.WheelUp or MouseButton.WheelDown } wheel &&
+                _view.GetGlobalRect().HasPoint(wheel.Position))
+            {
+                Zoom(wheel.ButtonIndex == MouseButton.WheelUp ? .25f : -.25f, wheel.Position - _view.GlobalPosition);
+                GetViewport().SetInputAsHandled();
+                return;
+            }
+            if (input is InputEventKey { Pressed: true, CtrlPressed: true, Keycode: Key.F })
+            {
+                _search.GrabFocus();
+                _search.SelectAll();
+                GetViewport().SetInputAsHandled();
+                return;
+            }
+            if (_search.HasFocus() && !input.IsActionPressed("ui_cancel")) return;
+        }
         if (input.IsActionPressed("ui_cancel")) Close();
         else if (input is InputEventKey { Pressed: true, Echo: false, PhysicalKeycode: Key.I or Key.P or Key.C or Key.G } key)
         {

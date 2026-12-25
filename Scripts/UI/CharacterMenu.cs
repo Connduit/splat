@@ -16,7 +16,6 @@ public partial class CharacterMenu : CenterContainer
     private Label _notice = null!;
     private readonly Nightfall _canvas = new() { CustomMinimumSize = new(1280,720) };
     private readonly Control _title = new();
-    private readonly Control _result = new();
     private readonly Control _creator = new();
     private readonly Adventurer _preview = new() { Position = new(340,445), Scale = new(5,5) };
     private readonly LineEdit _name = new() { Text = Hero.Default.Name, MaxLength = 18, PlaceholderText = "Enter a name" };
@@ -31,10 +30,9 @@ public partial class CharacterMenu : CenterContainer
     {
         AddChild(_canvas);
         _canvas.AddChild(_title);
-        _canvas.AddChild(_result);
         _canvas.AddChild(_creator);
         Caption(_title, "D A R K   A R P G", 770, 206, 42);
-        Caption(_title, $"SURVIVE {Crypt.FinalWave} WAVES   ·   ONE LIFE", 770, 276, 15);
+        Caption(_title, $"{Crypt.EndlessThreshold} WAVES   ·   THEN ENDLESS", 770, 276, 15);
         _continue = ActionButton(_title, "Continue", 770, 322, 400, () => Continue?.Invoke(_saves[_index].Path), true);
         _continue.AddThemeFontSizeOverride("font_size", 16);
         _previous = ActionButton(_title, "PreviousRun", 710, 322, 48, () => SelectRun(-1));
@@ -57,7 +55,6 @@ public partial class CharacterMenu : CenterContainer
     public void ShowTitle()
     {
         Show();
-        _result.Hide();
         _creator.Hide();
         _title.Show();
         _notice.Text = "";
@@ -96,21 +93,6 @@ public partial class CharacterMenu : CenterContainer
         _index = (_index + step + _saves.Count) % _saves.Count;
         _continue.Text = $"Continue\n{_saves[_index].Label}";
         _continue.GrabFocus();
-    }
-
-    public void ShowVictory(string summary, Hero hero)
-    {
-        _title.Hide();
-        foreach (var old in _result.GetChildren())
-        {
-            _result.RemoveChild(old);
-            old.QueueFree();
-        }
-        _result.Show();
-        Caption(_result, "Crypt conquered", 770, 206, 38);
-        Caption(_result, summary, 770, 280, 15);
-        ActionButton(_result, "Retry", 770, 356, 400, () => Play?.Invoke(hero), true).GrabFocus();
-        ActionButton(_result, "Main Menu", 770, 422, 400, ShowTitle);
     }
 
     private void BuildCreator()

@@ -40,7 +40,7 @@ public partial class SkillTest : Node
                         var gear = new Gear("Test", slot, new Bonus(), quality);
                         int expected = slot switch
                         {
-                            GearSlot.Weapon => 3,
+                            GearSlot.Weapon or GearSlot.Offhand => 3,
                             GearSlot.Armor => 6,
                             GearSlot.Charm or GearSlot.Ring or GearSlot.Ring2 or GearSlot.Belt or GearSlot.Flask or >= GearSlot.Flask2 => 0,
                             _ => 4

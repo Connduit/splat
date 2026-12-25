@@ -19,7 +19,7 @@ public readonly record struct Loot(int Gold, Gear? Item)
         Quality quality = roll < 5 + 8 * tier ? Quality.Rare :
             roll < 30 + 15 * tier ? Quality.Magic : Quality.Common;
         var slot = Crafting.Bases[random.Next(Crafting.Bases.Length)];
-        int requirement = Math.Max(1, level + random.Next(-2, 2));
+        int requirement = Math.Max(1, level);
         var item = Crafting.Roll(slot, quality, random, requirement, slot == GearSlot.Weapon && random.Next(2) == 1);
         item.Identified = quality == Quality.Common;
         return new(gold, item);

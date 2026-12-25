@@ -70,6 +70,7 @@ public partial class CharacterPanel : ColorRect
     private Player _player = null!;
     private CharacterBuild Build => _player.Build;
     private Label _stats = null!;
+    private Button _refund = null!;
     private Label _points = null!;
 
     public void Bind(Player player)
@@ -85,6 +86,7 @@ public partial class CharacterPanel : ColorRect
         panel.SetAnchorsAndOffsetsPreset(LayoutPreset.Center, LayoutPresetMode.KeepSize);
         BuildNavigation();
         AddChild(_inventory);
+        _inventory.OpenGems = gem => { Open(Key.G); _gems.Select(gem); };
         _inventory.Bind(player, Close, () => Open(Key.P));
         ShortcutButton(panel, "Inventory", Command.Inventory, 32, 24, 210, () => Open(Key.I));
         ShortcutButton(panel, "Stats", Command.Stats, 480, 24, 166, () => Open(Key.C));
@@ -276,11 +278,11 @@ public partial class CharacterPanel : ColorRect
             button.FocusEntered += () => Inspect(index);
             _nodes.Add(button);
         }
-        ActionButton(_treePanel, "Refund All", 852, 24, 190, () =>
+        _refund = ActionButton(_treePanel, "Refund All", 852, 24, 190, () =>
         {
             if (!Build.CanReset)
             {
-                _detail.Text = "Unequip gear that needs passive attributes before refunding all points.";
+                _detail.Text = "Check gold and equipped gear requirements.";
                 return;
             }
             Build.Reset();
@@ -294,10 +296,10 @@ public partial class CharacterPanel : ColorRect
         _route = Build.RouteTo(index);
         _skills.QueueRedraw();
         string state = Build.Learned(index)
-            ? Build.CanRefund(index) ? "Click to refund" : "Check dependent nodes and equipped gear requirements"
+            ? Build.CanRefund(index) ? "Refund · 1 gold" : "Requires 1 gold and no dependencies"
             : Build.Level < ClassPassives.Level(index) ? $"Requires level {ClassPassives.Level(index)}"
             : node.Keystone && Build.HasKeystone ? "Refund your keystone first"
-            : Build.Available(index) ? "Click to learn" : $"{_route.Count} pts to reach · {Build.Points} free";
+            : Build.Available(index) ? "Click to learn" : $"{_route.Count} pts to reach · {(_classView ? Build.ClassPoints : Build.Points)} free";
         _detail.Text = $"{node.Name}   ·   {(node.Keystone ? node.Detail : node.Summary)}   ·   {state}";
     }
 
@@ -352,10 +354,12 @@ public partial class CharacterPanel : ColorRect
         var stats = _player.Stats;
         var effects = Build.Effects;
         _stats.Text = $"STR {stats.Strength}    DEX {stats.Dexterity}    INT {stats.Intelligence}     ·     Damage {_player.AttackDamage:0.##}    Armor {Build.Armor}    Speed {_player.MovementSpeed:0}     ·     Attack rate {Build.AttackRate}%    Skill power {effects.SkillPower}%    Cooldowns {effects.Cooldown}%";
-        _points.Text = _classView ? $"{Build.Origin} paths   ·   Lv {Build.Level}   ·   {Build.Points} points" :
+        _refund.Text = $"Refund All · {Build.ResetCost} gold";
+        _refund.AddThemeFontSizeOverride("font_size", 14);
+        _points.Text = _classView ? $"{Build.Origin} paths   ·   Lv {Build.Level}   ·   {Build.ClassPoints} class points" :
             $"Shared tree   ·   {Build.Points} points   ·   Drag to pan";
-        _detail.Text = _classView ? "Choose any path. Each node costs one passive point. Refund All resets both trees." :
-            "Hover a node to inspect its effect. Refund All resets both trees.";
+        _detail.Text = _classView ? "Gain one class point per level. Refund All resets both trees for 1 gold per point." :
+            "Hover for details. Refund All resets both trees for 1 gold per point.";
         _route = [];
         if (_matches.Count > 0) Inspect(_matches[_match]);
         _inventory.Refresh();

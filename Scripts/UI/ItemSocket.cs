@@ -15,7 +15,7 @@ public partial class ItemSocket : Button
 
     public override Variant _GetDragData(Vector2 atPosition)
     {
-        if (Disabled || Item is not { Identified: true } || GetParent() is not InventoryView view || !view.CanDrag)
+        if (Disabled || Item == null || GetParent() is not InventoryView view || !view.CanDrag)
             return default;
         var preview = new ItemSocket { Size = new(58,58), Flat = true, Preview = true, MouseFilter = MouseFilterEnum.Ignore };
         preview.Display(Item, false);
@@ -23,14 +23,38 @@ public partial class ItemSocket : Button
         return this;
     }
 
+    internal System.Action<Gear>? Stage { get; init; }
+
     public override bool _CanDropData(Vector2 atPosition, Variant data) =>
-        GetParent() is InventoryView view && data.AsGodotObject() is ItemSocket source &&
-        source.GetParent() == view && source.Item is Gear item && view.CanDrop(item, Placeholder);
+        data.AsGodotObject() is ItemSocket source && source.Item is Gear item &&
+        (Stage != null ? source.Placeholder == null && source.GetParent() is InventoryView :
+            GetParent() is InventoryView view && source.GetParent() == view && view.CanDrop(item, Placeholder));
 
     public override void _DropData(Vector2 atPosition, Variant data)
     {
-        if (_CanDropData(atPosition, data))
-            GetParent<InventoryView>().Drop(data.As<ItemSocket>().Item!, Placeholder);
+        if (!_CanDropData(atPosition, data)) return;
+        var gear = data.As<ItemSocket>().Item!;
+        if (Stage != null) Stage(gear);
+        else GetParent<InventoryView>().Drop(gear, Placeholder);
+    }
+
+    public void DisplayGem(Gem gem)
+    {
+        Disabled = false;
+        TooltipText = AccessibilityName = $"{gem.Name} · {gem.Progress}\n" +
+            (gem.Active is Skill active ? SkillBook.Info(active).Description : SkillBook.Description(gem.Modifier, gem.Level));
+        _stack = new Control { Size = Size, MouseFilter = MouseFilterEnum.Ignore };
+        AddChild(_stack);
+        var icon = _stack;
+        icon.Draw += () =>
+        {
+            var color = gem.Active is Skill skill ? new Color(SkillBook.Info(skill).Color) : SupportGrid.Tint(gem.Modifier);
+            icon.DrawSetTransform(Size / 2);
+            icon.DrawCircle(Vector2.Zero, 22, color.Darkened(.75f));
+            icon.DrawCircle(Vector2.Zero, 22, color, false, 2, true);
+            if (gem.Active is Skill s) SkillSlot.DrawGlyph(icon, s, color);
+            else SupportGrid.DrawGlyph(icon, gem.Modifier, color);
+        };
     }
 
     public void DisplayStack(Currency currency, int count)

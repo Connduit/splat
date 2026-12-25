@@ -20,7 +20,7 @@ internal sealed record SavedGear(string Name, GearSlot Slot, Quality Quality, in
         var rolls = row.Slot == GearSlot.Weapon && row.Attribute != null
             ? row.Rolls.Where(r => r.Stat is not (GearStat.Armor or GearStat.Evasion or GearStat.Shield)).ToArray()
             : row.Rolls;
-        var gear = Gear.FromRolls(row.Name, row.Slot, row.Quality, row.Level, rolls, row.TwoHanded, row.Attribute ?? GearAttribute.Str,
+        var gear = Gear.FromRolls(row.Name == "Vault plate" ? Crafting.Name(row.Slot, row.Attribute ?? GearAttribute.Str) : row.Name, row.Slot, row.Quality, row.Level, rolls, row.TwoHanded, row.Attribute ?? GearAttribute.Str,
             row.Weapon ?? (row.Name == "Iron cleaver" ? WeaponType.Axe : null));
         gear.Identified = row.Identified;
         gear.Flask = row.Flask;
@@ -45,7 +45,7 @@ internal sealed record WornSave(SavedGear Gear, int[] Sockets);
 internal sealed record BuildSave(int Level, int Experience, int[] Passives, SavedGear[] Bag, SavedGear[] Stash,
     Dictionary<GearSlot,WornSave> Equipped, Dictionary<GearSlot,SavedGear> Reserve, bool SecondSet,
     Dictionary<Currency,int> Funds, Dictionary<Currency,int> Stored, Dictionary<Stock,SavedGear> Offers,
-    SavedGem[] Gems, Skill?[] Bar, Dictionary<Skill,double> Timers);
+    SavedGem[] Gems, Skill?[] Bar, Dictionary<Skill,double> Timers, SavedGem[]? StoredGems = null);
 
 public sealed partial class CharacterBuild
 {
@@ -59,7 +59,8 @@ public sealed partial class CharacterBuild
             Enum.GetValues<Currency>().ToDictionary(c => c, c => Amount(c)), _stored,
             _offers.Where(p => p.Value != null).ToDictionary(p => p.Key, p => SavedGear.From(p.Value!)),
             gems.Select(SavedGem.From).ToArray(), Enumerable.Range(0, SkillBook.Keys.Length).Select(i => Skills[i]).ToArray(),
-            Enum.GetValues<Skill>().Where(Skills.Known).ToDictionary(s => s, Skills.Remaining));
+            Enum.GetValues<Skill>().Where(Skills.Known).ToDictionary(s => s, Skills.Remaining),
+            _storedGems.Select(SavedGem.From).ToArray());
     }
 
     // Called once on a freshly configured player before the HUD is bound.
@@ -76,20 +77,25 @@ public sealed partial class CharacterBuild
         foreach (var (kind, count) in state.Funds) ChangeCurrency(kind, count);
         foreach (var (kind, count) in state.Stored) _stored[kind] = count;
         foreach (var (stock, gear) in state.Offers) _offers[stock] = gear.Restore();
+        foreach (var g in state.StoredGems ?? []) _storedGems.Add(Gem.Restore(g.Active, g.Modifier, g.Level, g.Experience));
         foreach (var gem in state.Gems)
             Skills.TransferSharedGem(Gem.Restore(gem.Active, gem.Modifier, gem.Level, gem.Experience), false);
         foreach (var (slot, entry) in state.Equipped)
         {
             var item = entry.Gear.Restore();
             _equipped.Add(slot, item);
-            for (int i = 0; i < entry.Sockets.Length; i++)
+            for (int i = 0; i < Math.Min(item.SocketCount, entry.Sockets.Length); i++)
             {
                 int index = entry.Sockets[i];
                 if (index >= 0 && !Skills.Socket(item, i, Skills.Owned[index]))
                     throw new InvalidDataException("Invalid gem socket");
             }
         }
-        Skills.RestoreBar(state.Bar, state.Timers);
+        Skills.RestoreBar(state.Bar.Select(s => s.HasValue && Skills.Source(s.Value) == null ? null : s).ToArray(), state.Timers);
+        // Old runs allowed unlimited loose gems and a fourth shield socket.
+        // Keep overflow accessible without hiding it beyond the inventory grid.
+        foreach (var gem in LooseGems.Skip(System.Math.Max(0, Capacity - PackedSlots)).ToArray())
+            MoveGem(gem, true);
         ApplyPassives();
     }
 }
@@ -119,7 +125,7 @@ internal sealed record RunSave(int Version, string Name, Archetype Class, string
     public static RunSave Read(string path)
     {
         var run = JsonSerializer.Deserialize<RunSave>(File.ReadAllText(path), Options);
-        if (run is not { Version: 1, Player.Health: > 0, Build.Level: > 0, Wave: >= 1 and <= Crypt.FinalWave } ||
+        if (run is not { Version: 1, Player.Health: > 0, Build.Level: > 0, Wave: >= 1 } ||
             !Enum.IsDefined(run.Class) || !Enum.IsDefined(run.Difficulty)) throw new InvalidDataException();
         return run;
     }

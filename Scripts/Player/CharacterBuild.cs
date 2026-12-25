@@ -116,6 +116,7 @@ public sealed class Gear(string name, GearSlot slot, Bonus bonus, Quality qualit
     {
         GearSlot.Weapon => twoHanded ? 6 : 3,
         GearSlot.Armor => 6,
+        GearSlot.Offhand => 3,
         GearSlot.Flask or GearSlot.Charm or GearSlot.Ring or GearSlot.Belt => 0,
         _ => 4
     }];
@@ -159,7 +160,9 @@ public sealed partial class CharacterBuild
     public int Experience { get; private set; }
     public int NextLevel => 100 + 50 * (Level - 1);
     public int Gold { get; private set; }
-    public int Points => 3 + (Level - 1) - _learned.Count;
+    public int Points => Level + 2 - _learned.Count(i => i < Tree.Count);
+    public int ClassPoints => System.Math.Max(0, Level - 1 - _learned.Count(i => i >= Tree.Count));
+    public int ResetCost => _learned.Count;
     public event System.Action<string>? Rewarded;
     public static readonly GearSlot[] FlaskSlots =
         [GearSlot.Flask, GearSlot.Flask2, GearSlot.Flask3, GearSlot.Flask4, GearSlot.Flask5];
@@ -197,14 +200,19 @@ public sealed partial class CharacterBuild
 
     public bool MeetsRequirements(Gear item) => Level >= item.RequiredLevel && item.MeetsAttribute(Stats);
 
+    private static int ReturnSlots(Gear? gear) => gear == null ? 0 : 1 + gear.Sockets.Count(g => g != null);
+
     public bool CanEquip(Gear item, GearSlot slot)
     {
         if (!item.Identified || !_items.Contains(item) || !MeetsRequirements(item)) return false;
+        int returned = ReturnSlots(Worn(slot)) + (item.TwoHanded ? ReturnSlots(Worn(GearSlot.Offhand)) : 0);
+        if (UsedSlots - 1 + returned > Capacity && returned > 0) return false;
         if (slot == GearSlot.Offhand)
             return !HandsFull && (item.Slot == GearSlot.Offhand || item.Slot == GearSlot.Weapon && !item.TwoHanded);
-        if (Crafting.Base(item.Slot) != Crafting.Base(slot)) return false;
-        return !item.TwoHanded || !BagFull || Worn(slot) == null || Worn(GearSlot.Offhand) == null;
+        return Crafting.Base(item.Slot) == Crafting.Base(slot);
     }
+
+    public bool CanUnequip(Gear item) => Equipped(item) && UsedSlots + ReturnSlots(item) <= Capacity;
 
     public bool Toggle(Gear item, GearSlot? destination = null)
     {
@@ -216,7 +224,7 @@ public sealed partial class CharacterBuild
         var previous = Worn(slot);
         if (item == previous)
         {
-            if (BagFull) return false;
+            if (!CanUnequip(item)) return false;
             _equipped.Remove(slot);
             _items.Add(item);
         }
@@ -256,7 +264,7 @@ public sealed partial class CharacterBuild
     public bool Root(int index) => index < Tree.Count ? index == FirstPath * Passive.BranchSize :
         (index - Tree.Count) % ClassPassives.PathSize == 0;
 
-    public bool Available(int index) => Points > 0 && Level >= ClassPassives.Level(index) && !Learned(index) &&
+    public bool Available(int index) => (index < Tree.Count ? Points : ClassPoints) > 0 && Level >= ClassPassives.Level(index) && !Learned(index) &&
         (!Node(index).Keystone || !HasKeystone) && (Root(index) || ClassPassives.Neighbors(index).Any(Learned));
 
     // Walk back to the nearest allocated node without forcing a keystone choice.
@@ -286,7 +294,7 @@ public sealed partial class CharacterBuild
 
     public bool CanRefund(int index)
     {
-        if (!Learned(index)) return false;
+        if (Funds < 1 || !Learned(index)) return false;
         var pending = new Queue<int>(_learned.Where(Root));
         var reached = new HashSet<int>();
         while (pending.TryDequeue(out int current))
@@ -307,7 +315,7 @@ public sealed partial class CharacterBuild
 
     public void Refund(int index)
     {
-        if (!CanRefund(index)) return;
+        if (!CanRefund(index) || !SpendGold(1)) return;
         _learned.Remove(index);
         ApplyPassives();
     }
@@ -318,10 +326,10 @@ public sealed partial class CharacterBuild
         return _equipped.Values.All(item => item.MeetsAttribute(stats));
     }
 
-    public bool CanReset => SupportsEquipment([]);
+    public bool CanReset => Funds >= ResetCost && SupportsEquipment([]);
     public void Reset()
     {
-        if (!CanReset) return;
+        if (!CanReset || !SpendGold(ResetCost)) return;
         _learned.Clear();
         ApplyPassives();
     }
@@ -353,7 +361,7 @@ public sealed partial class CharacterBuild
             var orb = (Orb)System.Random.Shared.Next(_orbs.Length);
             if (!CollectOrb(orb)) overflow = orb;
         }
-        Rewarded?.Invoke($"+{xp} XP" + (Level > previous ? $"   Level {Level}  +1 skill point" : ""));
+        Rewarded?.Invoke($"+{xp} XP" + (Level > previous ? $"   Level {Level}  +1 shared and +1 class point" : ""));
         return overflow;
     }
 
@@ -361,6 +369,21 @@ public sealed partial class CharacterBuild
     {
         Gold += amount;
         Rewarded?.Invoke($"+{amount} gold");
+    }
+
+    public bool AutoFlask(Gear item) => Crafting.Base(item.Slot) == GearSlot.Flask &&
+        MeetsRequirements(item) && Worn(Target(item)) == null;
+
+    public bool Pickup(Gear item)
+    {
+        if (Equipped(item) || _items.Contains(item) || _stash.Contains(item)) return false;
+        if (!AutoFlask(item)) return Store(item);
+        item.Identified = true;
+        item.Slot = Target(item);
+        _equipped.Add(item.Slot, item);
+        Recalculate();
+        Rewarded?.Invoke($"Equipped {item.Name}");
+        return true;
     }
 
     public bool Store(Gear item)
@@ -382,8 +405,7 @@ public sealed partial class CharacterBuild
     public bool BuySkill(Skill skill)
     {
         int cost = SkillBook.Info(skill).Price;
-        if (Skills.Known(skill) || Gold < cost) return false;
-        Gold -= cost;
+        if (Skills.Known(skill) || BagFull || !SpendGold(cost)) return false;
         Skills.Learn(skill);
         Rewarded?.Invoke($"Bought {SkillBook.Info(skill).Name}  −{cost} gold");
         return true;
@@ -393,8 +415,7 @@ public sealed partial class CharacterBuild
     {
         if (support == Support.None || !System.Enum.IsDefined(support)) return false;
         int cost = SkillBook.Price(support);
-        if (Gold < cost) return false;
-        Gold -= cost;
+        if (BagFull || !SpendGold(cost)) return false;
         Skills.AddSupport(support);
         Rewarded?.Invoke($"Bought {support}  −{cost} gold");
         return true;
@@ -407,8 +428,7 @@ public sealed partial class CharacterBuild
 
     public bool RefreshStock()
     {
-        if (Gold < RefreshPrice) return false;
-        Gold -= RefreshPrice;
+        if (!SpendGold(RefreshPrice)) return false;
         foreach (var stock in new[] { Stock.Blade, Stock.Mail, Stock.Charm, Stock.Greatsword })
         {
             var old = _offers[stock]!;
@@ -427,10 +447,9 @@ public sealed partial class CharacterBuild
     public bool Buy(Stock stock)
     {
         int cost = Trade.Price(stock);
-        if (Gold < cost) return false;
         var item = Offer(stock);
         if (item == null ? !CanRefill : BagFull) return false;
-        Gold -= cost;
+        if (!SpendGold(cost)) return false;
         if (item == null)
         {
             foreach (var flask in Flasks) flask.Charges = Gear.MaxCharges;
@@ -465,8 +484,7 @@ public sealed partial class CharacterBuild
     public const int ScrollPrice = 2;
     public bool BuyScroll()
     {
-        if (!CanCarry(Currency.Scroll) || Gold < ScrollPrice) return false;
-        Gold -= ScrollPrice;
+        if (!CanCarry(Currency.Scroll) || !SpendGold(ScrollPrice)) return false;
         Scrolls++;
         return true;
     }
@@ -476,8 +494,7 @@ public sealed partial class CharacterBuild
 
     public bool MakeScroll()
     {
-        if (!CanCarry(Currency.Scroll) || !Materials.Covers(ScrollCost)) return false;
-        Materials -= ScrollCost;
+        if (!CanCarry(Currency.Scroll) || !SpendMaterials(ScrollCost)) return false;
         Scrolls++;
         return true;
     }
@@ -525,9 +542,8 @@ public sealed partial class CharacterBuild
     public Gear? Craft(GearSlot slot, Quality quality, bool twoHanded = false, GearAttribute attribute = GearAttribute.Str, WeaponType? weapon = null)
     {
         var cost = Crafting.Cost(quality);
-        if (!Materials.Covers(cost) || BagFull) return null;
+        if (BagFull || !SpendMaterials(cost)) return null;
         var item = Crafting.Roll(slot, quality, System.Random.Shared, Level, twoHanded, attribute, weapon ?? WeaponType.Sword);
-        Materials -= cost;
         _items.Add(item);
         return item;
     }
@@ -536,9 +552,9 @@ public sealed partial class CharacterBuild
     {
         int index = _items.IndexOf(item);
         int cost = Trade.ForgeCost(item);
-        if ((index < 0 && !Equipped(item)) || !item.Identified || item.Quality == Quality.Rare || Gold < cost) return false;
+        if ((index < 0 && !Equipped(item)) || !item.Identified || item.Quality == Quality.Rare) return false;
         var improved = Trade.Improve(item);
-        Gold -= cost;
+        if (improved.Bonus == item.Bonus || !SpendGold(cost)) return false;
         Replace(item, improved, index);
         Rewarded?.Invoke($"Upgraded {item.Name}  −{cost} gold");
         return true;

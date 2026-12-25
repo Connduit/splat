@@ -37,7 +37,7 @@ Use `godot-mono --path . -- --touch` to preview the layout on desktop. The touch
 
 ## Crypt survival
 
-Clear 15 waves on one life. Every enemy hunts you immediately. Clear a regular wave for a five-second break. Boss breaks wait for manual confirmation. Loot stays on the floor across waves. Visit Mara for trading and skills, Bram for forging, the chest for storage or Vey for wave options. The countdown continues while shopping or managing gear. Press **Enter** or **Num Enter** during gameplay to turn off automatic waves. If the arena is clear, the same press starts the next wave. Talk to Vey to re-enable automatic starts.
+Survive 15 waves on one life to unlock endless waves. Every enemy hunts you immediately. Clear a regular wave for a five-second break. Boss breaks wait for manual confirmation. Loot stays on the floor across waves. Visit Mara for trading and skills, Bram for forging, the chest for storage or Vey for wave options. The countdown continues while shopping or managing gear. Press **Enter** or **Num Enter** during gameplay to turn off automatic waves. If the arena is clear, the same press starts the next wave. Talk to Vey to re-enable automatic starts.
 
 | Wave | Guardian | Dodge |
 | --- | --- | --- |
@@ -47,11 +47,11 @@ Clear 15 waves on one life. Every enemy hunts you immediately. Clear a regular w
 
 Guardians give one second of warning. Pillars provide cover. Specials deal 150% melee damage before resistance and have a four-second recovery during which the boss can still attack normally.
 
-After waves **5, 10 and 15**, clear all remaining enemies and reinforcements to unlock shared deposits. The timer stops so you can collect drops and use the **Shared chest**. Talk to Vey to start the next wave or claim victory after wave 15.
+Every fifth wave ends with a boss break. Clearing it opens bank deposits and permanently subtracts 20 percentage points from fire, cold, lightning and chaos resistance for this run. Resistances can go negative. Press **Enter** or talk to Vey when ready. After clearing wave 15 you enter **Endless**. Guardians repeat in order every five waves and enemies gain additional health and damage with every wave.
 
-The shared chest holds 32 gear items, currency and gems on the current device. Unequip items or unsocket gems before depositing them. You can withdraw at any time via **Chest → View shared chest**. A withdrawal moves the item into the current run. Deposit it again at a later boss break to keep it. Gear rolls, identification, requirements, flask charges and gem XP are saved in `user://shared-chest.json`.
+The bank holds 32 gear items, currency and gems on the current device. Unequip items or unsocket gems before depositing them. You can withdraw at any time via **Chest → View bank**. A withdrawal moves the item into the current run. Deposit it again at a later boss break to keep it. Gear rolls, identification, requirements, flask charges and gem XP are saved in `user://shared-chest.json`.
 
-Victory or death ends the run. **Retry** keeps your character selection and difficulty and starts a fresh build. Only shared deposits persist.
+Death ends the run. **Retry** keeps your character selection and difficulty and starts a fresh build. Only bank deposits persist.
 
 ## Character stats, inventory and passive skills
 
@@ -71,7 +71,7 @@ Press **C** to see attributes, combat stats and level progress. All heroes start
 
 Sweep and Piercing Shot use accuracy. Arcane Burst and active gems bypass accuracy. Normal enemy attacks can be evaded. Guardian specials require dodging. Hit chance is accuracy / (accuracy + 10) and evade chance is evasion / (evasion + 1000). Fractional chances accumulate across hits. After armor, shield absorbs damage before life. Shield regenerates at 20% of maximum per second only while no enemy is pursuing or attacking you and at least two seconds have passed since you dealt or took damage.
 
-Press **I** to equip a main hand, offhand, helmet, body armor, gloves, boots, belt, amulet, two rings and five flasks. Equip two **1H** weapons to dual wield, or pair one with a shield. Both weapons contribute their full bonuses and have independent gem links. A **2H** weapon uses both hands and doubles the base damage range. Equipping it returns displaced gear to the backpack and gems to storage. A full backpack blocks the swap if both hands hold gear. All weapon types can drop, appear in Mara’s refreshed stock or be crafted at Bram. Rings and flasks fill empty slots first. The **Swap** button switches both hands between two sets, returning the outgoing gems to storage. Only the active set grants bonuses.
+Press **I** to equip a main hand, offhand, helmet, body armor, gloves, boots, belt, amulet, two rings and five flasks. Equip two **1H** weapons to dual wield, or pair one with a shield. Both weapons contribute their full bonuses and have independent gem links. A **2H** weapon uses both hands and doubles the base damage range. Equipping it returns displaced gear to the backpack and gems to the backpack. A full backpack blocks the swap if both hands hold gear. All weapon types can drop, appear in Mara’s refreshed stock or be crafted at Bram. Rings and flasks fill empty slots first. The **Swap** button switches both hands between two sets, returning the outgoing gems to the backpack. Only the active set grants bonuses.
 
 Weapons have no attribute base. Weapons and shields require 10 points at item level 1, plus one per additional required level. Any class can meet these requirements through passive points.
 
@@ -83,19 +83,19 @@ Weapons have no attribute base. Weapons and shields require 10 points at item le
 
 Unequip dependent items before refunding the passives they require. A reserve set with unmet requirements stays stored until you meet them again.
 
-Armor, shields and jewelry have defensive bases. Each defense point grants 1 armor on STR gear, 20 evasion on DEX gear or 5 energy shield on INT gear. Every 10 points of the matching attribute grant another defense point. Shields require STR regardless of defensive base.
+Armor, shields and jewelry have implicit defensive bases. Plate uses STR, leather uses DEX and cloth uses INT. Each item allows three prefixes and three suffixes. Implicit modifiers are separate. Each defense point grants 1 armor on STR gear, 20 evasion on DEX gear or 5 energy shield on INT gear. Every 10 points of the matching attribute grant another defense point. Shields require STR regardless of defensive base.
 
-The backpack holds 16 items and starts with six. Drops require between two levels below and one level above your current level, with a minimum of level 1. Crafted and refreshed vendor items match your level. Red-tinted items require a higher level or more attribute points. Equipped gear frees its backpack slot. Swap directly with another item even when full. Removing gear without a replacement requires a free slot. Hover or focus an item to see its quality, type, requirements, sockets and rolled stats. Click an item to equip or unequip it. You can also drag identified gear onto a compatible slot, including a specific hand or ring slot. Drag worn gear back onto the backpack grid to unequip it.
+The backpack holds 16 items and starts with six. Drops match monster level, calculated as wave number plus the difficulty and rank bonuses. Crafted and refreshed vendor items match your level. Red-tinted items require a higher level or more attribute points. Equipped gear frees its backpack slot. Swaps require space for all displaced items and loose gems. Removing gear without a replacement requires a free slot. Hover or focus an item to see its quality, type, requirements, sockets and rolled stats. Click an item to equip or unequip it. You can also drag identified gear onto a compatible slot, including a specific hand or ring slot. Drag worn gear back onto the backpack grid to unequip it.
 
 ### Flask belt
 
-Press **1–5** or tap the corresponding HUD flask. Every run starts with five empty flask slots. Life flasks restore 35 health and Mana flasks restore 25 mana. Hybrid flasks restore 20 health and 15 mana. Each holds nine charges, spends three per use and regains one per kill while equipped. A flask spends nothing if it cannot restore anything. Find flasks as loot or craft them at the forge. Their resistance bonuses apply while equipped.
+Press **1–5** or tap the corresponding HUD flask. Every run starts with five empty flask slots. A level-eligible flask pickup automatically identifies and fills an empty slot, even with a full backpack. Life flasks restore 35 health and Mana flasks restore 25 mana. Hybrid flasks restore 20 health and 15 mana. Each holds nine charges, spends three per use and regains one per kill while equipped. A flask spends nothing if it cannot restore anything. Find flasks as loot or craft them at the forge. Their resistance bonuses apply while equipped.
 
 ### Passive tree
 
 Press **P** to spend your three starting points. Each class starts at the gold marker on its own +3 attribute node. Three travel nodes separate each pair of class starts. Gain +3 to your class attribute, then +1 to all attributes, then +3 to the destination attribute. Reaching the other starting node costs four additional points. Each branch has nine nodes and two routes to its keystone. Only one keystone can be active.
 
-Select **Warrior paths**, **Ranger paths** or **Mage paths** on the passive screen to see your class’s three exclusive trees. Each tree splits into two branches. Roots unlock at level 2, branches at level 3 and final nodes at level 5. Mix paths freely using the same points as the shared tree. Each node costs one point. Click a learned leaf to refund it. **Refund All** resets both trees.
+Select **Warrior paths**, **Ranger paths** or **Mage paths** on the passive screen to see your class’s three exclusive trees. Each tree splits into two branches. Roots unlock at level 2, branches at level 3 and final nodes at level 5. Mix paths freely using dedicated class points. Each node costs one point. Click a learned leaf to refund it for one gold. **Refund All** resets both trees.
 
 | Class | First path | Second path | Third path |
 | --- | --- | --- | --- |
@@ -124,9 +124,9 @@ Diamonds mark keystones. The six outer keystones share the one-keystone limit wi
 | Veil | Nightfall | +30% to each resistance | Zero armor |
 | Titan | Overrun | +60% damage against enemies below half health | −15% damage against other targets |
 
-Click a learned node to refund it if every dependent node still has a path to your class marker. **Refund All** resets the tree for free. Changing maximum HP or mana never refills a pool. Removing capacity caps the current value at the new maximum.
+Click a learned node to refund it if every dependent node still has a path to your class marker. **Refund All** resets both trees for one gold per allocated node. Changing maximum HP or mana never refills a pool. Removing capacity caps the current value at the new maximum.
 
-Each kill grants XP and flask charges. The gold bar below your skills tracks progress toward the next level. Each character level-up restores health and mana to full and grants one passive point. Level 2 takes 100 XP and each following level requires 50 more than the previous one. Excess XP carries forward. Damage bonuses increase every default attack, armor reduces physical hits to a minimum of one damage, and speed bonuses add together. Combat continues in all three panels. Esc closes them. Gear and gems stay with you across waves. Store valuables in the shared chest before ending the run. C, I and P are reserved for these panels.
+Each kill grants XP and flask charges. The gold bar below your skills tracks progress toward the next level. Each character level-up restores health and mana to full and grants one shared point and one class point. Level 2 takes 100 XP and each following level requires 50 more than the previous one. Excess XP carries forward. Damage bonuses increase every default attack, armor reduces physical hits to a minimum of one damage, and speed bonuses add together. Combat continues in all three panels. Esc closes them. Gear and gems stay with you across waves. Store valuables in the bank before ending the run. C, I and P are reserved for these panels.
 
 ## Difficulty and loot
 
@@ -156,11 +156,11 @@ Click a resident or their nameplate, or press **Space** within 82 pixels. Only o
 | Mara, west corner (upper) | Refill all equipped flasks for 3 gold or buy gear for 10–25. Refresh gear for 5 gold to reroll all four offers with a 20% chance of Rare per item. Select Sell, choose spare gear, then confirm. Common, Magic and Rare gear sell for 2, 5 and 8 gold. Equipped items are protected. |
 | Bram, west corner (lower) | Preview and confirm an upgrade from Common to Magic for 6 gold or Magic to Rare for 12. Equipped items stay equipped. |
 
-Open the **Chest** between Mara and Bram. The 32-slot chest opens on the left and your inventory opens on the right. Click backpack items to deposit them or stored items to withdraw them. The supply buttons move iron, dust, scrolls and orbs together. Open **Currency** for separate stacks, including gold. Choose one unit or the full stack, then click a stack on either side. Gold, iron and dust deposit buttons appear below your backpack. On the shared **Gems** tab, click loose gems below your backpack to deposit them. Stored items are safe from bulk sales and recycling. Withdraw supplies before crafting. Only the run chest resets. Switch to the shared chest to access deposits from prior runs.
+Open the **Chest** between Mara and Bram. The 32-slot chest opens on the left and your inventory opens on the right. Click backpack items to deposit them or stored items to withdraw them. The supply buttons move iron, dust, scrolls and orbs together. Currency stacks sit below stored gear. Choose one unit or the full stack, then click a stack on either side. Gold, iron and dust deposit buttons appear below your backpack. Click loose gems to deposit them and open **Gems** to withdraw them. Stored items are safe from bulk sales and recycling. Purchases and crafting spend carried resources first, then chest resources. Enable **Use bank** at Mara or Bram to cover any remaining cost from the bank. The option starts off on each load and also applies to passive refunds. Only the chest resets. Switch to the bank to access deposits from prior runs.
 
 ### Active skills
 
-Every class starts with four empty slots and its basic right-click attack. Visit **Mara → Skills** to buy active skills with gold. Buy support gems under **Mara → Supports**. Search supports by name in the shop or the Gems panel. Hover a square icon for price, effect and compatible skills. Click to buy at Mara or select a stored copy in Gems. Both kinds start in gem storage. Open **G** and socket them in equipped gear. An active gem fills a free hotbar slot when socketed. Use the key buttons in the shop to move or swap skills, or replace one when all four slots are filled. A replaced skill stays learned for this run. Reassignment keeps cooldowns intact.
+Every class starts with four empty slots and its basic right-click attack. Visit **Mara → Skills** to buy active skills with gold. Buy support gems under **Mara → Supports**. Search supports by name in the shop or the Gems panel. Hover a square icon for price, effect and compatible skills. Click to buy at Mara or select a stored copy in Gems. Each loose gem occupies a backpack slot. When loading older saves, excess loose gems and gems displaced by the smaller shield layout go to the chest if the backpack is full. Click one to select it for socketing. Open **G** and socket them in equipped gear. An active gem fills a free hotbar slot when socketed. Click a HUD slot (including an empty **+**) or use the key buttons in the shop to move or swap skills, or replace one when all four slots are filled. A replaced skill stays learned for this run. Reassignment keeps cooldowns intact.
 
 Tap or hold **Q, E, R, F** to cast. Aim with the mouse. The HUD shows cooldowns and insufficient mana. Mana regenerates at 5 per second during play. Damage scales with your character’s attack damage.
 
@@ -178,9 +178,9 @@ The table shows base effects. Each point of the associated attribute adds 2% to 
 
 ### Linked sockets
 
-Equip items with **I** and press **G** to manage gems. Body armor and two-handed weapons have 6 linked sockets. Each one-handed weapon has 3, including an offhand weapon. Shields, helmets, gloves and boots have 4 each. Rings, amulets, belts and flasks have no sockets or links. Rarity does not affect socket count. Use the Gear button to cycle through equipped items. All sockets on a single item form one group and accept any gem. Select a stored active or support gem and click an empty socket. Click a filled socket to remove it. Bind socketed abilities with the Q, E, R and F buttons.
+Equip items with **I** and press **G** to manage gems. Body armor and two-handed weapons have 6 linked sockets. Each one-handed weapon has 3, including an offhand weapon. Shields have 3. Helmets, gloves and boots have 4 each. Rings, amulets, belts and flasks have no sockets or links. Rarity does not affect socket count. Use the Gear button to cycle through equipped items. All sockets on a single item form one group and accept any gem. Select a stored active or support gem and click an empty socket. Click a filled socket to remove it. Bind socketed abilities with the Q, E, R and F buttons.
 
-Every compatible active in a row benefits from all its supports. Each support can appear once per item. Green indicates an active support and muted red means no compatible skill. For example, Storm Lance and Inferno can share Rime and Drain on one two-handed weapon. Hover the hotbar to see the resulting links. Forging preserves gems. Unequipping returns gems to the panel and removes those abilities from the bar. Cooldowns keep running during gameplay.
+Every compatible active in a row benefits from all its supports. Each support can appear once per item. Each socket keeps its gem color. Hover a support to check compatibility. For example, Storm Lance and Inferno can share Rime and Drain on one two-handed weapon. Hover the hotbar to see the resulting links. Forging preserves gems. Unequipping returns gems to the backpack and removes those abilities from the bar. Cooldowns keep running during gameplay.
 
 Each equipped gem earns the full XP from each kill even if you never cast it. Stored gems earn none. Gems start at level 1 and need 100 × current level XP to advance, carrying excess XP up to level 20. **G** shows individual levels and progress. Each active level adds 8% of base power to damage. Each support copy levels independently. When more than one copy is stored, socketing selects the most experienced one first.
 
@@ -216,13 +216,13 @@ Kills award a random orb with a chance of 15% plus 7 percentage points per loot 
 
 Unidentified Magic and Rare items show their base icon with a red **?** badge in the upper-right corner. Identification reveals their properties and removes the badge. Purchased and crafted gear is already identified. Choose **Identify All** at Bram to reveal every unidentified backpack item for free. To identify individual items away from the forge, buy identification scrolls from **Mara → Buy** for 2 gold each, or spend 2 iron per scroll at **Bram → Craft** or **Inventory → Make scroll**. Recycling two Common items supplies 2 iron. Identification scrolls and each type of orb occupy one backpack slot per stack. Gold, iron and dust use separate counters. Full bags accept additions to existing stacks. New orb types stay on the ground until a slot opens. Tap a marked item to reveal its stats. Each inventory identification consumes one scroll. Equip it with another tap once you meet the level requirement. Unidentified gear can be sold, stored or recycled, but cannot be equipped, upgraded or modified with orbs.
 
-Hold **Shift** over gear to see the actual rolls and inclusive ranges. On a touchscreen, enable **Ranges** in the bag and tap gear to inspect without changing equipment. Switch it off to resume normal actions. Base rolls use T1 for levels 1–4, T2 for 5–8 and so on. Secondary stats with a single range stay at T1. Repeated rolls of one resistance appear separately. Fixed bonuses have no random range.
+Hold **Shift** over gear to see the actual rolls, inclusive ranges and stat changes compared with equipped gear. On a touchscreen, enable **Ranges** in the bag and tap gear to inspect without changing equipment. Switch it off to resume normal actions. Base rolls use T1 for levels 1–4, T2 for 5–8 and so on. Secondary stats with a single range stay at T1. Repeated rolls of one resistance appear separately. Fixed bonuses have no random range.
 
 ### Selling and crafting
 
 At Mara, open **Sell** and enable **Quick Sell** to immediately sell each clicked item for the displayed price. Switching tabs or leaving resets the toggle. **Sell All** always requires confirmation. Review the count and gold total, then confirm to sell every unequipped item, including rares. Equipped items cannot be sold or recycled.
 
-At Bram, choose **Recycle**, select spare gear and confirm its destruction. Toggle **Quick Recycle** in that tab to dismantle each clicked item immediately. Either mode offers **Recycle All** with a material preview and confirmation. This includes rare backpack items and excludes equipped gear. **Craft** lets you choose a quality and click a recipe to spend materials immediately. Iron and dust stack outside the backpack and last for the run.
+At Bram, choose **Sell** or **Recycle**. Click or drag backpack gear into the offer, click offered items to remove them and confirm the displayed total. Leaving cancels the offer. Toggle **Quick Recycle** in that tab to dismantle each clicked item immediately. Either mode offers **Recycle All** with a material preview and confirmation. This includes rare backpack items and excludes equipped gear. **Craft** lets you choose a quality and click a recipe to spend materials immediately. Iron and dust stack outside the backpack and last for the run.
 
 | Quality | Recycle yield | Craft cost | Random properties |
 | --- | --- | --- | --- |
@@ -261,9 +261,9 @@ The main scene is Scenes/UI/Main.tscn. Choose **New Character**, enter a name (1
 - Settings toggles the HUD and cycles camera zoom through 100%, 125% and 150%. HUD and zoom settings last for the session.
 - Exit to Main Menu and Quit Game both ask for confirmation before saving your living character.
 
-Choose **Continue** on the title screen to resume a living character. Use the arrows to choose among multiple saved characters. Each save in `user://runs` keeps the current wave, living enemies, loot, gear, run chest, linked gems and passive choices. The shared chest stays separate.
+Choose **Continue** on the title screen to resume a living character. Use the arrows to choose among multiple saved characters. Each save in `user://runs` keeps the current wave, living enemies, loot, gear, run chest, linked gems and passive choices. The bank stays separate.
 
-Returning to the title, quitting through the menu or closing the window saves the run. Continuing consumes that save. Leave normally to save again. Death and victory end the run permanently. There is no crash recovery.
+Returning to the title, quitting through the menu or closing the window saves the run. Continuing consumes that save. Leave normally to save again. Death ends the run permanently. There is no crash recovery.
 
 Scenes/Environment/Crypt.tscn remains playable on its own. Crypt projects grid coordinates onto 128 × 64 diamonds. Masonry creates static collision polygons matching each block's footprint. The scene sorts by foot position for depth. All graphics are drawn locally with Godot primitives.
 

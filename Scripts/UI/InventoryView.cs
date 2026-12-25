@@ -20,6 +20,7 @@ public partial class InventoryView : Panel
     private static readonly Color Gold = new("e4bd80");
 
     private Action<int>? _deposit;
+    public Action<Gem>? OpenGems { get; set; }
     public Action? EquipmentChanged { get; set; }
 
     public void Bind(Player player, Action close, Action? passives, Action<int>? deposit = null)
@@ -137,7 +138,11 @@ public partial class InventoryView : Panel
                 _deposit(Array.IndexOf(_bag, socket));
                 return;
             }
-            if (socket.Item == null) return;
+            if (socket.Item == null)
+            {
+                if (Build.GemAt(Array.IndexOf(_bag, socket)) is Gem gem) OpenGems?.Invoke(gem);
+                return;
+            }
             if (_selectedOrb is Orb orb)
             {
                 var target = socket.Item;
@@ -170,7 +175,7 @@ public partial class InventoryView : Panel
             }
             bool changed = Build.Toggle(item);
             RefreshEquipment();
-            if (!changed) _space.Text = item.Slot == GearSlot.Offhand && Build.HandsFull ? "Remove the two-handed weapon first." : !Build.MeetsRequirements(item) ? $"Requires {item.Requirements}" : "Backpack full. Free a slot or swap gear directly.";
+            if (!changed) _space.Text = item.Slot == GearSlot.Offhand && Build.HandsFull ? "Remove the two-handed weapon first." : !Build.MeetsRequirements(item) ? $"Requires {item.Requirements}" : "Free backpack space for returning gear and gems.";
         };
         socket.MouseEntered += () => Inspect(socket);
         socket.FocusEntered += () => Inspect(socket);
@@ -182,7 +187,7 @@ public partial class InventoryView : Panel
     internal bool CanDrag => _selectedOrb == null && !_ranges.ButtonPressed;
 
     internal bool CanDrop(Gear item, GearSlot? slot) => CanDrag &&
-        (slot is GearSlot target ? Build.CanEquip(item, target) : Build.Equipped(item) && !Build.BagFull);
+        (slot is GearSlot target ? Build.CanEquip(item, target) : Build.CanUnequip(item));
 
     internal void Drop(Gear item, GearSlot? slot)
     {
@@ -221,6 +226,24 @@ public partial class InventoryView : Panel
         _title.Modulate = tint;
         string properties = !item.Identified ? "Unidentified" :
             _shift || _ranges.ButtonPressed ? item.Ranges : item.Bonus.Describe("\n");
+        if (_shift && item.Identified && !Build.Equipped(item))
+        {
+            var replaced = new[] { Build.Worn(Build.Target(item)) ?? Build.Worn(Crafting.Base(item.Slot)), item.TwoHanded ? Build.Worn(GearSlot.Offhand) : null }
+                .OfType<Gear>().ToArray();
+            if (replaced.Length > 0)
+            {
+                var next = GearRoll.FixedStats(item.EffectiveBonus(Build.Stats));
+                var old = replaced.SelectMany(g => GearRoll.FixedStats(g.EffectiveBonus(Build.Stats))).ToArray();
+                var changes = Enum.GetValues<GearStat>().Select(stat =>
+                {
+                    int delta = next.Where(r => r.Stat == stat).Sum(r => r.Value) - old.Where(r => r.Stat == stat).Sum(r => r.Value);
+                    string unit = stat is >= GearStat.Speed and <= GearStat.Chaos ? "%" : "";
+                    return delta == 0 ? "" : $"{stat} {delta:+0;-0}{unit}";
+                }).Where(s => s != "").ToArray();
+                properties += "\n\nCompared with " + string.Join(" + ", replaced.Select(g => g.Name)) +
+                    "\n" + (changes.Length == 0 ? "Same stats" : string.Join("\n", changes.Chunk(3).Select(row => string.Join("   ", row))));
+            }
+        }
         string sockets = Crafting.Base(item.Slot) == GearSlot.Flask
             ? $"{item.FlaskEffect} · {item.Charges}/{Gear.MaxCharges} charges"
             : item.SocketCount > 0 ? $"{item.SocketCount} linked sockets" : "";
@@ -232,6 +255,7 @@ public partial class InventoryView : Panel
     {
         _detail.Size = new(_card.Size.X, _detail.GetMinimumSize().Y);
         _card.Size = new(_card.Size.X, _detail.Position.Y + _detail.Size.Y + 18);
+        _card.Position = new(-458, Mathf.Min(346, Size.Y - _card.Size.Y - 14));
         _card.Show();
     }
 
@@ -256,12 +280,19 @@ public partial class InventoryView : Panel
         else Refresh();
     }
 
+    internal void MarkOffered(System.Collections.Generic.List<Gear> offered)
+    {
+        foreach (var slot in _bag)
+            if (slot.Item is Gear gear && offered.Contains(gear)) slot.Modulate = new Color("81776c");
+    }
+
     public void Refresh(bool canDeposit = true)
     {
         var hero = _player.GetNode<Adventurer>("Adventurer").Appearance;
         _swap.Text = Build.SecondSet ? "Set II  →  Swap I" : "Set I  →  Swap II";
-        _swap.TooltipText = $"Reserve: {Build.Reserve(GearSlot.Weapon)?.Name ?? "empty"} / {Build.Reserve(GearSlot.Offhand)?.Name ?? "empty"}\nSwapping returns hand gems to storage.";
-        _swap.Disabled = Build.BlockedReserve != null;
+        _swap.TooltipText = $"Reserve: {Build.Reserve(GearSlot.Weapon)?.Name ?? "empty"} / {Build.Reserve(GearSlot.Offhand)?.Name ?? "empty"}\nSwapping returns hand gems to the backpack.";
+        _swap.Disabled = Build.BlockedReserve != null || !Build.CanReturnHandGems;
+        if (!Build.CanReturnHandGems) _swap.TooltipText += "\nFree backpack space for hand gems.";
         if (Build.BlockedReserve is Gear blocked) _swap.TooltipText += $"\n{blocked.Name} requires {blocked.Requirements}";
         _level.Text = $"{hero.Name}   ·   {hero.Class}   ·   Level {Build.Level}   ·   {Build.Experience}/{Build.NextLevel} XP";
         _stats.Text = $"Damage  {_player.AttackDamage:0.##}     /     Armor  {Build.Armor}     /     Speed  {_player.MovementSpeed:0}     /     HP  {_player.Health.Current}/{_player.Health.Maximum}";
@@ -271,7 +302,7 @@ public partial class InventoryView : Panel
         if (_scroll != null)
         {
             _scroll.Text = $"Make scroll · 2 iron     Owned ×{Build.Scrolls}";
-            _scroll.Disabled = !Build.CanCarry(Currency.Scroll) || !Build.Materials.Covers(CharacterBuild.ScrollCost);
+            _scroll.Disabled = !Build.CanCarry(Currency.Scroll) || !Build.Supplies.Covers(CharacterBuild.ScrollCost);
         }
         foreach (var slot in Enum.GetValues<GearSlot>())
             _rack[(int)slot].Display(Build.Worn(slot), false);
@@ -282,9 +313,11 @@ public partial class InventoryView : Panel
             _bag[i].Display(item, false);
             if (Build.StackAt(i) is Currency stack) _bag[i].DisplayStack(stack, Build.Amount(stack));
             var slot = _bag[i];
+            var gem = Build.GemAt(i);
+            if (gem != null) slot.DisplayGem(gem);
             if (_deposit != null)
             {
-                slot.Disabled = !canDeposit || (item == null && Build.StackAt(i) == null);
+                slot.Disabled = !canDeposit || (item == null && gem == null && Build.StackAt(i) == null);
                 slot.MouseDefaultCursorShape = slot.Disabled ? CursorShape.Arrow : CursorShape.PointingHand;
             }
             else if (slot.StackOrb is Orb orb)

@@ -4,8 +4,13 @@ using System.Linq;
 
 public enum GearStat { Damage, Armor, Speed, Fire, Lightning, Cold, Chaos, Evasion, Shield }
 
-public readonly record struct GearRoll(GearStat Stat, int Value, int Minimum, int Maximum, int Tier)
+public enum Affix { Auto, Implicit, Prefix, Suffix }
+
+public readonly record struct GearRoll(GearStat Stat, int Value, int Minimum, int Maximum, int Tier, Affix Kind = Affix.Auto)
 {
+    public static Affix ExplicitKind(GearStat stat) =>
+        stat is >= GearStat.Speed and <= GearStat.Chaos ? Affix.Suffix : Affix.Prefix;
+
     public static GearRoll Fixed(GearStat stat, int value) => new(stat, value, value, value, 0);
 
     public static GearRoll[] FixedStats(Bonus b)
@@ -25,26 +30,49 @@ public readonly record struct GearRoll(GearStat Stat, int Value, int Minimum, in
     // Convert old armor rolls, including their tier bounds, once when constructing the item.
     public static GearRoll[] ForBase(IReadOnlyList<GearRoll> rolls, GearSlot slot, GearAttribute attribute)
     {
-        if (!Gear.Scales(slot)) return rolls.ToArray();
+        bool scales = Gear.Scales(slot);
         var result = new List<GearRoll>();
         foreach (var roll in rolls)
         {
-            if (roll.Stat != GearStat.Armor || attribute == GearAttribute.Str) result.Add(roll);
+            if (!scales || roll.Stat != GearStat.Armor || attribute == GearAttribute.Str) result.Add(roll);
             else
             {
                 int factor = attribute == GearAttribute.Dex ? Gear.EvasionPerPoint : Gear.ShieldPerPoint;
                 result.Add(new(attribute == GearAttribute.Dex ? GearStat.Evasion : GearStat.Shield,
-                    roll.Value * factor, roll.Minimum * factor, roll.Maximum * factor, roll.Tier));
+                    roll.Value * factor, roll.Minimum * factor, roll.Maximum * factor, roll.Tier, roll.Kind));
             }
         }
-        if (!result.Any(r => r.Stat is GearStat.Armor or GearStat.Shield or GearStat.Evasion))
+        var defense = attribute switch
+        {
+            GearAttribute.Dex => GearStat.Evasion,
+            GearAttribute.Int => GearStat.Shield,
+            _ => GearStat.Armor
+        };
+        if (scales && !result.Any(r => r.Stat == defense && r.Kind is Affix.Auto or Affix.Implicit))
             result.Add(attribute switch
             {
                 GearAttribute.Dex => Fixed(GearStat.Evasion, Gear.EvasionPerPoint),
                 GearAttribute.Int => Fixed(GearStat.Shield, Gear.ShieldPerPoint),
                 _ => Fixed(GearStat.Armor, 1)
             });
-        return result.ToArray();
+        // Old saves predate affix tags. Their first matching defense is the base.
+        bool needsBase = scales && !result.Any(r => r.Kind == Affix.Implicit && r.Stat == defense);
+        int prefixes = 0, suffixes = 0;
+        var normalized = new List<GearRoll>();
+        foreach (var roll in result)
+        {
+            var kind = roll.Kind;
+            if (kind == Affix.Auto && needsBase && roll.Stat == defense)
+            {
+                needsBase = false;
+                kind = Affix.Implicit;
+            }
+            if (kind == Affix.Auto)
+                kind = ExplicitKind(roll.Stat);
+            if (kind == Affix.Prefix && ++prefixes > 3 || kind == Affix.Suffix && ++suffixes > 3) continue;
+            normalized.Add(roll with { Kind = kind });
+        }
+        return normalized.ToArray();
     }
 
     public override string ToString()
@@ -52,6 +80,6 @@ public readonly record struct GearRoll(GearStat Stat, int Value, int Minimum, in
         string unit = Stat is >= GearStat.Speed and <= GearStat.Chaos ? "%" : "";
         string name = Stat is >= GearStat.Fire and <= GearStat.Chaos ? $"{Stat} resistance" : Stat == GearStat.Shield ? "Energy shield" : Stat.ToString();
         string range = Minimum == Maximum ? "Fixed" : $"T{Tier}   ·   {Minimum}–{Maximum}{unit}";
-        return $"{name}   +{Value}{unit}     ({range})";
+        return $"{Kind} · {name}   +{Value}{unit}     ({range})";
     }
 }

@@ -26,13 +26,12 @@ public partial class GameHud : Control
         {
             int left = crypt.Remaining;
             string goal = left > 0 ? $"Hollows remaining   ·   {left}"
-                : crypt.BossCleared ? "Boss cleared · Shared deposits open"
+                : crypt.BossCleared ? "Bank deposits open · −20% all resistances"
                 : crypt.AutoWaves ? $"Next wave in {Mathf.CeilToInt(crypt.WaveCountdown)}s"
                 : "Wave cleared   ·   Auto off";
             if (crypt.Incoming > 0)
                 goal = $"{left - crypt.Incoming} active   ·   {crypt.NextPack} arriving in {Mathf.CeilToInt(crypt.ArrivalTime)}s";
-            if (left == 0 && crypt.Wave < Crypt.FinalWave) goal += $"\n{Keybinds.Label(Command.Wave)} · Start next wave manually";
-            else if (left == 0) goal += "\nVisit Vey to claim victory";
+            if (left == 0) goal += $"\n{Keybinds.Label(Command.Wave)} · Start next wave manually";
             else if (!crypt.AutoWaves) goal += "   ·   Auto off";
             var guardian = Crypt.GuardianName(crypt.Wave);
             mission.Text = $"{crypt.Location}\n{goal}" + (guardian == null ? "" : $"\n{guardian}");
@@ -96,6 +95,8 @@ public partial class GameHud : Control
             fade.TweenCallback(Callable.From(notice.QueueFree));
         }
         UpdateProgress();
+        build.FundsChanged += UpdateProgress;
+        TreeExiting += () => build.FundsChanged -= UpdateProgress;
         build.Rewarded += ShowReward;
         TreeExiting += () => build.Rewarded -= ShowReward;
 

@@ -16,9 +16,10 @@ public partial class HollowTest : Node
             hero.RewardKill(4);
             hero.RewardKill(0);
             hero.Learn(first);
-            if (!hero.Learned(first) || hero.Points != 3 || hero.Available(first + 1))
+            if (!hero.Learned(first) || hero.Points != 4 || hero.ClassPoints != 0 || hero.Available(first + 1))
                 throw new Exception("Class path level gate or point cost");
             for (int i = 0; i < 12; i++) hero.RewardKill(4);
+            hero.CollectGold(20);
             hero.Reset();
             hero.Learn(hero.FirstPath * Passive.BranchSize);
             foreach (int path in new[] { 0, 5, 10 })
@@ -37,6 +38,7 @@ public partial class HollowTest : Node
             }
         }
         var build = new CharacterBuild();
+        build.CollectGold(50000);
         for (int i = 0; i < 300; i++) build.RewardKill(2);
         foreach (var role in new[] { Archetype.Warrior, Archetype.Mage, Archetype.Ranger })
         {
@@ -121,6 +123,7 @@ public partial class HollowTest : Node
         foreach (int step in build.RouteTo(Find(Trait.Nightfall))) build.Learn(step);
         if (build.Armor != 0 || build.Resistance(IncomingDamage.Chaos) < 30 ||
             build.RouteTo(Find(Trait.Frenzy)).Count > 0) throw new Exception("Nightfall tradeoff failed");
+        build.CollectGold(100);
         build.Reset();
         if (build.Armor != 3 || build.Resistance(IncomingDamage.Chaos) != 0) throw new Exception("Reset failed");
         foreach (int step in build.RouteTo(Find(Trait.Starwell))) build.Learn(step);
@@ -145,6 +148,8 @@ public partial class HollowTest : Node
         if (b.Toggle(sword) || b.Skills.Source(Skill.Frost) != off || !b.Equipped(main))
             throw new Exception("Full bag disrupted both hands");
         b.Sell(b.Items[^1]);
+        if (b.Toggle(sword)) throw new Exception("Must reserve space for the loose gem");
+        b.Sell(b.Items[^1]);
         if (!b.Toggle(sword) || !b.HandsFull || b.Worn(GearSlot.Offhand) != null || b.Damage != 20 ||
             b.Skills.Source(Skill.Frost) != null || !b.Items.Contains(off) || !b.Items.Contains(main) || b.Toggle(shield))
             throw new Exception("Two-handed replacement failed");
@@ -161,6 +166,32 @@ public partial class HollowTest : Node
 
     private static void CheckGear()
     {
+        var old = new CharacterBuild();
+        var legacyShield = new Gear("Shield", GearSlot.Offhand, new());
+        old.Store(legacyShield);
+        old.Toggle(legacyShield);
+        while (!old.BagFull) old.Store(new Gear("Extra", GearSlot.Boots, new()));
+        var save = old.Capture();
+        save.Equipped[GearSlot.Offhand] = new(SavedGear.From(legacyShield), [-1, -1, -1, 0]);
+        var migrated = new CharacterBuild();
+        migrated.Restore(save with { Gems = [new(Skill.Frost, Support.None, 3, 42)],
+            Bar = [Skill.Frost, null, null, null] });
+        if (migrated.UsedSlots != CharacterBuild.Capacity || migrated.Skills[0] != null ||
+            migrated.StoredGems.Single() is not { Active: Skill.Frost, Level: 3, Experience: 42 })
+            throw new Exception("Legacy socket overflow");
+        var reloaded = new CharacterBuild();
+        reloaded.Restore(migrated.Capture());
+        reloaded.Sell(reloaded.Items[0]);
+        if (!reloaded.MoveGem(reloaded.StoredGems.Single(), false) ||
+            reloaded.GemAt(CharacterBuild.Capacity - 1)?.Active != Skill.Frost)
+            throw new Exception("Stored gem did not survive reload");
+
+        var capped = Gear.FromRolls("Test", GearSlot.Armor, Quality.Rare, 1,
+            Enumerable.Repeat(GearRoll.Fixed(GearStat.Damage, 1), 5)
+                .Concat(Enumerable.Repeat(GearRoll.Fixed(GearStat.Fire, 1), 5)).ToArray());
+        if (capped.Rolls.Count != 7 || capped.Rolls.Count(r => r.Kind == Affix.Implicit) != 1 ||
+            capped.Bonus != new Bonus(Power: 3, Guard: 1, Fire: 3))
+            throw new Exception("Affix cap counted implicit defense or allowed extra modifiers");
         var weaponRandom = new Random(41);
         foreach (var role in Enum.GetValues<Archetype>())
         {
@@ -187,6 +218,7 @@ public partial class HollowTest : Node
         var veteran = new CharacterBuild();
         while (veteran.Level < 7) veteran.RewardKill(4);
         var heavyAxe = new Gear("Heavy axe", GearSlot.Weapon, new(Power: 5), requiredLevel: 7, twoHanded: true, weapon: WeaponType.Axe);
+        veteran.CollectGold(1);
         veteran.Store(heavyAxe);
         if (veteran.Toggle(heavyAxe)) throw new Exception("Ignored STR requirement");
         veteran.Learn(0);
@@ -259,17 +291,17 @@ public partial class HollowTest : Node
 
         b = new CharacterBuild();
         CheckTwoHanded();
-        var ring = new Gear("Ward", GearSlot.Ring, new(Fire: 50, Lightning: 20, Cold: 30, Chaos: 40), requiredLevel: 2);
+        var ring = new Gear("Ward", GearSlot.Ring, new(Fire: 50, Lightning: 20, Cold: 30), requiredLevel: 2);
         if (!b.Store(ring) || b.Toggle(ring)) throw new Exception("Level gate failed");
         b.RewardKill(4);
         b.RewardKill(0);
         if (!b.Toggle(ring) || b.Mitigate(100, IncomingDamage.Fire) != 50 ||
             b.Mitigate(100, IncomingDamage.Lightning) != 80 || b.Mitigate(100, IncomingDamage.Cold) != 70 ||
-            b.Mitigate(100, IncomingDamage.Chaos) != 60 || b.Mitigate(100, IncomingDamage.Physical) != 98)
+            b.Mitigate(100, IncomingDamage.Chaos) != 100 || b.Mitigate(100, IncomingDamage.Physical) != 98)
             throw new Exception("Resistance mismatch");
-        var second = new Gear("Ward", GearSlot.Ring, new(Fire: 40));
+        var second = new Gear("Ward", GearSlot.Ring, new(Fire: 40, Chaos: 40));
         b.Store(second);
-        if (!b.Toggle(second) || b.Worn(GearSlot.Ring2) != second || b.Resistance(IncomingDamage.Fire) != 75)
+        if (!b.Toggle(second) || b.Worn(GearSlot.Ring2) != second || b.Resistance(IncomingDamage.Fire) != 75 || b.Mitigate(100, IncomingDamage.Chaos) != 60)
             throw new Exception("Second ring or cap failed");
         var random = new Random(42);
         foreach (var slot in Enum.GetValues<GearSlot>())
@@ -333,6 +365,9 @@ public partial class HollowTest : Node
             throw new Exception("Full bag accepted a new stack or spent resources");
         if (!bag.CollectOrb(Orb.Chaos) || bag.Count(Orb.Chaos) != 2 || bag.UsedSlots != CharacterBuild.Capacity)
             throw new Exception("Failed to merge into a full bag");
+        var flask = new Gear("Life flask", GearSlot.Flask, new());
+        if (!bag.Pickup(flask) || bag.Worn(GearSlot.Flask) != flask || !bag.BagFull)
+            throw new Exception("Empty flask slot should accept pickup with a full pack");
         bag.SellAll();
         if (bag.UsedSlots != 1 || bag.Count(Orb.Chaos) != 2) throw new Exception("Bulk sale lost currency");
         bag.MoveCurrency(Currency.Chaos, true);
@@ -372,7 +407,7 @@ public partial class HollowTest : Node
         {
             var item = Loot.Roll(3, random, 8).Item;
             if (item == null) continue;
-            if (item.Identified != (item.Quality == Quality.Common) || item.Bonus != GearRoll.Total(item.Rolls))
+            if (item.RequiredLevel != 8 || item.Identified != (item.Quality == Quality.Common) || item.Bonus != GearRoll.Total(item.Rolls))
                 throw new Exception("Drop quality or roll totals");
             foreach (var roll in item.Rolls)
                 if (roll.Value < roll.Minimum || roll.Value > roll.Maximum) throw new Exception("Roll outside tier");
@@ -388,6 +423,10 @@ public partial class HollowTest : Node
         if (build.Level != 2 || build.Experience != 20 || build.Points != 3)
             throw new Exception("XP carryover or point allocation failed");
         build.Reset();
+        if (!build.Learned(0)) throw new Exception("Free refund");
+        build.CollectGold(1);
+        build.Reset();
+        if (build.Gold != 0 || build.ClassPoints != 1) throw new Exception("Refund cost or pool");
         if (build.Points != 4) throw new Exception("Refund lost level points");
 
         var relic = new Gear("Relic", GearSlot.Charm, new Bonus(Guard: 1), Quality.Rare);

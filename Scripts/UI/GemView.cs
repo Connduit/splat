@@ -49,7 +49,7 @@ public partial class GemView : Panel
         Render("Buy gems from Mara. Socketed gems earn full kill XP. Removing a gem keeps its level and XP.");
     }
 
-    private void Select(Gem gem)
+    internal void Select(Gem gem)
     {
         _selected = gem;
         Render(gem.Active == null ? $"{gem.Name}   ·   {SkillBook.Description(gem.Modifier, gem.Level)}   ·   Choose an empty socket."
@@ -91,6 +91,11 @@ public partial class GemView : Panel
                 if (i > 0) _page.AddChild(new ColorRect { Color = new("bb935f"), Position = new(x-12,y+25), Size = new(12,3) });
                 var button = Choice($"Socket{slot}{i}", gem == null ? "+ Empty" : $"{gem.Name}\n{gem.Progress}", x, y, 135, () =>
                 {
+                    if (gem != null && _player.Build.BagFull)
+                    {
+                        _hint.Text = "Free a backpack slot before removing a gem.";
+                        return;
+                    }
                     if (gem != null) Book.Remove(gear, index);
                     else if (_selected == null || !Book.Socket(gear, index, _selected))
                     {
@@ -98,13 +103,14 @@ public partial class GemView : Panel
                         return;
                     }
                     Refresh();
-                }, gem?.Active != null);
+                }, false);
+                if (gem != null) button.Modulate = gem.Active is Skill active
+                    ? new Color(SkillBook.Info(active).Color) : SupportGrid.Tint(gem.Modifier);
                 button.AddThemeFontSizeOverride("font_size", 11);
                 if (gem?.Active is Skill skill) button.TooltipText = $"Supports · {Book.Linked(skill)}";
                 else if (gem != null)
                 {
                     bool linked = gear.Sockets.Any(g => g?.Active is Skill s && SkillBook.Compatible(s, gem.Modifier));
-                    button.Modulate = new Color(linked ? "92e9c6" : "d49a8a");
                     button.TooltipText = SkillBook.Description(gem.Modifier, gem.Level) + (linked ? "" : "\nNo compatible active gem in this row.");
                 }
             }

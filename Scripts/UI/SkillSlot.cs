@@ -13,6 +13,27 @@ public partial class SkillSlot : Control
     private bool _emptyMana;
     private static readonly Color Brass = new("deb379");
 
+    public override void _GuiInput(InputEvent input)
+    {
+        if (input is not InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left }) return;
+        AcceptEvent();
+        var book = Player.Build.Skills;
+        if (book.Owned.Count == 0) return;
+        var menu = new PopupMenu();
+        AddChild(menu);
+        foreach (var skill in System.Enum.GetValues<Skill>())
+            if (book.Source(skill) != null) menu.AddItem(SkillBook.Info(skill).Name, (int)skill);
+        if (menu.ItemCount == 0)
+        {
+            menu.AddItem("Socket a skill gem first");
+            menu.SetItemDisabled(0, true);
+        }
+        menu.IdPressed += id => book.Equip((Skill)id, Index);
+        menu.PopupHide += menu.QueueFree;
+        menu.ResetSize();
+        menu.Popup(new Rect2I((Vector2I)GetScreenPosition() - new Vector2I(0, menu.Size.Y), menu.Size));
+    }
+
     public override void _Process(double delta)
     {
         var book = Player.Build.Skills;
@@ -33,7 +54,7 @@ public partial class SkillSlot : Control
             var info = book.Effective(selected);
             TooltipText = $"{info.Name}   ·   {book.ActiveGem(selected)?.Progress}\n   {info.Mana} mana   ·   {info.Cooldown:0.##}s\n{info.Description}\n{book.Preview(selected, Player.Stats, _damage)}   ·   Support: {link}";
         }
-        else TooltipText = "Buy skills at Mara. Socket gems in the Gems panel.";
+        else TooltipText = "Click to assign a socketed skill.";
         QueueRedraw();
     }
 

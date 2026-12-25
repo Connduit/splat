@@ -7,6 +7,7 @@ public partial class Hollow : CharacterBody2D
     public GuardianAttack? Special { get; set; }
     public WarningZone[] Warnings { get; private set; } = [];
     private double _warningTime, _specialCooldown;
+    public int Level => GetParent<Crypt>().Wave + Tier;
     public int Tier { get; private set; }
     [Export] public int MaxHealth { get; set; } = 30;
     [Export] public int Damage { get; set; } = 8;
@@ -35,8 +36,9 @@ public partial class Hollow : CharacterBody2D
         var crypt = GetParent<Crypt>();
         int cleared = crypt.Wave - 1;
         Tier = Loot.Tier(crypt.Difficulty, Rank);
-        MaxHealth += Tier * 12 + cleared * 3;
-        Damage += Tier * 3 + cleared / 2;
+        int endless = Mathf.Max(0, crypt.Wave - Crypt.EndlessThreshold);
+        MaxHealth += Tier * 12 + cleared * 3 + endless * 6;
+        Damage += Tier * 3 + cleared / 2 + endless;
         Health = new(MaxHealth);
         _agent = GetNode<NavigationAgent2D>("Navigation");
         _player = GetNode<Player>("../Player");

@@ -35,7 +35,7 @@ public partial class LootDrop : Node2D
         _delay -= delta;
         if (_delay > 0) return;
         var build = _player.Build;
-        bool full = DroppedOrb is Orb orb ? !build.CanCarry(orb) : Contents.Item != null && build.BagFull;
+        bool full = DroppedOrb is Orb orb ? !build.CanCarry(orb) : Contents.Item != null && build.BagFull && !build.AutoFlask(Contents.Item);
         if (_full != full)
         {
             _full = full;
@@ -49,7 +49,7 @@ public partial class LootDrop : Node2D
             RefreshVisibility();
         }
         if (_full || (Contents.Item != null && _filter.SkipExcluded && !Included)) return;
-        if (DroppedOrb is Orb drop ? build.CollectOrb(drop) : Contents.Item == null || build.Store(Contents.Item)) QueueFree();
+        if (DroppedOrb is Orb drop ? build.CollectOrb(drop) : Contents.Item == null || build.Pickup(Contents.Item)) QueueFree();
     }
 
     public static Color Tint(Quality quality) => quality switch

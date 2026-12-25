@@ -57,6 +57,38 @@ public partial class MenuTest : Node
         main.RunDirectory = ProjectSettings.GlobalizePath($"user://runs-test-{Guid.NewGuid()}");
     }
 
+    private static void CheckSpending(Crypt crypt, string path)
+    {
+        var build = new CharacterBuild();
+        var bank = build.Bank = new SharedChest(crypt, build, path);
+        try
+        {
+            build.CollectGold(22);
+            build.ChangeCurrency(Currency.Iron, 6);
+            build.ChangeCurrency(Currency.Dust, 3);
+            foreach (var kind in new[] { Currency.Gold, Currency.Iron, Currency.Dust })
+                if (!bank.MoveFunds(kind, true, int.MaxValue)) throw new Exception("Bank setup");
+            build.CollectGold(12);
+            build.MoveCurrency(Currency.Gold, true, 9);
+            if (!build.Buy(Stock.Charm) || build.Gold != 0 || build.Amount(Currency.Gold, true) != 2 ||
+                build.Buy(Stock.Blade) || bank.Count(Currency.Gold) != 22)
+                throw new Exception("Gold order or bank opt-in");
+            build.RecycleAll();
+            build.TransferSupplies(true);
+            build.ChangeCurrency(Currency.Iron, 1);
+            if (build.Craft(GearSlot.Armor, Quality.Rare) != null || build.Materials.Iron != 1)
+                throw new Exception("Partial debit on failed craft");
+            build.UseBank = true;
+            int iron = build.Amount(Currency.Iron, true);
+            if (!build.Buy(Stock.Blade) || bank.Count(Currency.Gold) != 9 ||
+                build.Craft(GearSlot.Armor, Quality.Rare) == null || build.Materials != default ||
+                build.Amount(Currency.Iron, true) != iron - 4 || bank.Count(Currency.Iron) != 6 ||
+                new SharedChest(crypt, build, path).Count(Currency.Dust) != 1)
+                throw new Exception("Mixed payment did not persist the exact deficit");
+        }
+        finally { System.IO.File.Delete(path); }
+    }
+
     public override async void _Ready()
     {
         try
@@ -291,6 +323,7 @@ public partial class MenuTest : Node
                 throw new Exception("Outer search did not center cluster");
             Query("");
             Click("FitTree");
+            player.Build.CollectGold(4);
             Click("Passive9");
             Click("Passive10");
             Click("Passive11");
@@ -409,12 +442,17 @@ public partial class MenuTest : Node
                     throw new Exception($"Wave restart failed {wave} {crypt.Wave} {crypt.Remaining} hp {player.Health.Current} gold {player.Build.Gold}");
             }
             Talk("Merchant");
+            if (player.Build.UseBank) throw new Exception("Bank must start disabled");
+            Click("UseBank");
+            if (!player.Build.UseBank) throw new Exception("Bank toggle failed");
+            Click("UseBank");
             Click("BuyBlade");
             if (player.Build.Gold != 9) throw new Exception("Overspent");
             Click("BuyRefill");
             Click("Sell");
-            if (Find("Item4").GetNode<ItemSocket>("Icon").Item != wand) throw new Exception("Sale icon");
-            Click("Item4");
+            if (((ItemSocket)Find("Deposit4")).Item != wand) throw new Exception("Sale icon");
+            Drag("Deposit4", "Offer0");
+            if (((ItemSocket)Find("Offer0")).Item != wand) throw new Exception("Drag to sale tray");
             Click("ConfirmTrade");
             if (player.Build.Gold != 14 || player.Build.Items.Count != 5 || player.Build.CanRefill)
                 throw new Exception("Merchant transaction failed");
@@ -464,7 +502,7 @@ public partial class MenuTest : Node
             if (!Find("QuickSell").Text.EndsWith("Off")) throw new Exception("Quick Sell persisted between visits");
             Click("QuickSell");
             if (player.Build.Sell(weapon)) throw new Exception("Equipped gear sold");
-            Click("Item15");
+            Click("Deposit15");
             if (player.Build.Gold != 24 || player.Build.Items.Count != 15)
                 throw new Exception("Quick Sell failed");
             Click("Leave");
@@ -479,7 +517,7 @@ public partial class MenuTest : Node
                 throw new Exception("Equipped gear recycled");
             foreach (int index in new[] { 14, 13 })
             {
-                Click("Item" + index);
+                Click("Deposit" + index);
                 Click("ConfirmTrade");
             }
             if (player.Build.Materials != new Materials(2,0)) throw new Exception("Salvage yield failed");
@@ -498,6 +536,7 @@ public partial class MenuTest : Node
                 player.Build.Items[^1].Weapon != WeaponType.Wand || player.Build.Materials != default ||
                 player.Build.Items.Count != 14) throw new Exception("Craft failed");
             Click("Leave");
+            foreach (var spare in player.Build.Items.TakeLast(3).ToArray()) player.Build.Transfer(spare, true);
             Talk("Merchant");
             Click("Skills");
             foreach (var skill in Enum.GetValues<Skill>())
@@ -564,6 +603,14 @@ public partial class MenuTest : Node
             Click("SocketWeapon2");
             Press(Key.G);
             if (!player.Build.Toggle(chestArmor)) throw new Exception("Remove body armor");
+            var empty = bar.GetNode<SkillSlot>("SlotR");
+            empty._GuiInput(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true });
+            var choices = empty.GetChildren().OfType<PopupMenu>().Single();
+            if (choices.ItemCount != 2) throw new Exception("HUD must list equipped skills");
+            choices.EmitSignal(PopupMenu.SignalName.IdPressed, (long)Skill.Frost);
+            choices.Hide();
+            if (player.Build.Skills[2] != Skill.Frost) throw new Exception("HUD assignment failed");
+            player.Build.Skills.Equip(Skill.Frost, 0);
             Talk("Merchant");
             Click("Skills");
             Click("LanceQ");
@@ -572,6 +619,7 @@ public partial class MenuTest : Node
             if (player.Build.Skills[0] != Skill.Lance || player.Build.Skills[1] != Skill.Frost)
                 throw new Exception("Skill assignment failed");
             Click("Leave");
+            foreach (var spare in player.Build.Stash.ToArray()) player.Build.Transfer(spare, false);
             Talk("Merchant");
             Click("Sell");
             if (!Find("QuickSell").Text.EndsWith("Off")) throw new Exception("Quick Sell persisted between visits");
@@ -601,7 +649,7 @@ public partial class MenuTest : Node
             Talk("Smith");
             Click("Recycle");
             Click("QuickRecycle");
-            Click("Item1");
+            Click("Deposit1");
             if (player.Build.Materials != new Materials(1,0)) throw new Exception("Quick recycle");
             Click("RecycleAll");
             if (player.Build.Items.Count != 1) throw new Exception("Premature recycling");
@@ -636,7 +684,6 @@ public partial class MenuTest : Node
             Click("Depositsupplies");
             if (player.Build.Materials != default || player.Build.Stash.Count != 1)
                 throw new Exception("Deposit failed");
-            Click("Currency");
             foreach (var currency in Enum.GetValues<Currency>())
                 if (FindChild(currency + "Icon", true, false) is not Control icon || !icon.IsVisibleInTree())
                     throw new Exception($"Missing {currency} icon");
@@ -668,14 +715,14 @@ public partial class MenuTest : Node
             if (!Find("Gear2").TooltipText.Contains("Identification scroll ×1"))
                 throw new Exception("Missing scroll stack");
             Click("Gear1");
-            if (!Find("Gear2").TooltipText.Contains("Chaos orb ×1") || Find("Gear3").TooltipText != "")
+            if (!Find("Gear2").TooltipText.Contains("Chaos orb ×1") || !Find("Gear3").TooltipText.Contains("Rime") || Find("Gear4").TooltipText != "")
                 throw new Exception("Consuming the last scroll did not free its slot");
             if (!hidden.Identified || unidentified.AccessibilityName.Contains("Unidentified") || player.Build.Scrolls != 0 || player.Build.Equipped(hidden))
                 throw new Exception("Scroll identification failed");
             void Shift(bool pressed) => SendInput(new InputEventKey
                 { Keycode = Key.Shift, PhysicalKeycode = Key.Shift, Pressed = pressed }, true);
             Shift(true);
-            if (!details.Text.Contains("6–8") || !details.Text.Contains("T2"))
+            if (!details.Text.Contains("6–8") || !details.Text.Contains("T2") || !details.Text.Contains("Compared with"))
                 throw new Exception("Missing tier ranges " + details.Text);
             Shift(false);
             if (details.Text.Contains("6–8")) throw new Exception("Shift stuck");
@@ -751,26 +798,29 @@ public partial class MenuTest : Node
                 {
                     crypt.SetAutoWaves(true);
                     crypt._PhysicsProcess(10);
-                    if (!crypt.BossCleared || crypt.Wave != wave || crypt.Finished)
+                    if (player.Build.ResistancePenalty != wave / 5 * 20 || !crypt.BossCleared || crypt.Wave != wave || crypt.Finished)
                         throw new Exception("Skipped boss storage");
                     for (int frame = 0; frame < 16; frame++)
                         await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
                     if (wave == 5)
                     {
+                        CheckSpending(crypt, main.VaultPath + ".payments");
                         player.Build.Skills.Stored(Support.Rime)!.Gain(125);
                         Talk("Chest");
                         Click("Deposit1");
                         if (player.Build.Items.Contains(hidden)) throw new Exception("Gear deposit failed");
-                        Click("Currency");
                         Click("DepositGold");
                         Click("Gems");
-                        Click("DepositGem0");
+                        Click("Deposit" + (player.Build.UsedSlots - 1));
                         Click("Leave");
                     }
                     if (wave == 15)
                     {
                         Talk("Caller");
-                        Click("Claimvictory");
+                        Click("StartWave");
+                        if (!crypt.Endless || crypt.Wave != 16 || player.Build.ResistancePenalty != 60 ||
+                            Crypt.GuardianName(20) == null) throw new Exception("Endless transition");
+                        player.Health.SetCurrent(0);
                         break;
                     }
                 }
@@ -791,18 +841,14 @@ public partial class MenuTest : Node
                     spawned.Any(other => other != m && other.Position.DistanceTo(m.Position) < 22)))
                     throw new Exception("Unsafe survival spawn");
             }
-            async System.Threading.Tasks.Task Retry(bool died = false)
+            async System.Threading.Tasks.Task Retry()
             {
                 for (int i = 0; i < 4; i++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
-                if (died)
-                {
-                    Escape();
-                    if (!GetTree().Paused || player.CanProcess() || !hud.IsVisibleInTree() ||
+                Escape();
+                if (!GetTree().Paused || player.CanProcess() || !hud.IsVisibleInTree() ||
                         main.GetNode<Player>("Crypt/Player") != player || !Find("DeathMainMenu").IsVisibleInTree())
                         throw new Exception("Death dialog did not preserve the paused arena");
-                }
-                else if (main.HasNode("Crypt")) throw new Exception("Victory did not end the run");
-                Click(died ? "DeathRetry" : "Retry");
+                Click("DeathRetry");
                 if (GetTree().Paused) throw new Exception("Retry left game paused");
                 player = main.GetNode<Player>("Crypt/Player");
                 hud = (GameHud)main.FindChild("GameHud", true, false);
@@ -877,7 +923,7 @@ public partial class MenuTest : Node
             Press(Key.P);
             Click("ClassTree");
             Click("Passive" + ClassPassives.Start);
-            if (player.Stats.Intelligence != 20 || player.Build.Points != 3) throw new Exception("Mage path purchase");
+            if (player.Stats.Intelligence != 20 || player.Build.Points != 4 || player.Build.ClassPoints != 0) throw new Exception("Mage path purchase");
             Click("RefundAll");
             Escape();
             var arena = main.GetNode<Crypt>("Crypt");
@@ -896,7 +942,7 @@ public partial class MenuTest : Node
                 if (!shop) Escape();
             }
             player.Health.SetCurrent(0);
-            await Retry(died: true);
+            await Retry();
             if (hud.GetNode<ProgressBar>("Bar/Experience").Value != 0) throw new Exception("XP bar did not reset");
             player.Position = new(80, 96);
             Escape();
@@ -1023,7 +1069,7 @@ public partial class MenuTest : Node
             GC.Collect();
             GC.WaitForPendingFinalizers();
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
-            GD.Print("PASS 15 survival waves, victory, defeat and retry, guardians, navigation, quick sell, recycling, crafting, wave caller, trading, smithing, inventory, passives, HUD and menu navigation, name validation, customization, pause, rebinding, settings, drag and drop, saved runs and exit");
+            GD.Print("PASS endless waves, bank deposits, defeat and retry, guardians, navigation, quick sell, recycling, crafting, wave caller, trading, smithing, inventory, passives, HUD and menu navigation, name validation, customization, pause, rebinding, settings, drag and drop, saved runs and exit");
             GetTree().Quit();
         }
         catch (Exception error)

@@ -9,22 +9,23 @@ public partial class Crypt : Node2D
     private static Vector2 Tile(int x, int y) => new((x - y) * 64, (x + y) * 32);
 
     private (StringName Name, Vector2 Position, MonsterRank Rank)[] _spawns = [];
-    public const int FinalWave = 15;
-    public string Location => $"Sunless Crypt   ·   Wave {Wave} / {FinalWave}";
+    public const int EndlessThreshold = 15;
+    public bool Endless => Wave > EndlessThreshold || Wave == EndlessThreshold && BossCleared;
+    public string Location => Endless ? $"Endless   ·   Wave {Wave}" : $"Sunless Crypt   ·   Wave {Wave} / {EndlessThreshold}";
     public bool BossCleared => GuardianName(Wave) != null && Remaining == 0 && _player.Health.Current > 0;
-    public bool Complete { get; private set; }
+    public bool Finished => _player.Health.Current == 0;
 
-    public void FinishRun()
+    private void UpdatePenalty()
     {
-        if (Wave == FinalWave && BossCleared) Complete = true;
+        int cleared = Wave - 1 + (BossCleared ? 1 : 0);
+        _player.Build.ResistancePenalty = cleared / 5 * 20;
     }
-    public bool Finished => Complete || _player.Health.Current == 0;
     private Player _player = null!;
-    public static string? GuardianName(int wave) => wave switch
+    public static string? GuardianName(int wave) => (wave % EndlessThreshold) switch
     {
         5 => "Orra the Sexton",
         10 => "Neris of the Deep",
-        FinalWave => "The Ash King",
+        0 when wave > 0 => "The Ash King",
         _ => null
     };
     public int Wave { get; private set; } = 1;
@@ -62,6 +63,7 @@ public partial class Crypt : Node2D
             }
             return;
         }
+        if (Wave % 5 == 0 && _player.Build.ResistancePenalty < Wave / 5 * 20) UpdatePenalty();
         if (!AutoWaves || GuardianName(Wave) != null) return;
         if (WaveCountdown == WaveDelay)
         {
@@ -99,13 +101,14 @@ public partial class Crypt : Node2D
 
     public bool StartNextWave()
     {
-        if (Wave >= FinalWave || _player.Health.Current == 0 || Remaining != 0 || _spawns.Length == 0) return false;
+        if (_player.Health.Current == 0 || Remaining != 0 || _spawns.Length == 0) return false;
         var scene = GD.Load<PackedScene>("res://Scenes/Enemies/Hollow.tscn");
         int count = OpeningSize(Wave + 1);
         Incoming = Reinforcements(Wave + 1);
         ArrivalTime = ReinforcementDelay;
         WaveCountdown = WaveDelay;
         Wave++;
+        UpdatePenalty();
         int relocated = 0;
         // Fill each patrol once before widening the formations.
         for (int i = 0; i < count; i++)
@@ -119,7 +122,7 @@ public partial class Crypt : Node2D
             if (row == 0 && spawn.Name == "North" && GuardianName(Wave) is string guardian)
             {
                 mob.Guardian = guardian;
-                mob.Special = Wave switch
+                mob.Special = (Wave % EndlessThreshold) switch
                 {
                     5 => GuardianAttack.Bell,
                     10 => GuardianAttack.Surge,
@@ -176,6 +179,7 @@ public partial class Crypt : Node2D
             AddChild(mob);
             mob.Restore(state);
         }
+        UpdatePenalty();
         foreach (var drop in run.Drops)
             AddChild(new LootDrop { Position = drop.Position, DroppedOrb = drop.Orb,
                 Contents = new Loot(drop.Gold, drop.Item?.Restore()) });

@@ -13,7 +13,7 @@ public partial class ServicePanel : ColorRect
     private readonly Label _message = new() { Position = new(35,488) };
     private Control _page = new();
     private Service _role;
-    private enum Mode { Buy, Sell, Skills, Supports, Upgrade, Recycle, Craft, Orbs, Gear, Currency, Gems }
+    private enum Mode { Buy, Sell, Skills, Supports, Upgrade, Recycle, Craft, Orbs, Gear, Gems }
     private Mode _mode;
     private bool _quick;
     private string _supportQuery = "";
@@ -52,6 +52,7 @@ public partial class ServicePanel : ColorRect
         _crypt = crypt;
         _player = crypt.GetNode<Player>("Player");
         _vault = new SharedChest(crypt, Build, vaultPath);
+        Build.Bank = _vault;
         Color = new Color("08060bcc");
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         Hide();
@@ -81,10 +82,7 @@ public partial class ServicePanel : ColorRect
         _shared = _crypt.BossCleared;
         _gemPage = 0;
         _single = false;
-        _bag.Visible = role == Service.Chest;
-        _frame.Scale = _bag.Visible ? Vector2.One * .85f : Vector2.One;
-        _frame.Position = (Size - _frame.Size * _frame.Scale) / 2;
-        if (_bag.Visible) _frame.Position = new(15, _frame.Position.Y);
+        _staged.Clear();
         _role = role;
         _mode = role switch { Service.Merchant => Mode.Buy, Service.Chest => Mode.Gear, _ => Mode.Upgrade };
         Show();
@@ -101,11 +99,21 @@ public partial class ServicePanel : ColorRect
 
     private void Refresh(string message = "")
     {
+        bool trading = _mode is Mode.Sell or Mode.Recycle;
+        _bag.Visible = _role is Service.Chest or Service.Smith || trading;
+        _frame.Scale = _bag.Visible ? Vector2.One * .85f : Vector2.One;
+        _frame.Position = (Size - _frame.Size * _frame.Scale) / 2;
+        if (_bag.Visible) _frame.Position = new(15, _frame.Position.Y);
+        if (_bag.Visible && _role != Service.Chest)
+        {
+            _footer.Hide();
+            _bag.Refresh();
+        }
         _hovered = null;
         _ranges.Hide();
         _selected = null;
         _message.Text = message;
-        _balance.Text = $"{_role}     ·     {Build.Gold} gold     ·     Pack {Build.UsedSlots}/{CharacterBuild.Capacity}     ·     {Build.Materials}";
+        _balance.Text = $"Available   ·   {Build.Funds} gold     ·     Pack {Build.UsedSlots}/{CharacterBuild.Capacity}     ·     {Build.Supplies}";
         _frame.RemoveChild(_page);
         _page.QueueFree();
         _page = new Control();
@@ -127,27 +135,31 @@ public partial class ServicePanel : ColorRect
                 Position = new(0,144), Size = new(820,120),
                 HorizontalAlignment = HorizontalAlignment.Center,
                 Text = $"{_crypt.Location}\n\n{goal}\n\n" +
-                    (guardian == null ? "Guardians arrive on waves 5, 10 and 15." : $"Next guardian   ·   {guardian}")
+                    (guardian == null ? "Every fifth wave brings a guardian and a −20% resistance penalty." : $"Next guardian   ·   {guardian}")
             });
-            if (_crypt.BossCleared && _crypt.Wave == Crypt.FinalWave)
-                ActionButton(_page, "Claim victory", 240, 365, 340, () => { _crypt.FinishRun(); Close(); }, true);
-            if (_crypt.Wave < Crypt.FinalWave)
+            var start = ActionButton(_page, "StartWave", 100, 365, 335, () =>
             {
-                var start = ActionButton(_page, "StartWave", 100, 365, 335, () =>
-                {
-                    if (_crypt.StartNextWave()) Close();
-                });
-                start.Text = $"Start wave {_crypt.Wave + 1}   ·   {_crypt.NextWaveSize} Hollows";
-                start.Disabled = left != 0;
-                var auto = ActionButton(_page, "AutoWaves", 450, 365, 270, () =>
-                {
-                    _crypt.SetAutoWaves(!_crypt.AutoWaves);
-                    Refresh(_crypt.AutoWaves ? "Auto waves enabled." : "Auto waves disabled.");
-                }, _crypt.AutoWaves);
-                auto.Text = $"Auto waves   ·   {(_crypt.AutoWaves ? "On" : "Off")}   ·   {Crypt.WaveDelay}s";
-            }
+                if (_crypt.StartNextWave()) Close();
+            });
+            start.Text = $"Start wave {_crypt.Wave + 1}   ·   {_crypt.NextWaveSize} Hollows";
+            start.Disabled = left != 0;
+            var auto = ActionButton(_page, "AutoWaves", 450, 365, 270, () =>
+            {
+                _crypt.SetAutoWaves(!_crypt.AutoWaves);
+                Refresh(_crypt.AutoWaves ? "Auto waves enabled." : "Auto waves disabled.");
+            }, _crypt.AutoWaves);
+            auto.Text = $"Auto waves   ·   {(_crypt.AutoWaves ? "On" : "Off")}   ·   {Crypt.WaveDelay}s";
             return;
         }
+        var bank = ActionButton(_page, "UseBank", 612, 67, 175, () =>
+        {
+            Build.UseBank = !Build.UseBank;
+            Refresh();
+        }, Build.UseBank);
+        bank.Size = new(175,32);
+        bank.Text = $"Use bank · {(Build.UseBank ? "On" : "Off")}";
+        bank.TooltipText = "Spend from backpack first, then chest, then optionally bank. Applies to purchases, crafting and refunds.";
+        bank.Disabled = !_vault.Available;
         if (_role == Service.Merchant)
         {
             Heading("Mara   /   Trade");
@@ -170,7 +182,7 @@ public partial class ServicePanel : ColorRect
                     var button = ActionButton(_page, "Buy" + stock, 35, 106 + 56 * (int)stock, 750, () =>
                     {
                         if (Build.Buy(stock)) Refresh("Purchase complete.");
-                        else _message.Text = Build.Gold < Trade.Price(stock) ? "Not enough gold." : "Backpack full.";
+                        else _message.Text = Build.Funds < Trade.Price(stock) ? "Not enough gold." : "Backpack full.";
                     });
                     if (item != null)
                     {
@@ -190,13 +202,13 @@ public partial class ServicePanel : ColorRect
                     if (Build.RefreshStock()) Refresh("New gear available.");
                 });
                 refresh.Text = $"Refresh gear   ·   {CharacterBuild.RefreshPrice} gold";
-                refresh.Disabled = Build.Gold < CharacterBuild.RefreshPrice;
+                refresh.Disabled = Build.Funds < CharacterBuild.RefreshPrice;
                 var scroll = ActionButton(_page, "BuyScroll", 370, 392, 415, () =>
                 {
                     if (Build.BuyScroll()) Refresh($"Identification scrolls   ×{Build.Scrolls}");
                 });
                 scroll.Text = $"Identification scroll   ·   {CharacterBuild.ScrollPrice} gold   ·   ×{Build.Scrolls}";
-                scroll.Disabled = !Build.CanCarry(Currency.Scroll) || Build.Gold < CharacterBuild.ScrollPrice;
+                scroll.Disabled = !Build.CanCarry(Currency.Scroll) || Build.Funds < CharacterBuild.ScrollPrice;
                 CurrencyIcon(scroll, Currency.Scroll, 8, 6);
                 return;
             }
@@ -204,7 +216,7 @@ public partial class ServicePanel : ColorRect
         else
         {
             Heading("Bram   /   Forge");
-            Tabs(Mode.Upgrade, Mode.Recycle, Mode.Craft, Mode.Orbs);
+            Tabs(Mode.Upgrade, Mode.Recycle, Mode.Sell, Mode.Craft, Mode.Orbs);
             var identify = ActionButton(_page, "Identify All", 685, 15, 110, () =>
             {
                 int count = Build.IdentifyAllAtForge();
@@ -223,7 +235,8 @@ public partial class ServicePanel : ColorRect
                 return;
             }
         }
-        ItemGrid();
+        if (trading) TradeTray();
+        else ItemGrid();
     }
 
     private void Tabs(params Mode[] modes)
@@ -231,8 +244,8 @@ public partial class ServicePanel : ColorRect
         for (int i = 0; i < modes.Length; i++)
         {
             var mode = modes[i];
-            ActionButton(_page, mode.ToString(), 225 + i * 115, 15, 110,
-                () => { _quick = false; _mode = mode; Refresh(); }, _mode == mode);
+            ActionButton(_page, mode.ToString(), 220 + i * 92, 15, 89,
+                () => { _staged.Clear(); _quick = false; _mode = mode; Refresh(); }, _mode == mode);
         }
     }
 
@@ -244,9 +257,9 @@ public partial class ServicePanel : ColorRect
             int cost = SkillBook.Price(support);
             var buy = SupportGrid.Icon(parent, "Buy", support, Build.Skills.Copies(support).Count(), () =>
             {
-                if (Build.BuySupport(support)) Refresh($"{support} stored. Open Gems to socket it.");
+                if (Build.BuySupport(support)) Refresh($"{support} added to backpack. Open Gems to socket it.");
             });
-            buy.Disabled = Build.Gold < cost;
+            buy.Disabled = Build.BagFull || Build.Funds < cost;
         });
     }
 
@@ -264,11 +277,11 @@ public partial class ServicePanel : ColorRect
             bool socketed = book.Source(skill) != null;
             var icon = ActionButton(_page, "Learn" + skill, x + 60, y, 58, () =>
             {
-                if (Build.BuySkill(skill)) Refresh($"{info.Name} stored. Open Gems to socket it.");
+                if (Build.BuySkill(skill)) Refresh($"{info.Name} added to backpack. Open Gems to socket it.");
             });
             icon.Text = "";
             icon.Size = new(58,58);
-            icon.Disabled = owned || Build.Gold < info.Price;
+            icon.Disabled = owned || Build.BagFull || Build.Funds < info.Price;
             icon.AccessibilityName = info.Name;
             icon.TooltipText = $"{info.Name}   ·   {info.Price} gold   ·   {book.ActiveGem(skill)?.Progress ?? "Lv 1"}\n" +
                 $"{info.Description}\n{book.Preview(skill, _player.Stats, Build.Damage)}   ·   {info.Mana} mana   ·   {info.Cooldown:0.##}s";
@@ -298,7 +311,7 @@ public partial class ServicePanel : ColorRect
             Caption(info.Name, y + 62, tint);
             if (!socketed)
             {
-                Caption(owned ? "Stored" : $"{info.Price} gold", y + 88,
+                Caption(owned ? "In backpack" : $"{info.Price} gold", y + 88,
                     !owned && icon.Disabled ? new Color("ee9282") : new Color("edc68e"));
                 continue;
             }
@@ -328,45 +341,56 @@ public partial class ServicePanel : ColorRect
 
     private void Deposit(int index)
     {
+        if (_role != Service.Chest)
+        {
+            if (Build.Items.ElementAtOrDefault(index) is Gear gear)
+            {
+                if (_mode is Mode.Sell or Mode.Recycle) Stage(gear);
+                else if (_mode is Mode.Upgrade or Mode.Orbs)
+                {
+                    int i = Build.ForgeItems.ToList().IndexOf(gear);
+                    var button = _page.GetNodeOrNull<Button>((_mode == Mode.Orbs ? "OrbItem" : "Item") + i);
+                    if (button is { Disabled: false }) button.EmitSignal(Button.SignalName.Pressed);
+                }
+            }
+            return;
+        }
         if (!CanDeposit) return;
-        if (Build.StackAt(index) is Currency stack) MoveStack(stack, true);
+        if (Build.GemAt(index) is Gem gem) MoveGem(gem, true);
+        else if (Build.StackAt(index) is Currency stack) MoveStack(stack, true);
         else if (Build.Items.ElementAtOrDefault(index) is Gear item) MoveGear(item, true);
     }
 
     private void MoveStack(Currency currency, bool deposit)
     {
-        int amount = _mode == Mode.Currency && _single ? 1 : int.MaxValue;
+        int amount = _single ? 1 : int.MaxValue;
         if (_shared) _vault.MoveFunds(currency, deposit, amount);
         else Build.MoveCurrency(currency, deposit, amount);
         Refresh();
     }
 
-    private void CurrencyTab()
+    private void CurrencyStrip()
     {
-        var quantity = ActionButton(_page, "TransferQuantity", 35, 106, 160, () =>
+        var quantity = ActionButton(_page, "TransferQuantity", 35, 410, 180, () =>
         {
             _single = !_single;
             Refresh();
         });
         quantity.Text = _single ? "Move one" : "Move full stack";
-        quantity.AddThemeFontSizeOverride("font_size", 14);
-        quantity.Size = new(160,32);
-        _page.AddChild(new Label { Position = new(215,110), Text = "Click a stored stack to withdraw" });
+        quantity.Size = new(180,42);
         foreach (var currency in Enum.GetValues<Currency>())
         {
-            int x = 35 + (int)currency % 3 * 254;
-            int y = 154 + (int)currency / 3 * 88;
-            CurrencyIcon(_page, currency, x, y + 10);
-            _page.AddChild(new Label { Text = currency == Currency.Scroll ? "Identification scroll" : currency.ToString(),
-                Position = new(x+54,y), Modulate = new Color("efc587") });
+            int x = 35 + (int)currency * 84;
             int count = _shared ? _vault.Count(currency) : Build.Amount(currency, true);
-            var button = ActionButton(_page, "Withdraw" + currency, x + 54, y + 26, 86, () => MoveStack(currency, false));
+            var button = ActionButton(_page, "Withdraw" + currency, x, 363, 78, () => MoveStack(currency, false));
             button.Text = count.ToString();
+            button.Alignment = HorizontalAlignment.Right;
             button.TooltipText = $"Withdraw {currency} ×{count}";
             button.ClipText = true;
             button.AddThemeFontSizeOverride("font_size", 12);
-            button.Size = new(86,32);
+            button.Size = new(78,32);
             button.Disabled = count == 0 || !Build.CanCarry(currency);
+            CurrencyIcon(button, currency, 2, 3).Scale = Vector2.One * .65f;
         }
         foreach (var currency in new[] { Currency.Gold, Currency.Iron, Currency.Dust })
         {
@@ -380,9 +404,8 @@ public partial class ServicePanel : ColorRect
 
     private void GemStorage()
     {
-        var book = Build.Skills;
-        var loose = book.Owned.Where(g => !book.Socketed(g)).ToArray();
-        int pages = Math.Max(1, Math.Max((_vault.Gems.Count + 11) / 12, (loose.Length + 3) / 4));
+        var gems = _shared ? _vault.Gems : Build.StoredGems;
+        int pages = Math.Max(1, (gems.Count + 11) / 12);
         _gemPage = Math.Min(_gemPage, pages - 1);
         var page = ActionButton(_page, "VaultPage", 598, 110, 185, () =>
         {
@@ -391,26 +414,22 @@ public partial class ServicePanel : ColorRect
         });
         page.Text = $"Page {_gemPage + 1} / {pages}";
         page.Disabled = pages == 1;
-        _page.AddChild(new Label { Position = new(35,124), Text = "Stored gems   ·   Click to withdraw" });
-        foreach (bool deposit in new[] { false, true })
+        int i = 0;
+        foreach (var gem in gems.Skip(_gemPage * 12).Take(12))
         {
-            int limit = deposit ? 4 : 12;
-            int i = 0;
-            var gems = deposit ? loose : _vault.Gems.ToArray();
-            foreach (var gem in gems.Skip(_gemPage * limit).Take(limit))
-            {
-                var move = ActionButton(deposit ? _footer : _page, (deposit ? "DepositGem" : "VaultGem") + i,
-                    deposit ? 22 + i%2 * 248 : 35 + i%3 * 252, deposit ? 588 + i/2 * 44 : 182 + i/3 * 68, 244, () =>
-                {
-                    if (_vault.MoveGem(gem, deposit)) Refresh($"{gem.Name} transferred.");
-                });
-                move.Text = $"{gem.Name}\n{gem.Progress}";
-                move.AddThemeFontSizeOverride("font_size", 14);
-                if (deposit) move.Size = new(244,42);
-                move.Disabled = deposit ? !CanDeposit : gem.Active is Skill skill && book.Known(skill);
-                i++;
-            }
+            var move = ActionButton(_page, "VaultGem" + i, 35 + i%3 * 252, 182 + i/3 * 68, 244,
+                () => MoveGem(gem, false));
+            move.Text = $"{gem.Name}\\n{gem.Progress}";
+            move.AddThemeFontSizeOverride("font_size", 14);
+            move.Disabled = Build.BagFull || gem.Active is Skill skill && Build.Skills.Known(skill);
+            i++;
         }
+    }
+
+    private void MoveGem(Gem gem, bool deposit)
+    {
+        if (_shared ? _vault.MoveGem(gem, deposit) : Build.MoveGem(gem, deposit))
+            Refresh($"{gem.Name} transferred.");
     }
 
     private void Chest()
@@ -420,33 +439,28 @@ public partial class ServicePanel : ColorRect
         _footer.QueueFree();
         _footer = new Control();
         _bag.AddChild(_footer);
-        _footer.AddChild(new Label { Position = new(22,560), Text = !CanDeposit ? "Shared deposits locked until a boss wave is cleared."
-            : _mode == Mode.Gems ? "Loose gems   ·   Click to deposit" : "Click a backpack item or stack to deposit" });
-        _balance.Text = _mode == Mode.Currency ? "Stored currency" : "Shared gems";
-        Heading(_shared ? "Shared chest" : "Run chest");
+        _footer.AddChild(new Label { Position = new(22,560), Text = !CanDeposit ? "Bank deposits locked until a boss wave is cleared."
+            : _mode == Mode.Gems ? "Loose gems   ·   Click to deposit" : "Click to deposit" });
+        _balance.Text = "Stored gems · Click to withdraw";
+        Heading(_shared ? "Bank" : "Chest");
         var swap = ActionButton(_page, "ChestScope", 595, 15, 190, () =>
         {
             _shared = !_shared;
             _mode = Mode.Gear;
             Refresh();
         });
-        swap.Text = _shared ? "View run chest" : "View shared chest";
+        swap.Text = _shared ? "View chest" : "View bank";
         if (_shared)
         {
-            Tabs(Mode.Gear, Mode.Currency, Mode.Gems);
             if (_vault.Error != "") _message.Text = _vault.Error;
             else if (_message.Text == "") _message.Text = _vault.CanDeposit
-                ? "Saved on this device. Withdrawals remove items from shared storage."
-                : "Withdraw anytime. Deposit after clearing waves 5, 10 or 15.";
+                ? "Saved on this device. Withdrawals remove items from the bank."
+                : "Withdraw anytime. Deposit after clearing every fifth wave.";
             if (!_vault.Available) return;
-            if (_mode == Mode.Gems) { GemStorage(); return; }
         }
-        else Tabs(Mode.Gear, Mode.Currency);
-        if (_mode == Mode.Currency)
-        {
-            CurrencyTab();
-            return;
-        }
+        Tabs(Mode.Gear, Mode.Gems);
+        if (_mode == Mode.Gems) { GemStorage(); return; }
+        CurrencyStrip();
         var items = _shared ? _vault.Items : Build.Stash;
         _balance.Text = $"Stored gear   {items.Count}/{CharacterBuild.StashCapacity}     ·     Click to withdraw";
         for (int i = 0; i < CharacterBuild.StashCapacity; i++)
@@ -455,7 +469,7 @@ public partial class ServicePanel : ColorRect
             var button = new ItemSocket
             {
                 Name = "Withdraw" + i, Flat = true,
-                Position = new(100 + i % 8 * 78,110 + i / 8 * 70), Size = new(66,66),
+                Position = new(100 + i % 8 * 78,106 + i / 8 * 62), Size = new(58,58),
                 TooltipText = item?.Details ?? ""
             };
             _page.AddChild(button);
@@ -465,8 +479,8 @@ public partial class ServicePanel : ColorRect
             button.Pressed += () => MoveGear(item, false);
         }
         if (_shared) return;
-        ActionButton(_page, "Withdraw supplies", 100, 402, 280, () => { Build.TransferSupplies(false); Refresh(); });
-        ActionButton(_footer, "Deposit supplies", 22, 604, 250, () => { Build.TransferSupplies(true); Refresh(); });
+        ActionButton(_page, "Withdraw supplies", 230, 405, 250, () => { Build.TransferSupplies(false); Refresh(); });
+        ActionButton(_footer, "Deposit supplies", 270, 552, 240, () => { Build.TransferSupplies(true); Refresh(); });
         if (_message.Text == "") _message.Text = "Supplies include materials, scrolls and orbs. Gold moves separately.";
     }
 
@@ -476,10 +490,10 @@ public partial class ServicePanel : ColorRect
         {
             var button = ActionButton(_page, "Select" + orb, 35 + (int)orb * 152, 108, 144,
                 () => { _orb = orb; Refresh(); }, _orb == orb);
-            button.Text = $"×{Build.Count(orb)}";
+            button.Text = $"×{Build.AvailableOrbs(orb)}";
             button.Alignment = HorizontalAlignment.Right;
             button.AddThemeConstantOverride("h_separation", 8);
-            button.AccessibilityName = $"{orb} orb ×{Build.Count(orb)}";
+            button.AccessibilityName = $"{orb} orb ×{Build.AvailableOrbs(orb)}";
             button.TooltipText = $"{orb} orb   ·   {Crafting.Price(orb)}\n{Crafting.OrbEffect(orb)}";
             CurrencyIcon(button, Enum.Parse<Currency>(orb.ToString()), 15, 6);
             button.AddThemeFontSizeOverride("font_size", 14);
@@ -492,12 +506,12 @@ public partial class ServicePanel : ColorRect
         });
         make.Text = $"Make {_orb}   ·   {cost}";
         make.AddThemeFontSizeOverride("font_size", 14);
-        make.Disabled = !Build.CanCarry(_orb) || !Build.Materials.Covers(cost);
+        make.Disabled = !Build.CanCarry(_orb) || !Build.Supplies.Covers(cost);
         var apply = ActionButton(_page, "ApplyOrb", 375,175,410, () =>
         {
             if (_selected == null) return;
             int index = Build.ForgeItems.ToList().IndexOf(_selected);
-            if (Build.ApplyOrb(_orb, _selected))
+            if (Build.ApplyOrb(_orb, _selected, atForge: true))
                 Refresh(Build.ForgeItems.ElementAt(index).Details);
         }, true);
         apply.Text = effect + "   ·   Select gear";
@@ -514,11 +528,11 @@ public partial class ServicePanel : ColorRect
             _page.AddChild(button);
             button.Display(item, Build.Equipped(item));
             TrackGear(button, item);
-            if (!item.Identified || item.Quality != Crafting.Requires(_orb)) button.Modulate = new Color("777777");
+            if (!Crafting.CanApply(item, _orb)) button.Modulate = new Color("777777");
             button.Pressed += () =>
             {
                 _selected = item;
-                apply.Disabled = !item.Identified || item.Quality != Crafting.Requires(_orb) || Build.Count(_orb) == 0;
+                apply.Disabled = !Crafting.CanApply(item, _orb) || Build.AvailableOrbs(_orb) == 0;
                 apply.Text = $"Apply · {effect}";
                 _message.Text = item.Details;
             };
@@ -571,7 +585,7 @@ public partial class ServicePanel : ColorRect
         });
         scroll.Text = $"Identification scroll\n2 iron   ·   ×{Build.Scrolls}";
         scroll.AddThemeFontSizeOverride("font_size", 14);
-        scroll.Disabled = !Build.CanCarry(Currency.Scroll) || !Build.Materials.Covers(CharacterBuild.ScrollCost);
+        scroll.Disabled = !Build.CanCarry(Currency.Scroll) || !Build.Supplies.Covers(CharacterBuild.ScrollCost);
         CurrencyIcon(scroll, Currency.Scroll, 6, 6);
 
         void Recipe(GearSlot slot, int index)
@@ -584,16 +598,16 @@ public partial class ServicePanel : ColorRect
                 if (item != null) Refresh($"{item.Name}   ·   {item.EffectiveBonus(_player.Stats).Description}");
             });
             var preview = slot is GearSlot.Weapon or GearSlot.Offhand
-                ? new Gear(Crafting.Name(slot), slot, new Bonus(), _quality, Build.Level, twoHanded, _attribute, weapon) : null;
+                ? new Gear(Crafting.Name(slot, _attribute), slot, new Bonus(), _quality, Build.Level, twoHanded, _attribute, weapon) : null;
             AddIcon(button, slot, preview);
             button.Text = preview != null ? $"{preview.TypeLabel}\n{preview.Requirements}" :
-                $"{Crafting.Name(slot)}\n{Crafting.Label(slot)}";
+                $"{Crafting.Name(slot, _attribute)}\n{Crafting.Label(slot)}";
             if (preview == null && Gear.Scales(slot)) button.Text += $" · {_attribute.ToString().ToUpperInvariant()}";
             button.AddThemeFontSizeOverride("font_size", 14);
-            button.Disabled = !Build.Materials.Covers(cost) || Build.BagFull;
+            button.Disabled = !Build.Supplies.Covers(cost) || Build.BagFull;
         }
         if (Build.BagFull) _message.Text = "Backpack full. New items need a free slot.";
-        else if (!Build.Materials.Covers(cost) && _message.Text == "") _message.Text = "Recycle spare gear to obtain more iron and dust.";
+        else if (!Build.Supplies.Covers(cost) && _message.Text == "") _message.Text = "Recycle spare gear to obtain more iron and dust.";
     }
 
     private static void AddIcon(Button button, GearSlot slot, Gear? item)
@@ -617,52 +631,72 @@ public partial class ServicePanel : ColorRect
         button.AddThemeStyleboxOverride("disabled", button.GetThemeStylebox("normal"));
     }
 
+    private readonly System.Collections.Generic.List<Gear> _staged = new();
+
+    private void Stage(Gear item)
+    {
+        if (!Build.Items.Contains(item)) return;
+        if (_quick)
+        {
+            if (_mode == Mode.Sell) Build.Sell(item);
+            else Build.Recycle(item);
+        }
+        else if (!_staged.Remove(item)) _staged.Add(item);
+        Refresh();
+    }
+
+    private void TradeTray()
+    {
+        _staged.RemoveAll(item => !Build.Items.Contains(item));
+        _bag.MarkOffered(_staged);
+        bool selling = _mode == Mode.Sell;
+        _page.AddChild(new Label { Position = new(35,114), Text = _quick
+            ? $"Quick {_mode} is active. One click commits immediately."
+            : "Click or drag backpack gear here. Click an offered item to take it back." });
+        for (int i = 0; i < CharacterBuild.Capacity; i++)
+        {
+            var item = _staged.ElementAtOrDefault(i);
+            var socket = new ItemSocket { Name = "Offer" + i, Position = new(40 + i%8*94, 160 + i/8*82),
+                Size = new(76,76), Flat = true, Stage = Stage, TooltipText = item?.Details ?? "" };
+            _page.AddChild(socket);
+            socket.Display(item, false);
+            if (item != null) socket.Pressed += () => { _staged.Remove(item); Refresh(); };
+        }
+        var toggle = ActionButton(_page, "Quick" + _mode, 35, 336, 220, () =>
+        {
+            _staged.Clear();
+            _quick = !_quick;
+            Refresh();
+        }, _quick);
+        toggle.Text = $"Quick {_mode}   ·   {(_quick ? "On" : "Off")}";
+        var all = ActionButton(_page, _mode + "All", 600, 392, 185, () =>
+        {
+            _staged.Clear();
+            _staged.AddRange(Build.Items);
+            Refresh();
+        });
+        all.Text = $"{_mode} All";
+        all.Disabled = Build.Items.Count == 0;
+        var confirm = ActionButton(_page, "ConfirmTrade", 35, 392, 550, () =>
+        {
+            foreach (var item in _staged)
+                if (selling) Build.Sell(item);
+                else Build.Recycle(item);
+            _staged.Clear();
+            Refresh();
+        }, true);
+        confirm.Disabled = _staged.Count == 0;
+        string payout = selling ? $"{_staged.Sum(Trade.Value)} gold" :
+            _staged.Aggregate(default(Materials), (sum, item) => sum + Crafting.Salvage(item.Quality)).ToString();
+        confirm.Text = confirm.Disabled ? "Choose backpack gear" : $"{_mode} {_staged.Count} for {payout}";
+    }
+
     private void ItemGrid()
     {
-        bool selling = _mode == Mode.Sell;
-        bool recycling = _mode == Mode.Recycle;
-        if (selling || recycling)
-        {
-            var toggle = ActionButton(_page, selling ? "QuickSell" : "QuickRecycle", 35, 336, 220, () =>
-            {
-                _quick = !_quick;
-                Refresh();
-            }, _quick);
-            toggle.Text = $"Quick {_mode}   ·   {(_quick ? "On" : "Off")}";
-            toggle.Size = new(220,44);
-        }
-        bool bulk = false;
-        var confirm = ActionButton(_page, "ConfirmTrade", 35, 392, selling || recycling ? 550 : 750, () =>
-        {
-            if (bulk && recycling) Refresh($"Recovered {Build.RecycleAll()}.");
-            else if (bulk) Refresh($"Sold spare gear for {Build.SellAll()} gold.");
-            else Commit();
-        }, true);
-        if (selling || recycling)
-        {
-            var sale = Build.SalePreview();
-            var all = ActionButton(_page, selling ? "SellAll" : "RecycleAll", 600, 392, 185, () =>
-            {
-                bulk = true;
-                _selected = null;
-                confirm.Disabled = false;
-                confirm.Text = recycling ? $"Recycle {sale.Count} items for {Build.RecyclePreview()}?" : $"Confirm sale of {sale.Count} items for {sale.Gold} gold";
-                _message.Text = "Includes unidentified items. Equipped gear stays.";
-            });
-            all.Text = recycling ? "Recycle All" : "Sell All";
-            all.Disabled = sale.Count == 0;
-        }
-        confirm.Text = _mode switch
-        {
-            Mode.Recycle when _quick => "Quick Recycle   ·   One click dismantles immediately",
-            Mode.Sell when _quick => "Quick Sell active   ·   One click sells immediately",
-            Mode.Sell => "Choose an unequipped item to sell",
-            Mode.Recycle => "Choose an unequipped item to dismantle",
-            _ => "Choose a Common or Magic item to upgrade"
-        };
+        var confirm = ActionButton(_page, "ConfirmTrade", 35, 392, 750, Commit, true);
+        confirm.Text = "Choose a Common or Magic item to upgrade";
         confirm.Disabled = true;
-        if (_quick) confirm.AddThemeColorOverride("font_disabled_color", new Color("ffbb79"));
-        var items = _mode == Mode.Upgrade ? Build.ForgeItems.ToArray() : Build.Items.ToArray();
+        var items = Build.ForgeItems.ToArray();
         int columns = items.Length > 25 ? 7 : items.Length > 16 ? 5 : 4;
         int stride = 760 / columns;
         for (int i = 0; i < items.Length; i++)
@@ -670,40 +704,19 @@ public partial class ServicePanel : ColorRect
             var item = items[i];
             var button = ActionButton(_page, "Item" + i, 35 + i%columns*stride, 115 + i/columns*54, stride - 10, () =>
             {
-                if (recycling && _quick)
-                {
-                    if (Build.Recycle(item)) Refresh($"Recovered {Crafting.Salvage(item.Quality)}.");
-                    return;
-                }
-                if (selling && _quick)
-                {
-                    if (Build.Sell(item)) Refresh($"Sold {item.Name} for {Trade.Value(item)} gold.");
-                    return;
-                }
-                bulk = false;
-                _message.Text = "";
                 _selected = item;
                 confirm.Disabled = false;
-                confirm.Text = _mode switch
-                {
-                    Mode.Sell => $"Sell {item.Name} for {Trade.Value(item)} gold",
-                    Mode.Recycle => $"Destroy {item.Name} for {Crafting.Salvage(item.Quality)}",
-                    _ => $"Upgrade to {Trade.Improve(item).Quality}   ·   {Trade.Improve(item).EffectiveBonus(_player.Stats).Description}   /   {Trade.ForgeCost(item)} gold"
-                };
+                var improved = Trade.Improve(item);
+                confirm.Text = $"Upgrade to {improved.Quality}   ·   {improved.EffectiveBonus(_player.Stats).Description}   /   {Trade.ForgeCost(item)} gold";
             });
-            string detail = _mode switch
-            {
-                Mode.Sell => $"{Trade.Value(item)} gold",
-                Mode.Recycle => Crafting.Salvage(item.Quality).ToString(),
-                _ => Build.Equipped(item) ? $"Worn · {item.Quality}" : item.Quality.ToString()
-            };
+            string detail = Build.Equipped(item) ? $"Worn · {item.Quality}" : item.Quality.ToString();
             AddIcon(button, item.Slot, item);
             button.Text = $"{(item.Identified ? "" : "? ")}{item.Name}\n{detail}";
             TrackGear(button, item);
             button.TooltipText = item.Details + (Build.Equipped(item) ? " (equipped)" : "");
             button.AddThemeFontSizeOverride("font_size",columns > 5 ? 11 : 14);
             button.AddThemeColorOverride("font_color", LootDrop.Tint(item.Quality));
-            button.Disabled = _mode == Mode.Upgrade ? !item.Identified || item.Quality == Quality.Rare : Build.Equipped(item);
+            button.Disabled = !item.Identified || item.Quality == Quality.Rare;
         }
     }
 
@@ -717,9 +730,7 @@ public partial class ServicePanel : ColorRect
     private void Commit()
     {
         if (_selected == null) return;
-        if (_mode == Mode.Sell && Build.Sell(_selected)) Refresh("Item sold.");
-        else if (_mode == Mode.Recycle && Build.Recycle(_selected)) Refresh($"Recovered {Crafting.Salvage(_selected.Quality)}.");
-        else if (_mode == Mode.Upgrade && Build.Forge(_selected)) Refresh("Gear improved.");
+        if (Build.Forge(_selected)) Refresh("Gear improved.");
         else _message.Text = "Trade unavailable. Check your gold.";
     }
 

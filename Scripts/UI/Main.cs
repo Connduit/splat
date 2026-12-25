@@ -115,15 +115,8 @@ public partial class Main : Node
         if (_crypt == null || !_crypt.Finished) return;
         var player = _crypt.GetNode<Player>("Player");
         var hero = player.Character;
-        bool victory = player.Health.Current > 0;
-        string summary = $"{hero.Name}   ·   Level {player.Build.Level}   ·   Wave {_crypt.Wave}/{Crypt.FinalWave}   ·   {player.Build.Gold} gold";
-        if (!victory)
-        {
-            ShowDeathDialog(summary, hero);
-            return;
-        }
-        LeaveCrypt();
-        _menu.ShowVictory(summary, hero);
+        string summary = $"{hero.Name}   ·   Level {player.Build.Level}   ·   Wave {_crypt.Wave}   ·   {player.Build.Gold} gold";
+        ShowDeathDialog(summary, hero);
     }
 
     private void ShowDeathDialog(string summary, Hero hero)

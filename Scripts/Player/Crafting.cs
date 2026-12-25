@@ -47,10 +47,10 @@ public static class Crafting
         _ => Base(slot).ToString()
     };
 
-    public static string Name(GearSlot slot) => Base(slot) switch
+    public static string Name(GearSlot slot, GearAttribute attribute = GearAttribute.Str) => Base(slot) switch
     {
         GearSlot.Weapon => "Ember blade",
-        GearSlot.Armor => "Vault plate",
+        GearSlot.Armor => attribute switch { GearAttribute.Dex => "Vault leather", GearAttribute.Int => "Vault cloth", _ => "Vault plate" },
         GearSlot.Charm => "Dawn seal",
         GearSlot.Offhand => "Iron shield",
         GearSlot.Helmet => "Ash helm",
@@ -87,6 +87,9 @@ public static class Crafting
         Orb.Chaos => Quality.Rare,
         _ => throw new ArgumentOutOfRangeException(nameof(orb))
     };
+
+    public static bool CanApply(Gear item, Orb orb) => item.Identified && item.Quality == Requires(orb) &&
+        (orb != Orb.Regal || item.Rolls.Count(r => r.Kind == Affix.Suffix) < 3);
 
     public static Gear Reforge(Gear item, Orb orb, Random random)
     {
@@ -169,7 +172,10 @@ public static class Crafting
             return Gear.FromRolls(WeaponName(weaponType, twoHanded), slot, quality, level, rolls, twoHanded, weapon: weaponType);
         }
         if (Gear.Scales(kind))
-            return Gear.FromRolls(Name(slot), slot, quality, level, rolls, attribute: attribute ?? (GearAttribute)random.Next(3));
+        {
+            var stat = attribute ?? (GearAttribute)random.Next(3);
+            return Gear.FromRolls(Name(slot, stat), slot, quality, level, rolls, attribute: stat);
+        }
         if (kind != GearSlot.Flask) return Gear.FromRolls(Name(slot), slot, quality, level, rolls);
         var type = (FlaskKind)random.Next(3);
         var flask = Gear.FromRolls($"{type} flask", slot, quality, level, rolls);

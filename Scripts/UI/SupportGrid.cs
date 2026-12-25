@@ -49,6 +49,16 @@ internal static class SupportGrid
         Filter(query);
     }
 
+    internal static Color Tint(Support support) => new(support switch
+    {
+        Support.Thrift or Support.Siphon => "62d3ff",
+        Support.Haste or Support.Ambush => "75f3bb",
+        Support.Rime or Support.Shatter => "b0eaff",
+        Support.Cull or Support.Drain => "ff8195",
+        Support.Focus => "cea0ff",
+        _ => "ffc472"
+    });
+
     internal static Button Icon(Control parent, string prefix, Support support, int count,
         Action pressed, Gem? shown = null, bool selected = false)
     {
@@ -64,72 +74,14 @@ internal static class SupportGrid
             $"{SkillBook.Description(support, shown?.Level ?? 1)}\nSupports {skills}";
         button.Draw += () =>
         {
-            Color tint = new(support switch
-            {
-                Support.Thrift or Support.Siphon => "62d3ff",
-                Support.Haste or Support.Ambush => "75f3bb",
-                Support.Rime or Support.Shatter => "b0eaff",
-                Support.Cull or Support.Drain => "ff8195",
-                Support.Focus => "cea0ff",
-                _ => "ffc472"
-            });
+            Color tint = Tint(support);
             if (button.Disabled) tint = tint.Darkened(.38f);
             var center = new Vector2(29,27);
             button.DrawCircle(center, 22, new Color("0e101b"));
             button.DrawCircle(center, 20, tint, false, 1.5f, true);
             button.DrawCircle(center, 17, new Color(tint,.15f));
             button.DrawSetTransform(center);
-            void Stroke(params Vector2[] points) => button.DrawPolyline(points,tint,2.6f,true);
-            switch (support)
-            {
-                case Support.Thrift:
-                    Stroke(new(0,-14),new(9,3),new(6,10),new(0,13),new(-6,10),new(-9,3),new(0,-14));
-                    Stroke(new(-4,4),new(4,4));
-                    break;
-                case Support.Haste:
-                    for (int x = -10; x <= 0; x += 10) Stroke(new(x,-10),new(x+9,0),new(x,10));
-                    break;
-                case Support.Empower:
-                    Stroke(new(-11,0),new(0,-12),new(11,0));
-                    Stroke(new(0,-11),new(0,13));
-                    Stroke(new(-7,7),new(7,7));
-                    break;
-                case Support.Rime:
-                    for (int i = 0; i < 6; i++)
-                    {
-                        var ray = Vector2.Up.Rotated(i * Mathf.Tau / 6);
-                        Stroke(Vector2.Zero, ray*15);
-                        Stroke(ray*11 + ray.Orthogonal()*4,ray*7,ray*11 - ray.Orthogonal()*4);
-                    }
-                    break;
-                case Support.Drain:
-                    Stroke(new(0,12),new(-12,-2),new(-9,-10),new(-4,-10),new(0,-5),new(4,-10),new(9,-10),new(12,-2),new(0,12));
-                    break;
-                case Support.Cull:
-                    Stroke(new(-10,-10),new(10,10));
-                    Stroke(new(-10,10),new(10,-10));
-                    Stroke(new(-12,-4),new(-10,-10),new(-4,-12));
-                    Stroke(new(4,-12),new(10,-10),new(12,-4));
-                    break;
-                case Support.Focus:
-                    button.DrawCircle(Vector2.Zero,10,tint,false,2,true);
-                    button.DrawCircle(Vector2.Zero,4,tint);
-                    break;
-                case Support.Ambush:
-                    Stroke(new(-15,0),new(0,-9),new(15,0),new(0,9),new(-15,0));
-                    Stroke(new(0,-5),new(0,5));
-                    break;
-                case Support.Shatter:
-                    Stroke(new(6,-14),new(-9,2),new(2,2),new(-5,14),new(10,-3),new(-1,-3),new(6,-14));
-                    break;
-                case Support.Siphon:
-                    for (int i = 0; i < 24; i++)
-                        Stroke(Vector2.Right.Rotated(i*.44f)*i*.6f,Vector2.Right.Rotated((i+1)*.44f)*(i+1)*.6f);
-                    break;
-                case Support.Slayer:
-                    Stroke(new(-13,-7),new(-8,8),new(8,8),new(13,-7),new(5,0),new(0,-12),new(-5,0),new(-13,-7));
-                    break;
-            }
+            DrawGlyph(button, support, tint);
             button.DrawSetTransform(Vector2.Zero);
             if (count > 0)
             {
@@ -138,5 +90,60 @@ internal static class SupportGrid
             }
         };
         return button;
+    }
+
+    internal static void DrawGlyph(CanvasItem canvas, Support support, Color tint)
+    {
+        void Stroke(params Vector2[] points) => canvas.DrawPolyline(points,tint,2.6f,true);
+        switch (support)
+        {
+            case Support.Thrift:
+                Stroke(new(0,-14),new(9,3),new(6,10),new(0,13),new(-6,10),new(-9,3),new(0,-14));
+                Stroke(new(-4,4),new(4,4));
+                break;
+            case Support.Haste:
+                for (int x = -10; x <= 0; x += 10) Stroke(new(x,-10),new(x+9,0),new(x,10));
+                break;
+            case Support.Empower:
+                Stroke(new(-11,0),new(0,-12),new(11,0));
+                Stroke(new(0,-11),new(0,13));
+                Stroke(new(-7,7),new(7,7));
+                break;
+            case Support.Rime:
+                for (int i = 0; i < 6; i++)
+                {
+                    var ray = Vector2.Up.Rotated(i * Mathf.Tau / 6);
+                    Stroke(Vector2.Zero, ray*15);
+                    Stroke(ray*11 + ray.Orthogonal()*4,ray*7,ray*11 - ray.Orthogonal()*4);
+                }
+                break;
+            case Support.Drain:
+                Stroke(new(0,12),new(-12,-2),new(-9,-10),new(-4,-10),new(0,-5),new(4,-10),new(9,-10),new(12,-2),new(0,12));
+                break;
+            case Support.Cull:
+                Stroke(new(-10,-10),new(10,10));
+                Stroke(new(-10,10),new(10,-10));
+                Stroke(new(-12,-4),new(-10,-10),new(-4,-12));
+                Stroke(new(4,-12),new(10,-10),new(12,-4));
+                break;
+            case Support.Focus:
+                canvas.DrawCircle(Vector2.Zero,10,tint,false,2,true);
+                canvas.DrawCircle(Vector2.Zero,4,tint);
+                break;
+            case Support.Ambush:
+                Stroke(new(-15,0),new(0,-9),new(15,0),new(0,9),new(-15,0));
+                Stroke(new(0,-5),new(0,5));
+                break;
+            case Support.Shatter:
+                Stroke(new(6,-14),new(-9,2),new(2,2),new(-5,14),new(10,-3),new(-1,-3),new(6,-14));
+                break;
+            case Support.Siphon:
+                for (int i = 0; i < 24; i++)
+                    Stroke(Vector2.Right.Rotated(i*.44f)*i*.6f,Vector2.Right.Rotated((i+1)*.44f)*(i+1)*.6f);
+                break;
+            case Support.Slayer:
+                Stroke(new(-13,-7),new(-8,8),new(8,8),new(13,-7),new(5,0),new(0,-12),new(-5,0),new(-13,-7));
+                break;
+        }
     }
 }

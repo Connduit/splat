@@ -103,10 +103,19 @@ public sealed class SharedChest
     {
         var book = _build.Skills;
         if (deposit ? !book.Owned.Contains(gem) || book.Socketed(gem) :
-            gem.Active is Skill s && book.Known(s)) return false;
+            _build.BagFull || gem.Active is Skill s && book.Known(s)) return false;
         if (!Transfer(_gems, gem, deposit)) return false;
         book.TransferSharedGem(gem, deposit);
         return true;
+    }
+
+    internal bool Pay(Dictionary<Currency,int> costs)
+    {
+        if (!Available || costs.Any(p => p.Value <= 0 || Count(p.Key) < p.Value)) return false;
+        foreach (var (kind, cost) in costs) _funds[kind] -= cost;
+        if (Commit()) return true;
+        foreach (var (kind, cost) in costs) _funds[kind] += cost;
+        return false;
     }
 
     public bool MoveFunds(Currency currency, bool deposit, int limit)

@@ -14,7 +14,7 @@ public sealed partial class CharacterBuild
 
     public void SwapHands()
     {
-        if (BlockedReserve != null) return;
+        if (BlockedReserve != null || !CanReturnHandGems) return;
         foreach (var hand in new[] { GearSlot.Weapon, GearSlot.Offhand })
         {
             _reserve.Remove(hand, out var next);
@@ -29,6 +29,10 @@ public sealed partial class CharacterBuild
         Recalculate();
     }
 
+    public bool CanReturnHandGems => UsedSlots + new[] { GearSlot.Weapon, GearSlot.Offhand }
+        .Sum(hand => Worn(hand)?.Sockets.Count(g => g != null) ?? 0) <= Capacity;
+
+    public int ResistancePenalty { get; internal set; }
     public bool HandsFull => Worn(GearSlot.Weapon)?.TwoHanded == true;
 
     public GearSlot Target(Gear item)
@@ -51,7 +55,7 @@ public sealed partial class CharacterBuild
             IncomingDamage.Cold => Effects[Trait.Cold],
             _ => Effects[Trait.Chaos]
         };
-        return Math.Min(75, bonus + 30 * Effects[Trait.Nightfall] + _equipped.Values.Sum(g => type switch
+        return Math.Min(75, bonus - ResistancePenalty + 30 * Effects[Trait.Nightfall] + _equipped.Values.Sum(g => type switch
         {
             IncomingDamage.Fire => g.Bonus.Fire,
             IncomingDamage.Lightning => g.Bonus.Lightning,
@@ -66,10 +70,29 @@ public sealed partial class CharacterBuild
     public const int StashCapacity = 32;
     private readonly List<Gear> _stash = new();
     public IReadOnlyList<Gear> Stash => _stash;
+    private readonly List<Gem> _storedGems = new();
+    public IReadOnlyList<Gem> StoredGems => _storedGems;
+
+    public bool MoveGem(Gem gem, bool deposit)
+    {
+        if (deposit)
+        {
+            if (!LooseGems.Contains(gem)) return false;
+            _storedGems.Add(gem);
+        }
+        else if (BagFull || gem.Active is Skill skill && Skills.Known(skill) || !_storedGems.Remove(gem))
+            return false;
+        Skills.TransferSharedGem(gem, deposit);
+        return true;
+    }
+
     private readonly int[] _orbs = new int[Enum.GetValues<Orb>().Length];
     public int Count(Orb orb) => _orbs[(int)orb];
 
-    public int UsedSlots => _items.Count + (Scrolls > 0 ? 1 : 0) + _orbs.Count(n => n > 0);
+    public IEnumerable<Gem> LooseGems => Skills.Owned.Where(g => !Skills.Socketed(g));
+    public Gem? GemAt(int slot) => slot < PackedSlots ? null : LooseGems.ElementAtOrDefault(slot - PackedSlots);
+    public int UsedSlots => PackedSlots + LooseGems.Count();
+    private int PackedSlots => _items.Count + (Scrolls > 0 ? 1 : 0) + _orbs.Count(n => n > 0);
     public bool BagFull => UsedSlots >= Capacity;
     public bool CanCarry(Currency type) => type is Currency.Gold or Currency.Iron or Currency.Dust ||
         Amount(type) > 0 || !BagFull;
@@ -117,6 +140,41 @@ public sealed partial class CharacterBuild
         };
     }
 
+    internal SharedChest? Bank { get; set; }
+    public bool UseBank { get; set; }
+    private int Available(Currency currency) => Amount(currency) + Amount(currency, true) +
+        (UseBank && Bank is { Available: true } ? Bank.Count(currency) : 0);
+    public int Funds => Available(Currency.Gold);
+    public Materials Supplies => new(Available(Currency.Iron), Available(Currency.Dust));
+    public event Action? FundsChanged;
+    private bool SpendGold(int cost)
+    {
+        if (!Spend((Currency.Gold, cost))) return false;
+        FundsChanged?.Invoke();
+        return true;
+    }
+    private bool SpendMaterials(Materials cost) => Spend((Currency.Iron, cost.Iron), (Currency.Dust, cost.Dust));
+
+    private bool Spend(params (Currency Kind, int Cost)[] costs)
+    {
+        var deficits = new Dictionary<Currency,int>();
+        foreach (var (kind, cost) in costs)
+        {
+            if (Available(kind) < cost) return false;
+            int deficit = cost - Amount(kind) - Amount(kind, true);
+            if (deficit > 0) deficits.Add(kind, deficit);
+        }
+        // Commit the bank portion as one transaction before debiting either local source.
+        if (deficits.Count > 0 && Bank?.Pay(deficits) != true) return false;
+        foreach (var (kind, cost) in costs)
+        {
+            int carried = Math.Min(Amount(kind), cost);
+            ChangeCurrency(kind, -carried, false);
+            _stored[kind] = Amount(kind, true) - (cost - carried - deficits.GetValueOrDefault(kind));
+        }
+        return true;
+    }
+
     public void MoveCurrency(Currency currency, bool deposit, int limit = int.MaxValue)
     {
         int count = Math.Min(limit, Amount(currency, !deposit));
@@ -132,7 +190,7 @@ public sealed partial class CharacterBuild
         else _items.Add(item);
     }
 
-    internal void ChangeCurrency(Currency currency, int change)
+    internal void ChangeCurrency(Currency currency, int change, bool notify = true)
     {
         switch (currency)
         {
@@ -142,7 +200,7 @@ public sealed partial class CharacterBuild
             case Currency.Scroll: Scrolls += change; break;
             default: _orbs[(int)Enum.Parse<Orb>(currency.ToString())] += change; break;
         }
-        if (currency == Currency.Gold) Rewarded?.Invoke($"{(change < 0 ? "Stored" : "Withdrew")} {Math.Abs(change)} gold");
+        if (notify && currency == Currency.Gold) Rewarded?.Invoke($"{(change < 0 ? "Stored" : "Withdrew")} {Math.Abs(change)} gold");
     }
 
     public void TransferSupplies(bool deposit)
@@ -154,20 +212,21 @@ public sealed partial class CharacterBuild
     public bool MakeOrb(Orb orb)
     {
         var cost = Crafting.Price(orb);
-        if (!CanCarry(orb) || !Materials.Covers(cost)) return false;
-        Materials -= cost;
+        if (!CanCarry(orb) || !SpendMaterials(cost)) return false;
         _orbs[(int)orb]++;
         return true;
     }
 
-    public bool ApplyOrb(Orb orb, Gear item)
+    public int AvailableOrbs(Orb orb) => Available(Enum.Parse<Currency>(orb.ToString()));
+
+    public bool ApplyOrb(Orb orb, Gear item, bool atForge = false)
     {
         int index = _items.IndexOf(item);
-        if (!item.Identified || Count(orb) == 0 || (index < 0 && !Equipped(item)) || item.Quality != Crafting.Requires(orb))
+        if ((index < 0 && !Equipped(item)) || !Crafting.CanApply(item, orb) ||
+            (!atForge && Count(orb) == 0) || !Spend((Enum.Parse<Currency>(orb.ToString()), 1)))
             return false;
         var next = Crafting.Reforge(item, orb, Random.Shared);
         Replace(item, next, index);
-        _orbs[(int)orb]--;
         return true;
     }
 }

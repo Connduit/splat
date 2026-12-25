@@ -10,8 +10,11 @@ public sealed partial class CharacterBuild
     public bool SecondSet { get; private set; }
     public Gear? Reserve(GearSlot hand) => _reserve.GetValueOrDefault(hand);
 
+    public Gear? BlockedReserve => _reserve.Values.FirstOrDefault(item => !MeetsRequirements(item));
+
     public void SwapHands()
     {
+        if (BlockedReserve != null) return;
         foreach (var hand in new[] { GearSlot.Weapon, GearSlot.Offhand })
         {
             _reserve.Remove(hand, out var next);

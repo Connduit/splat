@@ -170,7 +170,7 @@ public partial class InventoryView : Panel
             }
             bool changed = Build.Toggle(item);
             RefreshEquipment();
-            if (!changed) _space.Text = item.Slot == GearSlot.Offhand && Build.HandsFull ? "Remove the two-handed weapon first." : Build.Level < item.RequiredLevel ? $"Requires level {item.RequiredLevel}" : "Backpack full. Free a slot or swap gear directly.";
+            if (!changed) _space.Text = item.Slot == GearSlot.Offhand && Build.HandsFull ? "Remove the two-handed weapon first." : !Build.MeetsRequirements(item) ? $"Requires {item.Requirements}" : "Backpack full. Free a slot or swap gear directly.";
         };
         socket.MouseEntered += () => Inspect(socket);
         socket.FocusEntered += () => Inspect(socket);
@@ -214,19 +214,19 @@ public partial class InventoryView : Panel
             string info = !item.Identified ? "Unidentified" : _shift || _ranges.ButtonPressed
                 ? item.Ranges : item.EffectiveBonus(_player.Stats).Description;
             string transfer = socket.Disabled ? "Deposits locked" : "Click to deposit";
-            _detail.Text = $"{item.Quality} {item.TypeLabel}   ·   Level {item.RequiredLevel}\n\n{info}\n\n{transfer}";
+            _detail.Text = $"{item.Quality} {item.TypeLabel}   ·   {item.Requirements}\n\n{info}\n\n{transfer}";
             _card.Show();
             return;
         }
         if (!item.Identified)
         {
-            _detail.Text = $"{item.Quality} {item.TypeLabel}   ·   Requires level {item.RequiredLevel}\n\nUnidentified\nTap to spend one identification scroll.\n\nRecycle common items at the forge for iron.";
+            _detail.Text = $"{item.Quality} {item.TypeLabel}   ·   {item.Requirements}\n\nUnidentified\nTap to spend one identification scroll.\n\nRecycle common items at the forge for iron.";
             _card.Show();
             return;
         }
         if (_shift || _ranges.ButtonPressed)
         {
-            _detail.Text = $"{item.Quality} {item.TypeLabel}   ·   Level {item.RequiredLevel}\n\n{item.Ranges}";
+            _detail.Text = $"{item.Quality} {item.TypeLabel}   ·   {item.Requirements}\n\n{item.Ranges}";
             _card.Show();
             return;
         }
@@ -234,7 +234,7 @@ public partial class InventoryView : Panel
         bool active = worn == item;
         string sockets = Crafting.Base(item.Slot) == GearSlot.Flask ? $"{item.FlaskEffect} · {item.Charges}/{Gear.MaxCharges} charges"
             : item.SocketCount > 0 ? $"{item.SocketCount} linked sockets" : "";
-        string action = Build.Level < item.RequiredLevel ? $"Locked until level {item.RequiredLevel}" :
+        string action = !Build.MeetsRequirements(item) ? $"Requires {item.Requirements}" :
             active ? "Click to remove" :
             item.TwoHanded ? "Click to equip in both hands" :
             item.Slot == GearSlot.Offhand && Build.HandsFull ? "Remove the two-handed weapon first" :
@@ -242,7 +242,7 @@ public partial class InventoryView : Panel
         if (_selectedOrb is Orb selected)
             action = active ? "Unequip this item first" : item.Quality != Crafting.Requires(selected)
                 ? $"Requires {Crafting.Requires(selected)} gear" : $"Left-click to apply {selected}";
-        string gain = item.Slot == GearSlot.Weapon ? (item.TwoHanded ? "2 damage" : "1 damage") : item.Attribute switch
+        string gain = item.Attribute switch
         {
             GearAttribute.Dex => $"{Gear.EvasionPerPoint} evasion",
             GearAttribute.Int => $"{Gear.ShieldPerPoint} energy shield",
@@ -266,7 +266,7 @@ public partial class InventoryView : Panel
                 $"Resistance   {after.Fire-before.Fire:+0;-0;0}% fire   {after.Lightning-before.Lightning:+0;-0;0}% lightning   " +
                 $"{after.Cold-before.Cold:+0;-0;0}% cold   {after.Chaos-before.Chaos:+0;-0;0}% chaos\n";
         }
-        _detail.Text = $"{item.Quality} {item.TypeLabel}   ·   Requires level {item.RequiredLevel}   ·   {Trade.Value(item)} gold\n{item.EffectiveBonus(_player.Stats).Description}\n{scaling}\n" +
+        _detail.Text = $"{item.Quality} {item.TypeLabel}   ·   {item.Requirements}   ·   {Trade.Value(item)} gold\n{item.EffectiveBonus(_player.Stats).Description}\n{scaling}\n" +
             comparison + $"{sockets}\n{action}";
         _card.Show();
     }
@@ -297,6 +297,8 @@ public partial class InventoryView : Panel
         var hero = _player.GetNode<Adventurer>("Adventurer").Appearance;
         _swap.Text = Build.SecondSet ? "Set II  →  Swap I" : "Set I  →  Swap II";
         _swap.TooltipText = $"Reserve: {Build.Reserve(GearSlot.Weapon)?.Name ?? "empty"} / {Build.Reserve(GearSlot.Offhand)?.Name ?? "empty"}\nSwapping returns hand gems to storage.";
+        _swap.Disabled = Build.BlockedReserve != null;
+        if (Build.BlockedReserve is Gear blocked) _swap.TooltipText += $"\n{blocked.Name} requires {blocked.Requirements}";
         _level.Text = $"{hero.Name}   ·   {hero.Class}   ·   Level {Build.Level}   ·   {Build.Experience}/{Build.NextLevel} XP";
         _stats.Text = $"Damage  {_player.AttackDamage:0.##}     /     Armor  {Build.Armor}     /     Speed  {_player.MovementSpeed:0}     /     HP  {_player.Health.Current}/{_player.Health.Maximum}";
         _space.Text = $"B A C K P A C K     {Build.UsedSlots} / {_bag.Length}    ·    {Build.Gold} gold    ·    {Build.Materials}";
@@ -329,7 +331,7 @@ public partial class InventoryView : Panel
             slot.Modulate = _selectedOrb is Orb pending
                 ? slot.StackOrb == pending || (item is { Identified: true } && item.Quality == Crafting.Requires(pending))
                     ? Colors.White : new Color("777777")
-                : item?.RequiredLevel > Build.Level ? new Color("ff8888") : Colors.White;
+                : item != null && !Build.MeetsRequirements(item) ? new Color("ff8888") : Colors.White;
         }
         if (_inspected != null) Inspect(_inspected);
     }

@@ -149,7 +149,11 @@ public static class Crafting
             var extra = (GearStat)(((int)primary + random.Next(1,3)) % 3);
             bool Include(GearStat stat) => stat != primary && (rarity == 2 || rarity == 1 && stat == extra);
             if (Include(GearStat.Damage)) Add(GearStat.Damage, 1, 3, 1);
-            if (Include(GearStat.Armor)) rolls.Add(GearRoll.Fixed(GearStat.Armor, 1));
+            if (Include(GearStat.Armor))
+            {
+                if (kind == GearSlot.Weapon) Add(Resistance(random), 7 + scaling, 14 + scaling, tier);
+                else rolls.Add(GearRoll.Fixed(GearStat.Armor, 1));
+            }
             if (Include(GearStat.Speed)) Add(GearStat.Speed, 3, 8, 1);
         }
         else
@@ -158,17 +162,14 @@ public static class Crafting
             for (int i = 0; i < count; i++)
                 Add(Resistance(random), 7 + scaling, 14 + scaling, tier);
         }
-        if (Gear.Scales(kind))
+        if (kind == GearSlot.Weapon)
         {
-            var stat = attribute ?? (GearAttribute)random.Next(3);
-            if (kind == GearSlot.Weapon)
-            {
-                var types = Weapons.For(twoHanded);
-                var weaponType = weapon ?? types[random.Next(types.Length)];
-                return Gear.FromRolls(WeaponName(weaponType, twoHanded), slot, quality, level, rolls, twoHanded, stat, weaponType);
-            }
-            return Gear.FromRolls(Name(slot), slot, quality, level, rolls, attribute: stat);
+            var types = Weapons.For(twoHanded);
+            var weaponType = weapon ?? types[random.Next(types.Length)];
+            return Gear.FromRolls(WeaponName(weaponType, twoHanded), slot, quality, level, rolls, twoHanded, weapon: weaponType);
         }
+        if (Gear.Scales(kind))
+            return Gear.FromRolls(Name(slot), slot, quality, level, rolls, attribute: attribute ?? (GearAttribute)random.Next(3));
         if (kind != GearSlot.Flask) return Gear.FromRolls(Name(slot), slot, quality, level, rolls);
         var type = (FlaskKind)random.Next(3);
         var flask = Gear.FromRolls($"{type} flask", slot, quality, level, rolls);

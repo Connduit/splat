@@ -83,7 +83,7 @@ public partial class MenuTest : Node
                 main.GetNode<Hollow>("Crypt/East").Damage != 11)
                 throw new Exception("Difficulty or rank scaling failed");
             var drop = new LootDrop { Position = player.Position,
-                Contents = new Loot(9, new Gear("Test axe", GearSlot.Weapon, new(Power: 8), Quality.Rare)) };
+                Contents = new Loot(9, new Gear("Test wand", GearSlot.Weapon, new(Power: 8), Quality.Rare, weapon: WeaponType.Wand)) };
             Press(Key.Z);
             main.GetNode("Crypt").AddChild(drop);
             if (drop.Visible) throw new Exception("New drop ignored hide toggle");
@@ -160,10 +160,10 @@ public partial class MenuTest : Node
             if (!sheet.IsVisibleInTree()) throw new Exception("Cannot switch to stats");
             Press(Key.I);
             if (GetTree().Paused) throw new Exception("Inventory paused combat");
-            var axe = player.Build.Items[6];
+            var wand = player.Build.Items[6];
             Click("Gear6");
             if (player.Build.Damage != 18) throw new Exception("Loot equip failed");
-            if (((ItemSocket)Find("WornWeapon")).Item != axe || player.Build.Items.Count != 6 || player.Build.Items.Contains(axe) || !Find("Gear15").Disabled)
+            if (((ItemSocket)Find("WornWeapon")).Item != wand || player.Build.Items.Count != 6 || player.Build.Items.Contains(wand) || !Find("Gear15").Disabled)
                 throw new Exception("Inventory rack or empty slot failed");
             Find("Gear0").GrabFocus();
             var comparison = (Label)FindChild("Comparison", true, false);
@@ -363,7 +363,7 @@ public partial class MenuTest : Node
             if (player.Build.Gold != 9) throw new Exception("Overspent");
             Click("BuyRefill");
             Click("Sell");
-            if (Find("Item4").GetNode<ItemSocket>("Icon").Item != axe) throw new Exception("Sale icon");
+            if (Find("Item4").GetNode<ItemSocket>("Icon").Item != wand) throw new Exception("Sale icon");
             Click("Item4");
             Click("ConfirmTrade");
             if (player.Build.Gold != 14 || player.Build.Items.Count != 5 || player.Build.CanRefill)
@@ -444,7 +444,7 @@ public partial class MenuTest : Node
             if (Find("CraftWeapon").GetNode<ItemSocket>("Icon").Item?.Weapon != WeaponType.Wand)
                 throw new Exception("Weapon preview did not change");
             Click("CraftWeapon");
-            if (player.Build.Items[^1].Attribute != GearAttribute.Int ||
+            if (player.Build.Items[^1].Attribute != null || player.Build.Items[^1].Requirement != GearAttribute.Int ||
                 player.Build.Items[^1].Weapon != WeaponType.Wand || player.Build.Materials != default ||
                 player.Build.Items.Count != 14) throw new Exception("Craft failed");
             Click("Leave");
@@ -764,14 +764,26 @@ public partial class MenuTest : Node
             var reopened = new SharedChest(main.GetNode<Crypt>("Crypt"), player.Build, main.VaultPath);
             if (reopened.Items.Count != 0 || reopened.Gems.Count != 0 || reopened.Count(Currency.Gold) != 0)
                 throw new Exception("Vault withdrawal duplicated items");
+            var legacy = new
+            {
+                Items = new[] { new { Name = "Old bow", Slot = GearSlot.Weapon, Level = 4, Quality = Quality.Common,
+                    Weapon = WeaponType.Bow, TwoHanded = true, Attribute = GearAttribute.Int, Identified = true,
+                    Rolls = new[] { GearRoll.Fixed(GearStat.Damage, 8), GearRoll.Fixed(GearStat.Shield, 5) } } },
+                Gems = Array.Empty<object>(), Funds = new { }
+            };
+            System.IO.File.WriteAllText(main.VaultPath, System.Text.Json.JsonSerializer.Serialize(legacy));
+            var migrated = new SharedChest(main.GetNode<Crypt>("Crypt"), player.Build, main.VaultPath);
+            if (!migrated.Available || migrated.Items.Single() is not { Attribute: null, Requirement: GearAttribute.Dex,
+                RequiredPoints: 13, SocketCount: 6, Bonus: { Power: 8, Shield: 0 } })
+                throw new Exception("Legacy weapon migration failed");
             System.IO.File.Delete(main.VaultPath);
             foreach (var slot in new[] { GearSlot.Weapon, GearSlot.Armor, GearSlot.Helmet, GearSlot.Belt })
             {
-                var piece = new Gear("Test", slot, new(), twoHanded: slot == GearSlot.Weapon);
+                var piece = new Gear("Test", slot, new(), twoHanded: slot == GearSlot.Weapon, weapon: WeaponType.Staff);
                 if (!player.Build.Store(piece) || !player.Build.Toggle(piece)) throw new Exception("Socket test setup");
             }
             Press(Key.G);
-            if (!Find("SocketWeapon5").IsVisibleInTree()) throw new Exception("Missing sixth greatsword socket");
+            if (!Find("SocketWeapon5").IsVisibleInTree()) throw new Exception("Missing sixth staff socket");
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
             Click("SupportRime");
             Click("GemPage");

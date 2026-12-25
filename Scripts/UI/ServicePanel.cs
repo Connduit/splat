@@ -30,7 +30,7 @@ public partial class ServicePanel : ColorRect
         control.MouseEntered += () =>
         {
             _hovered = item;
-            _ranges.Text = $"{item.Name}  ·  Lv {item.RequiredLevel}\n{item.Ranges}";
+            _ranges.Text = $"{item.Name}  ·  {item.Requirements}\n{item.Ranges}";
             _ranges.Visible = _shift || Keybinds.Held(Command.Ranges);
         };
         control.MouseExited += () =>
@@ -189,7 +189,7 @@ public partial class ServicePanel : ColorRect
                     }
                     if (item == null) button.Disabled = !Build.CanRefill;
                     var description = item == null ? "Refill all equipped flasks" :
-                        $"{item.Name} · Lv {item.RequiredLevel} · {item.Quality} {item.TypeLabel}";
+                        $"{item.Name} · {item.Requirements} · {item.Quality} {item.TypeLabel}";
                     button.Text = $"{description}      /      {Trade.Price(stock)} gold";
                     if (item != null) button.Text += $"\n{item.EffectiveBonus(_player.Stats).Description}";
                     button.AddThemeFontSizeOverride("font_size", 15);
@@ -587,12 +587,12 @@ public partial class ServicePanel : ColorRect
                 var item = Build.Craft(slot, _quality, twoHanded, _attribute, weapon);
                 if (item != null) Refresh($"{item.Name}   ·   {item.EffectiveBonus(_player.Stats).Description}");
             });
-            var preview = slot == GearSlot.Weapon ? new Gear(Crafting.WeaponName(weapon, heavy), slot,
-                new Bonus(), _quality, Build.Level, heavy, _attribute, weapon) : null;
+            var preview = slot is GearSlot.Weapon or GearSlot.Offhand
+                ? new Gear(Crafting.Name(slot), slot, new Bonus(), _quality, Build.Level, twoHanded, _attribute, weapon) : null;
             AddIcon(button, slot, preview);
-            button.Text = preview != null ? $"Craft {weapon}\n{(heavy ? "2H" : "1H")}" :
+            button.Text = preview != null ? $"{preview.TypeLabel}\n{preview.Requirements}" :
                 $"{Crafting.Name(slot)}\n{Crafting.Label(slot)}";
-            if (Gear.Scales(slot)) button.Text += $" · {_attribute.ToString().ToUpperInvariant()}";
+            if (preview == null && Gear.Scales(slot)) button.Text += $" · {_attribute.ToString().ToUpperInvariant()}";
             button.AddThemeFontSizeOverride("font_size", 14);
             button.Disabled = !Build.Materials.Covers(cost) || Build.BagFull;
         }

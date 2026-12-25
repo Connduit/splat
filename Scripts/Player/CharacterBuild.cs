@@ -73,29 +73,33 @@ public sealed class Gear(string name, GearSlot slot, Bonus bonus, Quality qualit
     public bool Identified { get; internal set; } = true;
     public WeaponType? Weapon { get; } = Weapons.Validate(slot, twoHanded, weapon);
     public bool TwoHanded { get; } = slot == GearSlot.Weapon && twoHanded;
-    public static bool Scales(GearSlot slot) => Crafting.Base(slot) != GearSlot.Flask;
+    public static bool Scales(GearSlot slot) => Crafting.Base(slot) is not (GearSlot.Flask or GearSlot.Weapon);
+    public GearAttribute? Requirement => Weapon switch
+    {
+        WeaponType.Wand or WeaponType.Sceptre or WeaponType.Staff => GearAttribute.Int,
+        WeaponType.Bow or WeaponType.Dagger or WeaponType.Claw => GearAttribute.Dex,
+        WeaponType.Sword or WeaponType.Axe or WeaponType.Mace => GearAttribute.Str,
+        _ => Slot == GearSlot.Offhand ? GearAttribute.Str : null
+    };
+    public int RequiredPoints => Requirement == null ? 0 : RequiredLevel + 9;
+    public string Requirements => $"Lv {RequiredLevel}" + (Requirement is GearAttribute stat
+        ? $" · {RequiredPoints} {stat.ToString().ToUpperInvariant()}" : "");
+    public bool MeetsAttribute(Attributes stats) => Requirement == null || stats.Points(Requirement.Value) >= RequiredPoints;
     public GearAttribute? Attribute { get; } = Scales(slot) ? attribute : null;
     public string TypeLabel
     {
         get
         {
-            string type = Weapon != null ? $"{(TwoHanded ? "2H" : "1H")} {Weapon}" : Crafting.Label(Slot);
+            string type = Weapon != null ? $"{(TwoHanded ? "2H" : "1H")} {Weapon}" : Slot == GearSlot.Offhand ? "Shield" : Crafting.Label(Slot);
             return Attribute is GearAttribute stat ? $"{stat.ToString().ToUpperInvariant()} {type}" : type;
         }
     }
 
     public Bonus EffectiveBonus(Attributes stats)
     {
-        int points = Attribute switch
-        {
-            GearAttribute.Str => stats.Strength,
-            GearAttribute.Dex => stats.Dexterity,
-            GearAttribute.Int => stats.Intelligence,
-            _ => 0
-        };
-        int steps = points / 10;
+        if (Attribute is not GearAttribute stat) return Bonus;
+        int steps = stats.Points(stat) / 10;
         if (steps == 0) return Bonus;
-        if (Slot == GearSlot.Weapon) return Bonus with { Power = Bonus.Power + steps * (TwoHanded ? 2 : 1) };
         return Attribute switch
         {
             GearAttribute.Dex => Bonus with { Evasion = Bonus.Evasion + steps * EvasionPerPoint },
@@ -103,7 +107,7 @@ public sealed class Gear(string name, GearSlot slot, Bonus bonus, Quality qualit
             _ => Bonus with { Guard = Bonus.Guard + steps }
         };
     }
-    public string Details => $"{Name} · {Quality} {TypeLabel} · Lv {RequiredLevel}\n{(Identified ? Bonus.Description : "Unidentified · use a scroll in your bag")}";
+    public string Details => $"{Name} · {Quality} {TypeLabel} · {Requirements}\n{(Identified ? Bonus.Description : "Unidentified · use a scroll in your bag")}";
     private Bonus? _bonus;
     public Bonus Bonus => _bonus ??= GearRoll.Total(Rolls);
     public Quality Quality { get; } = quality;
@@ -125,12 +129,22 @@ public sealed partial class CharacterBuild
     private readonly List<Gear> _items = new(Capacity)
     {
         new("Iron cleaver", GearSlot.Weapon, new(Power: 3), weapon: WeaponType.Axe),
-        new("Duelist blade", GearSlot.Weapon, new(Power: 1, Haste: 8), attribute: GearAttribute.Dex),
+        new("Duelist blade", GearSlot.Weapon, new(Power: 1, Haste: 8)),
         new("Ring mail", GearSlot.Armor, new(Guard: 2)),
         new("Scout cloak", GearSlot.Armor, new(Haste: 12), attribute: GearAttribute.Dex),
         new("Wolf tooth", GearSlot.Charm, new(Power: 2)),
         new("Bone ward", GearSlot.Charm, new(Guard: 1))
     };
+
+    internal void ChooseStartingWeapons(Archetype role)
+    {
+        if (role == Archetype.Warrior) return;
+        var caster = role == Archetype.Mage;
+        _items[0] = new(caster ? "Ash wand" : "Hunting dagger", GearSlot.Weapon, new(Power: 3),
+            weapon: caster ? WeaponType.Wand : WeaponType.Dagger);
+        _items[1] = new(caster ? "Dawn sceptre" : "Swift claw", GearSlot.Weapon, new(Power: 1, Haste: 8),
+            weapon: caster ? WeaponType.Sceptre : WeaponType.Claw);
+    }
 
     public static IReadOnlyList<Passive> Tree => Passive.Nodes;
     public PassiveEffects Effects => Skills.Effects;
@@ -180,9 +194,11 @@ public sealed partial class CharacterBuild
 
     public IEnumerable<Gear> ForgeItems => _equipped.OrderBy(pair => pair.Key).Select(pair => pair.Value).Concat(_items);
 
+    public bool MeetsRequirements(Gear item) => Level >= item.RequiredLevel && item.MeetsAttribute(Stats);
+
     public bool Toggle(Gear item)
     {
-        if (!item.Identified || Level < item.RequiredLevel) return false;
+        if (!item.Identified || (!Equipped(item) && !MeetsRequirements(item))) return false;
         int index = _items.IndexOf(item);
         var slot = Target(item);
         // A second weapon keeps its weapon base for crafting and storage.
@@ -271,7 +287,7 @@ public sealed partial class CharacterBuild
             foreach (int next in ClassPassives.Neighbors(current))
                 if (Learned(next)) pending.Enqueue(next);
         }
-        return reached.Count == _learned.Count - 1;
+        return reached.Count == _learned.Count - 1 && SupportsEquipment(reached);
     }
 
     public void Learn(int index)
@@ -288,8 +304,16 @@ public sealed partial class CharacterBuild
         ApplyPassives();
     }
 
+    private bool SupportsEquipment(IEnumerable<int> learned)
+    {
+        var stats = new PassiveEffects(learned, Origin).Apply(Attributes.For(Origin));
+        return _equipped.Values.All(item => item.MeetsAttribute(stats));
+    }
+
+    public bool CanReset => SupportsEquipment([]);
     public void Reset()
     {
+        if (!CanReset) return;
         _learned.Clear();
         ApplyPassives();
     }

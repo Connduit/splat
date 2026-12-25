@@ -7,7 +7,7 @@ using System.Text.Json;
 // Save only the vault, never the transient run or its equipment references.
 public sealed class SharedChest
 {
-    private sealed record SavedGear(string Name, GearSlot Slot, Quality Quality, int Level, bool Identified, GearRoll[] Rolls, FlaskKind Flask, int Charges, bool TwoHanded = false, GearAttribute Attribute = GearAttribute.Str, WeaponType? Weapon = null);
+    private sealed record SavedGear(string Name, GearSlot Slot, Quality Quality, int Level, bool Identified, GearRoll[] Rolls, FlaskKind Flask, int Charges, bool TwoHanded = false, GearAttribute? Attribute = null, WeaponType? Weapon = null);
     private sealed record SavedGem(Skill? Active, Support Modifier, int Level, int Experience);
     private sealed record Save(SavedGear[] Items, SavedGem[] Gems, Dictionary<Currency,int> Funds);
     private readonly string _path;
@@ -35,10 +35,14 @@ public sealed class SharedChest
             if (data?.Items == null || data.Gems == null || data.Funds == null) throw new InvalidDataException();
             foreach (var row in data.Items)
             {
-                if (row?.Rolls == null || !Enum.IsDefined(row.Slot) || !Enum.IsDefined(row.Quality) || row.Level < 1 || !Enum.IsDefined(row.Attribute) ||
+                if (row?.Rolls == null || !Enum.IsDefined(row.Slot) || !Enum.IsDefined(row.Quality) || row.Level < 1 || (row.Attribute is GearAttribute stat && !Enum.IsDefined(stat)) ||
                     (row.Weapon is WeaponType type && (row.Slot != GearSlot.Weapon || !Weapons.For(row.TwoHanded).Contains(type))))
                     throw new InvalidDataException();
-                var gear = Gear.FromRolls(row.Name, row.Slot, row.Quality, row.Level, row.Rolls, row.TwoHanded, row.Attribute,
+                // Older weapons carried a fixed defensive base. Keep their other rolls and socket capacity.
+                var rolls = row.Slot == GearSlot.Weapon && row.Attribute != null
+                    ? row.Rolls.Where(r => r.Stat is not (GearStat.Armor or GearStat.Evasion or GearStat.Shield)).ToArray()
+                    : row.Rolls;
+                var gear = Gear.FromRolls(row.Name, row.Slot, row.Quality, row.Level, rolls, row.TwoHanded, row.Attribute ?? GearAttribute.Str,
                     row.Weapon ?? (row.Name == "Iron cleaver" ? WeaponType.Axe : null));
                 gear.Identified = row.Identified;
                 gear.Flask = row.Flask;
@@ -65,7 +69,7 @@ public sealed class SharedChest
     private bool Commit()
     {
         var data = new Save(_items.Select(g => new SavedGear(g.Name, g.Slot, g.Quality, g.RequiredLevel,
-            g.Identified, g.Rolls.ToArray(), g.Flask, g.Charges, g.TwoHanded, g.Attribute ?? GearAttribute.Str, g.Weapon)).ToArray(),
+            g.Identified, g.Rolls.ToArray(), g.Flask, g.Charges, g.TwoHanded, g.Attribute, g.Weapon)).ToArray(),
             _gems.Select(g => new SavedGem(g.Active, g.Modifier, g.Level, g.Experience)).ToArray(), _funds);
         try
         {

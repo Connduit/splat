@@ -10,6 +10,14 @@ public sealed record Hero(string Name, Archetype Class, Color Mantle, Difficulty
 
 public readonly record struct Attributes(int Strength, int Dexterity, int Intelligence)
 {
+    public int Points(GearAttribute attribute) => attribute switch
+    {
+        GearAttribute.Str => Strength,
+        GearAttribute.Dex => Dexterity,
+        GearAttribute.Int => Intelligence,
+        _ => throw new System.ArgumentOutOfRangeException(nameof(attribute))
+    };
+
     public int BonusHealth => Strength / 2;
     public int MeleePercent => Strength / 5;
     public int ActionSpeed => Dexterity / 10 * 2;

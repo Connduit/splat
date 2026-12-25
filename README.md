@@ -73,9 +73,19 @@ Sweep and Piercing Shot use accuracy. Arcane Burst and active gems bypass accura
 
 Press **I** to equip a main hand, offhand, helmet, body armor, gloves, boots, belt, amulet, two rings and five flasks. Equip two **1H** weapons to dual wield, or pair one with a shield. Both weapons contribute their full bonuses and have independent gem links. A **2H** weapon uses both hands and doubles the base damage range. Equipping it returns displaced gear to the backpack and gems to storage. A full backpack blocks the swap if both hands hold gear. All weapon types can drop, appear in Mara’s refreshed stock or be crafted at Bram. Rings and flasks fill empty slots first. The **Swap** button switches both hands between two sets, returning the outgoing gems to storage. Only the active set grants bonuses.
 
-Every item except flasks has a defensive base. Each defense point grants 1 armor on STR gear, 20 evasion on DEX gear or 5 energy shield on INT gear. Every 10 points of the matching attribute grant 1 damage per one-handed weapon, 2 damage per two-handed weapon or 1 extra defense point per other gear piece. These bonuses include passive attributes. Choose the attribute when crafting at Bram. Upgrading or rerolling an item keeps its attribute. All classes can use any base.
+Weapons have no attribute base. Weapons and shields require 10 points at item level 1, plus one per additional required level. Any class can meet these requirements through passive points.
 
-The backpack holds 16 items and starts with six. Drops require between two levels below and one level above your current level, with a minimum of level 1. Crafted and refreshed vendor items match your level. Red-tinted items require a higher level. Equipped gear frees its backpack slot. Swap directly with another item even when full. Removing gear without a replacement requires a free slot. Hover or focus an item to see quality, sale value and stat changes. Click an item to equip it or click the matching gear slot to remove it.
+| Required attribute | Equipment |
+| --- | --- |
+| STR | Axes, maces, swords and shields |
+| DEX | Bows, claws and daggers |
+| INT | Wands, sceptres and staves |
+
+Unequip dependent items before refunding the passives they require. A reserve set with unmet requirements stays stored until you meet them again.
+
+Armor, shields and jewelry have defensive bases. Each defense point grants 1 armor on STR gear, 20 evasion on DEX gear or 5 energy shield on INT gear. Every 10 points of the matching attribute grant another defense point. Shields require STR regardless of defensive base.
+
+The backpack holds 16 items and starts with six. Drops require between two levels below and one level above your current level, with a minimum of level 1. Crafted and refreshed vendor items match your level. Red-tinted items require a higher level or more attribute points. Equipped gear frees its backpack slot. Swap directly with another item even when full. Removing gear without a replacement requires a free slot. Hover or focus an item to see quality, sale value and stat changes. Click an item to equip it or click the matching gear slot to remove it.
 
 ### Flask belt
 
@@ -220,7 +230,7 @@ At Bram, choose **Recycle**, select spare gear and confirm its destruction. Togg
 | Magic | 2 iron, 1 dust | 3 iron, 1 dust | Base plus one secondary stat |
 | Rare | 3 iron, 3 dust | 5 iron, 3 dust | Base plus two bonus rolls |
 
-Choose a weapon type at Bram before crafting. Claws, daggers, sceptres and wands are one-handed. Bows and staves are two-handed. Axes, maces and swords come in both sizes. Weapon type is independent of the scaling attribute and your class’s basic attack.
+Choose a weapon type at Bram before crafting. Claws, daggers, sceptres and wands are one-handed. Bows and staves are two-handed. Axes, maces and swords come in both sizes. Weapon type sets the requirement. Bram’s attribute buttons select defensive bases only. Your class still determines your basic attack.
 
 Ember weapons favor damage, vault plates favor armor and dawn seals favor movement speed. Higher quality raises the base roll. Crafted items can be equipped, sold, recycled or upgraded under the usual rules.
 

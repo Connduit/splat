@@ -11,7 +11,7 @@ public static class Trade
     public static Gear? Create(Stock stock) => stock switch
     {
         Stock.Greatsword => new("Sun greatsword", GearSlot.Weapon, new(Power: 10), Quality.Magic, twoHanded: true),
-        Stock.Blade => new("Sun blade", GearSlot.Weapon, new(Power: 5), Quality.Magic, attribute: GearAttribute.Dex),
+        Stock.Blade => new("Sun blade", GearSlot.Weapon, new(Power: 5), Quality.Magic),
         Stock.Mail => new("Dusk mail", GearSlot.Armor, new(Guard: 3), Quality.Magic, attribute: GearAttribute.Int),
         Stock.Charm => new("Swift seal", GearSlot.Charm, new(Haste: 15), Quality.Magic),
         _ => null

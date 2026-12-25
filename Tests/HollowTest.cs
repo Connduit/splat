@@ -145,7 +145,7 @@ public partial class HollowTest : Node
         if (b.Toggle(sword) || b.Skills.Source(Skill.Frost) != off || !b.Equipped(main))
             throw new Exception("Full bag disrupted both hands");
         b.Sell(b.Items[^1]);
-        if (!b.Toggle(sword) || !b.HandsFull || b.Worn(GearSlot.Offhand) != null || b.Damage != 22 ||
+        if (!b.Toggle(sword) || !b.HandsFull || b.Worn(GearSlot.Offhand) != null || b.Damage != 20 ||
             b.Skills.Source(Skill.Frost) != null || !b.Items.Contains(off) || !b.Items.Contains(main) || b.Toggle(shield))
             throw new Exception("Two-handed replacement failed");
         b.SwapHands();
@@ -162,6 +162,40 @@ public partial class HollowTest : Node
     private static void CheckGear()
     {
         var weaponRandom = new Random(41);
+        foreach (var role in Enum.GetValues<Archetype>())
+        {
+            var hero = new CharacterBuild { Origin = role };
+            var shield = new Gear("Shield", GearSlot.Offhand, new(Guard: 1));
+            if (hero.MeetsRequirements(shield) != (role == Archetype.Warrior)) throw new Exception("Shield requirement");
+            foreach (var type in Enum.GetValues<WeaponType>())
+            {
+                var item = Crafting.Roll(GearSlot.Weapon, Quality.Common, weaponRandom,
+                    twoHanded: type is WeaponType.Bow or WeaponType.Staff, weapon: type);
+                bool allowed = role switch
+                {
+                    Archetype.Warrior => type is WeaponType.Axe or WeaponType.Mace or WeaponType.Sword,
+                    Archetype.Ranger => type is WeaponType.Bow or WeaponType.Dagger or WeaponType.Claw,
+                    _ => type is WeaponType.Wand or WeaponType.Sceptre or WeaponType.Staff
+                };
+                if (item.Attribute != null || item.Bonus != new Bonus(Power: item.Bonus.Power) ||
+                    !hero.Store(item) || hero.Toggle(item) != allowed)
+                    throw new Exception($"Unexpected {role} requirement for {type}");
+                if (allowed) hero.Toggle(item);
+                hero.Sell(item);
+            }
+        }
+        var veteran = new CharacterBuild();
+        while (veteran.Level < 7) veteran.RewardKill(4);
+        var heavyAxe = new Gear("Heavy axe", GearSlot.Weapon, new(Power: 5), requiredLevel: 7, twoHanded: true, weapon: WeaponType.Axe);
+        veteran.Store(heavyAxe);
+        if (veteran.Toggle(heavyAxe)) throw new Exception("Ignored STR requirement");
+        veteran.Learn(0);
+        if (!veteran.Toggle(heavyAxe) || veteran.CanRefund(0) || veteran.CanReset)
+            throw new Exception("Passive requirements ignored");
+        veteran.SwapHands();
+        veteran.Reset();
+        veteran.SwapHands();
+        if (veteran.BlockedReserve != heavyAxe || veteran.HandsFull) throw new Exception("Reserve bypassed STR requirement");
         foreach (bool heavy in new[] { false, true })
         {
             var expected = Weapons.For(heavy);
@@ -193,9 +227,9 @@ public partial class HollowTest : Node
             var defense = armorBase.EffectiveBonus(primary);
             if (defense.Guard + defense.Evasion / Gear.EvasionPerPoint + defense.Shield / Gear.ShieldPerPoint !=
                 armorBase.Bonus.Guard + armorBase.Bonus.Evasion / Gear.EvasionPerPoint + armorBase.Bonus.Shield / Gear.ShieldPerPoint + 2 ||
-                weaponBase.EffectiveBonus(primary).Power != weaponBase.Bonus.Power + 4 ||
+                weaponBase.EffectiveBonus(primary) != weaponBase.Bonus ||
                 weaponBase.EffectiveBonus(new Attributes(5, 5, 5)) != weaponBase.Bonus ||
-                Trade.Improve(weaponBase).Attribute != stat ||
+                Trade.Improve(weaponBase).Attribute != null ||
                 Crafting.Reforge(armorBase, Orb.Transmutation, baseRandom).Attribute != stat)
                 throw new Exception($"Incorrect scaling or lost {stat} base");
         }
@@ -220,7 +254,7 @@ public partial class HollowTest : Node
             b.Skills.Source(Skill.Frost) != upgraded) throw new Exception("Offhand upgrade broke links");
         b.SwapHands();
         b.SwapHands();
-        if (b.Worn(GearSlot.Offhand) != upgraded || !b.Toggle(upgraded) || b.Damage != 14)
+        if (b.Worn(GearSlot.Offhand) != upgraded || !b.Toggle(upgraded) || b.Damage != 13)
             throw new Exception("Offhand swap or removal failed");
 
         b = new CharacterBuild();
@@ -241,7 +275,7 @@ public partial class HollowTest : Node
         foreach (var slot in Enum.GetValues<GearSlot>())
         {
             if (b.Worn(slot) != null) continue;
-            var item = Crafting.Roll(Crafting.Base(slot), Quality.Common, random);
+            var item = Crafting.Roll(Crafting.Base(slot), Quality.Common, random, weapon: WeaponType.Axe);
             if (!b.Store(item) || !b.Toggle(item) || b.Worn(slot) != item) throw new Exception($"Missing {slot}");
         }
         var weapon = b.Worn(GearSlot.Weapon);
@@ -263,7 +297,7 @@ public partial class HollowTest : Node
         {
             if (!b.MakeOrb(orb) || !b.ApplyOrb(orb, blade) || b.Count(orb) != 0) throw new Exception($"Failed {orb}");
             var next = b.Worn(GearSlot.Weapon)!;
-            if (next.Bonus == blade.Bonus || b.Skills.Source(Skill.Frost) != next || b.Damage != 11 + next.Bonus.Power)
+            if (next.Bonus == blade.Bonus || b.Skills.Source(Skill.Frost) != next || b.Damage != 10 + next.Bonus.Power)
                 throw new Exception("Reforge lost links or stats");
             blade = next;
         }

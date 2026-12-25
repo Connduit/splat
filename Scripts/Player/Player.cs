@@ -37,8 +37,11 @@ public partial class Player : CharacterBody2D
 
     public BasicAttack Attack { get; private set; } = BasicAttack.Sweep;
 
+    private bool _configured;
     public void Configure(Hero hero)
     {
+        if (!_configured) Build.ChooseStartingWeapons(hero.Class);
+        _configured = true;
         Character = hero;
         Build.Origin = hero.Class;
         Health.Reset(Stats.MaxHealth);

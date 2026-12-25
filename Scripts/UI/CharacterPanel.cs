@@ -278,6 +278,11 @@ public partial class CharacterPanel : ColorRect
         }
         ActionButton(_treePanel, "Refund All", 852, 24, 190, () =>
         {
+            if (!Build.CanReset)
+            {
+                _detail.Text = "Unequip gear that needs passive attributes before refunding all points.";
+                return;
+            }
             Build.Reset();
             Refresh();
         });
@@ -289,7 +294,7 @@ public partial class CharacterPanel : ColorRect
         _route = Build.RouteTo(index);
         _skills.QueueRedraw();
         string state = Build.Learned(index)
-            ? Build.CanRefund(index) ? "Click to refund" : "Reconnect or refund dependent nodes first"
+            ? Build.CanRefund(index) ? "Click to refund" : "Check dependent nodes and equipped gear requirements"
             : Build.Level < ClassPassives.Level(index) ? $"Requires level {ClassPassives.Level(index)}"
             : node.Keystone && Build.HasKeystone ? "Refund your keystone first"
             : Build.Available(index) ? "Click to learn" : $"{_route.Count} pts to reach · {Build.Points} free";

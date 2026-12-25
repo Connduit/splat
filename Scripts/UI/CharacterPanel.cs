@@ -297,6 +297,7 @@ public partial class CharacterPanel : ColorRect
         _skills.QueueRedraw();
         string state = Build.Learned(index)
             ? Build.CanRefund(index) ? "Refund · 1 gold" : "Requires 1 gold and no dependencies"
+            : Build.PathLocked(index) ? "Refund your current path to switch"
             : Build.Level < ClassPassives.Level(index) ? $"Requires level {ClassPassives.Level(index)}"
             : node.Keystone && Build.HasKeystone ? "Refund your keystone first"
             : Build.Available(index) ? "Click to learn" : $"{_route.Count} pts to reach · {(_classView ? Build.ClassPoints : Build.Points)} free";
@@ -358,7 +359,7 @@ public partial class CharacterPanel : ColorRect
         _refund.AddThemeFontSizeOverride("font_size", 14);
         _points.Text = _classView ? $"{Build.Origin} paths   ·   Lv {Build.Level}   ·   {Build.ClassPoints} class points" :
             $"Shared tree   ·   {Build.Points} points   ·   Drag to pan";
-        _detail.Text = _classView ? "Gain one class point per level. Refund All resets both trees for 1 gold per point." :
+        _detail.Text = _classView ? "Choose one path. Gain a point every 5 levels. Refund the entire path to switch." :
             "Hover for details. Refund All resets both trees for 1 gold per point.";
         _route = [];
         if (_matches.Count > 0) Inspect(_matches[_match]);
@@ -385,7 +386,8 @@ public partial class CharacterPanel : ColorRect
             if (i >= ClassPassives.Start)
             {
                 accent = Accents[Build.FirstPath];
-                button.Text = $"{(learned ? "✓ " : "")}{node.Name}  ·  Lv {ClassPassives.Level(i)}\n{node.Summary}";
+                string gate = Build.PathLocked(i) ? "Locked" : $"Lv {ClassPassives.Level(i)}";
+                button.Text = $"{(learned ? "✓ " : "")}{node.Name}  ·  {gate}\n{node.Summary}";
             }
             button.Disabled = !available && !learned;
             button.TooltipText = node.Name + "\n" + (node.Keystone ? node.Detail : node.Summary);

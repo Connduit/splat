@@ -161,7 +161,9 @@ public sealed partial class CharacterBuild
     public int NextLevel => 100 + 50 * (Level - 1);
     public int Gold { get; private set; }
     public int Points => Level + 2 - _learned.Count(i => i < Tree.Count);
-    public int ClassPoints => System.Math.Max(0, Level - 1 - _learned.Count(i => i >= Tree.Count));
+    public int ClassPoints => Level / ClassPassives.PointInterval - _learned.Count(i => i >= Tree.Count);
+    public bool PathLocked(int index) => index >= Tree.Count && _learned.Any(i =>
+        i >= Tree.Count && ClassPassives.Path(i) != ClassPassives.Path(index));
     public int ResetCost => _learned.Count;
     public event System.Action<string>? Rewarded;
     public static readonly GearSlot[] FlaskSlots =
@@ -264,13 +266,13 @@ public sealed partial class CharacterBuild
     public bool Root(int index) => index < Tree.Count ? index == FirstPath * Passive.BranchSize :
         (index - Tree.Count) % ClassPassives.PathSize == 0;
 
-    public bool Available(int index) => (index < Tree.Count ? Points : ClassPoints) > 0 && Level >= ClassPassives.Level(index) && !Learned(index) &&
+    public bool Available(int index) => !PathLocked(index) && (index < Tree.Count ? Points : ClassPoints) > 0 && Level >= ClassPassives.Level(index) && !Learned(index) &&
         (!Node(index).Keystone || !HasKeystone) && (Root(index) || ClassPassives.Neighbors(index).Any(Learned));
 
     // Walk back to the nearest allocated node without forcing a keystone choice.
     public IReadOnlyList<int> RouteTo(int target)
     {
-        if (Learned(target) || (HasKeystone && Node(target).Keystone)) return [];
+        if (PathLocked(target) || Learned(target) || (HasKeystone && Node(target).Keystone)) return [];
         var pending = new Queue<int>();
         var towardTarget = new Dictionary<int,int> { [target] = -1 };
         pending.Enqueue(target);
@@ -361,7 +363,11 @@ public sealed partial class CharacterBuild
             var orb = (Orb)System.Random.Shared.Next(_orbs.Length);
             if (!CollectOrb(orb)) overflow = orb;
         }
-        Rewarded?.Invoke($"+{xp} XP" + (Level > previous ? $"   Level {Level}  +1 shared and +1 class point" : ""));
+        string reward = $"+{xp} XP";
+        if (Level > previous) reward += $"   Level {Level}  +1 shared point";
+        if (Level / ClassPassives.PointInterval > previous / ClassPassives.PointInterval)
+            reward += "  +1 class path point";
+        Rewarded?.Invoke(reward);
         return overflow;
     }
 

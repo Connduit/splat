@@ -277,10 +277,12 @@ public sealed record Passive(string Name, string Summary, Trait Effect, int Valu
 public static class ClassPassives
 {
     public const int PathSize = 5;
+    public const int PointInterval = 5;
+    public static int Path(int index) => (index - Start) / PathSize;
     public static int Start => Passive.Nodes.Count;
     public static int Level(int index) => index < Start ? 1 : ((index - Start) % PathSize) switch
     {
-        0 => 2, 1 or 2 => 3, _ => 5
+        0 => PointInterval, 1 or 2 => 2 * PointInterval, _ => 3 * PointInterval
     };
 
     public static IEnumerable<int> Neighbors(int index)

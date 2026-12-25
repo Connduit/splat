@@ -69,6 +69,9 @@ public sealed partial class CharacterBuild
         Level = state.Level;
         Experience = state.Experience;
         _learned.UnionWith(state.Passives);
+        // Let legacy characters choose again if their allocation no longer fits.
+        bool resetPaths = ClassPoints < 0 || _learned.Any(PathLocked);
+        if (resetPaths) _learned.RemoveWhere(i => i >= Tree.Count);
         _items.Clear();
         _items.AddRange(state.Bag.Select(g => g.Restore()));
         _stash.AddRange(state.Stash.Select(g => g.Restore()));
@@ -89,6 +92,18 @@ public sealed partial class CharacterBuild
                 int index = entry.Sockets[i];
                 if (index >= 0 && !Skills.Socket(item, i, Skills.Owned[index]))
                     throw new InvalidDataException("Invalid gem socket");
+            }
+        }
+        if (resetPaths)
+        {
+            var stats = new PassiveEffects(_learned, Origin).Apply(Attributes.For(Origin));
+            foreach (var (slot, item) in _equipped.ToArray())
+            {
+                if (item.MeetsAttribute(stats)) continue;
+                Skills.Release(item);
+                _equipped.Remove(slot);
+                if (BagFull && _stash.Count < StashCapacity) _stash.Add(item);
+                else _items.Add(item);
             }
         }
         Skills.RestoreBar(state.Bar.Select(s => s.HasValue && Skills.Source(s.Value) == null ? null : s).ToArray(), state.Timers);

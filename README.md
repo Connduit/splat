@@ -95,7 +95,7 @@ Press **1–5** or tap the corresponding HUD flask. Every run starts with five e
 
 Press **P** to spend your three starting points. Each class starts at the gold marker on its own +3 attribute node. Three travel nodes separate each pair of class starts. Gain +3 to your class attribute, then +1 to all attributes, then +3 to the destination attribute. Reaching the other starting node costs four additional points. Each branch has nine nodes and two routes to its keystone. Only one keystone can be active.
 
-Select **Warrior paths**, **Ranger paths** or **Mage paths** on the passive screen to see your class’s three exclusive trees. Each tree splits into two branches. Roots unlock at level 2, branches at level 3 and final nodes at level 5. Mix paths freely using dedicated class points. Each node costs one point. Click a learned leaf to refund it for one gold. **Refund All** resets both trees.
+Select **Warrior paths**, **Ranger paths** or **Mage paths** on the passive screen to see your class’s three exclusive trees. Each tree splits into two branches. Choose one path. You earn a path point at levels 5, 10, 15 and every five levels thereafter. Both branches within your chosen path are available. Refund all nodes in that path to switch. Older saves with multiple paths or excess allocations have their class paths reset for free. Each node costs one point. Click a learned leaf to refund it for one gold. **Refund All** resets both trees.
 
 | Class | First path | Second path | Third path |
 | --- | --- | --- | --- |
@@ -126,7 +126,7 @@ Diamonds mark keystones. The six outer keystones share the one-keystone limit wi
 
 Click a learned node to refund it if every dependent node still has a path to your class marker. **Refund All** resets both trees for one gold per allocated node. Changing maximum HP or mana never refills a pool. Removing capacity caps the current value at the new maximum.
 
-Each kill grants XP and flask charges. The gold bar below your skills tracks progress toward the next level. Each character level-up restores health and mana to full and grants one shared point and one class point. Level 2 takes 100 XP and each following level requires 50 more than the previous one. Excess XP carries forward. Damage bonuses increase every default attack, armor reduces physical hits to a minimum of one damage, and speed bonuses add together. Combat continues in all three panels. Esc closes them. Gear and gems stay with you across waves. Store valuables in the bank before ending the run. C, I and P are reserved for these panels.
+Each kill grants XP and flask charges. The gold bar below your skills tracks progress toward the next level. Each character level-up restores health and mana to full and grants one shared point. Level 2 takes 100 XP and each following level requires 50 more than the previous one. Excess XP carries forward. Damage bonuses increase every default attack, armor reduces physical hits to a minimum of one damage, and speed bonuses add together. Combat continues in all three panels. Esc closes them. Gear and gems stay with you across waves. Store valuables in the bank before ending the run. C, I and P are reserved for these panels.
 
 ## Difficulty and loot
 

@@ -13,12 +13,24 @@ public partial class HollowTest : Node
             var hero = new CharacterBuild { Origin = role };
             int first = ClassPassives.Start;
             if (hero.Available(first)) throw new Exception("Class paths unlocked too early");
-            hero.RewardKill(4);
-            hero.RewardKill(0);
+            while (hero.Level < 4) hero.RewardKill(4);
+            if (hero.ClassPoints != 0 || hero.Available(first)) throw new Exception("Early path point");
+            while (hero.Level < 5) hero.RewardKill(4);
             hero.Learn(first);
-            if (!hero.Learned(first) || hero.Points != 4 || hero.ClassPoints != 0 || hero.Available(first + 1))
+            if (!hero.Learned(first) || hero.Points != 7 || hero.ClassPoints != 0 || hero.Available(first + 1))
                 throw new Exception("Class path level gate or point cost");
-            for (int i = 0; i < 12; i++) hero.RewardKill(4);
+            while (hero.Level < 9) hero.RewardKill(4);
+            if (hero.ClassPoints != 0) throw new Exception("Early second point");
+            while (hero.Level < 10) hero.RewardKill(4);
+            int otherPath = first + ClassPassives.PathSize;
+            hero.Learn(otherPath);
+            if (hero.Learned(otherPath) || hero.RouteTo(otherPath).Count != 0 ||
+                hero.ClassPoints != 1 || !hero.Available(first + 1)) throw new Exception("Path exclusivity");
+            var legacy = new CharacterBuild { Origin = role };
+            legacy.Restore(hero.Capture() with { Passives = [hero.FirstPath * Passive.BranchSize, first, otherPath] });
+            if (legacy.ClassPoints != 2 || legacy.Points != 11 || !legacy.Available(otherPath))
+                throw new Exception("Legacy multi-path reset");
+            while (hero.Level < 15) hero.RewardKill(4);
             hero.CollectGold(20);
             hero.Reset();
             hero.Learn(hero.FirstPath * Passive.BranchSize);
@@ -427,7 +439,7 @@ public partial class HollowTest : Node
         if (!build.Learned(0)) throw new Exception("Free refund");
         build.CollectGold(1);
         build.Reset();
-        if (build.Gold != 0 || build.ClassPoints != 1) throw new Exception("Refund cost or pool");
+        if (build.Gold != 0 || build.ClassPoints != 0) throw new Exception("Refund cost or pool");
         if (build.Points != 4) throw new Exception("Refund lost level points");
 
         var relic = new Gear("Relic", GearSlot.Charm, new Bonus(Guard: 1), Quality.Rare);

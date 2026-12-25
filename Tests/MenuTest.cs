@@ -931,10 +931,11 @@ public partial class MenuTest : Node
             if (xp.Value != 30 || xp.MaxValue != 100) throw new Exception("XP bar did not advance");
             player.Build.RewardKill(4);
             if (xp.Value != 0 || xp.MaxValue != 150) throw new Exception("XP bar lost level overflow");
+            while (player.Build.Level < 5) player.Build.RewardKill(4);
             Press(Key.P);
             Click("ClassTree");
             Click("Passive" + ClassPassives.Start);
-            if (player.Stats.Intelligence != 20 || player.Build.Points != 4 || player.Build.ClassPoints != 0) throw new Exception("Mage path purchase");
+            if (player.Stats.Intelligence != 20 || player.Build.Points != 7 || player.Build.ClassPoints != 0) throw new Exception("Mage path purchase");
             Click("RefundAll");
             Escape();
             var arena = main.GetNode<Crypt>("Crypt");

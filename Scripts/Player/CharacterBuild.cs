@@ -99,7 +99,7 @@ public sealed partial class CharacterBuild
         SpeedPercent = 100 + bonuses.Sum(b => b.Haste) + Effects[Trait.Speed] - 25 * Effects[Trait.Bastion];
     }
 
-    public bool Equipped(Gear item) => _equipped.GetValueOrDefault(item.Slot) == item;
+    public bool Equipped(Gear item) => _equipped.ContainsValue(item);
 
     public IEnumerable<Gear> ForgeItems => _equipped.OrderBy(pair => pair.Key).Select(pair => pair.Value).Concat(_items);
 
@@ -107,12 +107,14 @@ public sealed partial class CharacterBuild
     {
         if (!item.Identified || Level < item.RequiredLevel) return false;
         int index = _items.IndexOf(item);
-        if (index >= 0) item.Slot = Target(item);
-        var previous = Worn(item.Slot);
+        var slot = Target(item);
+        // A second weapon keeps its weapon base for crafting and storage.
+        if (index >= 0 && item.Slot != GearSlot.Weapon) item.Slot = slot;
+        var previous = Worn(slot);
         if (item == previous)
         {
             if (_items.Count >= Capacity) return false;
-            _equipped.Remove(item.Slot);
+            _equipped.Remove(slot);
             _items.Add(item);
         }
         else
@@ -120,7 +122,7 @@ public sealed partial class CharacterBuild
             if (index < 0) return false;
             if (previous == null) _items.RemoveAt(index);
             else _items[index] = previous;
-            _equipped[item.Slot] = item;
+            _equipped[slot] = item;
         }
         if (previous != null) Skills.Release(previous);
         Recalculate();
@@ -400,7 +402,7 @@ public sealed partial class CharacterBuild
         {
             item.Sockets.CopyTo(improved.Sockets, 0);
             System.Array.Clear(item.Sockets);
-            _equipped[item.Slot] = improved;
+            _equipped[Target(item)] = improved;
         }
         Recalculate();
     }

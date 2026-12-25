@@ -25,4 +25,46 @@ internal static class MenuStyle
         parent.AddChild(button);
         return button;
     }
+
+    internal static void SupportList(Control parent, Vector2 position, int width, int height,
+        string query, Action<string> changed, Action<Control, Support> populate)
+    {
+        var search = new LineEdit
+        {
+            Name = "SupportSearch", PlaceholderText = "Search supports by name", ClearButtonEnabled = true,
+            Position = position, Size = new(width, 34), Text = query
+        };
+        parent.AddChild(search);
+        var scroll = new ScrollContainer
+        {
+            Position = position + new Vector2(0,38), Size = new(width,height-38),
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled
+        };
+        parent.AddChild(scroll);
+        var rows = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        scroll.AddChild(rows);
+        foreach (var support in Enum.GetValues<Support>())
+        {
+            if (support == Support.None) continue;
+            var row = new Control { Name = support.ToString(), CustomMinimumSize = new(0,42) };
+            rows.AddChild(row);
+            populate(row, support);
+        }
+        var empty = new Label { Text = "No matching supports" };
+        rows.AddChild(empty);
+        void Filter(string text)
+        {
+            changed(text);
+            empty.Show();
+            foreach (Control row in rows.GetChildren())
+            {
+                if (row == empty) continue;
+                row.Visible = row.Name.ToString().Contains(text.Trim(), StringComparison.OrdinalIgnoreCase);
+                if (row.Visible) empty.Hide();
+            }
+            scroll.ScrollVertical = 0;
+        }
+        search.TextChanged += Filter;
+        Filter(query);
+    }
 }

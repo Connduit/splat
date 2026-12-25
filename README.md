@@ -37,7 +37,7 @@ Use `godot-mono --path . -- --touch` to preview the layout on desktop. The touch
 
 ## Crypt survival
 
-Clear 15 waves on one life. Every enemy hunts you immediately. Clear a regular wave for a five-second break. Boss breaks wait for manual confirmation. Loot stays on the floor across waves. Use **Shop & Skills**, **Forge**, **Chest** or **Wave Options** from anywhere during the break. Menus pause the countdown. Disable **Auto waves** for longer breaks and start the next fight manually when ready.
+Clear 15 waves on one life. Every enemy hunts you immediately. Clear a regular wave for a five-second break. Boss breaks wait for manual confirmation. Loot stays on the floor across waves. Use **Shop & Skills**, **Forge**, **Chest** or **Wave Options** from anywhere during the break. Menus pause the countdown. Press **Enter** or **Num Enter** during gameplay to turn off automatic waves. If the arena is clear, the same press starts the next wave. Re-enable automatic starts in **Wave Options**.
 
 | Wave | Guardian | Dodge |
 | --- | --- | --- |
@@ -71,7 +71,7 @@ Press **C** to see attributes, combat stats and level progress. All heroes start
 
 Sweep and Piercing Shot use accuracy. Arcane Burst and active gems bypass accuracy. Normal enemy attacks can be evaded. Guardian specials require dodging. Hit chance is accuracy / (accuracy + 10) and evade chance is evasion / (evasion + 1000). Fractional chances accumulate across hits. After armor, shield absorbs damage before life. Shield regenerates at 20% of maximum per second only while no enemy is pursuing or attacking you and at least two seconds have passed since you dealt or took damage.
 
-Press **I** to equip a main hand, offhand, helmet, body armor, gloves, boots, belt, amulet, two rings and five flasks. Rings and flasks fill empty slots first. The **Swap** button switches both hands between two sets, returning the outgoing gems to storage. Only the active set grants bonuses.
+Press **I** to equip a main hand, offhand, helmet, body armor, gloves, boots, belt, amulet, two rings and five flasks. Equip a second weapon with an empty offhand to dual wield. Both weapons contribute their full bonuses and have independent gem links. If both hands are occupied, another weapon replaces the main hand. Rings and flasks fill empty slots first. The **Swap** button switches both hands between two sets, returning the outgoing gems to storage. Only the active set grants bonuses.
 
 The backpack holds 16 items and starts with six. Drops require between two levels below and one level above your current level, with a minimum of level 1. Crafted and refreshed vendor items match your level. Red-tinted items require a higher level. Equipped gear frees its backpack slot. Swap directly with another item even when full. Removing gear without a replacement requires a free slot. Hover or focus an item to see quality, sale value and stat changes. Click an item to equip it or click the matching gear slot to remove it.
 
@@ -140,7 +140,7 @@ Open the **Chest** between Mara and Bram or use the break menu. Click an item to
 
 ### Active skills
 
-Every class starts with four empty slots and its basic right-click attack. Visit **Mara → Skills** to buy active skills with gold. Buy support gems under **Mara → Supports**. Both kinds start in gem storage. Open **G** and socket them in equipped gear. An active gem fills a free hotbar slot when socketed. Use the key buttons in the shop to move or swap skills, or replace one when all four slots are filled. A replaced skill stays learned for this run. Reassignment keeps cooldowns intact.
+Every class starts with four empty slots and its basic right-click attack. Visit **Mara → Skills** to buy active skills with gold. Buy support gems under **Mara → Supports**. Search supports by name in the shop or the Gems panel. Both kinds start in gem storage. Open **G** and socket them in equipped gear. An active gem fills a free hotbar slot when socketed. Use the key buttons in the shop to move or swap skills, or replace one when all four slots are filled. A replaced skill stays learned for this run. Reassignment keeps cooldowns intact.
 
 Tap or hold **Q, E, R, F** to cast. Aim with the mouse. The HUD shows cooldowns and insufficient mana. Mana regenerates at 5 per second during play. Damage scales with your character’s attack damage.
 
@@ -172,6 +172,10 @@ Thrift and Haste cost 4 and 6 gold respectively and improve by one percentage po
 | Rime | Storm Lance and Inferno chill for 2 seconds, +2 mana |
 | Drain | Damaging skills heal 2 HP per enemy hit, +3 mana |
 | Cull | Damaging skills deal 50% more damage to enemies below half health, +2 mana |
+| Ambush | Deal 50% more damage to full-health enemies, +2 mana |
+| Shatter | Deal 35% more damage to already chilled enemies, +2 mana |
+| Slayer | Deal 25% more damage to guardians, +2 mana |
+| Siphon | Restore 1 mana per enemy hit |
 | Focus | Increase power by 40% and cooldown by 35% |
 
 ### Orb crafting
@@ -196,7 +200,7 @@ Hold **Shift** over gear to see the actual rolls and inclusive ranges. On a touc
 
 At Mara, open **Sell** and enable **Quick Sell** to immediately sell each clicked item for the displayed price. Switching tabs or leaving resets the toggle. **Sell All** always requires confirmation. Review the count and gold total, then confirm to sell every unequipped item, including rares. Equipped items cannot be sold or recycled.
 
-At Bram, choose **Recycle**, select spare gear and confirm its destruction. **Quick Recycle** dismantles each clicked item immediately. Both tabs offer **Recycle All** with a material preview and confirmation. This includes rare backpack items and excludes equipped gear. **Craft** lets you choose a quality and click a recipe to spend materials immediately. Iron and dust stack outside the backpack and last for the run.
+At Bram, choose **Recycle**, select spare gear and confirm its destruction. Toggle **Quick Recycle** in that tab to dismantle each clicked item immediately. Either mode offers **Recycle All** with a material preview and confirmation. This includes rare backpack items and excludes equipped gear. **Craft** lets you choose a quality and click a recipe to spend materials immediately. Iron and dust stack outside the backpack and last for the run.
 
 | Quality | Recycle yield | Craft cost | Random properties |
 | --- | --- | --- | --- |

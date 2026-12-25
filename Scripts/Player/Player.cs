@@ -136,6 +136,8 @@ public partial class Player : CharacterBody2D
     {
         int Level(Support support) => skill is Skill active ? Build.Skills.SupportLevel(active, support) : 0;
         int drain = Level(Support.Drain), cull = Level(Support.Cull), rime = Level(Support.Rime);
+        int ambush = Level(Support.Ambush), shatter = Level(Support.Shatter);
+        int slayer = Level(Support.Slayer), siphon = Level(Support.Siphon);
         foreach (var child in GetParent().GetChildren())
         {
             if (child is not Hollow mob || mob.IsQueuedForDeletion() || !attack.Hits(this, end, mob)) continue;
@@ -148,6 +150,10 @@ public partial class Player : CharacterBody2D
                 hit += _meleeRemainder / 100;
                 _meleeRemainder %= 100;
             }
+            if (ambush > 0 && mob.Health.Current == mob.Health.Maximum) hit = hit * (147 + 3 * ambush) / 100;
+            if (shatter > 0 && mob.Chilled) hit = hit * (133 + 2 * shatter) / 100;
+            if (slayer > 0 && mob.Guardian != null) hit = hit * (123 + 2 * slayer) / 100;
+            if (siphon > 0) Mana.SetCurrent(Mana.Current + 1 + (siphon - 1) / 5);
             if (cull > 0 && mob.Health.Current * 2 < mob.Health.Maximum) hit = hit * (147 + 3 * cull) / 100;
             if (drain > 0) Health.SetCurrent(Health.Current + 2 + (drain - 1) / 3);
             if (basic && effects[Trait.Pact] > 0) Health.SetCurrent(Health.Current + 2);

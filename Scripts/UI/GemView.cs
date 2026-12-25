@@ -9,6 +9,7 @@ public partial class GemView : Panel
     private SkillBook Book => _player.Build.Skills;
     private Gem? _selected;
     private int _rack;
+    private string _supportQuery = "";
     private Control _page = null!;
     private Label _hint = null!;
 
@@ -118,7 +119,7 @@ public partial class GemView : Panel
             pick.AddThemeFontSizeOverride("font_size", 12);
             pick.Disabled = !Book.Known(skill) || source != null;
             LabelAt(_page, !Book.Known(skill) ? $"Mara   ·   {info.Price} gold" : source == null ? gem!.Progress :
-                $"{source.Slot}   ·   {info.Mana} MP   ·   {info.Cooldown:0.##}s\n{Book.Preview(skill, _player.Stats, _player.Build.Damage)}", 187, y+2, 13);
+                $"{_player.Build.Target(source)}   ·   {info.Mana} MP   ·   {info.Cooldown:0.##}s\n{Book.Preview(skill, _player.Stats, _player.Build.Damage)}", 187, y+2, 13);
             if (source == null) continue;
             for (int i = 0; i < SkillBook.Keys.Length; i++)
             {
@@ -129,18 +130,18 @@ public partial class GemView : Panel
             }
         }
         LabelAt(_page, "SUPPORTS   /   Green links are active", 600, 217);
-        int row = 0;
-        foreach (var support in Enum.GetValues<Support>().Where(s => s != Support.None))
+        SupportList(_page, new(600,247), 492, 264, _supportQuery, value => _supportQuery = value, (row, support) =>
         {
-            int y = 248 + row++ * 37;
             var gem = Book.Stored(support);
             int count = Book.Copies(support).Count(g => !Book.Socketed(g));
-            var pick = Choice("Support" + support, $"{support} ×{count}", 600, y, 116, () => Select(gem!), gem != null && _selected == gem);
-            pick.Size = new(116,33);
+            var pick = ActionButton(row, "Support" + support, 0, 0, 112, () => Select(gem!), gem != null && _selected == gem);
+            pick.Text = $"{support} ×{count}";
+            pick.AddThemeFontSizeOverride("font_size", 14);
+            pick.Size = new(112,40);
             pick.Disabled = gem == null;
             var shown = gem ?? Book.Copies(support).FirstOrDefault();
             string state = shown?.Progress ?? $"Mara · {SkillBook.Price(support)} gold";
-            LabelAt(_page, $"{state}   ·   {SkillBook.Description(support, shown?.Level ?? 1)}", 728, y + 6, 12);
-        }
+            LabelAt(row, $"{state}\n{SkillBook.Description(support, shown?.Level ?? 1)}", 122, 1, 12);
+        });
     }
 }

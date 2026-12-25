@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 
 [Flags]
-public enum Support { None = 0, Thrift = 1, Haste = 2, Empower = 4, Rime = 8, Drain = 16, Cull = 32, Focus = 64 }
+public enum Support { None = 0, Thrift = 1, Haste = 2, Empower = 4, Rime = 8, Drain = 16, Cull = 32, Focus = 64, Ambush = 128, Shatter = 256, Siphon = 512, Slayer = 1024 }
 public sealed class Gem(Skill? active, Support modifier = Support.None)
 {
     public const int MaxLevel = 20;
@@ -81,13 +81,17 @@ public sealed class SkillBook(IReadOnlyDictionary<GearSlot, Gear> equipment)
     public static int Price(Support support) => support switch
     {
         Support.Thrift or Support.Rime => 4,
-        Support.Haste or Support.Drain or Support.Cull => 6,
-        Support.Empower or Support.Focus => 8,
+        Support.Haste or Support.Drain or Support.Cull or Support.Siphon or Support.Ambush => 6,
+        Support.Empower or Support.Focus or Support.Shatter or Support.Slayer => 8,
         _ => throw new ArgumentOutOfRangeException(nameof(support))
     };
 
     public static string Description(Support support, int level = 1) => support switch
     {
+        Support.Ambush => $"+{47 + 3 * level}% damage at full enemy HP, +2 mana",
+        Support.Shatter => $"+{33 + 2 * level}% damage against chilled foes, +2 mana",
+        Support.Siphon => $"Recover {1 + (level - 1) / 5} mana per target hit",
+        Support.Slayer => $"+{23 + 2 * level}% damage against guardians, +2 mana",
         Support.Thrift => $"{49 + level}% lower base mana cost, rounded up",
         Support.Haste => $"{24 + level}% shorter cooldown, +2 mana",
         Support.Empower => $"+{28 + 2 * level}% power, +4 mana",
@@ -119,7 +123,8 @@ public sealed class SkillBook(IReadOnlyDictionary<GearSlot, Gear> equipment)
     public static bool Compatible(Skill skill, Support support) => support switch
     {
         Support.Rime => skill is Skill.Lance or Skill.Inferno,
-        Support.Drain or Support.Cull => skill is Skill.Lance or Skill.Inferno or Skill.Frost,
+        Support.Drain or Support.Cull or Support.Ambush or Support.Shatter or Support.Siphon or Support.Slayer
+            => skill is Skill.Lance or Skill.Inferno or Skill.Frost,
         _ => true
     };
 
@@ -138,7 +143,7 @@ public sealed class SkillBook(IReadOnlyDictionary<GearSlot, Gear> equipment)
 
     public bool Socket(Gear item, int index, Gem gem)
     {
-        if (!_owned.Contains(gem) || Socketed(gem) || !equipment.TryGetValue(item.Slot, out var worn) || worn != item ||
+        if (!_owned.Contains(gem) || Socketed(gem) || !equipment.Values.Contains(item) ||
             (uint)index >= item.SocketCount || item.Sockets[index] != null) return false;
         if (gem.Active is Skill skill)
         {
@@ -181,6 +186,9 @@ public sealed class SkillBook(IReadOnlyDictionary<GearSlot, Gear> equipment)
         if (links.HasFlag(Support.Rime)) mana += 2;
         if (links.HasFlag(Support.Drain)) mana += 3;
         if (links.HasFlag(Support.Cull)) mana += 2;
+        if (links.HasFlag(Support.Ambush)) mana += 2;
+        if (links.HasFlag(Support.Shatter)) mana += 2;
+        if (links.HasFlag(Support.Slayer)) mana += 2;
         if (links.HasFlag(Support.Focus)) cooldown *= 1.35;
         if (Effects[Trait.Starwell] > 0) mana = (mana * 5 + 3) / 4;
         return info with { Mana = mana + 5 * Effects[Trait.Conduit],

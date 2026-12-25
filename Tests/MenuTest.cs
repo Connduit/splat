@@ -160,7 +160,7 @@ public partial class MenuTest : Node
                 throw new Exception("Inventory rack or empty slot failed");
             Find("Gear0").GrabFocus();
             var comparison = (Label)FindChild("Comparison", true, false);
-            if (!comparison.IsVisibleInTree() || !comparison.Text.Contains("-5 damage"))
+            if (!comparison.IsVisibleInTree() || !comparison.Text.Contains("+3 damage") || !comparison.Text.Contains("dual wield"))
                 throw new Exception("Comparison failed: " + comparison.Text);
             Click("WornWeapon");
             if (player.Build.Damage != 10 || !Find("WornWeapon").Disabled)
@@ -176,7 +176,21 @@ public partial class MenuTest : Node
             if (player.Health.Current != 82 || player.Build.Worn(GearSlot.Flask)!.Charges != 6 || player.Build.Damage != 13)
                 throw new Exception("Flask or weapon failed");
             if (!Find("Flask1").Text.Contains("6/9")) throw new Exception("Flask HUD stale");
+            var flaskBar = Find("Flask1").GetParent<Control>();
+            var skillsTop = flaskBar.GetNode<Control>("SlotQ").Position.Y;
+            float edge = flaskBar.GetNode<Control>("Health").Size.X;
+            for (int i = 1; i <= 5; i++)
+            {
+                var rect = Find("Flask" + i).GetRect();
+                if (rect.Position.X < edge || rect.End.X > flaskBar.GetNode<Control>("Mana").Position.X ||
+                    rect.Position.Y < 0 || rect.End.Y > skillsTop) throw new Exception("Flask overlap");
+                edge = rect.End.X;
+            }
             Click("Gear0");
+            if (player.Build.Damage != 14 || Find("WornOffhand").Disabled) throw new Exception("Dual wield failed");
+            Click("WornOffhand");
+            Click("WornWeapon");
+            Click("Gear5");
             if (player.Build.Damage != 11 || player.MovementSpeed < 259)
                 throw new Exception("Weapon swap failed");
             Press(Key.P);
@@ -309,6 +323,14 @@ public partial class MenuTest : Node
                     Click("Leave");
                     if (crypt.AutoWaves) throw new Exception("Auto waves did not stop");
                 }
+                else if (wave == 3)
+                {
+                    Click("AutoWaves");
+                    Click("Leave");
+                    Press(Key.Enter);
+                    if (crypt.AutoWaves) throw new Exception("Enter left auto waves on");
+                    Press(Key.Enter);
+                }
                 else Click("StartWave");
                 if (GetTree().Paused || crypt.Wave != wave || crypt.Remaining != Math.Min(25, 2 * wave + 1) + 2 + wave / 2 ||
                     crypt.GetNode<Hollow>("North").MaxHealth != 66 + 3 * (wave - 1) ||
@@ -321,12 +343,15 @@ public partial class MenuTest : Node
             if (player.Build.Gold != 9) throw new Exception("Overspent");
             Click("BuyRefill");
             Click("Sell");
-            Click("Item5");
+            if (Find("Item4").GetNode<ItemSocket>("Icon").Item != axe) throw new Exception("Sale icon");
+            Click("Item4");
             Click("ConfirmTrade");
             if (player.Build.Gold != 14 || player.Build.Items.Count != 5 || player.Build.CanRefill)
                 throw new Exception("Merchant transaction failed");
             Click("Leave");
             Talk("Smith");
+            if (Find("Item0").GetNode<ItemSocket>("Icon").Item != player.Build.Worn(GearSlot.Weapon))
+                throw new Exception("Forge icon");
             Click("Item0");
             Click("ConfirmTrade");
             if (player.Build.Damage != 13 || player.Build.Gold != 8)
@@ -401,7 +426,13 @@ public partial class MenuTest : Node
             Press(Key.G);
             Talk("Merchant");
             Click("Supports");
+            var supportSearch = (LineEdit)Find("BuyThrift").GetNode("../../../..").FindChild("SupportSearch", true, false);
+            supportSearch.EmitSignal(LineEdit.SignalName.TextChanged, "sHaT");
+            if (Find("BuyThrift").IsVisibleInTree() || !Find("BuyShatter").IsVisibleInTree()) throw new Exception("Support filter");
+            supportSearch.EmitSignal(LineEdit.SignalName.TextChanged, "");
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
             Click("BuyThrift");
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
             Click("BuyRime");
             if (player.Build.Gold != 5) throw new Exception("Support cost");
             Click("Leave");
@@ -410,8 +441,10 @@ public partial class MenuTest : Node
             Click("SocketWeapon0");
             Click("GemLance");
             Click("SocketWeapon1");
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
             Click("SupportThrift");
             Click("SocketWeapon2");
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
             Click("SupportRime");
             Click("SocketWeapon3");
             if (player.Build.Skills.Linked(Skill.Frost) != Support.Thrift ||
@@ -454,6 +487,7 @@ public partial class MenuTest : Node
             Click("Leave");
             player.Build.Store(new Gear("Spare", GearSlot.Charm, new Bonus(Guard: 1)));
             Talk("Smith");
+            Click("Recycle");
             Click("QuickRecycle");
             Click("Item1");
             if (player.Build.Materials != new Materials(1,0)) throw new Exception("Quick recycle");

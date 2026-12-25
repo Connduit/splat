@@ -172,13 +172,13 @@ public partial class InventoryView : Panel
         _title.Modulate = tint;
         if (!item.Identified)
         {
-            _detail.Text = $"{item.Quality} {Crafting.Label(item.Slot)}   ·   Requires level {item.RequiredLevel}\n\nUnidentified\nTap to spend one identification scroll.\n\nRecycle common items at the forge for iron.";
+            _detail.Text = $"{item.Quality} {Crafting.Label(Build.Target(item))}   ·   Requires level {item.RequiredLevel}\n\nUnidentified\nTap to spend one identification scroll.\n\nRecycle common items at the forge for iron.";
             _card.Show();
             return;
         }
         if (_shift || _ranges.ButtonPressed)
         {
-            _detail.Text = $"{item.Quality} {Crafting.Label(item.Slot)}   ·   Level {item.RequiredLevel}\n\n{item.Ranges}";
+            _detail.Text = $"{item.Quality} {Crafting.Label(Build.Target(item))}   ·   Level {item.RequiredLevel}\n\n{item.Ranges}";
             _card.Show();
             return;
         }
@@ -189,8 +189,9 @@ public partial class InventoryView : Panel
         var changes = new Bonus(after.Power-before.Power, after.Guard-before.Guard, after.Haste-before.Haste);
         string sockets = item.SocketCount == 0 ? $"{item.FlaskEffect} · {item.Charges}/{Gear.MaxCharges} charges" : $"{item.SocketCount} linked sockets   [G]";
         string action = Build.Level < item.RequiredLevel ? $"Locked until level {item.RequiredLevel}" :
-            active ? "Click to remove" : "Click to equip";
-        _detail.Text = $"{item.Quality} {Crafting.Label(item.Slot)}   ·   Requires level {item.RequiredLevel}   ·   {Trade.Value(item)} gold\n{item.Bonus.Description}\n\n" +
+            active ? "Click to remove" :
+            item.Slot == GearSlot.Weapon && Build.Target(item) == GearSlot.Offhand ? "Click to dual wield in offhand" : "Click to equip";
+        _detail.Text = $"{item.Quality} {Crafting.Label(Build.Target(item))}   ·   Requires level {item.RequiredLevel}   ·   {Trade.Value(item)} gold\n{item.Bonus.Description}\n\n" +
             (active ? "On removal" : $"Replacing   {worn?.Name ?? "empty slot"}") +
             $"\n{changes.Power:+0;-0;0} damage   {changes.Guard:+0;-0;0} armor   {changes.Haste:+0;-0;0}% speed\n" +
             $"Resistance   {after.Fire-before.Fire:+0;-0;0}% fire   {after.Lightning-before.Lightning:+0;-0;0}% lightning   " +

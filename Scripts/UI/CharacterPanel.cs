@@ -376,6 +376,7 @@ public partial class CharacterPanel : ColorRect
     public override void _Input(InputEvent input)
     {
         if (!Visible) return;
+        if (!_treePanel.Visible && GetViewport().GuiGetFocusOwner() is LineEdit && !input.IsActionPressed("ui_cancel")) return;
         if (_treePanel.Visible)
         {
             if (input is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.WheelUp or MouseButton.WheelDown } wheel &&

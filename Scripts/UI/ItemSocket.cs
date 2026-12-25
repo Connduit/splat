@@ -8,6 +8,7 @@ public partial class ItemSocket : Button
     private static readonly Color Shadow = new("3b4053");
     public Gear? Item { get; private set; }
     public GearSlot? Placeholder { get; set; }
+    public bool Preview { get; init; }
     private bool _equipped;
 
     public void Display(Gear? item, bool equipped)
@@ -35,7 +36,7 @@ public partial class ItemSocket : Button
             return;
         }
 
-        if (Item is { Identified: false })
+        if (!Preview && Item is { Identified: false })
         {
             DrawString(ThemeDB.FallbackFont, new(0, Size.Y/2 + 9), "?", HorizontalAlignment.Center, Size.X, 28, tint);
             return;
@@ -130,7 +131,7 @@ public partial class ItemSocket : Button
                 break;
         }
         DrawSetTransform(Vector2.Zero);
-        if (Item == null) DrawRect(rect.Grow(-2), new Color("110d16ba"));
+        if (!Preview && Item == null) DrawRect(rect.Grow(-2), new Color("110d16ba"));
         if (_equipped)
         {
             DrawColoredPolygon([new(0,0),new(20,0),new(0,20)],Brass);

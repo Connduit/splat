@@ -101,6 +101,29 @@ public partial class HollowTest : Node
     private static void CheckGear()
     {
         var b = new CharacterBuild();
+        var main = b.Items[0];
+        var off = b.Items[1];
+        b.CollectGold(100);
+        if (!b.Toggle(main) || !b.Toggle(off) || !b.BuySkill(Skill.Frost) ||
+            !b.Skills.Socket(off, 0, b.Skills.ActiveGem(Skill.Frost)!))
+            throw new Exception("Offhand socket unavailable");
+        foreach (var support in new[] { Support.Ambush, Support.Siphon, Support.Shatter, Support.Slayer })
+        {
+            if (!b.BuySupport(support) || !b.Skills.Socket(off, 1, b.Skills.Stored(support)!) ||
+                b.Skills.Linked(Skill.Frost) != support || SkillBook.Compatible(Skill.Mend, support) ||
+                b.Skills.Effective(Skill.Frost).Mana != (support == Support.Siphon ? 12 : 14))
+                throw new Exception($"Invalid link for {support}");
+            b.Skills.Remove(off, 1);
+        }
+        if (!b.Forge(off) || b.Worn(GearSlot.Weapon) != main ||
+            b.Worn(GearSlot.Offhand) is not { Slot: GearSlot.Weapon, Quality: Quality.Magic } upgraded ||
+            b.Skills.Source(Skill.Frost) != upgraded) throw new Exception("Offhand upgrade broke links");
+        b.SwapHands();
+        b.SwapHands();
+        if (b.Worn(GearSlot.Offhand) != upgraded || !b.Toggle(upgraded) || b.Damage != 13)
+            throw new Exception("Offhand swap or removal failed");
+
+        b = new CharacterBuild();
         var ring = new Gear("Ward", GearSlot.Ring, new(Fire: 50, Lightning: 20, Cold: 30, Chaos: 40), requiredLevel: 2);
         if (!b.Store(ring) || b.Toggle(ring)) throw new Exception("Level gate failed");
         b.RewardKill(4);

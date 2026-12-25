@@ -13,9 +13,10 @@ public partial class ServicePanel : ColorRect
     private readonly Label _message = new() { Position = new(35,488) };
     private Control _page = new();
     private Service _role;
-    private enum Mode { Buy, Sell, Skills, Supports, Upgrade, Recycle, QuickRecycle, Craft, Orbs, Gear, Currency, Gems }
+    private enum Mode { Buy, Sell, Skills, Supports, Upgrade, Recycle, Craft, Orbs, Gear, Currency, Gems }
     private Mode _mode;
-    private bool _quickSell;
+    private bool _quick;
+    private string _supportQuery = "";
     private Quality _quality;
     private Orb _orb;
     private Gear? _selected;
@@ -73,7 +74,8 @@ public partial class ServicePanel : ColorRect
 
     public void Open(Service role)
     {
-        _quickSell = false;
+        _quick = false;
+        _supportQuery = "";
         _shared = _crypt.BossCleared;
         _gemPage = 0;
         _withdrawGems = !_shared;
@@ -163,13 +165,7 @@ public partial class ServicePanel : ColorRect
                     if (item != null)
                     {
                         TrackGear(button, item);
-                        var icon = new ItemSocket
-                        {
-                            Name = "Icon", Position = new(8,4), Size = new(44,44), Flat = true,
-                            MouseFilter = MouseFilterEnum.Ignore, FocusMode = FocusModeEnum.None
-                        };
-                        icon.Display(item, false);
-                        button.AddChild(icon);
+                        AddIcon(button, item.Slot, item);
                         button.AddThemeColorOverride("font_color", LootDrop.Tint(item.Quality));
                     }
                     if (item == null) button.Disabled = !Build.CanRefill;
@@ -191,7 +187,7 @@ public partial class ServicePanel : ColorRect
         else
         {
             Heading("Bram   /   Forge");
-            Tabs(Mode.Upgrade, Mode.Recycle, Mode.QuickRecycle, Mode.Craft, Mode.Orbs);
+            Tabs(Mode.Upgrade, Mode.Recycle, Mode.Craft, Mode.Orbs);
             if (_mode == Mode.Orbs)
             {
                 Orbs();
@@ -211,35 +207,32 @@ public partial class ServicePanel : ColorRect
         for (int i = 0; i < modes.Length; i++)
         {
             var mode = modes[i];
-            var tab = ActionButton(_page, mode.ToString(), 225 + i * 115, 15, 110,
-                () => { _quickSell = false; _mode = mode; Refresh(); }, _mode == mode);
-            if (mode == Mode.QuickRecycle) { tab.Text = "Quick Recycle"; tab.AddThemeFontSizeOverride("font_size", 14); }
+            ActionButton(_page, mode.ToString(), 225 + i * 115, 15, 110,
+                () => { _quick = false; _mode = mode; Refresh(); }, _mode == mode);
         }
     }
 
     private void SupportShop()
     {
         _page.AddChild(new Label { Position = new(35,102), Text = "Socket a support beside an active gem in Gems [G]. Each copy levels separately." });
-        int y = 136;
-        foreach (var support in Enum.GetValues<Support>().Where(s => s != Support.None))
+        SupportList(_page, new(35,132), 750, 325, _supportQuery, value => _supportQuery = value, (parent, support) =>
         {
             int cost = SkillBook.Price(support);
             var row = new Label
             {
-                Position = new(35,y+8), Modulate = new Color("9ae5c9"),
+                Position = new(0,8), Modulate = new Color("9ae5c9"),
                 Text = $"{support}  ×{Build.Skills.Copies(support).Count()}     ·     {SkillBook.Description(support)}"
             };
             row.AddThemeFontSizeOverride("font_size", 15);
-            _page.AddChild(row);
-            var buy = ActionButton(_page, "Buy" + support, 585,y,200, () =>
+            parent.AddChild(row);
+            var buy = ActionButton(parent, "Buy" + support, 530,0,200, () =>
             {
                 if (Build.BuySupport(support)) Refresh($"{support} stored. Open Gems [G] to socket it.");
             });
             buy.Size = new(200,40);
             buy.Text = $"Buy   ·   {cost} gold";
             buy.Disabled = Build.Gold < cost;
-            y += 46;
-        }
+        });
     }
 
     private void SkillShop()
@@ -511,7 +504,8 @@ public partial class ServicePanel : ColorRect
                 var item = Build.Craft(slot, _quality);
                 if (item != null) Refresh($"{item.Name}   ·   {item.Bonus.Description}");
             });
-            button.Text = $"{Crafting.Name(slot)}   ·   {Crafting.Label(slot)}";
+            AddIcon(button, slot, null);
+            button.Text = $"{Crafting.Name(slot)}\n{Crafting.Label(slot)}";
             button.AddThemeFontSizeOverride("font_size", 14);
             button.Disabled = !Build.Materials.Covers(cost) || Build.Items.Count >= CharacterBuild.Capacity;
         }
@@ -519,20 +513,41 @@ public partial class ServicePanel : ColorRect
         else if (!Build.Materials.Covers(cost) && _message.Text == "") _message.Text = "Recycle spare gear to obtain more iron and dust.";
     }
 
+    private static void AddIcon(Button button, GearSlot slot, Gear? item)
+    {
+        int size = button.Size.X < 150 ? 32 : 44;
+        var icon = new ItemSocket
+        {
+            Name = "Icon", Position = new(4,(52-size)/2), Size = new(size,size), Flat = true,
+            Placeholder = slot, Preview = true, MouseFilter = MouseFilterEnum.Ignore, FocusMode = FocusModeEnum.None
+        };
+        icon.Display(item, false);
+        button.AddChild(icon);
+        button.ClipText = true;
+        foreach (string state in new[] { "normal", "hover", "pressed", "hover_pressed" })
+        {
+            // ActionButton creates independent frames for each button.
+            var style = button.GetThemeStylebox(state);
+            style.ContentMarginLeft = size + 8;
+            style.ContentMarginRight = 3;
+        }
+        button.AddThemeStyleboxOverride("disabled", button.GetThemeStylebox("normal"));
+    }
+
     private void ItemGrid()
     {
         bool selling = _mode == Mode.Sell;
-        if (selling)
+        bool recycling = _mode == Mode.Recycle;
+        if (selling || recycling)
         {
-            var toggle = ActionButton(_page, "QuickSell", 35, 336, 220, () =>
+            var toggle = ActionButton(_page, selling ? "QuickSell" : "QuickRecycle", 35, 336, 220, () =>
             {
-                _quickSell = !_quickSell;
+                _quick = !_quick;
                 Refresh();
-            }, _quickSell);
-            toggle.Text = _quickSell ? "Quick Sell   ·   On" : "Quick Sell   ·   Off";
+            }, _quick);
+            toggle.Text = $"Quick {_mode}   ·   {(_quick ? "On" : "Off")}";
             toggle.Size = new(220,44);
         }
-        bool recycling = _mode is Mode.Recycle or Mode.QuickRecycle;
         bool bulk = false;
         var confirm = ActionButton(_page, "ConfirmTrade", 35, 392, selling || recycling ? 550 : 750, () =>
         {
@@ -556,14 +571,14 @@ public partial class ServicePanel : ColorRect
         }
         confirm.Text = _mode switch
         {
-            Mode.QuickRecycle => "Quick Recycle   ·   One click dismantles immediately",
-            Mode.Sell when _quickSell => "Quick Sell active   ·   One click sells immediately",
+            Mode.Recycle when _quick => "Quick Recycle   ·   One click dismantles immediately",
+            Mode.Sell when _quick => "Quick Sell active   ·   One click sells immediately",
             Mode.Sell => "Choose an unequipped item to sell",
             Mode.Recycle => "Choose an unequipped item to dismantle",
             _ => "Choose a Common or Magic item to upgrade"
         };
         confirm.Disabled = true;
-        if ((selling && _quickSell) || _mode == Mode.QuickRecycle) confirm.AddThemeColorOverride("font_disabled_color", new Color("ffbb79"));
+        if (_quick) confirm.AddThemeColorOverride("font_disabled_color", new Color("ffbb79"));
         var items = _mode == Mode.Upgrade ? Build.ForgeItems.ToArray() : Build.Items.ToArray();
         int columns = items.Length > 25 ? 7 : items.Length > 16 ? 5 : 4;
         int stride = 760 / columns;
@@ -572,12 +587,12 @@ public partial class ServicePanel : ColorRect
             var item = items[i];
             var button = ActionButton(_page, "Item" + i, 35 + i%columns*stride, 115 + i/columns*54, stride - 10, () =>
             {
-                if (_mode == Mode.QuickRecycle)
+                if (recycling && _quick)
                 {
                     if (Build.Recycle(item)) Refresh($"Recovered {Crafting.Salvage(item.Quality)}.");
                     return;
                 }
-                if (selling && _quickSell)
+                if (selling && _quick)
                 {
                     if (Build.Sell(item)) Refresh($"Sold {item.Name} for {Trade.Value(item)} gold.");
                     return;
@@ -596,9 +611,10 @@ public partial class ServicePanel : ColorRect
             string detail = _mode switch
             {
                 Mode.Sell => $"{Trade.Value(item)} gold",
-                Mode.Recycle or Mode.QuickRecycle => Crafting.Salvage(item.Quality).ToString(),
+                Mode.Recycle => Crafting.Salvage(item.Quality).ToString(),
                 _ => Build.Equipped(item) ? $"Worn · {item.Quality}" : item.Quality.ToString()
             };
+            AddIcon(button, item.Slot, item);
             button.Text = $"{(item.Identified ? "" : "? ")}{item.Name}\n{detail}";
             TrackGear(button, item);
             button.TooltipText = item.Details + (Build.Equipped(item) ? " (equipped)" : "");

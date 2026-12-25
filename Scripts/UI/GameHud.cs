@@ -40,9 +40,11 @@ public partial class GameHud : Control
             string goal = left > 0 ? $"Hollows remaining   ·   {left}"
                 : crypt.BossCleared ? "Boss cleared · Shared deposits open"
                 : crypt.AutoWaves ? $"Next wave in {Mathf.CeilToInt(crypt.WaveCountdown)}s"
-                : "Wave cleared   ·   Choose Wave Options";
+                : "Wave cleared   ·   Auto off";
             if (crypt.Incoming > 0)
                 goal = $"{left - crypt.Incoming} active   ·   {crypt.NextPack} arriving in {Mathf.CeilToInt(crypt.ArrivalTime)}s";
+            if (left == 0 && crypt.Wave < Crypt.FinalWave) goal += "\nEnter · Start next wave manually";
+            else if (left > 0 && !crypt.AutoWaves) goal += "   ·   Auto off";
             var guardian = Crypt.GuardianName(crypt.Wave);
             mission.Text = $"{crypt.Location}\n{goal}" + (guardian == null ? "" : $"\n{guardian}");
         }
@@ -108,24 +110,22 @@ public partial class GameHud : Control
         }
         bar.Draw += () =>
         {
-            bar.DrawRect(new Rect2(60, 30, 440, 78), Ink);
-            bar.DrawRect(new Rect2(60, 30, 440, 78), Bronze, false, 2);
-            bar.DrawLine(new(95, 34), new(465, 34), Gold);
-            bar.DrawLine(new(95, 104), new(465, 104), Bronze);
-            bar.DrawColoredPolygon([new(271,30),new(280,20),new(289,30),new(280,40)], Gold);
-            bar.DrawCircle(new(280,30), 4, Ink);
+            bar.DrawRect(new Rect2(60, 2, 440, 120), Ink);
+            bar.DrawRect(new Rect2(60, 2, 440, 120), Bronze, false, 2);
+            bar.DrawLine(new(95, 56), new(465, 56), Gold);
+            bar.DrawLine(new(95, 119), new(465, 119), Bronze);
         };
         AddOrb(bar, "Health", player.Health, 0, new Color("d32842"));
         AddOrb(bar, "Mana", player.Mana, 436, new Color("237dea"), player);
 
-        BindFlasks(player);
+        BindFlasks(bar, player);
         const string keys = SkillBook.Keys;
         for (int i = 0; i < keys.Length; i++)
         {
             string key = keys[i].ToString();
             var slot = new SkillSlot
             {
-                Name = "Slot" + key, Position = new(138 + i * 74, 41), Size = new(62, 61),
+                Name = "Slot" + key, Position = new(138 + i * 74, 58), Size = new(62, 61),
                 Player = player, Index = i
             };
             bar.AddChild(slot);
@@ -133,16 +133,18 @@ public partial class GameHud : Control
         }
     }
 
-    private void BindFlasks(Player player)
+    private void BindFlasks(Control bar, Player player)
     {
         var buttons = new Button[CharacterBuild.FlaskSlots.Length];
         for (int i = 0; i < buttons.Length; i++)
         {
             int index = i;
-            var button = MenuStyle.ActionButton(this, $"Flask{i+1}", 384 + 103*i, 519, 100,
+            var button = MenuStyle.ActionButton(bar, $"Flask{i+1}", 137 + 58*i, 5, 54,
                 () => player.Build.UseFlask(index, player.Health, player.Mana));
+            button.ClipText = true;
+            button.Size = new(54,48);
             button.FocusMode = FocusModeEnum.None;
-            button.AddThemeFontSizeOverride("font_size", 13);
+            button.AddThemeFontSizeOverride("font_size", 11);
             button.Alignment = HorizontalAlignment.Right;
             button.Draw += () =>
             {
@@ -152,6 +154,7 @@ public partial class GameHud : Control
                 {
                     FlaskKind.Life => "e54751", FlaskKind.Mana => "419cff", _ => "ad69e6"
                 });
+                button.DrawSetTransform(new(-1, 3), 0, Vector2.One * .8f);
                 button.DrawRect(new Rect2(15,11,10,9), Bronze);
                 button.DrawRect(new Rect2(12,9,16,4), Gold);
                 button.DrawCircle(new(20,30), 13, Ink);
@@ -173,8 +176,8 @@ public partial class GameHud : Control
                 var button = buttons[i];
                 button.QueueRedraw();
                 button.Disabled = flask == null || flask.Charges < Gear.ChargeCost;
-                button.Text = flask == null ? $"{i+1}   –" : $"{i+1}  {flask.Flask}\n{flask.Charges}/{Gear.MaxCharges}";
-                button.TooltipText = flask == null ? "Equip a flask in your bag" : $"{flask.FlaskEffect} · costs {Gear.ChargeCost} charges";
+                button.Text = flask == null ? $"{i+1}   –" : $"{i+1}\n{flask.Charges}/{Gear.MaxCharges}";
+                button.TooltipText = flask == null ? "Equip a flask in your bag" : $"{flask.Flask} · {flask.FlaskEffect} · costs {Gear.ChargeCost} charges";
                 button.AddThemeColorOverride("font_color", new Color(flask?.Flask switch
                 {
                     FlaskKind.Life => "ff9486", FlaskKind.Mana => "86c7ff", _ => "dfafff"

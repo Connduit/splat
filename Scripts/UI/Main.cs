@@ -133,6 +133,14 @@ public partial class Main : Node
 
     public override void _Input(InputEvent input)
     {
+        if (_crypt is { Finished: false } && !GetTree().Paused &&
+            input is InputEventKey { Pressed: true, Echo: false, PhysicalKeycode: Key.Enter or Key.KpEnter })
+        {
+            GetViewport().SetInputAsHandled();
+            _crypt.SetAutoWaves(false);
+            _crypt.StartNextWave();
+            return;
+        }
         if (_crypt != null && input is InputEventKey { Pressed: true, Echo: false, PhysicalKeycode: >= Key.Key1 and <= Key.Key5 } flask)
         {
             GetViewport().SetInputAsHandled();

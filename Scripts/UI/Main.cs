@@ -44,7 +44,7 @@ public partial class Main : Node
         _panel.VisibilityChanged += UpdateInput;
         _services.VisibilityChanged += UpdateInput;
         _interface.MoveChild(_pause, -1);
-        _hud.Bind(_crypt.GetNode<Player>("Player"), hero, _services);
+        _hud.Bind(_crypt.GetNode<Player>("Player"), hero);
         if (TouchControls.Enabled)
         {
             var controls = new TouchControls();

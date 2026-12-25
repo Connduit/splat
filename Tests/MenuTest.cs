@@ -299,6 +299,32 @@ public partial class MenuTest : Node
                 if (GetTree().Paused || !Find("Leave").IsVisibleInTree()) throw new Exception("Could not talk to " + name);
             }
             var crypt = main.GetNode<Crypt>("Crypt");
+            var residents = crypt.GetChildren().OfType<Resident>().ToArray();
+            var merchant = crypt.GetNode<Resident>("Merchant");
+            var chest = crypt.GetNode<Resident>("Chest");
+            player.Position = new(-895,-35);
+            player.GetNode<Camera2D>("Camera2D").ForceUpdateScroll();
+            void PointAt(Vector2 position) => SendInput(new InputEventMouseMotion { Position = position }, true);
+            PointAt(new(20,360));
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            if (residents.Single(r => r.Selected) != chest) throw new Exception("Nearest target not selected");
+            PointAt(merchant.GetGlobalTransformWithCanvas() * new Vector2(0,-69));
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            if (residents.Single(r => r.Selected) != merchant) throw new Exception("Hovered nameplate not selected");
+            Press(Key.Space);
+            PointAt(chest.GetGlobalTransformWithCanvas() * new Vector2(0,-20));
+            Press(Key.Space);
+            if (!Find("BuyBlade").IsVisibleInTree() || residents.Single(r => r.Selected) != merchant)
+                throw new Exception("Second interaction replaced active merchant");
+            Click("Leave");
+            PointAt(new(20,360));
+            Press(Key.Space);
+            if (!Find("ChestScope").IsVisibleInTree() || residents.Single(r => r.Selected) != chest)
+                throw new Exception("Space missed nearest chest");
+            Click("Leave");
+            player.Position = start;
+            player.GetNode<Camera2D>("Camera2D").ForceUpdateScroll();
             Talk("Caller");
             if (!Find("StartWave").Disabled || crypt.StartNextWave())
                 throw new Exception("Overlapping waves allowed");
@@ -312,7 +338,7 @@ public partial class MenuTest : Node
                     for (int frame = 0; frame < 315; frame++)
                         await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
                     if (crypt.Wave != 1 || crypt.Remaining != 2 || crypt.StartNextWave() ||
-                        Find("WaveOptions").IsVisibleInTree()) throw new Exception("Premature break");
+                        hud.FindChild("WaveOptions", true, false) != null) throw new Exception("Premature break");
                     foreach (var enemy in crypt.GetChildren().OfType<Hollow>()) enemy.SetPhysicsProcess(false);
                     for (int frame = 0; frame < 110; frame++)
                         await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
@@ -704,7 +730,7 @@ public partial class MenuTest : Node
                     if (wave == 5)
                     {
                         player.Build.Skills.Stored(Support.Rime)!.Gain(125);
-                        Click("Chest");
+                        Talk("Chest");
                         Click("Deposit1");
                         if (player.Build.Items.Contains(hidden)) throw new Exception("Gear deposit failed");
                         Click("Currency");
@@ -715,7 +741,7 @@ public partial class MenuTest : Node
                     }
                     if (wave == 15)
                     {
-                        Click("WaveOptions");
+                        Talk("Caller");
                         Click("Claimvictory");
                         break;
                     }
@@ -724,7 +750,9 @@ public partial class MenuTest : Node
                 {
                     for (int frame = 0; frame < 18; frame++)
                         await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
-                    Click("Shop&Skills");
+                    foreach (var shortcut in new[] { "Shop&Skills", "Forge", "Chest", "WaveOptions" })
+                        if (hud.FindChild(shortcut, true, false) != null) throw new Exception($"HUD shortcut {shortcut} survived");
+                    Talk("Merchant");
                     if (GetTree().Paused || !Find("Leave").IsVisibleInTree()) throw new Exception("Intermission shop failed");
                     Click("Leave");
                 }

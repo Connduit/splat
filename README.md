@@ -37,7 +37,7 @@ Use `godot-mono --path . -- --touch` to preview the layout on desktop. The touch
 
 ## Crypt survival
 
-Clear 15 waves on one life. Every enemy hunts you immediately. Clear a regular wave for a five-second break. Boss breaks wait for manual confirmation. Loot stays on the floor across waves. Use **Shop & Skills**, **Forge**, **Chest** or **Wave Options** from anywhere during the break. The countdown continues while shopping or managing gear. Press **Enter** or **Num Enter** during gameplay to turn off automatic waves. If the arena is clear, the same press starts the next wave. Re-enable automatic starts in **Wave Options**.
+Clear 15 waves on one life. Every enemy hunts you immediately. Clear a regular wave for a five-second break. Boss breaks wait for manual confirmation. Loot stays on the floor across waves. Visit Mara for trading and skills, Bram for forging, the chest for storage or Vey for wave options. The countdown continues while shopping or managing gear. Press **Enter** or **Num Enter** during gameplay to turn off automatic waves. If the arena is clear, the same press starts the next wave. Talk to Vey to re-enable automatic starts.
 
 | Wave | Guardian | Dodge |
 | --- | --- | --- |
@@ -47,7 +47,7 @@ Clear 15 waves on one life. Every enemy hunts you immediately. Clear a regular w
 
 Guardians give one second of warning. Pillars provide cover. Specials deal 150% melee damage before resistance and have a four-second recovery during which the boss can still attack normally.
 
-After waves **5, 10 and 15**, clear all remaining enemies and reinforcements to unlock shared deposits. The timer stops so you can collect drops and use the **Shared chest**. Select **Wave Options → Start wave** to continue, or **End run → Claim victory** after wave 15.
+After waves **5, 10 and 15**, clear all remaining enemies and reinforcements to unlock shared deposits. The timer stops so you can collect drops and use the **Shared chest**. Talk to Vey to start the next wave or claim victory after wave 15.
 
 The shared chest holds 32 gear items, currency and gems on the current device. Unequip items or unsocket gems before depositing them. You can withdraw at any time via **Chest → View shared chest**. A withdrawal moves the item into the current run. Deposit it again at a later boss break to keep it. Gear rolls, identification, requirements, flask charges and gem XP are saved in `user://shared-chest.json`.
 
@@ -148,7 +148,7 @@ Walk within 54 pixels to pick up drops automatically. Gold rolls independently o
 
 ## Crypt residents
 
-Click a resident or their nameplate, or press **Space** within 82 pixels. Conversations stop your movement. Enemies keep attacking. Press **Esc** or Leave to return.
+Click a resident or their nameplate, or press **Space** within 82 pixels. Only one nameplate is highlighted. Space selects the nearest resident or chest unless you point at another within reach. Close the current interaction before opening another. Conversations stop your movement. Enemies keep attacking. Press **Esc** or Leave to return.
 
 | Resident | Service |
 | --- | --- |
@@ -156,7 +156,7 @@ Click a resident or their nameplate, or press **Space** within 82 pixels. Conver
 | Mara, west corner (upper) | Refill all equipped flasks for 3 gold or buy gear for 10–25. Refresh gear for 5 gold to reroll all four offers with a 20% chance of Rare per item. Select Sell, choose spare gear, then confirm. Common, Magic and Rare gear sell for 2, 5 and 8 gold. Equipped items are protected. |
 | Bram, west corner (lower) | Preview and confirm an upgrade from Common to Magic for 6 gold or Magic to Rare for 12. Equipped items stay equipped. |
 
-Open the **Chest** between Mara and Bram or use the break menu. The 32-slot chest opens on the left and your inventory opens on the right. Click backpack items to deposit them or stored items to withdraw them. The supply buttons move iron, dust, scrolls and orbs together. Open **Currency** for separate stacks, including gold. Choose one unit or the full stack, then click a stack on either side. Gold, iron and dust deposit buttons appear below your backpack. On the shared **Gems** tab, click loose gems below your backpack to deposit them. Stored items are safe from bulk sales and recycling. Withdraw supplies before crafting. Only the run chest resets. Switch to the shared chest to access deposits from prior runs.
+Open the **Chest** between Mara and Bram. The 32-slot chest opens on the left and your inventory opens on the right. Click backpack items to deposit them or stored items to withdraw them. The supply buttons move iron, dust, scrolls and orbs together. Open **Currency** for separate stacks, including gold. Choose one unit or the full stack, then click a stack on either side. Gold, iron and dust deposit buttons appear below your backpack. On the shared **Gems** tab, click loose gems below your backpack to deposit them. Stored items are safe from bulk sales and recycling. Withdraw supplies before crafting. Only the run chest resets. Switch to the shared chest to access deposits from prior runs.
 
 ### Active skills
 

@@ -12,34 +12,20 @@ public partial class Resident : Node2D
         Service.Caller => "Vey · Wave Caller",
         _ => "Bram · Smith"
     };
-    public System.Action<Service>? Talk { get; init; }
-    private Player _player = null!;
-    private bool _near;
+    public bool Selected { get; private set; }
 
-    public override void _Ready() => _player = GetNode<Player>("../Player");
-
-    public override void _Process(double delta)
+    public void Select(bool selected)
     {
-        bool near = GlobalPosition.DistanceTo(_player.GlobalPosition) <= 82;
-        if (near == _near) return;
-        _near = near;
+        if (Selected == selected) return;
+        Selected = selected;
         QueueRedraw();
     }
 
-    public override void _UnhandledInput(InputEvent input)
+    public bool HitTest(Vector2 cursor)
     {
-        if (_player.GetNode<MovementInput>("MovementInput").MenuOpen || !input.IsPressed() || input.IsEcho()) return;
-        var action = Keybinds.Resolve(input);
-        if (action == Command.Move && input is InputEventMouseButton click)
-        {
-            var point = GetGlobalTransformWithCanvas().AffineInverse() * click.Position;
-            if (!new Rect2(-25,-54,50,65).HasPoint(point) &&
-                !new Rect2(-80,-82,160,28).HasPoint(point)) return;
-        }
-        else if (!_near || action != Command.Interact) return;
-        GetViewport().SetInputAsHandled();
-        _player.GetNode<MovementInput>("MovementInput").Stop();
-        Talk?.Invoke(Role);
+        var point = GetGlobalTransformWithCanvas().AffineInverse() * cursor;
+        return new Rect2(-25,-54,50,65).HasPoint(point) ||
+            new Rect2(-80,-82,160,26).HasPoint(point);
     }
 
     public override void _Draw()
@@ -51,7 +37,7 @@ public partial class Resident : Node2D
         });
         DrawSetTransform(Vector2.Zero, 0, new(1,.45f));
         DrawCircle(Vector2.Zero, 24, new Color("0e0b13aa"));
-        DrawArc(Vector2.Zero, 24, 0, Mathf.Tau, 40, _near ? gold : robe, 2, true);
+        DrawArc(Vector2.Zero, 24, 0, Mathf.Tau, 40, Selected ? gold : robe, 2, true);
         DrawSetTransform(Vector2.Zero);
         if (Role == Service.Chest)
         {
@@ -63,7 +49,7 @@ public partial class Resident : Node2D
         }
         else DrawResident(robe, gold);
         DrawRect(new Rect2(-80,-82,160,26),new Color("110f19de"));
-        if (_near) DrawRect(new Rect2(-80,-82,160,26), gold, false, 1);
+        if (Selected) DrawRect(new Rect2(-80,-82,160,26), gold, false, 1);
         DrawString(ThemeDB.FallbackFont,new(-80,-64),Title,
             HorizontalAlignment.Center,160,15,gold);
     }

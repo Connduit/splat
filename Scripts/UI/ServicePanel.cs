@@ -70,17 +70,12 @@ public partial class ServicePanel : ColorRect
         _frame.AddChild(_message);
         _frame.AddChild(_page);
         ActionButton(_frame, "Leave", 650, 470, 135, Close);
-        foreach (var role in Enum.GetValues<Service>())
-        {
-            var position = role == Service.Chest ? new Vector2(-870, 0)
-                : role == Service.Caller ? new Vector2(-1070, 0)
-                : new Vector2(-920, role == Service.Merchant ? -88 : 88);
-            crypt.AddChild(new Resident { Name = role.ToString(), Role = role, Position = position, Talk = Open });
-        }
+        crypt.AddChild(new ResidentInteraction { Player = _player, Open = Open });
     }
 
-    public void Open(Service role)
+    private void Open(Service role)
     {
+        if (Visible || _crypt.Finished) return;
         _quick = false;
         _supportQuery = "";
         _shared = _crypt.BossCleared;
@@ -134,12 +129,8 @@ public partial class ServicePanel : ColorRect
                 Text = $"{_crypt.Location}\n\n{goal}\n\n" +
                     (guardian == null ? "Guardians arrive on waves 5, 10 and 15." : $"Next guardian   ·   {guardian}")
             });
-            if (_crypt.BossCleared)
-            {
-                ActionButton(_page, "Shared chest", 240, 288, 340, () => Open(Service.Chest), true);
-                if (_crypt.Wave == Crypt.FinalWave)
-                    ActionButton(_page, "Claim victory", 240, 365, 340, () => { _crypt.FinishRun(); Close(); });
-            }
+            if (_crypt.BossCleared && _crypt.Wave == Crypt.FinalWave)
+                ActionButton(_page, "Claim victory", 240, 365, 340, () => { _crypt.FinishRun(); Close(); }, true);
             if (_crypt.Wave < Crypt.FinalWave)
             {
                 var start = ActionButton(_page, "StartWave", 100, 365, 335, () =>

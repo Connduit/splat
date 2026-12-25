@@ -9,7 +9,7 @@ public partial class GameHud : Control
     private event System.Action? BindingsChanged;
     public void RefreshBindings() => BindingsChanged?.Invoke();
 
-    public void Bind(Player player, Hero hero, ServicePanel services)
+    public void Bind(Player player, Hero hero)
     {
         MouseFilter = MouseFilterEnum.Ignore;
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
@@ -22,24 +22,9 @@ public partial class GameHud : Control
         };
         mission.AddThemeConstantOverride("outline_size", 5);
         AddChild(mission);
-        var breakMenu = new Control { Position = new(238, 90), Size = new(805, 52), Visible = false };
-        AddChild(breakMenu);
-        void Visit(Service role)
-        {
-            if (crypt.Remaining != 0 || crypt.Finished) return;
-            player.GetNode<MovementInput>("MovementInput").Stop();
-            services.Open(role);
-        }
-        MenuStyle.ActionButton(breakMenu, "Shop & Skills", 0, 0, 190, () => Visit(Service.Merchant));
-        MenuStyle.ActionButton(breakMenu, "Forge", 205, 0, 190, () => Visit(Service.Smith));
-        var waveButton = MenuStyle.ActionButton(breakMenu, "Wave Options", 410, 0, 190, () => Visit(Service.Caller));
-        var chestButton = MenuStyle.ActionButton(breakMenu, "Chest", 615, 0, 190, () => Visit(Service.Chest));
         void UpdateMission()
         {
             int left = crypt.Remaining;
-            breakMenu.Visible = left == 0 && !crypt.Finished;
-            waveButton.Text = crypt.Wave == Crypt.FinalWave ? "End run" : "Wave Options";
-            chestButton.Text = crypt.BossCleared ? "Shared chest" : "Chest";
             string goal = left > 0 ? $"Hollows remaining   ·   {left}"
                 : crypt.BossCleared ? "Boss cleared · Shared deposits open"
                 : crypt.AutoWaves ? $"Next wave in {Mathf.CeilToInt(crypt.WaveCountdown)}s"
@@ -47,7 +32,8 @@ public partial class GameHud : Control
             if (crypt.Incoming > 0)
                 goal = $"{left - crypt.Incoming} active   ·   {crypt.NextPack} arriving in {Mathf.CeilToInt(crypt.ArrivalTime)}s";
             if (left == 0 && crypt.Wave < Crypt.FinalWave) goal += $"\n{Keybinds.Label(Command.Wave)} · Start next wave manually";
-            else if (left > 0 && !crypt.AutoWaves) goal += "   ·   Auto off";
+            else if (left == 0) goal += "\nVisit Vey to claim victory";
+            else if (!crypt.AutoWaves) goal += "   ·   Auto off";
             var guardian = Crypt.GuardianName(crypt.Wave);
             mission.Text = $"{crypt.Location}\n{goal}" + (guardian == null ? "" : $"\n{guardian}");
         }
@@ -80,7 +66,6 @@ public partial class GameHud : Control
             identity.Hide();
             lootHint.Hide();
             progress.Position = new(28,70);
-            breakMenu.Position = new(238,110);
         }
         var experience = new ProgressBar
         {

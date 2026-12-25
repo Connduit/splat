@@ -84,8 +84,7 @@ public partial class Hollow : CharacterBody2D
         {
             _meleeCooldown = MeleeInterval;
             StrikeAngle = GlobalPosition.AngleToPoint(_player.GlobalPosition);
-            int strike = Mathf.Max(1, Damage / 2 - _player.Build.Armor);
-            _player.Health.SetCurrent(_player.Health.Current - strike);
+            _player.TakeDamage(Damage / 2);
         }
         if (WindingUp)
         {
@@ -94,7 +93,7 @@ public partial class Hollow : CharacterBody2D
             {
                 _cooldown = 1;
                 if (distance <= 44 && _player.CanReach(this))
-                    _player.Health.SetCurrent(_player.Health.Current - Mathf.Max(1, Damage - _player.Build.Armor));
+                    _player.TakeDamage(Damage);
             }
             return;
         }
@@ -138,7 +137,7 @@ public partial class Hollow : CharacterBody2D
         _warningTime -= delta;
         if (_warningTime > 0) return true;
         if (System.Array.Exists(Warnings, zone => zone.Contains(offset)) && _player.CanReach(this))
-            _player.Health.SetCurrent(_player.Health.Current - Mathf.Max(1, Damage * 3 / 2 - _player.Build.Armor));
+            _player.TakeDamage(Damage * 3 / 2, evadable: false);
         Warnings = [];
         _specialCooldown = 4;
         _cooldown = .8;

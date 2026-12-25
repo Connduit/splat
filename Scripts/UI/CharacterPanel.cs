@@ -169,7 +169,7 @@ public partial class CharacterPanel : ColorRect
     {
         var stats = _player.Stats;
         var effects = Build.Effects;
-        _stats.Text = $"STR {stats.Strength}    DEX {stats.Dexterity}    INT {stats.Intelligence}     ·     Damage {Build.Damage}    Armor {Build.Armor}    Speed {_player.MovementSpeed:0}     ·     Attack rate {effects.AttackRate}%    Skill power {effects.SkillPower}%    Cooldowns {effects.Cooldown}%";
+        _stats.Text = $"STR {stats.Strength}    DEX {stats.Dexterity}    INT {stats.Intelligence}     ·     Damage {_player.AttackDamage:0.##}    Armor {Build.Armor}    Speed {_player.MovementSpeed:0}     ·     Attack rate {effects.AttackRate}%    Skill power {effects.SkillPower}%    Cooldowns {effects.Cooldown}%";
         _points.Text = $"{Build.Points} points available     ·     Start at your class marker and follow gold links     ·     One keystone per build     ·     Click a learned node to refund";
         _detail.Text = "Hover a node to inspect its effect. Each node costs one point.";
         _inventory.Refresh();

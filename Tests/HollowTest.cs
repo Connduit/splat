@@ -135,11 +135,11 @@ public partial class HollowTest : Node
                     player.Position = new(250,60);
                     break;
                 case 108:
-                    if (!east.WindingUp || player.Health.Current != 106)
+                    if (!east.WindingUp || player.Health.Current != 87 || player.Shield.Current != 160)
                         throw new Exception($"Expected chase and windup at {east.Position}");
                     break;
                 case 140:
-                    if (player.Health.Current != 98) throw new Exception("Expected melee strike and windup damage");
+                    if (player.Health.Current != 87 || player.Shield.Current != 80) throw new Exception("Expected melee strike and windup damage");
                     Sweep();
                     break;
                 case 141:
@@ -180,6 +180,7 @@ public partial class HollowTest : Node
                     if (player.SweepTime > 0) throw new Exception("Pause did not cancel sweep");
                     west.ResetPatrol();
                     player.Health.SetCurrent(1);
+                    player.Shield.SetCurrent(0);
                     player.Position = west.Position + new Vector2(24,0);
                     break;
                 case 296:

@@ -43,7 +43,7 @@ public partial class SkillTest : Node
                     Press(Key.Q);
                     break;
                 case 5:
-                    if (!mob!.Chilled || mob.Health.Current != 44 || player.Mana.Current != 38)
+                    if (!mob!.Chilled || mob.Health.Current != 44 || player.Mana.Current != 30)
                         throw new Exception("Frost nova");
                     break;
                 case 122:
@@ -59,7 +59,7 @@ public partial class SkillTest : Node
                     Press(Key.Q,false);
                     break;
                 case 128:
-                    if (mob!.Health.Current != 4) throw new Exception("Lance");
+                    if (mob!.Health.Current != 6) throw new Exception("Lance");
                     player.Health.SetCurrent(30);
                     Press(Key.R);
                     Press(Key.R,false);
@@ -100,7 +100,7 @@ public partial class SkillTest : Node
                     var improved = book.Source(Skill.Lance)!;
                     if (improved.SocketCount != 4 || book.Socket(improved, 3, new Gem(null, Support.Haste)) ||
                         !book.Socket(improved, 3, new Gem(null, Support.Empower)) ||
-                        book.Power(Skill.Lance, player.Stats, 10) != 31) throw new Exception("Socket upgrade");
+                        book.Power(Skill.Lance, player.Stats, 10) != 28) throw new Exception("Socket upgrade");
                     build.Toggle(improved);
                     if (book.Source(Skill.Lance) != null || !book.Known(Skill.Lance) ||
                         book.SlotOf(Skill.Lance) >= 0 || book.TrySpend(Skill.Lance, player.Mana))

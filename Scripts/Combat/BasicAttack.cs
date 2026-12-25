@@ -1,10 +1,12 @@
 using Godot;
 
-public sealed record BasicAttack(string Name, string Description, double Cooldown, float Range, float Radius)
+public enum DamageType { MeleePhysical, RangedPhysical, Spell }
+
+public sealed record BasicAttack(DamageType Type, string Name, string Description, double Cooldown, float Range, float Radius)
 {
-    public static readonly BasicAttack Sweep = new("Sweep", "Strike all nearby enemies.", .4, 0, 78);
-    public static readonly BasicAttack Pierce = new("Piercing Shot", "Shoot through enemies in a line.", .45, 560, 23);
-    public static readonly BasicAttack Burst = new("Arcane Burst", "Blast an area at the cursor.", .65, 420, 85);
+    public static readonly BasicAttack Sweep = new(DamageType.MeleePhysical, "Sweep", "Melee physical · nearby foes.", .4, 0, 78);
+    public static readonly BasicAttack Pierce = new(DamageType.RangedPhysical, "Piercing Shot", "Bow · physical piercing arrow.", .45, 560, 23);
+    public static readonly BasicAttack Burst = new(DamageType.Spell, "Arcane Burst", "Wand · magic blast at cursor.", .65, 420, 85);
 
     public static BasicAttack For(Archetype role) => role switch
     {

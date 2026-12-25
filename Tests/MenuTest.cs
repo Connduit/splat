@@ -81,11 +81,11 @@ public partial class MenuTest : Node
             var bar = hud.GetNode<Control>("Bar");
             var health = bar.GetNode("Health").GetChild<Label>(1);
             var mana = bar.GetNode("Mana").GetChild<Label>(1);
-            if (health.Text != "90 / 90" || mana.Text != "70 / 70")
+            if (health.Text != "82 / 82" || mana.Text != "47 / 47")
                 throw new Exception("Wrong starting resources");
             player.Health.SetCurrent(47);
             player.Mana.SetCurrent(-2);
-            if (health.Text != "47 / 90" || mana.Text != "0 / 70")
+            if (health.Text != "47 / 82" || mana.Text != "0 / 47")
                 throw new Exception("Resource display did not update");
             var start = player.Position;
             foreach (char key in "QERF")
@@ -104,7 +104,7 @@ public partial class MenuTest : Node
                 { PhysicalKeycode = key, Keycode = key, Pressed = true }, true);
             Press(Key.C);
             var sheet = (StatsView)main.FindChild("CharacterStats", true, false);
-            if (!GetTree().Paused || !sheet.IsVisibleInTree() || player.Character.Stats != new Attributes(5, 10, 15))
+            if (!GetTree().Paused || !sheet.IsVisibleInTree() || player.Character.Stats != new Attributes(5, 5, 15))
                 throw new Exception("Mage stats failed");
             Escape();
             if (GetTree().Paused || sheet.IsVisibleInTree()) throw new Exception("Sheet did not close");
@@ -145,10 +145,10 @@ public partial class MenuTest : Node
             if (player.Build.Points != 3 || player.Build.Damage != 11)
                 throw new Exception("Refund failed");
             Click("Passive9");
-            if (player.Stats.Intelligence != 18 || player.Mana.Maximum != 76)
+            if (player.Stats.Intelligence != 18 || player.Mana.Maximum != 49)
                 throw new Exception("Intelligence did not update mana");
             Click("Passive9");
-            if (player.Mana.Maximum != 70 || player.Mana.Current != 0 || player.Build.Points != 3)
+            if (player.Mana.Maximum != 47 || player.Mana.Current != 0 || player.Build.Points != 3)
                 throw new Exception("Passive refund changed current mana or lost points");
             Escape();
             if (GetTree().Paused) throw new Exception("Panel stuck open");
@@ -375,13 +375,13 @@ public partial class MenuTest : Node
                         mob.SetPhysicsProcess(false);
                         mob.Position = new(0, -96);
                         player.Position = new(0, -176);
-                        int before = player.Health.Current;
+                        int before = player.Health.Current * 10 + player.Shield.Current;
                         mob._PhysicsProcess(.01);
-                        if (mob.Warnings.Length != (wave == 15 ? 3 : 1) || player.Health.Current != before)
+                        if (mob.Warnings.Length != (wave == 15 ? 3 : 1) || player.Health.Current * 10 + player.Shield.Current != before)
                             throw new Exception("Missing boss warning");
                         if (wave == 10) player.Position = new(80, -176);
                         mob._PhysicsProcess(1.01);
-                        if ((player.Health.Current == before) != (wave == 10) || mob.Warnings.Length != 0)
+                        if ((player.Health.Current * 10 + player.Shield.Current == before) != (wave == 10) || mob.Warnings.Length != 0)
                             throw new Exception($"Boss hit or dodge failed in {wave}");
                     }
                     mob.TakeHit(mob.MaxHealth);

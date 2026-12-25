@@ -132,7 +132,7 @@ public partial class InventoryView : Panel
     {
         var hero = _player.GetNode<Adventurer>("Adventurer").Appearance;
         _level.Text = $"{hero.Name}   ·   {hero.Class}   ·   Level {Build.Level}   ·   {Build.Experience}/{Build.NextLevel} XP";
-        _stats.Text = $"Damage  {Build.Damage}     /     Armor  {Build.Armor}     /     Speed  {_player.MovementSpeed:0}     /     HP  {_player.Health.Current}/{_player.Health.Maximum}";
+        _stats.Text = $"Damage  {_player.AttackDamage:0.##}     /     Armor  {Build.Armor}     /     Speed  {_player.MovementSpeed:0}     /     HP  {_player.Health.Current}/{_player.Health.Maximum}";
         _space.Text = $"B A C K P A C K     {Build.Items.Count} / {_bag.Length}    ·    {Build.Gold} gold    ·    {Build.Materials}";
         _drink.Text = $"Health potion   ×{Build.Potions}    (+35)";
         _drink.Disabled = Build.Potions == 0 || _player.Health.Current == _player.Health.Maximum;

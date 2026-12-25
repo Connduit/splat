@@ -12,7 +12,7 @@ public partial class StatsView : Panel
     public void Bind(Player player, Action close, Action inventory, Action passives)
     {
         Name = "CharacterStats";
-        Size = new(560, 570);
+        Size = new(560, 660);
         SetAnchorsAndOffsetsPreset(LayoutPreset.Center, LayoutPresetMode.KeepSize);
         AddThemeStyleboxOverride("panel", Frame("15121c", "bd9058"));
         var hero = player.Character;
@@ -23,16 +23,16 @@ public partial class StatsView : Panel
         AttributeCard(2, "INT   Intelligence", "91bcfa");
 
         Text(this, "C O M B A T", 30, 258, 500, 15, "edc68e");
-        var names = Text(this, $"Health\nMana\n{player.Attack.Name} damage\nArmor\nMovement speed\nPassive points available",
+        var names = Text(this, $"Health\nMana\nEnergy shield\nAccuracy rating\nEvasion rating\n{player.Attack.Name} damage\nArmor\nMovement speed\nPassive points available",
             44, 295, 472, 17, "d7cad0");
         names.HorizontalAlignment = HorizontalAlignment.Left;
         _values = Text(this, "", 44, 295, 472, 17, "ffdcaa");
         _values.HorizontalAlignment = HorizontalAlignment.Right;
         names.AddThemeConstantOverride("line_spacing", 7);
         _values.AddThemeConstantOverride("line_spacing", 7);
-        ActionButton(this, "Inventory   [I]", 30, 490, 160, inventory);
-        ActionButton(this, "Passive Tree   [P]", 201, 490, 178, passives);
-        ActionButton(this, "Close   [C]", 390, 490, 140, close);
+        ActionButton(this, "Inventory   [I]", 30, 585, 160, inventory);
+        ActionButton(this, "Passive Tree   [P]", 201, 585, 178, passives);
+        ActionButton(this, "Close   [C]", 390, 585, 140, close);
     }
 
     private void AttributeCard(int index, string title, string color)
@@ -42,7 +42,7 @@ public partial class StatsView : Panel
         AddChild(card);
         Text(card, title, 0, 14, 158, 15, color);
         _attributes[index] = Text(card, "", 0, 37, 158, 32, "fff1da");
-        _bonuses[index] = Text(card, "", 0, 89, 158, 15, color);
+        _bonuses[index] = Text(card, "", 0, 77, 158, 13, color);
     }
 
     private static Label Text(Control parent, string text, int x, int y, int width, int size, string color)
@@ -61,11 +61,11 @@ public partial class StatsView : Panel
         _attributes[0].Text = stats.Strength.ToString();
         _attributes[1].Text = stats.Dexterity.ToString();
         _attributes[2].Text = stats.Intelligence.ToString();
-        _bonuses[0].Text = $"+{stats.BonusHealth} health";
-        _bonuses[1].Text = $"+{stats.BonusSpeed} speed";
-        _bonuses[2].Text = $"+{stats.BonusMana} mana";
+        _bonuses[0].Text = $"+{stats.BonusHealth} health\n+{stats.MeleePercent}% melee physical";
+        _bonuses[1].Text = $"+{stats.BonusAccuracy} accuracy\n+{stats.EvasionPercent}% evasion";
+        _bonuses[2].Text = $"+{stats.BonusMana} mana\n+{stats.ShieldPercent}% energy shield";
         _progress.Text = $"Level {build.Level}     ·     {build.Experience} / {build.NextLevel} XP     ·     {player.Character.Difficulty}";
         _values.Text = $"{player.Health.Current} / {player.Health.Maximum}\n{player.Mana.Current} / {player.Mana.Maximum}\n" +
-            $"{build.Damage}\n{build.Armor}\n{player.MovementSpeed:0}\n{build.Points}";
+            $"{player.ShieldText}\n{stats.Accuracy}   ·   {100 * (1 - stats.MissChance):0.00}% hit\n{stats.Evasion}   ·   {100 * stats.EvadeChance:0.00}% evade\n{player.AttackDamage:0.##}\n{build.Armor}\n{player.MovementSpeed:0}\n{build.Points}";
     }
 }

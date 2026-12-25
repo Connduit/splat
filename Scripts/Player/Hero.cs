@@ -10,17 +10,25 @@ public sealed record Hero(string Name, Archetype Class, Color Mantle, Difficulty
 
 public readonly record struct Attributes(int Strength, int Dexterity, int Intelligence)
 {
-    public int BonusHealth => Strength * 2;
-    public int BonusSpeed => Dexterity * 2;
-    public int BonusMana => Intelligence * 2;
+    public int BonusHealth => Strength / 2;
+    public int MeleePercent => Strength / 5;
+    public int BonusAccuracy => Dexterity * 2;
+    public int EvasionPercent => Dexterity / 5;
+    public int ShieldPercent => Intelligence / 10;
+    public int Accuracy => 100 + BonusAccuracy;
+    public int Evasion => 100 * (100 + EvasionPercent) / 100;
+    public int MaxShieldTenths => 200 * (100 + ShieldPercent) / 100;
+    public double MissChance => 10.0 / (Accuracy + 10);
+    public double EvadeChance => (double)Evasion / (1000 + Evasion);
+    public int BonusMana => Intelligence / 2;
     public int MaxHealth => 80 + BonusHealth;
     public int MaxMana => 40 + BonusMana;
 
     public static Attributes For(Archetype role) => role switch
     {
-        Archetype.Warrior => new(15, 10, 5),
-        Archetype.Ranger => new(10, 15, 5),
-        Archetype.Mage => new(5, 10, 15),
+        Archetype.Warrior => new(15, 5, 5),
+        Archetype.Ranger => new(5, 15, 5),
+        Archetype.Mage => new(5, 5, 15),
         _ => throw new System.ArgumentOutOfRangeException(nameof(role))
     };
 }

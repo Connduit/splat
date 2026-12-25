@@ -32,7 +32,19 @@ Victory or death ends the run. **Retry** keeps your character selection and diff
 
 ## Character stats, inventory and passive skills
 
-Press **C** to see attributes, combat stats and level progress. Starting STR / DEX / INT are 15 / 10 / 5 for Warrior, 10 / 15 / 5 for Ranger and 5 / 10 / 15 for Mage. Each point of Strength adds 2 maximum health, Dexterity adds 2 movement speed before percentage bonuses, and Intelligence adds 2 maximum mana.
+Press **C** to see attributes, combat stats and level progress. All heroes start with 80 base life, 40 base mana, 100 accuracy, 100 evasion and 20 energy shield before attributes.
+
+| Class | STR | DEX | INT | Life | Mana | Shield |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Warrior | 15 | 5 | 5 | 87 | 42 | 20 |
+| Ranger | 5 | 15 | 5 | 82 | 42 | 20 |
+| Mage | 5 | 5 | 15 | 82 | 47 | 20.2 |
+
+- Every 2 STR adds 1 life and every 5 STR adds 1% melee physical damage to Sweep.
+- Each DEX adds 2 accuracy and every 5 DEX adds 1% evasion rating.
+- Every 2 INT adds 1 mana and every 10 INT adds 1% maximum energy shield.
+
+Sweep and Piercing Shot use accuracy. Arcane Burst and active gems bypass accuracy. Normal enemy attacks can be evaded. Guardian specials require dodging. Hit chance is accuracy / (accuracy + 10) and evade chance is evasion / (evasion + 1000). Fractional chances accumulate across hits. After armor, shield absorbs damage before life. After two seconds without damage, it regenerates 20% of its maximum per second.
 
 Press **I** to equip one weapon, armor piece and charm from a 16-slot backpack. Six slots start filled. The right-side inventory shows the character above an 8 × 2 backpack. Equipped gear frees its backpack slot. Swap directly with another item even when full. Removing gear without a replacement requires a free slot. Hover or focus an item to see quality, sale value and stat changes. Click an item to equip it or click the matching gear slot to remove it. Drink a potion to recover up to 35 health. You start with two potions. The HUD tracks the count beside gold.
 
@@ -132,9 +144,9 @@ The first wave opens with three skeletal Hollows. Within 36 pixels, enemies imme
 
 | Class | Default attack | Targeting | Cooldown |
 | --- | --- | --- | --- |
-| Warrior | Sweep | All enemies within 78 pixels | 0.4 s |
-| Ranger | Piercing Shot | A line toward the cursor, up to 560 pixels | 0.45 s |
-| Mage | Arcane Burst | An 85-pixel radius at the cursor, up to 420 pixels away | 0.65 s |
+| Warrior | Sweep (melee physical) | All enemies within 78 pixels | 0.4 s |
+| Ranger | Piercing Shot (physical bow) | A line toward the cursor, up to 560 pixels | 0.45 s |
+| Mage | Arcane Burst (wand spell) | An 85-pixel radius at the cursor, up to 420 pixels away | 0.65 s |
 
 At zero health the run ends. Use potions from your inventory to stay alive.
 
@@ -142,7 +154,7 @@ At zero health the run ends. Use potions from your inventory to stay alive.
 
 The main scene is Scenes/UI/Main.tscn. Choose **New Character**, enter a name (1–18 characters), select Warrior, Ranger or Mage, and choose a difficulty. The preview and player share the Adventurer renderer. All classes share the same equipment options and passive tree.
 
-**Enter Crypt** starts at the spawn point. The bottom HUD shows current and maximum health (100) and mana (50). Hover over the four ability slots (Q, E, R, F) to check their assignment. Clicking a slot does not move your character.
+**Enter Crypt** starts at the spawn point. The bottom HUD shows current and maximum life, mana and energy shield. Hover over the four ability slots (Q, E, R, F) to check their assignment. Clicking a slot does not move your character.
 
 **Esc** pauses the game. Press it again or choose Resume to continue in place. In submenus, Esc goes back.
 
@@ -154,7 +166,7 @@ The character form retains your choices until you quit. There are no disk saves 
 
 Scenes/Environment/Crypt.tscn remains playable on its own. Crypt projects grid coordinates onto 128 × 64 diamonds. Masonry creates static collision polygons matching each block's footprint. The scene sorts by foot position for depth. All graphics are drawn locally with Godot primitives.
 
-MovementInput reads the Input Map and routes clicks through a navigation mesh baked from masonry footprints. Player drives a floating CharacterBody2D and exposes Speed in the inspector (220 pixels per second before Dexterity and build bonuses). Motion follows screen directions at constant speed, including diagonals. Adventurer draws the hooded placeholder from facing state. The child Camera2D follows the player. The Compatibility renderer scales a 1280 × 720 canvas to a 1600 × 900 initial window.
+MovementInput reads the Input Map and routes clicks through a navigation mesh baked from masonry footprints. Player drives a floating CharacterBody2D and exposes Speed in the inspector (240 pixels per second before build bonuses). Motion follows screen directions at constant speed, including diagonals. Adventurer draws the hooded placeholder from facing state. The child Camera2D follows the player. The Compatibility renderer scales a 1280 × 720 canvas to a 1600 × 900 initial window.
 
 ## Validation
 

@@ -6,6 +6,32 @@ public partial class AttackTest : Node
 {
     private int _tick;
 
+    private static void CheckAttributes(Player player)
+    {
+        if (BasicAttack.For(Archetype.Warrior).Type != DamageType.MeleePhysical ||
+            BasicAttack.For(Archetype.Ranger).Type != DamageType.RangedPhysical ||
+            BasicAttack.For(Archetype.Mage).Type != DamageType.Spell)
+            throw new Exception("Class attack damage types");
+        foreach (int n in new[] { 1, 2 })
+        {
+            var stats = new Attributes(10 * n, 10 * n, 10 * n);
+            if (stats.BonusHealth != 5 * n || stats.MeleePercent != 2 * n ||
+                stats.BonusAccuracy != 20 * n || stats.EvasionPercent != 2 * n ||
+                stats.BonusMana != 5 * n || stats.MaxShieldTenths != 200 + 2 * n)
+                throw new Exception("Attribute scaling failed");
+        }
+        var ranger = Attributes.For(Archetype.Ranger);
+        if (ranger.MissChance >= player.Stats.MissChance || ranger.EvadeChance <= player.Stats.EvadeChance)
+            throw new Exception("Dexterity ratings did not improve combat chances");
+        player.TakeDamage(24, false);
+        if (player.Health.Current != 83 || player.Shield.Current != 0)
+            throw new Exception("Shield overflow failed");
+        player._PhysicsProcess(2);
+        if (player.Shield.Current != 0) throw new Exception("Early shield recharge");
+        player._PhysicsProcess(1);
+        if (player.Shield.Current != 40) throw new Exception("Shield recharge failed");
+    }
+
     private void Aim(Player player, Vector2 target, bool pressed = true)
     {
         GetViewport().PushInput(new InputEventMouseButton
@@ -31,11 +57,12 @@ public partial class AttackTest : Node
                     near.Position = new(120,96);
                     far!.Position = new(300,96);
                     side.Position = new(300,152);
-                    if (player.Character.Stats != new Attributes(15, 10, 5) || player.Health.Maximum != 110)
+                    if (player.Character.Stats != new Attributes(15, 5, 5) || player.Health.Maximum != 87 || player.AttackDamage != 10.3)
                         throw new Exception("Warrior stats failed");
+                    CheckAttributes(player);
                     player.Configure(Hero.Default with { Class = Archetype.Ranger });
-                    if (player.Character.Stats != new Attributes(10, 15, 5) || player.Health.Maximum != 100 ||
-                        player.Mana.Maximum != 50 || player.MovementSpeed != 250)
+                    if (player.Character.Stats != new Attributes(5, 15, 5) || player.Health.Maximum != 82 ||
+                        player.Mana.Maximum != 42 || player.MovementSpeed != 240 || player.Stats.Accuracy != 130)
                         throw new Exception("Ranger stats failed");
                     break;
                 case 3:

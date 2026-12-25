@@ -2,7 +2,7 @@ using Godot;
 
 public partial class Player : CharacterBody2D
 {
-    [Export(PropertyHint.Range, "0,800,1")] public float Speed { get; set; } = 220;
+    [Export(PropertyHint.Range, "0,800,1")] public float Speed { get; set; } = 240;
     public Hero Character { get; private set; } = Hero.Default;
     public CharacterBuild Build { get; } = new();
     public Attributes Stats => Build.Effects.Apply(Character.Stats);
@@ -12,12 +12,20 @@ public partial class Player : CharacterBody2D
         {
             Health.Resize(Stats.MaxHealth);
             Mana.Resize(Stats.MaxMana);
+            Shield.Resize(Stats.MaxShieldTenths);
         };
     }
 
-    public float MovementSpeed => (Speed + Stats.BonusSpeed) * Build.SpeedPercent / 100f;
+    public float MovementSpeed => Speed * Build.SpeedPercent / 100f;
     public ResourcePool Health { get; } = new(Hero.Default.Stats.MaxHealth);
     public ResourcePool Mana { get; } = new(Hero.Default.Stats.MaxMana);
+    // Shield uses tenths so a 1% increase matters even on a small base pool.
+    public ResourcePool Shield { get; } = new(Hero.Default.Stats.MaxShieldTenths);
+    public string ShieldText => $"{Shield.Current / 10.0:0.#} / {Shield.Maximum / 10.0:0.#}";
+    public double AttackDamage => Build.Damage * (Attack.Type == DamageType.MeleePhysical ? 100 + Stats.MeleePercent : 100) / 100.0;
+    private double _missCredit, _evadeCredit, _rechargeDelay, _shieldCredit;
+    private int _meleeRemainder, _shieldRemainder;
+
     public Vector2 Facing { get; private set; } = Vector2.Down;
     private MovementInput _input = null!;
 
@@ -29,6 +37,9 @@ public partial class Player : CharacterBody2D
         Build.Origin = hero.Class;
         Health.Reset(Stats.MaxHealth);
         Mana.Reset(Stats.MaxMana);
+        Shield.Reset(Stats.MaxShieldTenths);
+        _missCredit = _evadeCredit = _rechargeDelay = _shieldCredit = 0;
+        _meleeRemainder = _shieldRemainder = 0;
         Attack = BasicAttack.For(hero.Class);
         GetNode<Adventurer>("Adventurer").Apply(hero);
     }
@@ -39,6 +50,39 @@ public partial class Player : CharacterBody2D
     public override void _Ready()
     {
         _input = GetNode<MovementInput>("MovementInput");
+    }
+
+    // Accumulate fractions across hits rather than losing small bonuses to rounding.
+    private static bool Avoid(ref double credit, double chance)
+    {
+        credit += chance;
+        if (credit < 1) return false;
+        credit -= 1;
+        return true;
+    }
+
+    public void TakeDamage(int damage, bool evadable = true)
+    {
+        if (damage <= 0 || Health.Current == 0 || (evadable && Avoid(ref _evadeCredit, Stats.EvadeChance))) return;
+        _rechargeDelay = 2;
+        int incoming = Mathf.Max(1, damage - Build.Armor) * 10;
+        int absorbed = Mathf.Min(Shield.Current, incoming);
+        Shield.SetCurrent(Shield.Current - absorbed);
+        _shieldRemainder += absorbed;
+        Health.SetCurrent(Health.Current - (incoming / 10 - _shieldRemainder / 10));
+        _shieldRemainder %= 10;
+    }
+
+    private void RechargeShield(double delta)
+    {
+        double waiting = System.Math.Min(delta, _rechargeDelay);
+        _rechargeDelay -= waiting;
+        delta -= waiting;
+        if (delta <= 0 || Shield.Current == Shield.Maximum) return;
+        _shieldCredit += delta * Shield.Maximum / 5;
+        int amount = (int)_shieldCredit;
+        Shield.SetCurrent(Shield.Current + amount);
+        _shieldCredit -= amount;
     }
 
     public bool CanReach(Hollow mob) => Trace(GlobalPosition, mob.GlobalPosition).Count == 0;
@@ -52,6 +96,7 @@ public partial class Player : CharacterBody2D
     public override void _PhysicsProcess(double delta)
     {
         if (Health.Current == 0) return;
+        RechargeShield(delta);
         SweepTime -= delta;
         _cooldown -= delta;
         if (_input.ConsumeAttack() && _cooldown <= 1e-9)
@@ -89,8 +134,15 @@ public partial class Player : CharacterBody2D
         foreach (var child in GetParent().GetChildren())
         {
             if (child is not Hollow mob || mob.IsQueuedForDeletion() || !attack.Hits(this, end, mob)) continue;
+            if (basic && attack.Type != DamageType.Spell && Avoid(ref _missCredit, Stats.MissChance)) continue;
             var effects = Build.Effects;
             int hit = effects.Hit(damage, mob.Guardian != null);
+            if (basic && attack.Type == DamageType.MeleePhysical)
+            {
+                _meleeRemainder += hit * Stats.MeleePercent;
+                hit += _meleeRemainder / 100;
+                _meleeRemainder %= 100;
+            }
             if (links.HasFlag(Support.Cull) && mob.Health.Current * 2 < mob.Health.Maximum) hit = hit * 3 / 2;
             if (links.HasFlag(Support.Drain)) Health.SetCurrent(Health.Current + 2);
             if (links.HasFlag(Support.Rime) || chill) mob.Chill();

@@ -100,6 +100,13 @@ public partial class GameHud : Control
             bar.DrawCircle(new(280,30), 4, Ink);
         };
         AddOrb(bar, "Health", player.Health, 0, new Color("d32842"));
+        var shield = AddText(bar, "", -6, 14);
+        shield.Name = "EnergyShield";
+        shield.Modulate = new Color("9de6ff");
+        void ShowShield() => shield.Text = $"Energy shield   {player.ShieldText}";
+        player.Shield.Changed += ShowShield;
+        shield.TreeExiting += () => player.Shield.Changed -= ShowShield;
+        ShowShield();
         AddOrb(bar, "Mana", player.Mana, 436, new Color("237dea"));
 
         const string keys = SkillBook.Keys;

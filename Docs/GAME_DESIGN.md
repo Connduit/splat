@@ -38,4 +38,4 @@ Target 200–1,000+ simultaneous enemies depending on hardware and encounter com
 - Which objectives permit extraction, and when can players leave? Compare immediate extraction with optional higher-risk rooms. Prior secured assets always remain safe.
 - What dungeon lengths, map costs, crafting sinks, difficulty curves, frame budgets and reference hardware should define balance and performance?
 
-These proposals are experiments. Only the movement milestone is active on this branch.
+These proposals are experiments. The courtyard currently covers movement and manual combat.

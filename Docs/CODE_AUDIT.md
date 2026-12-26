@@ -1,6 +1,6 @@
 # Survival prototype reuse audit
 
-**Recommendation pending approval.** Keep the courtyard as the default scene. For milestone 2, share the line attack calculations with one manually aimed shot and one stationary target. Leave the survival scene playable as a reference and regression fixture.
+**Recommendation approved for milestone 2.** Keep the courtyard as the default scene. For milestone 2, share the line attack calculations with one manually aimed shot and one stationary target. Leave the survival scene playable as a reference and regression fixture.
 
 ## Evidence and scope
 
@@ -63,4 +63,4 @@ On hybrid at the audited baseline, the .NET 8.0.428 build, Godot 4.5.1 Mono head
 - Main's `Tests/MovementTest.tscn`, `Tests/AttackTest.tscn` and `Tests/SkillTest.tscn` cover routing, cover, repeated attacks, linked abilities and costs.
 - `Tests/HollowTest.tscn` and `Tests/MenuTest.tscn` exercise aggro, windup, death, wave flow, trading, inventory, bank and saves. These exercise survival rules. Add dedicated hybrid tests as each behavior moves over.
 
-Manual cursor feel, occlusion and rendered horde performance remain unverified. The first proposed change is limited to stage 2. Verify hit, miss, range boundary, pillar cover, recovery and independent aim while moving. Run both suites before proceeding. No gameplay migration is authorized by this audit.
+Manual cursor feel, occlusion and rendered horde performance remain unverified. The first proposed change is limited to stage 2. Verify hit, miss, range boundary, pillar cover, recovery and independent aim while moving. Run both suites before proceeding. Milestone 2 was approved after this audit.

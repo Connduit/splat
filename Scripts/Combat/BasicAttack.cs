@@ -42,11 +42,15 @@ public sealed record BasicAttack(DamageType Type, string Name, string Descriptio
         var point = mob.GlobalPosition;
         var origin = this == Burst || this == Rain ? end : player.GlobalPosition;
         if (this == Cleave && Mathf.Abs((end - origin).AngleTo(point - origin)) > HalfArc) return false;
+        return ContainsPoint(origin, end, point) && player.Trace(origin, point).Count == 0;
+    }
+
+    public bool ContainsPoint(Vector2 origin, Vector2 end, Vector2 point)
+    {
         if ((this == Stab || this == Bolt) && (point - origin).Dot(end - origin) < 0) return false;
         var closest = Line
             ? Geometry2D.GetClosestPointToSegment(point, origin, end)
             : origin;
-        return closest.DistanceSquaredTo(point) <= Radius * Radius &&
-            player.Trace(origin, point).Count == 0;
+        return closest.DistanceSquaredTo(point) <= Radius * Radius;
     }
 }

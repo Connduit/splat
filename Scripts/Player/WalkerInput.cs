@@ -11,6 +11,7 @@ public partial class WalkerInput : Node
         if (input is InputEventMouse mouse) _cursor = mouse.Position;
     }
 
+    public bool Fire => Input.IsActionPressed("courtyard_fire") || Input.IsActionJustPressed("courtyard_fire");
     public Vector2 Movement => Input.GetVector("move_left", "move_right", "move_up", "move_down");
 
     public Vector2 AimFrom(Node2D body) =>

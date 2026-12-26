@@ -1,11 +1,11 @@
 # Hybrid roadmap
 
-Each row is a separate milestone with an observable outcome. The [code audit](CODE_AUDIT.md) maps retained systems to these stages. Stage 2 awaits approval. Keep the survival scene and its saves independent throughout. The courtyard is the entry point for the current work.
+Each row is a separate milestone with an observable outcome. The [code audit](CODE_AUDIT.md) maps retained systems to these stages. Stage 2 implements the approved manual combat slice. Keep the survival scene and its saves independent throughout. The courtyard is the entry point for the current work.
 
 | Stage | Scope | Exit check | Reuse and dependency |
 | --- | --- | --- | --- |
-| 1 · Current | Foundation and movement | Walk in eight directions, aim independently, collide with pillars and walls, and pass the courtyard test. | Keep Walker and shared Courtyard geometry. |
-| 2 | Manual aiming and basic combat | Move while aiming one attack at a stationary target. Confirm hit, miss, range and recovery timing. | Share BasicAttack line geometry and wall checks. Keep Player and Hollow out of the target fixture. |
+| 1 · Complete | Foundation and movement | Walk in eight directions, aim independently, collide with pillars and walls, and pass the courtyard test. | Keep Walker and shared Courtyard geometry. |
+| 2 · Current | Manual aiming and basic combat | Move while aiming one attack at a stationary target. Confirm hit, miss, range and recovery timing. | Share BasicAttack line geometry and wall checks. Keep Player and Hollow out of the target fixture. |
 | 3 | Spawning and horde behavior | Replay a seeded group spawn and observe approach and separation around obstacles. | Adapt Crypt formations and timed packs. Capture the first seeded navigation and collision baseline. |
 | 4 | Damage, health and death | Verify damage totals, death once at zero health and a clean restart. | Use ResourcePool and test mitigation rounding before adding kill effects. |
 | 5 | XP pickups and run levels | Pick up XP, cross a level threshold, carry overflow and reset on restart. | Reuse pickup and overflow logic with separate run XP. |

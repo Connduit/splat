@@ -1,6 +1,6 @@
 # DarkARPG · hybrid
 
-DarkARPG is a single-player, 2D isometric dark fantasy action RPG. This branch starts in a movement sandbox. The goal is to make walking, aiming and reading the playfield feel right before introducing combat.
+DarkARPG is a single-player, 2D isometric dark fantasy action RPG. This branch starts in a courtyard for testing movement and manually aimed combat.
 
 ## Launch on Arch Linux
 
@@ -23,6 +23,7 @@ Alternatively run `godot-mono --editor --path .` and press F5. The Compatibility
 
 - Walk with WASD or the arrow keys. Up moves toward the top of the screen. Combine two adjacent directions to move diagonally at the same speed.
 - Point the mouse anywhere in the playfield. The gold chevron and hood follow aim independently of walking. Walk right while aiming left, then stop and circle the cursor around the character. Centering the cursor on the feet retains the last aim.
+- Right-click to fire an Arcane Bolt. Hold to repeat every 0.65 seconds. Aim at the round target to the right of spawn while strafing. A cyan flash confirms a hit. Try shooting through a pillar or from beyond 420 pixels.
 - Walk around a lit pillar, try to push through the perimeter, and check that the camera follows smoothly. Pass in front of and behind pillars to inspect occlusion. Resize the window and check cursor alignment.
 - Adjust **Speed** on the Player instance in the inspector. The default is 240 pixels per second. Close the window to exit.
 
@@ -30,7 +31,7 @@ Alternatively run `godot-mono --editor --path .` and press F5. The Compatibility
 
 The default scene, `Scenes/Environment/Courtyard.tscn`, places a reusable `Scenes/Player/Walker.tscn` at (0, 96). WalkerInput reads the four Input Map actions and transforms mouse coordinates into local space. Walker tracks movement, last facing and aim separately and drives a floating CharacterBody2D with a circular foot collider. WalkerView draws a placeholder with Godot primitives. Camera2D follows as a child. Courtyard shares the fixed stone floor, perimeter and Masonry pillars with the previous prototype. The floor sits below Y-sorted actors and obstacles. Only the previous scene requests navigation baking.
 
-Milestone 1 ends here. The courtyard has no attacks, enemies, inventory, progression, saves or multiplayer. Next, test one manually aimed attack against a stationary target. See [design](Docs/GAME_DESIGN.md) and [roadmap](Docs/ROADMAP.md).
+Milestone 2 resolves hits immediately and draws a short bolt effect. The target has no health or rewards. Next, test seeded enemy groups and obstacle navigation. See [design](Docs/GAME_DESIGN.md) and [roadmap](Docs/ROADMAP.md).
 
 The earlier [survival prototype](Docs/SURVIVAL.md) remains available separately with `godot-mono --path . res://Scenes/UI/Main.tscn`. Its features and saved runs are independent of the courtyard.
 
@@ -41,7 +42,7 @@ In the cloud environment Godot 4.5.1 exits import with code 0 but logs an Editor
 After building, run the courtyard test and the retained regression scenes from the project root.
 
 ```sh
-for test in Courtyard Movement Attack Skill Hollow Menu; do
+for test in Courtyard ManualShot Movement Attack Skill Hollow Menu; do
   godot-mono --headless --fixed-fps 60 "res://Tests/${test}Test.tscn" || break
 done
 ```

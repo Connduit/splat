@@ -230,6 +230,15 @@ public partial class HollowTest : Node
         if (capped.Rolls.Count != 7 || capped.Rolls.Count(r => r.Kind == Affix.Implicit) != 1 ||
             capped.Bonus != new Bonus(PhysicalDamage: 3, Guard: 1, Fire: 3))
             throw new Exception("Affix cap counted implicit defense or allowed extra modifiers");
+        var layered = Gear.FromRolls("Layered plate", GearSlot.Armor, Quality.Rare, 1,
+            [new(GearStat.Armor, 4, 3, 5, 2, Affix.Prefix), GearRoll.Fixed(GearStat.Fire, 7),
+             new(GearStat.Armor, 2, 2, 2, 0, Affix.Implicit)]);
+        if (!layered.Details.Contains("── Implicit ──\n+2 armor\n\n── Explicit ──\n+4 armor\n+7% fire resistance") ||
+            !layered.Ranges.Contains("Prefix") || !layered.Ranges.Contains("Suffix") || !layered.Ranges.Contains("3–5"))
+            throw new Exception("Tooltip merged base defense with explicit rolls");
+        layered.Identified = false;
+        if (layered.Modifiers() != "Unidentified" || layered.Ranges != "Unidentified" || layered.Details.Contains("Implicit"))
+            throw new Exception("Unidentified modifiers exposed");
         var mixed = new CharacterBuild();
         var focus = new Gear("Focus", GearSlot.Ring, new(PhysicalDamage: 3, SpellDamage: 7,
             MoveSpeed: 5, AttackSpeed: 25, CastSpeed: 50));

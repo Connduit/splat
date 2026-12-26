@@ -536,7 +536,7 @@ public partial class ServicePanel : ColorRect
             if (_selected == null) return;
             int index = Build.ForgeItems.ToList().IndexOf(_selected);
             if (Build.ApplyOrb(_orb, _selected, atForge: true))
-                Refresh(Build.ForgeItems.ElementAt(index).Details);
+                Refresh(Build.ForgeItems.ElementAt(index).Summary);
         }, true);
         apply.Text = effect + "   ·   Select gear";
         apply.AddThemeFontSizeOverride("font_size", 14);
@@ -558,7 +558,7 @@ public partial class ServicePanel : ColorRect
                 _selected = item;
                 apply.Disabled = !Crafting.CanApply(item, _orb) || Build.AvailableOrbs(_orb) == 0;
                 apply.Text = $"Apply · {effect}";
-                _message.Text = item.Details;
+                _message.Text = item.Summary;
             };
             i++;
         }

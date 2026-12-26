@@ -224,8 +224,7 @@ public partial class InventoryView : Panel
         _card.AddThemeStyleboxOverride("panel", Frame("100f16", tint.ToHtml(false)));
         _title.Text = item.Name;
         _title.Modulate = tint;
-        string properties = !item.Identified ? "Unidentified" :
-            _shift || _ranges.ButtonPressed ? item.Ranges : item.Bonus.Describe("\n");
+        string properties = item.Modifiers(_shift || _ranges.ButtonPressed);
         if (_shift && item.Identified && !Build.Equipped(item))
         {
             var replaced = new[] { Build.Worn(Build.Target(item)) ?? Build.Worn(Crafting.Base(item.Slot)), item.TwoHanded ? Build.Worn(GearSlot.Offhand) : null }

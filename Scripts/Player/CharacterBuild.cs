@@ -63,7 +63,22 @@ public sealed class Gear(string name, GearSlot slot, Bonus bonus, Quality qualit
         new(name, slot, new Bonus(), quality, level, twoHanded, attribute, weapon, rolls);
 
     public IReadOnlyList<GearRoll> Rolls { get; } = GearRoll.ForBase(rolls ?? GearRoll.FixedStats(bonus), slot, attribute);
-    public string Ranges => Identified ? string.Join("\n", Rolls) : "Unidentified";
+    public string Modifiers(bool showRanges = false)
+    {
+        if (!Identified) return "Unidentified";
+
+        // Keep individual rolls separate even when the same stat occurs in both groups.
+        var sections = new List<string>();
+        foreach (var group in Rolls.OrderBy(r => r.Kind).GroupBy(r => r.Kind == Affix.Implicit))
+        {
+            string heading = group.Key ? "Implicit" : "Explicit";
+            var lines = group.Select(roll => showRanges ? roll.ToString() : roll.Description);
+            sections.Add($"── {heading} ──\n" + string.Join("\n", lines));
+        }
+        return string.Join("\n\n", sections);
+    }
+
+    public string Ranges => Modifiers(showRanges: true);
     public string Name { get; } = name;
     public GearSlot Slot { get; internal set; } = slot;
     public int RequiredLevel { get; } = requiredLevel;
@@ -114,7 +129,8 @@ public sealed class Gear(string name, GearSlot slot, Bonus bonus, Quality qualit
             _ => Bonus with { Guard = Bonus.Guard + steps }
         };
     }
-    public string Details => $"{Name} · {Quality} {TypeLabel} · {Requirements}\n{(Identified ? Bonus.Description : "Unidentified")}";
+    public string Summary => $"{Name} · {Quality} {TypeLabel} · {Requirements}";
+    public string Details => $"{Summary}\n{Modifiers()}";
     private Bonus? _bonus;
     public Bonus Bonus => _bonus ??= GearRoll.Total(Rolls);
     public Quality Quality { get; } = quality;

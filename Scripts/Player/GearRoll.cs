@@ -91,6 +91,8 @@ public readonly record struct GearRoll(GearStat Stat, int Value, int Minimum, in
         return normalized.ToArray();
     }
 
+    public string Description => $"+{Value}{(IsPercent(Stat) ? "%" : "")} {Label(Stat).ToLowerInvariant()}";
+
     public override string ToString()
     {
         string unit = IsPercent(Stat) ? "%" : "";

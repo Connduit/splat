@@ -278,7 +278,7 @@ public partial class MenuTest : Node
                 throw new Exception("Inventory rack or empty slot failed");
             Find("Gear0").GrabFocus();
             var details = (Label)FindChild("ItemDetails", true, false);
-            if (!details.IsVisibleInTree() || !details.Text.Contains("+3 spell damage") || !details.Text.Contains("3 linked sockets") ||
+            if (!details.IsVisibleInTree() || !details.Text.Contains("Explicit") || details.Text.Contains("Implicit") || !details.Text.Contains("+3 spell damage") || !details.Text.Contains("3 linked sockets") ||
                 !details.Text.Contains("10 INT") || details.Text.Contains("Click") || details.Text.Contains("Replacing") ||
                 details.Text.Contains("empty slot") || details.Text.Contains("gold") || details.Text.Contains(wand.Name))
                 throw new Exception("Unexpected inventory details " + details.Text);

@@ -778,7 +778,20 @@ public partial class MenuTest : Node
             if (chestArmor.Sockets[0] != null) throw new Exception("Right click equipped gem removal");
             int loose = Enumerable.Range(0, CharacterBuild.Capacity).Single(i => player.Build.GemAt(i)?.Active == Skill.Frost);
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
-            Drag("Gear" + loose, "WornArmor", pointOnGem);
+            Click("WornArmor");
+            string packedArmor = "Gear" + (player.Build.Items.Count - 1);
+            int packedGem = Enumerable.Range(0, CharacterBuild.Capacity).Single(i => player.Build.GemAt(i)?.Active == Skill.Frost);
+            int used = player.Build.UsedSlots;
+            Drag("Gear" + packedGem, packedArmor);
+            if (chestArmor.Sockets[0]?.Active != Skill.Frost || chestArmor.Sockets[1]?.Active != Skill.Lance ||
+                player.Build.Skills.Source(Skill.Frost) != null || player.Build.Skills.SlotOf(Skill.Frost) >= 0 ||
+                player.Build.UsedSlots != used - 1) throw new Exception("Backpack auto-socket failed");
+            Click(packedArmor);
+            if (player.Build.Skills.Source(Skill.Frost) != chestArmor || player.Build.Skills.SlotOf(Skill.Frost) < 0)
+                throw new Exception("Equipping pre-socketed gear failed");
+            foreach (bool pressed in new[] { true, false })
+                SendInput(new InputEventMouseButton { Position = pointOnGem, ButtonIndex = MouseButton.Right, Pressed = pressed }, true);
+            Drag("Gear" + loose, "WornArmor");
             if (chestArmor.Sockets[0]?.Active != Skill.Frost) throw new Exception("Backpack gem drag failed");
             player.Build.Skills.Remove(chestArmor, 0);
             Press(Key.G);

@@ -33,17 +33,23 @@ public partial class ItemSocket : Button
         // Forwarded pointer events can carry a different position than the system cursor.
         if (!new Rect2(Vector2.Zero, Size).HasPoint(point) && GetParent() is InventoryView view)
             point = GetGlobalTransformWithCanvas().AffineInverse() * view.Pointer;
-        if (Item != null)
-            for (int i = 0; i < Item.SocketCount; i++)
-                if (point.DistanceTo(GemPosition(i)) <= 10) return i;
-        return -1;
+        if (Item == null) return -1;
+        // Honor a precise drop on an empty socket, otherwise fill the first gap.
+        int first = -1;
+        for (int i = 0; i < Item.SocketCount; i++)
+        {
+            if (Item.Sockets[i] != null) continue;
+            if (point.DistanceTo(GemPosition(i)) <= 10) return i;
+            if (first < 0) first = i;
+        }
+        return first;
     }
 
     public override bool _CanDropData(Vector2 atPosition, Variant data)
     {
         if (data.VariantType != Variant.Type.Object) return false;
         if (data.AsGodotObject() is ItemSocket { _gem: Gem gem } from)
-            return Item != null && Placeholder != null && GetParent() is InventoryView bag && from.GetParent() == bag
+            return Item != null && GetParent() is InventoryView bag && from.GetParent() == bag
                 && bag.CanSocket(Item, SocketAt(atPosition), gem);
         return data.AsGodotObject() is ItemSocket source && source.Item is Gear item &&
         (Stage != null ? source.Placeholder == null && source.GetParent() is InventoryView :

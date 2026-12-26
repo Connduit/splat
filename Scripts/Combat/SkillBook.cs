@@ -38,7 +38,7 @@ public enum Skill { Frost = 0, Lance = 1, Frostbolt = 2, Rain = 3, Inferno = 4, 
 
 public sealed record SkillInfo(string Name, string Description, int Price, int Mana, double Cooldown, string Color);
 
-public sealed class SkillBook(IReadOnlyDictionary<GearSlot, Gear> equipment, IEnumerable<Gear> inactive)
+public sealed class SkillBook(IReadOnlyDictionary<GearSlot, Gear> equipment, IReadOnlyList<Gear> backpack, IEnumerable<Gear> stored)
 {
     internal event Action? AuraChanged;
     public static bool IsAura(Skill skill) => skill is Skill.IronWard or Skill.Windstep or Skill.Mindfire;
@@ -107,7 +107,7 @@ public sealed class SkillBook(IReadOnlyDictionary<GearSlot, Gear> equipment, IEn
     public int Revision { get; private set; }
     public Gem? ActiveGem(Skill skill) => _owned.FirstOrDefault(g => g.Active == skill);
     public IEnumerable<Gem> Copies(Support support) => _owned.Where(g => g.Modifier == support && g.Active == null);
-    public bool Socketed(Gem gem) => equipment.Values.Concat(inactive).Any(item => item.Sockets.Contains(gem));
+    public bool Socketed(Gem gem) => equipment.Values.Concat(backpack).Concat(stored).Any(item => item.Sockets.Contains(gem));
     public Gem? Stored(Support support) => Copies(support).Where(g => !Socketed(g))
         .OrderByDescending(g => g.Level).ThenByDescending(g => g.Experience).FirstOrDefault();
 
@@ -206,7 +206,7 @@ public sealed class SkillBook(IReadOnlyDictionary<GearSlot, Gear> equipment, IEn
 
     public bool CanSocket(Gear item, int index, Gem gem)
     {
-        if (!_owned.Contains(gem) || Socketed(gem) || !equipment.Values.Contains(item) ||
+        if (!_owned.Contains(gem) || Socketed(gem) || (!equipment.Values.Contains(item) && !backpack.Contains(item)) ||
             (uint)index >= item.SocketCount || item.Sockets[index] != null) return false;
         if (gem.Active is Skill skill)
         {
@@ -221,7 +221,7 @@ public sealed class SkillBook(IReadOnlyDictionary<GearSlot, Gear> equipment, IEn
     {
         if (!CanSocket(item, index, gem)) return false;
         item.Sockets[index] = gem;
-        if (gem.Active is Skill skill)
+        if (gem.Active is Skill skill && equipment.Values.Contains(item))
         {
             int free = Array.IndexOf(_slots, null);
             if (IsAura(skill)) AuraChanged?.Invoke();

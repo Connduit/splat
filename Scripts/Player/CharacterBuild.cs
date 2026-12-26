@@ -591,7 +591,7 @@ public sealed partial class CharacterBuild
     public SkillBook Skills { get; }
     public CharacterBuild()
     {
-        Skills = new SkillBook(_equipped, _items.Concat(_reserve.Values).Concat(_stash));
+        Skills = new SkillBook(_equipped, _items, _reserve.Values.Concat(_stash));
         Skills.AuraChanged += Recalculate;
         Recalculate();
     }

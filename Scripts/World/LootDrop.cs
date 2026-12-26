@@ -63,7 +63,7 @@ public partial class LootDrop : Node2D
     {
         var item = Included ? Contents.Item : null;
         var color = item == null ? new Color("ffcb54") : Tint(item.Quality);
-        string text = item == null ? "" : $"{item.Quality} {item.Name} · {item.Requirements}{(item.Identified ? "" : " · ?")}";
+        string text = item == null ? "" : $"{item.Name} · {item.Requirements}{(item.Identified ? "" : " · ?")}";
         if (DroppedOrb is Orb orb) text = $"{orb} orb";
         if (GoldVisible) text += $"  {Contents.Gold} gold";
         if (_full && (item != null || DroppedOrb != null)) text += "  (Backpack full)";

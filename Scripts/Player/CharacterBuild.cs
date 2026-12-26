@@ -62,7 +62,7 @@ public sealed class Gear(string name, GearSlot slot, Bonus bonus, Quality qualit
     public static Gear FromRolls(string name, GearSlot slot, Quality quality, int level, IReadOnlyList<GearRoll> rolls, bool twoHanded = false, GearAttribute attribute = GearAttribute.Str, WeaponType? weapon = null) =>
         new(name, slot, new Bonus(), quality, level, twoHanded, attribute, weapon, rolls);
 
-    public IReadOnlyList<GearRoll> Rolls { get; } = GearRoll.ForBase(rolls ?? GearRoll.FixedStats(bonus), slot, attribute);
+    public IReadOnlyList<GearRoll> Rolls { get; } = GearRoll.ForBase(rolls ?? GearRoll.FromBonus(bonus), slot, attribute, requiredLevel);
     public string Modifiers(bool showRanges = false)
     {
         if (!Identified) return "Unidentified";
@@ -129,7 +129,7 @@ public sealed class Gear(string name, GearSlot slot, Bonus bonus, Quality qualit
             _ => Bonus with { Guard = Bonus.Guard + steps }
         };
     }
-    public string Summary => $"{Name} · {Quality} {TypeLabel} · {Requirements}";
+    public string Summary => $"{Name} · {TypeLabel} · {Requirements}";
     public string Details => $"{Summary}\n{Modifiers()}";
     private Bonus? _bonus;
     public Bonus Bonus => _bonus ??= GearRoll.Total(Rolls);
@@ -150,24 +150,35 @@ public sealed partial class CharacterBuild
 {
     public const int Capacity = 16;
     public IReadOnlyList<Gear> Items => _items;
+    private static GearRoll StarterRoll(GearStat stat, int min, int max) =>
+        GearRoll.Roll(System.Random.Shared, stat, min, max);
+
+    private static Gear StarterWeapon(string name, WeaponType type, bool swift)
+    {
+        var damage = Weapons.Caster(type) ? GearStat.SpellDamage : GearStat.PhysicalDamage;
+        return Gear.FromRolls(name, GearSlot.Weapon, Quality.Common, 1,
+            swift ? [StarterRoll(damage, 1, 2), StarterRoll(GearStat.MoveSpeed, 8, 10)]
+                  : [StarterRoll(damage, 2, 4)], weapon: type);
+    }
+
     private readonly List<Gear> _items = new(Capacity)
     {
-        new("Iron cleaver", GearSlot.Weapon, new(PhysicalDamage: 3), weapon: WeaponType.Axe),
-        new("Duelist blade", GearSlot.Weapon, new(PhysicalDamage: 1, MoveSpeed: 8)),
-        new("Ring mail", GearSlot.Armor, new(Guard: 2)),
-        new("Scout cloak", GearSlot.Armor, new(MoveSpeed: 12), attribute: GearAttribute.Dex),
-        new("Wolf tooth", GearSlot.Charm, new(PhysicalDamage: 2)),
-        new("Bone ward", GearSlot.Charm, new(Guard: 1))
+        StarterWeapon("Iron cleaver", WeaponType.Axe, false),
+        StarterWeapon("Duelist blade", WeaponType.Sword, true),
+        Gear.FromRolls("Ring mail", GearSlot.Armor, Quality.Common, 1, [StarterRoll(GearStat.Armor, 1, 3)]),
+        Gear.FromRolls("Scout cloak", GearSlot.Armor, Quality.Common, 1,
+            [StarterRoll(GearStat.MoveSpeed, 10, 14), StarterRoll(GearStat.Evasion, 20, 40)], attribute: GearAttribute.Dex),
+        Gear.FromRolls("Wolf tooth", GearSlot.Charm, Quality.Common, 1,
+            [StarterRoll(GearStat.PhysicalDamage, 1, 3), StarterRoll(GearStat.Armor, 1, 2)]),
+        Gear.FromRolls("Bone ward", GearSlot.Charm, Quality.Common, 1, [StarterRoll(GearStat.Armor, 1, 2)])
     };
 
     internal void ChooseStartingWeapons(Archetype role)
     {
         if (role == Archetype.Warrior) return;
-        var caster = role == Archetype.Mage;
-        _items[0] = new(caster ? "Ash wand" : "Hunting dagger", GearSlot.Weapon, caster ? new(SpellDamage: 3) : new(PhysicalDamage: 3),
-            weapon: caster ? WeaponType.Wand : WeaponType.Dagger);
-        _items[1] = new(caster ? "Dawn sceptre" : "Swift claw", GearSlot.Weapon, caster ? new(SpellDamage: 1, MoveSpeed: 8) : new(PhysicalDamage: 1, MoveSpeed: 8),
-            weapon: caster ? WeaponType.Sceptre : WeaponType.Claw);
+        bool caster = role == Archetype.Mage;
+        _items[0] = StarterWeapon(caster ? "Ash wand" : "Hunting dagger", caster ? WeaponType.Wand : WeaponType.Dagger, false);
+        _items[1] = StarterWeapon(caster ? "Dawn sceptre" : "Swift claw", caster ? WeaponType.Sceptre : WeaponType.Claw, true);
     }
 
     public static IReadOnlyList<Passive> Tree => Passive.Nodes;
@@ -446,7 +457,7 @@ public sealed partial class CharacterBuild
     {
         if (BagFull || Equipped(item) || _items.Contains(item) || _stash.Contains(item) || _reserve.ContainsValue(item)) return false;
         _items.Add(item);
-        Rewarded?.Invoke($"{item.Quality} {item.Name}");
+        Rewarded?.Invoke(item.Name);
         return true;
     }
 
@@ -507,7 +518,7 @@ public sealed partial class CharacterBuild
         var item = stock.Roll(Level, System.Random.Shared);
         _sold.Add(stock.Id);
         _items.Add(item);
-        Rewarded?.Invoke($"Bought {item.Quality} {item.Name}  −{stock.Price} gold");
+        Rewarded?.Invoke($"Bought {item.Name}  −{stock.Price} gold");
         return true;
     }
 

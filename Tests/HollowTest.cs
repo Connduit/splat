@@ -161,7 +161,7 @@ public partial class HollowTest : Node
             build.RouteTo(Find(Trait.Frenzy)).Count > 0) throw new Exception("Nightfall tradeoff failed");
         build.CollectGold(100);
         build.Reset();
-        if (build.Armor != 3 || build.Resistance(IncomingDamage.Chaos) != 0) throw new Exception("Reset failed");
+        if (build.Armor != build.Worn(GearSlot.Armor)!.Bonus.Guard + 1 || build.Resistance(IncomingDamage.Chaos) != 0) throw new Exception("Reset failed");
         foreach (int step in build.RouteTo(Find(Trait.Starwell))) build.Learn(step);
         if (build.Skills.Effective(Skill.Frost).Mana != 15) throw new Exception("Starwell cost failed");
     }
@@ -225,13 +225,13 @@ public partial class HollowTest : Node
             throw new Exception("Stored gem did not survive reload");
 
         var capped = Gear.FromRolls("Test", GearSlot.Armor, Quality.Rare, 1,
-            Enumerable.Repeat(GearRoll.Fixed(GearStat.PhysicalDamage, 1), 5)
-                .Concat(Enumerable.Repeat(GearRoll.Fixed(GearStat.Fire, 1), 5)).ToArray());
+            Enumerable.Repeat(GearRoll.Existing(GearStat.PhysicalDamage, 1), 5)
+                .Concat(Enumerable.Repeat(GearRoll.Existing(GearStat.Fire, 1), 5)).ToArray());
         if (capped.Rolls.Count != 7 || capped.Rolls.Count(r => r.Kind == Affix.Implicit) != 1 ||
             capped.Bonus != new Bonus(PhysicalDamage: 3, Guard: 1, Fire: 3))
             throw new Exception("Affix cap counted implicit defense or allowed extra modifiers");
         var layered = Gear.FromRolls("Layered plate", GearSlot.Armor, Quality.Rare, 1,
-            [new(GearStat.Armor, 4, 3, 5, 2, Affix.Prefix), GearRoll.Fixed(GearStat.Fire, 7),
+            [new(GearStat.Armor, 4, 3, 5, 2, Affix.Prefix), GearRoll.Existing(GearStat.Fire, 7),
              new(GearStat.Armor, 2, 2, 2, 0, Affix.Implicit)]);
         if (!layered.Details.Contains("── Implicit ──\n+2 armor\n\n── Explicit ──\n+4 armor\n+7% fire resistance") ||
             !layered.Ranges.Contains("Prefix") || !layered.Ranges.Contains("Suffix") || !layered.Ranges.Contains("3–5"))
@@ -347,7 +347,7 @@ public partial class HollowTest : Node
             b.Skills.Source(Skill.Frost) != upgraded) throw new Exception("Offhand upgrade broke links");
         b.SwapHands();
         b.SwapHands();
-        if (b.Worn(GearSlot.Offhand) != upgraded || !b.Toggle(upgraded) || b.Damage != 13)
+        if (b.Worn(GearSlot.Offhand) != upgraded || !b.Toggle(upgraded) || b.Damage != 10 + main.Bonus.PhysicalDamage)
             throw new Exception("Offhand swap or removal failed");
 
         b = new CharacterBuild();
@@ -435,8 +435,40 @@ public partial class HollowTest : Node
         if (bag.UsedSlots != 0) throw new Exception("Empty stack retained slot");
     }
 
+    private static void CheckRollRanges()
+    {
+        static void Check(Gear item)
+        {
+            if (item.Rolls.Any(r => r.Tier < 1 || r.Minimum >= r.Maximum || r.Value < r.Minimum || r.Value > r.Maximum) ||
+                item.Details.Contains(item.Quality.ToString()) || item.Ranges.Contains("Fixed") ||
+                !SavedGear.From(item).Restore().Rolls.SequenceEqual(item.Rolls))
+                throw new Exception($"Invalid gear ranges or display for {item.Name}");
+        }
+        foreach (var role in Enum.GetValues<Archetype>())
+        {
+            var hero = new CharacterBuild();
+            hero.ChooseStartingWeapons(role);
+            foreach (var item in hero.Items) Check(item);
+        }
+        var random = new Random(38);
+        foreach (int level in new[] { 1, 5, 13 })
+        foreach (var slot in Crafting.Bases)
+        foreach (var stat in Enum.GetValues<GearAttribute>())
+        foreach (var quality in Enum.GetValues<Quality>())
+        {
+            var item = Crafting.Roll(slot, quality, random, level, attribute: stat);
+            Check(item);
+            if (Crafting.CanApply(item, Orb.Regal)) Check(Crafting.Reforge(item, Orb.Regal, random));
+        }
+        var old = Gear.FromRolls("Old boots", GearSlot.Boots, Quality.Common, 9,
+            [new(GearStat.Armor, 2, 2, 2, 0, Affix.Implicit)]);
+        Check(old);
+        if (old.Rolls.Single() is not { Value: 2, Tier: 3 }) throw new Exception("Old roll migration failed");
+    }
+
     private static void CheckIdentification()
     {
+        CheckRollRanges();
         CheckCurrencySlots();
         var build = new CharacterBuild();
         var random = new Random(9);

@@ -229,7 +229,7 @@ public partial class ServicePanel : ColorRect
             var buy = ActionButton(_page, "Buy" + stock.Id, 35 + i % 3 * 252, 146 + i / 3 * 58, 246, () =>
             {
                 if (_shopLevel != Build.Level) Refresh("Level up! Mara has restocked.");
-                else if (Build.Buy(stock)) Refresh($"Bought {Build.Items[^1].Quality} {item.Name}.");
+                else if (Build.Buy(stock)) Refresh($"Bought {item.Name}.");
                 else _message.Text = Build.Funds < stock.Price ? "Not enough gold." : "Backpack full.";
             });
             AddIcon(buy, item.Slot, item);

@@ -276,9 +276,11 @@ public partial class MenuTest : Node
             if (player.Build.Damage != 18) throw new Exception("Loot equip failed");
             if (((ItemSocket)Find("WornWeapon")).Item != wand || player.Build.Items.Count != 6 || player.Build.Items.Contains(wand) || !Find("Gear15").Disabled)
                 throw new Exception("Inventory rack or empty slot failed");
+            int primaryBonus = player.Build.Items[0].Bonus.SpellDamage;
+            int swiftBonus = player.Build.Items[1].Bonus.SpellDamage;
             Find("Gear0").GrabFocus();
             var details = (Label)FindChild("ItemDetails", true, false);
-            if (!details.IsVisibleInTree() || !details.Text.Contains("Explicit") || details.Text.Contains("Implicit") || !details.Text.Contains("+3 spell damage") || !details.Text.Contains("3 linked sockets") ||
+            if (!details.IsVisibleInTree() || details.Text.Contains("Common") || !details.Text.Contains("Explicit") || details.Text.Contains("Implicit") || !details.Text.Contains($"+{primaryBonus} spell damage") || !details.Text.Contains("3 linked sockets") ||
                 !details.Text.Contains("10 INT") || details.Text.Contains("Click") || details.Text.Contains("Replacing") ||
                 details.Text.Contains("empty slot") || details.Text.Contains("gold") || details.Text.Contains(wand.Name))
                 throw new Exception("Unexpected inventory details " + details.Text);
@@ -302,7 +304,7 @@ public partial class MenuTest : Node
             player.Mana.SetCurrent(0);
             Press(Key.I);
             Click("Gear0");
-            if (player.Health.Current != 82 || player.Build.Worn(GearSlot.Flask)!.Charges != 6 || player.Build.Damage != 13)
+            if (player.Health.Current != 82 || player.Build.Worn(GearSlot.Flask)!.Charges != 6 || player.Build.Damage != 10 + primaryBonus)
                 throw new Exception("Flask or weapon failed");
             Find("WornWeapon").GrabFocus();
             if (details.Text != storedDetails) throw new Exception("Item tooltip changed when equipped");
@@ -318,11 +320,11 @@ public partial class MenuTest : Node
                 edge = rect.End.X;
             }
             Click("Gear0");
-            if (player.Build.Damage != 14 || Find("WornOffhand").Disabled) throw new Exception("Dual wield failed");
+            if (player.Build.Damage != 10 + primaryBonus + swiftBonus || Find("WornOffhand").Disabled) throw new Exception("Dual wield failed");
             Click("WornOffhand");
             Click("WornWeapon");
             Click("Gear5");
-            if (player.Build.Damage != 11 || player.MovementSpeed < 259)
+            if (player.Build.Damage != 10 + swiftBonus || player.MovementSpeed < 259)
                 throw new Exception("Weapon swap failed");
             Press(Key.P);
             if (Find("ClassTree").Text != "Class Tree") throw new Exception("Missing Class Tree label");
@@ -389,10 +391,10 @@ public partial class MenuTest : Node
             Click("Passive9");
             Click("Passive10");
             Click("Passive11");
-            if (player.Build.Points != 0 || player.Build.Damage != 11 || player.Build.Effects.SkillPower != 110)
+            if (player.Build.Points != 0 || player.Build.Damage != 10 + swiftBonus || player.Build.Effects.SkillPower != 110)
                 throw new Exception("Passive chain failed");
             Click("RefundAll");
-            if (player.Build.Points != 3 || player.Build.Damage != 11)
+            if (player.Build.Points != 3 || player.Build.Damage != 10 + swiftBonus)
                 throw new Exception("Refund failed");
             Click("Passive9");
             if (player.Stats.Intelligence != 18 || player.Mana.Maximum != 49)
@@ -500,7 +502,7 @@ public partial class MenuTest : Node
                 if (GetTree().Paused || crypt.Wave != wave || crypt.Remaining != Math.Min(25, 2 * wave + 1) + 2 + wave / 2 ||
                     crypt.GetNode<Hollow>("North").MaxHealth != 66 + 3 * (wave - 1) ||
                     crypt.GetNode<Hollow>("East").Damage != 11 + (wave - 1) / 2 || player.Build.Gold != 9 ||
-                    player.Build.Damage != 11 || player.Health.Current != 82)
+                    player.Build.Damage != 10 + swiftBonus || player.Health.Current != 82)
                     throw new Exception($"Wave restart failed {wave} {crypt.Wave} {crypt.Remaining} hp {player.Health.Current} gold {player.Build.Gold}");
             }
             Talk("Merchant");
@@ -986,7 +988,7 @@ public partial class MenuTest : Node
             {
                 Items = new[] { new { Name = "Old bow", Slot = GearSlot.Weapon, Level = 4, Quality = Quality.Common,
                     Weapon = WeaponType.Bow, TwoHanded = true, Attribute = GearAttribute.Int, Identified = true,
-                    Rolls = new[] { GearRoll.Fixed(GearStat.PhysicalDamage, 8), GearRoll.Fixed(GearStat.Shield, 5) } } },
+                    Rolls = new[] { GearRoll.Existing(GearStat.PhysicalDamage, 8), GearRoll.Existing(GearStat.Shield, 5) } } },
                 Gems = Array.Empty<object>(), Funds = new { }
             };
             System.IO.File.WriteAllText(main.VaultPath, System.Text.Json.JsonSerializer.Serialize(legacy));

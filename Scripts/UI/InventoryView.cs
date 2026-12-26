@@ -231,8 +231,8 @@ public partial class InventoryView : Panel
                 .OfType<Gear>().ToArray();
             if (replaced.Length > 0)
             {
-                var next = GearRoll.FixedStats(item.EffectiveBonus(Build.Stats));
-                var old = replaced.SelectMany(g => GearRoll.FixedStats(g.EffectiveBonus(Build.Stats))).ToArray();
+                var next = GearRoll.FromBonus(item.EffectiveBonus(Build.Stats));
+                var old = replaced.SelectMany(g => GearRoll.FromBonus(g.EffectiveBonus(Build.Stats))).ToArray();
                 var changes = Enum.GetValues<GearStat>().Select(stat =>
                 {
                     int delta = next.Where(r => r.Stat == stat).Sum(r => r.Value) - old.Where(r => r.Stat == stat).Sum(r => r.Value);
@@ -246,7 +246,7 @@ public partial class InventoryView : Panel
         string sockets = Crafting.Base(item.Slot) == GearSlot.Flask
             ? $"{item.FlaskEffect} · {item.Charges}/{Gear.MaxCharges} charges"
             : item.SocketCount > 0 ? $"{item.SocketCount} linked sockets" : "";
-        _detail.Text = $"{item.Quality} {item.TypeLabel}   ·   {item.Requirements}{(sockets == "" ? "" : "\n" + sockets)}\n\n{properties}";
+        _detail.Text = $"{item.TypeLabel}   ·   {item.Requirements}{(sockets == "" ? "" : "\n" + sockets)}\n\n{properties}";
         ShowDetails();
     }
 

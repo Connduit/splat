@@ -26,13 +26,32 @@ public readonly record struct GearRoll(GearStat Stat, int Value, int Minimum, in
         _ => stat.ToString()
     };
 
-    public static GearRoll Fixed(GearStat stat, int value) => new(stat, value, value, value, 0);
+    public static int TierAt(int level) => 1 + (level - 1) / 4;
 
-    public static GearRoll[] FixedStats(Bonus b)
+    public static GearRoll Roll(Random random, GearStat stat, int min, int max, int tier = 1) =>
+        new(stat, random.Next(min, max + 1), min, max, tier);
+
+    // Preserve an existing value when importing old items or converting a bonus.
+    private GearRoll WithRange(int level)
+    {
+        int tier = Tier > 0 ? Tier : TierAt(level);
+        if (Minimum < Maximum) return this with { Tier = tier };
+        int step = Stat switch
+        {
+            GearStat.Evasion => Gear.EvasionPerPoint,
+            GearStat.Shield => Gear.ShieldPerPoint,
+            _ => 1
+        };
+        return this with { Minimum = Math.Max(1, Value - step), Maximum = Value + step, Tier = tier };
+    }
+
+    public static GearRoll Existing(GearStat stat, int value) => new(stat, value, value, value, 0);
+
+    public static GearRoll[] FromBonus(Bonus b)
     {
         int[] values = [b.PhysicalDamage, b.Guard, b.MoveSpeed, b.Fire, b.Lightning, b.Cold, b.Chaos, b.Evasion, b.Shield, b.SpellDamage, b.AttackSpeed, b.CastSpeed];
         return Enum.GetValues<GearStat>().Where(s => values[(int)s] > 0)
-            .Select(s => Fixed(s, values[(int)s])).ToArray();
+            .Select(s => Existing(s, values[(int)s])).ToArray();
     }
 
     public static Bonus Total(IReadOnlyList<GearRoll> rolls)
@@ -44,7 +63,7 @@ public readonly record struct GearRoll(GearStat Stat, int Value, int Minimum, in
     }
 
     // Convert old armor rolls, including their tier bounds, once when constructing the item.
-    public static GearRoll[] ForBase(IReadOnlyList<GearRoll> rolls, GearSlot slot, GearAttribute attribute)
+    public static GearRoll[] ForBase(IReadOnlyList<GearRoll> rolls, GearSlot slot, GearAttribute attribute, int level)
     {
         bool scales = Gear.Scales(slot);
         var result = new List<GearRoll>();
@@ -67,9 +86,9 @@ public readonly record struct GearRoll(GearStat Stat, int Value, int Minimum, in
         if (scales && !result.Any(r => r.Stat == defense && r.Kind is Affix.Auto or Affix.Implicit))
             result.Add(attribute switch
             {
-                GearAttribute.Dex => Fixed(GearStat.Evasion, Gear.EvasionPerPoint),
-                GearAttribute.Int => Fixed(GearStat.Shield, Gear.ShieldPerPoint),
-                _ => Fixed(GearStat.Armor, 1)
+                GearAttribute.Dex => Existing(GearStat.Evasion, Gear.EvasionPerPoint),
+                GearAttribute.Int => Existing(GearStat.Shield, Gear.ShieldPerPoint),
+                _ => Existing(GearStat.Armor, 1)
             });
         // Old saves predate affix tags. Their first matching defense is the base.
         bool needsBase = scales && !result.Any(r => r.Kind == Affix.Implicit && r.Stat == defense);
@@ -86,7 +105,7 @@ public readonly record struct GearRoll(GearStat Stat, int Value, int Minimum, in
             if (kind == Affix.Auto)
                 kind = ExplicitKind(roll.Stat);
             if (kind == Affix.Prefix && ++prefixes > 3 || kind == Affix.Suffix && ++suffixes > 3) continue;
-            normalized.Add(roll with { Kind = kind });
+            normalized.Add(roll.WithRange(level) with { Kind = kind });
         }
         return normalized.ToArray();
     }
@@ -96,7 +115,7 @@ public readonly record struct GearRoll(GearStat Stat, int Value, int Minimum, in
     public override string ToString()
     {
         string unit = IsPercent(Stat) ? "%" : "";
-        string range = Minimum == Maximum ? "Fixed" : $"T{Tier}   ·   {Minimum}–{Maximum}{unit}";
+        string range = $"T{Tier}   ·   {Minimum}–{Maximum}{unit}";
         return $"{Kind} · {Label(Stat)}   +{Value}{unit}     ({range})";
     }
 }

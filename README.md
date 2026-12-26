@@ -228,14 +228,14 @@ Kills award a random orb with a chance of 15% plus 7 percentage points per loot 
 | Transmutation | Common to Magic | 2 iron |
 | Alteration | Reroll Magic properties | 1 iron |
 | Alchemy | Common to Rare | 4 iron, 3 dust |
-| Regal | Keep Magic properties and add 18% random resistance, becoming Rare | 2 iron, 2 dust |
+| Regal | Keep Magic properties and add a random resistance (15–21% at T1, +1 percentage point per tier), becoming Rare | 2 iron, 2 dust |
 | Chaos | Reroll Rare properties | 1 iron, 1 dust |
 
 ### Identification and roll ranges
 
 Unidentified Magic and Rare items show their base icon with a red **?** badge in the upper-right corner. Identification reveals their properties and removes the badge. Purchased and crafted gear is already identified. Choose **Identify All** at Bram to reveal every unidentified backpack item for free. To identify individual items away from the forge, buy identification scrolls from **Mara → Buy** for 2 gold each, or spend 2 iron per scroll at **Bram → Craft** or **Inventory → Make scroll**. Recycling two Common items supplies 2 iron. Identification scrolls and each type of orb occupy one backpack slot per stack. Gold, iron and dust use separate counters. Full bags accept additions to existing stacks. New orb types stay on the ground until a slot opens. Tap a marked item to reveal its stats. Each inventory identification consumes one scroll. Equip it with another tap once you meet the level requirement. Unidentified gear can be sold, stored or recycled, but cannot be equipped, upgraded or modified with orbs.
 
-Hold **Shift** over gear to see the actual rolls, inclusive ranges and stat changes compared with equipped gear. On a touchscreen, enable **Ranges** in the bag and tap gear to inspect without changing equipment. Switch it off to resume normal actions. Base rolls use T1 for levels 1–4, T2 for 5–8 and so on. Secondary stats with a single range stay at T1. Repeated rolls of one resistance appear separately. Fixed bonuses have no random range.
+Hold **Shift** over gear to see the actual rolls, inclusive ranges and stat changes compared with equipped gear. On a touchscreen, enable **Ranges** in the bag and tap gear to inspect without changing equipment. Switch it off to resume normal actions. Base rolls use T1 for levels 1–4, T2 for 5–8 and so on. Secondary stats with a single range stay at T1. Repeated rolls of one resistance appear separately. Every numeric implicit and explicit modifier has a tier and a roll range, including starter gear. Older saves retain their original values.
 
 ### Selling and crafting
 

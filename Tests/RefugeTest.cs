@@ -196,14 +196,25 @@ public partial class RefugeTest : Node
                     var globe = _game.FindChildren("ActionBar", owned: false).OfType<Control>()
                         .Single(b => b.IsVisibleInTree()).GetNode<Control>("Mana");
                     int total = owner.Build.TotalMana;
+                    if (book.Reservation != 0 || owner.Mana.Maximum != total)
+                        throw new InvalidOperationException("Socketing enabled an aura");
+                    book.Equip(Skill.IronWard, 4);
+                    _game._UnhandledKeyInput(new InputEventKey { Keycode = Key.Q, CtrlPressed = true, Pressed = true });
+                    _game._UnhandledKeyInput(new InputEventKey { Keycode = Key.Q, CtrlPressed = true, Pressed = true, Echo = true });
                     if (owner.Mana.Maximum != total * 75 / 100 || !globe.TooltipText.Contains("25%") ||
-                        globe.GetChild<Label>(0).Text != $"{total - owner.Mana.Maximum} reserved" ||
+                        globe.GetChild<Label>(0).Text != "MANA" ||
                         globe.GetChild<Label>(1).Text != $"{owner.Mana.Current} / {total}")
                         throw new InvalidOperationException("Missing mana reservation");
                     _stage++;
                     break;
                 case 20:
                     var hero = Find<Player>()!;
+                    var auras = hero.Build.Skills;
+                    auras.Learn(Skill.Windstep);
+                    if (!auras.Socket(hero.Build.Worn(GearSlot.Armor)!, 1, auras.ActiveGem(Skill.Windstep)!) ||
+                        !auras.ToggleAura(Skill.Windstep) || auras.Reservation != 50 || hero.Mana.Maximum != hero.Build.TotalMana / 2)
+                        throw new InvalidOperationException("Stacked aura reservation");
+                    auras.ToggleAura(Skill.Windstep);
                     hero.Build.Skills.Remove(hero.Build.Worn(GearSlot.Armor)!, 0);
                     if (hero.Mana.Maximum != hero.Build.TotalMana) throw new InvalidOperationException("Mana still reserved");
                     _stage++;

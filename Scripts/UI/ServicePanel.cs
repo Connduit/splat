@@ -397,7 +397,7 @@ public partial class ServicePanel : ColorRect
                 label.AddThemeFontSizeOverride("font_size", 12);
                 _page.AddChild(label);
             }
-            if (socketed && SkillBook.IsAura(skill)) { Caption("Active", y + 63, tint); continue; }
+            if (socketed && SkillBook.IsAura(skill)) { Caption(book.AuraEnabled(skill) ? "On" : "Off", y + 63, tint); continue; }
             if (!socketed)
             {
                 Caption(owned ? (book.Socketed(book.ActiveGem(skill)!) ? "In gear" : "In bag") : $"{info.Price} gold", y + 63,

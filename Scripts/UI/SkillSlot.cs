@@ -23,7 +23,7 @@ public partial class SkillSlot : Control
         var menu = new PopupMenu();
         AddChild(menu);
         foreach (var skill in SkillBook.SortedSkills)
-            if (!SkillBook.IsAura(skill) && book.Source(skill) != null) menu.AddItem(SkillBook.Info(skill).Name, (int)skill);
+            if ((!SkillBook.IsAura(skill) || book.UseSecondaryBar) && book.Source(skill) != null) menu.AddItem(SkillBook.Info(skill).Name, (int)skill);
         if (menu.ItemCount == 0)
         {
             menu.AddItem("Socket a skill gem first");
@@ -60,7 +60,9 @@ public partial class SkillSlot : Control
         if (next is Skill selected)
         {
             var info = book.Effective(selected);
-            TooltipText = $"{info.Name}   ·   {book.ActiveGem(selected)?.Progress}\n   {info.Mana} mana   ·   {info.Cooldown:0.##}s\n{info.Description}\n{book.Preview(selected, Player.Stats, _damage)}   ·   Support: {link}";
+            if (SkillBook.IsAura(selected))
+                TooltipText = $"{info.Name} · {(book.AuraEnabled(selected) ? "On" : "Off")}\n{info.Description}\nPress the bound key to toggle. Reserves 25% mana.";
+            else TooltipText = $"{info.Name}   ·   {book.ActiveGem(selected)?.Progress}\n   {info.Mana} mana   ·   {info.Cooldown:0.##}s\n{info.Description}\n{book.Preview(selected, Player.Stats, _damage)}   ·   Support: {link}";
         }
         else TooltipText = "Click to assign a socketed skill.";
         QueueRedraw();
@@ -72,6 +74,12 @@ public partial class SkillSlot : Control
         DrawRect(new Rect2(0,0,62,56), new Color("15121c"));
         DrawRect(new Rect2(1,1,60,54), tint.Darkened(.35f), false);
         DrawCircle(new(31,21),17,new Color(tint,.13f));
+        if (_skill is Skill aura && SkillBook.IsAura(aura))
+        {
+            bool enabled = Player.Build.Skills.AuraEnabled(aura);
+            DrawCircle(new(51, 10), 4, enabled ? Colors.LightGreen : Colors.Gray);
+            if (enabled) DrawRect(new Rect2(1,1,60,54), Colors.LightGreen, false, 2);
+        }
         if (_link != Support.None)
             DrawString(ThemeDB.FallbackFont, new(46,15), System.Numerics.BitOperations.PopCount((uint)_link).ToString(), fontSize: 13, modulate: Brass);
         DrawSetTransform(new(31,21));

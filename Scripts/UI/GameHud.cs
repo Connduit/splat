@@ -247,13 +247,15 @@ public partial class GameHud : Control
         var heading = AddText(orb, name.ToUpperInvariant(), shieldOwner == null ? 39 : 27, 12);
         var value = AddText(orb, "", shieldOwner == null ? 60 : 46, 17);
         int total = pool.Maximum;
+        float usable = 1;
         void Refresh()
         {
             total = shieldOwner?.Build.TotalMana ?? pool.Maximum;
             if (shieldOwner != null)
             {
                 int reserved = shieldOwner.Build.Skills.Reservation;
-                heading.Text = reserved == 0 ? "MANA" : $"{total - pool.Maximum} reserved";
+                usable = (100 - reserved) / 100f;
+                heading.Text = "MANA";
                 orb.TooltipText = reserved == 0 ? "" :
                     $"Mana   {pool.Current} / {total}\nReserved   {total - pool.Maximum} ({reserved}%)\nUsable maximum   {pool.Maximum}";
             }
@@ -263,7 +265,7 @@ public partial class GameHud : Control
         pool.Changed += Refresh;
         orb.TreeExiting += () => pool.Changed -= Refresh;
         Refresh();
-        orb.Draw += () => DrawOrb(orb, tint, (float)pool.Current / total, (float)pool.Maximum / total);
+        orb.Draw += () => DrawOrb(orb, tint, usable * pool.Current / pool.Maximum, usable);
         if (shieldOwner == null) return;
 
         // The total can change even when rounding leaves the usable maximum unchanged.
@@ -317,8 +319,11 @@ public partial class GameHud : Control
         for (int y = -radius; y < boundary; y++)
         {
             float width = Mathf.Sqrt(radius * radius - y * y);
-            var slate = new Color("666372").Darkened(.35f * (boundary - y) / (2 * radius));
-            orb.DrawRect(new Rect2(62 - width, 62 + y, 2 * width, 1), y == boundary - 1 ? Gold : slate);
+            var slate = new Color("413d49").Darkened(.5f * (boundary - y) / (2 * radius));
+            orb.DrawRect(new Rect2(62 - width, 62 + y, 2 * width, 1), slate);
+            // Diagonal hatching distinguishes reserved mana from spent mana.
+            for (int x = -radius + (y + radius) % 8; x < width; x += 8)
+                if (x >= -width) orb.DrawRect(new Rect2(62 + x, 62 + y, 2, 1), new Color("847888"));
         }
         int surface = radius - Mathf.RoundToInt(2 * radius * fraction);
         for (int y = surface; y < radius; y++)
@@ -326,6 +331,11 @@ public partial class GameHud : Control
             float width = Mathf.Sqrt(radius * radius - y * y);
             var color = tint.Darkened(.55f * Mathf.Abs(y - 14) / radius);
             orb.DrawRect(new Rect2(62 - width, 62 + y, 2 * width, 1), y == surface ? tint.Lightened(.4f) : color);
+        }
+        if (boundary > -radius)
+        {
+            float half = Mathf.Sqrt(radius * radius - boundary * boundary);
+            orb.DrawLine(new(62 - half, 62 + boundary), new(62 + half, 62 + boundary), Gold, 2);
         }
         orb.DrawArc(center, 43, 3.76f, 4.64f, 32, new Color("ffffff50"), 3, true);
         orb.DrawArc(center, 45, .65f, 2.25f, 32, new Color("ffffff32"), 2, true);

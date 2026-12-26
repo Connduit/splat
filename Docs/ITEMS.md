@@ -58,7 +58,7 @@ Five flask slots use **1–5**. Life flask restores 35 life, Mana flask restores
 
 ## Gems
 
-Buy gems at **Mara → Gems**. Socket them in equipped gear. Click a HUD slot to assign an active skill. Hold **Ctrl** for four more slots. Linked supports modify compatible skills in the same item. Each equipped aura reserves 25% of maximum mana. Gems can reach level 20.
+Buy gems at **Mara → Gems**. Socket them in equipped gear. Click a HUD slot to assign an active skill. Hold **Ctrl** for four more slots. Linked supports modify compatible skills in the same item. Auras start off. Open **K** and choose **Turn on**, or assign an aura to a HUD slot and press its key to toggle. Each enabled aura reserves 25% of maximum mana. Removing the gem or unequipping its item switches it off. Gems can reach level 20.
 
 | Color | Active skills | Aura | Support gems |
 | --- | --- | --- | --- |

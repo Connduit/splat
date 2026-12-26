@@ -131,7 +131,7 @@ public partial class Refuge
         if (_editing) Snapshot(_hero with { Gold = Build.Gold }).Save(SavePath);
     }
 
-    private void HandleCommand(Command command, bool escape)
+    private void HandleCommand(Command command, bool escape, bool ctrl)
     {
         if (_closing || _pause.Visible || _editing) return;
         if (_visiting && escape) { Explore(); return; }
@@ -140,6 +140,13 @@ public partial class Refuge
         {
             _pause.InRun = _battle != null;
             _pause.Open();
+            return;
+        }
+        if (command is >= Command.Skill1 and <= Command.Skill4)
+        {
+            int slot = command - Command.Skill1 + (ctrl ? SkillBook.Keys.Length : 0);
+            if (Build.Skills[slot] is Skill skill && Build.Skills.ToggleAura(skill) && _home != null)
+                Commit(Snapshot(_hero), () => { });
             return;
         }
         var page = Keybinds.Page(command);
@@ -161,6 +168,6 @@ public partial class Refuge
 
     public override void _UnhandledInput(InputEvent input)
     {
-        if (input is InputEventMouseButton { Pressed: true }) HandleCommand(Keybinds.Resolve(input), false);
+        if (input is InputEventMouseButton { Pressed: true }) HandleCommand(Keybinds.Resolve(input), false, ((InputEventMouseButton)input).CtrlPressed);
     }
 }

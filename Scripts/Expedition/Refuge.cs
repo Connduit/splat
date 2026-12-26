@@ -376,6 +376,7 @@ public partial class Refuge : Node
         SelectSkillBar(Input.IsKeyPressed(Key.Ctrl));
         if (_home != null)
         {
+            _sheet.Mana.SetCurrent(_sheet.Mana.Maximum);
             Build.Skills.Tick(delta);
             Approach(false);
             return;
@@ -438,7 +439,7 @@ public partial class Refuge : Node
     public override void _UnhandledKeyInput(InputEvent @event)
     {
         if (@event is not InputEventKey { Pressed: true, Echo: false } key) return;
-        HandleCommand(Keybinds.Resolve(key), key.Keycode == Key.Escape);
+        HandleCommand(Keybinds.Resolve(key), key.Keycode == Key.Escape, key.CtrlPressed);
     }
 
     private void UseGate(Battle b)

@@ -42,8 +42,26 @@ public sealed class SkillBook(IReadOnlyDictionary<GearSlot, Gear> equipment, IRe
 {
     internal event Action? AuraChanged;
     public static bool IsAura(Skill skill) => skill is Skill.IronWard or Skill.Windstep or Skill.Mindfire;
-    public int AuraLevel(Skill skill) => Source(skill) == null ? 0 : ActiveGem(skill)!.Level;
-    public int Reservation => 25 * All.Count(s => IsAura(s) && Source(s) != null);
+    private readonly HashSet<Skill> _enabledAuras = [];
+    public bool AuraEnabled(Skill skill) => _enabledAuras.Contains(skill);
+    public int AuraLevel(Skill skill) => AuraEnabled(skill) ? ActiveGem(skill)!.Level : 0;
+    public int Reservation => 25 * _enabledAuras.Count;
+
+    public bool ToggleAura(Skill skill)
+    {
+        if (!IsAura(skill) || Source(skill) == null) return false;
+        if (!_enabledAuras.Remove(skill)) _enabledAuras.Add(skill);
+        Revision++;
+        AuraChanged?.Invoke();
+        return true;
+    }
+
+    internal void RestoreAuras(Skill[] enabled)
+    {
+        _enabledAuras.Clear();
+        foreach (var skill in enabled)
+            if (IsAura(skill) && Source(skill) != null) _enabledAuras.Add(skill);
+    }
 
     public static bool IsSpell(Skill skill) => skill is Skill.Frost or Skill.Frostbolt or Skill.Inferno;
     public const int BaseRate = 80;
@@ -229,8 +247,7 @@ public sealed class SkillBook(IReadOnlyDictionary<GearSlot, Gear> equipment, IRe
         if (gem.Active is Skill skill && equipment.Values.Contains(item))
         {
             int free = Array.IndexOf(_slots, null, 0, UseSecondaryBar ? SlotCount : Keys.Length);
-            if (IsAura(skill)) AuraChanged?.Invoke();
-            else if (free >= 0) _slots[free] = skill;
+            if (!IsAura(skill) && free >= 0) _slots[free] = skill;
         }
         Revision++;
         return true;
@@ -245,12 +262,13 @@ public sealed class SkillBook(IReadOnlyDictionary<GearSlot, Gear> equipment, IRe
         }
         var removed = item.Sockets[index]?.Active;
         item.Sockets[index] = null;
-        if (removed.HasValue && IsAura(removed.Value)) AuraChanged?.Invoke();
+        if (removed.HasValue && _enabledAuras.Remove(removed.Value)) AuraChanged?.Invoke();
         Revision++;
     }
 
     internal void EquipmentChanged()
     {
+        _enabledAuras.RemoveWhere(skill => Source(skill) == null);
         for (int i = 0; i < _slots.Length; i++)
             if (_slots[i] is Skill skill && Source(skill) == null) _slots[i] = null;
         foreach (var gear in equipment.Values)
@@ -347,7 +365,7 @@ public sealed class SkillBook(IReadOnlyDictionary<GearSlot, Gear> equipment, IRe
 
     public string Preview(Skill skill, Attributes stats, int damage)
     {
-        if (IsAura(skill)) return "Aura · Reserves 25% mana while equipped";
+        if (IsAura(skill)) return "Aura · Reserves 25% mana while enabled";
         return $"{Scaling(skill)}  ·  {Power(skill, stats, damage)} {(IsSpell(skill) ? "spell" : "physical")} damage";
     }
 
@@ -361,7 +379,7 @@ public sealed class SkillBook(IReadOnlyDictionary<GearSlot, Gear> equipment, IRe
 
     public void Equip(Skill skill, int slot)
     {
-        if (IsAura(skill) || Source(skill) == null) return;
+        if ((IsAura(skill) && !UseSecondaryBar) || Source(skill) == null) return;
         int old = SlotOf(skill);
         if (old >= 0) _slots[old] = _slots[slot];
         _slots[slot] = skill;

@@ -54,7 +54,7 @@ internal sealed record BuildSave(int Level, int Experience, int[] Passives, Save
     Dictionary<GearSlot,WornSave> Equipped, Dictionary<GearSlot,SavedGear> Reserve, bool SecondSet,
     Dictionary<Currency,int> Funds, Dictionary<Currency,int> Stored,
     SavedGem[] Gems, Skill?[] Bar, Dictionary<Skill,double> Timers, SavedGem[]? StoredGems = null,
-    Atlas PlannedAtlas = 0, Atlas ActiveAtlas = 0, string[]? SoldBases = null, WorldBuff Buffs = 0, double[]? TrinketTimers = null);
+    Atlas PlannedAtlas = 0, Atlas ActiveAtlas = 0, string[]? SoldBases = null, WorldBuff Buffs = 0, double[]? TrinketTimers = null, Skill[]? EnabledAuras = null);
 
 public sealed partial class CharacterBuild
 {
@@ -72,7 +72,8 @@ public sealed partial class CharacterBuild
             Enum.GetValues<Currency>().ToDictionary(c => c, c => Amount(c)), _stored,
             gems.Select(SavedGem.From).ToArray(), Enumerable.Range(0, SkillBook.SlotCount).Select(i => Skills[i]).ToArray(),
             Enum.GetValues<Skill>().Where(Skills.Known).ToDictionary(s => s, Skills.Remaining),
-            _storedGems.Select(SavedGem.From).ToArray(), PlannedAtlas, ActiveAtlas, _sold.ToArray(), Buffs, _trinketTimers.ToArray());
+            _storedGems.Select(SavedGem.From).ToArray(), PlannedAtlas, ActiveAtlas, _sold.ToArray(), Buffs, _trinketTimers.ToArray(),
+            SkillBook.SortedSkills.Where(Skills.AuraEnabled).ToArray());
     }
 
     // Called once on a freshly configured player before the HUD is bound.
@@ -139,6 +140,7 @@ public sealed partial class CharacterBuild
                 else _items.Add(item);
             }
         }
+        Skills.RestoreAuras(state.EnabledAuras ?? []);
         Skills.RestoreBar(state.Bar.Select(s => s.HasValue && Skills.Source(s.Value) == null ? null : s).ToArray(), state.Timers);
         // Old runs allowed unlimited loose gems and a fourth shield socket.
         // Keep overflow accessible without hiding it beyond the inventory grid.

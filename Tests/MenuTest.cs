@@ -34,12 +34,16 @@ public partial class MenuTest : Node
             int mana = build.UsableMana;
             int guard = build.Armor;
             if (!build.BuySkill(Skill.IronWard) || !build.Skills.Socket(armor, 0, build.Skills.ActiveGem(Skill.IronWard)!) ||
-                build.Skills[0] != null || build.UsableMana != mana * 3 / 4 || build.Armor != guard + 3)
+                build.Skills[0] != null || build.UsableMana != mana || build.Armor != guard ||
+                !build.Skills.ToggleAura(Skill.IronWard) || build.UsableMana != mana * 3 / 4 || build.Armor != guard + 3)
                 throw new Exception("Aura activation");
             var restored = new CharacterBuild();
             restored.Restore(build.Capture());
             if (restored.Buffs != WorldBuff.Might || restored.SetCount != 3 || restored.UsableMana != build.UsableMana ||
                 restored.Armor != build.Armor) throw new Exception("Buff, set or aura restore");
+            build.Skills.ToggleAura(Skill.IronWard);
+            if (build.UsableMana != mana || build.Armor != guard) throw new Exception("Aura off");
+            build.Skills.ToggleAura(Skill.IronWard);
             build.Toggle(armor);
             if (build.UsableMana != mana || build.SetCount != 2) throw new Exception("Aura deactivation");
             var fresh = new CharacterBuild();

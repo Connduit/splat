@@ -152,7 +152,7 @@ public partial class GemView : Panel
                 }
                 else Accept(button, gear, index);
                 button.AddThemeFontSizeOverride("font_size", 11);
-                if (gem?.Active is Skill skill) button.TooltipText = $"{gem.Name} · {gem.Progress}\n" + (SkillBook.IsAura(skill) ? "Active · 25% mana reserved" : $"Supports · {Book.Linked(skill)}");
+                if (gem?.Active is Skill skill) button.TooltipText = $"{gem.Name} · {gem.Progress}\n" + (SkillBook.IsAura(skill) ? (Book.AuraEnabled(skill) ? "On · 25% mana reserved" : "Off · no mana reserved") : $"Supports · {Book.Linked(skill)}");
                 else if (gem != null)
                 {
                     bool linked = gear.Sockets.Any(g => g?.Active is Skill s && SkillBook.Compatible(s, gem.Modifier));
@@ -176,9 +176,18 @@ public partial class GemView : Panel
             pick.Disabled = gem == null || Book.Socketed(gem);
             if (!pick.Disabled) Offer(pick, gem!);
             Bound(LabelAt(_page, !Book.Known(skill) ? $"Mara   ·   {info.Price} gold" : source == null ? (Book.Socketed(gem!) ? "In unequipped gear" : gem!.Progress) :
-                SkillBook.IsAura(skill) ? "Active · 25% reserved" :
+                SkillBook.IsAura(skill) ? (Book.AuraEnabled(skill) ? "On · 25% reserved" : "Off · reserves 25%") :
                 $"{_player.Build.Target(source)} · {info.Mana} MP · {info.Cooldown:0.##}s", 187, y + 3, 12), 178);
-            if (source == null || SkillBook.IsAura(skill)) continue;
+            if (source == null) continue;
+            if (SkillBook.IsAura(skill))
+            {
+                bool active = Book.AuraEnabled(skill);
+                var toggle = Choice("Toggle" + skill, active ? "Turn off" : "Turn on", 370, y, 190,
+                    () => { Book.ToggleAura(skill); Refresh(); }, active);
+                toggle.Size = new(190, 25);
+                toggle.TooltipText = info.Description;
+                continue;
+            }
             for (int i = 0; i < SkillBook.Keys.Length; i++)
             {
                 int key = i;

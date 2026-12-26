@@ -33,6 +33,9 @@ public sealed partial class Battle
     public readonly List<Foe> Enemies = [];
     public readonly List<Missile> Shots = [];
     public readonly List<Vector2> Drops = [];
+    public readonly List<(Vector2 Point, Gear Item, float Delay)> GroundGear = [];
+    public bool PackFull => (_build?.UsedSlots ?? 0) + Run.Gear.Count >= CharacterBuild.Capacity;
+    public bool Included(Gear item) => Filter?.Includes(item.Quality, Crafting.Base(item.Slot)) ?? true;
     public readonly ResourcePool Life;
     private readonly Random _rng;
     private int _incoming;
@@ -148,6 +151,20 @@ public sealed partial class Battle
             }
         }
         if (Run.Dead) return;
+        for (int i = GroundGear.Count - 1; i >= 0; i--)
+        {
+            var drop = GroundGear[i];
+            if (drop.Delay > 0)
+            {
+                GroundGear[i] = (drop.Point, drop.Item, drop.Delay - dt);
+                continue;
+            }
+            if (PackFull || player.DistanceTo(drop.Point) > (Plan.Has(Atlas.Reach) ? 108 : 54)) continue;
+            if (Filter?.SkipExcluded == true && !Included(drop.Item)) continue;
+            Run.Gear.Add(drop.Item);
+            GroundGear.RemoveAt(i);
+            Cue?.Invoke("pickup");
+        }
         for (int i = Drops.Count - 1; i >= 0; i--)
         {
             float d = player.DistanceTo(Drops[i]);
@@ -239,8 +256,7 @@ public sealed partial class Battle
             Run.Orbs.Add((Orb)_loot.Next(Enum.GetValues<Orb>().Length));
         Life.SetCurrent(Life.Current + _build.LifeOnKill);
         var gear = Loot.Roll((int)Hero.Difficulty, _loot, Hero.Level, Plan, boss).Item;
-        if (gear != null && Filter?.SkipExcluded == true && !Filter.Includes(gear.Quality, Crafting.Base(gear.Slot))) return;
-        if (gear != null && _build.UsedSlots + Run.Gear.Count < CharacterBuild.Capacity) Run.Gear.Add(gear);
+        if (gear != null) GroundGear.Add((hit.Point, gear, .35f));
     }
 
     public bool UseGrid { get; init; } = true;

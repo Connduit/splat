@@ -151,7 +151,7 @@ public partial class Refuge : Node
     {
         ServiceScreen("Vey   /   Guide");
         Box(242, 170, 796, 369);
-        Text($"Level {_hero.Level}    •    {_hero.XP % 30} / 30 XP    •    Mastery {_hero.Mastery}", 287, 205, 22, Gold);
+        Text($"Level {_hero.Level}    •    {_hero.XP % Profile.LevelXP} / 30 XP    •    Mastery {_hero.Mastery}", 287, 205, 22, Gold);
         var a = Build.Stats;
         Text($"STR  {a.Strength}     DEX  {a.Dexterity}     INT  {a.Intelligence}       •       {_hero.Health} life     {_hero.Damage} damage", 287, 251);
         Text($"{_hero.Points} passive points available", 287, 312, 18, Ice);
@@ -296,8 +296,8 @@ public partial class Refuge : Node
             DrawSkill(bar, new(161, 58), new Color("ffa947"), evolved ? 3 : 1);
             DrawSkill(bar, new(511, 58), new Color("6adff7"), _hero.Weapon?.Unique == true ? 2 : 1);
         };
-        _xp = new ResourcePool(run?.Threshold ?? 30);
-        _xp.SetCurrent(run?.XP ?? _hero.XP % 30);
+        _xp = new ResourcePool(run?.Threshold ?? Profile.LevelXP);
+        _xp.SetCurrent(run?.XP ?? _hero.XP % Profile.LevelXP);
         GameHud.AddOrb(bar, "Life", _battle?.Life ?? _sheet.Health, 0, new Color("d32842"));
         GameHud.AddOrb(bar, run == null ? "XP" : "Run XP", _xp, 548, new Color("237dea"));
         for (int i = 0; i < SkillBook.Keys.Length; i++)
@@ -379,18 +379,20 @@ public partial class Refuge : Node
         if (r.Dead)
         {
             Build.LoseBlessings();
-            Commit(Snapshot(_hero), () => Defeat(r));
+            var next = _hero.OnDeath();
+            int lost = _hero.XP - next.XP;
+            Commit(Snapshot(next), () => Defeat(r, lost));
         }
         else if (r.Choices > 0) Draft(r);
         else UpdateHud();
     }
 
-    private void Defeat(Journey r)
+    private void Defeat(Journey r, int lost)
     {
         Screen();
         Box(325, 220, 630, 270);
         Text("The vigil ends", 365, 252, 33, Gold);
-        Text($"Lost {r.Gold} gold and {r.Loot.Count + r.Gear.Count} gear. Your secured loadout is safe.", 365, 320);
+        Text($"Lost {lost} character XP, {r.Gold} gold and {r.Loot.Count + r.Gear.Count} gear.", 365, 320);
         Button("Retry", 365, 392, 255, () => Start(r.Route), true);
         Button("Refuge", 640, 392, 260, Town);
     }
@@ -425,8 +427,7 @@ public partial class Refuge : Node
     public override void _UnhandledKeyInput(InputEvent @event)
     {
         if (@event is not InputEventKey { Pressed: true, Echo: false } key) return;
-        HandleCommand(Keybinds.Resolve(key), key.Keycode == Key.Escape,
-            !key.CtrlPressed && key.Keycode == Key.E && Keybinds.Resolve(key) == Command.Skill2);
+        HandleCommand(Keybinds.Resolve(key), key.Keycode == Key.Escape);
     }
 
     private void UseGate(Battle b)

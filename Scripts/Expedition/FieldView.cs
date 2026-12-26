@@ -44,6 +44,18 @@ public partial class FieldView : Node2D
             DrawCircle(drop, 9, new Color("3bffbc45"));
             DrawCircle(drop, 4, new Color("8cffd2"));
         }
+        if (Fight.Filter?.Hidden != true)
+        {
+            foreach (var (point, item, _) in Fight.GroundGear)
+            {
+                if (!Fight.Included(item)) continue;
+                DrawSetTransform(point);
+                string label = $"{item.Name} · {item.Requirements}{(item.Identified ? "" : " · ?")}";
+                if (Fight.PackFull) label += "  (Backpack full)";
+                LootDrop.DrawLabel(this, label, LootDrop.Tint(item.Quality));
+            }
+            DrawSetTransform(Vector2.Zero);
+        }
         foreach (var s in Fight.Shots)
         {
             var p = s.Point + Vector2.Up * 16;

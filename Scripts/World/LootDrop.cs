@@ -69,9 +69,14 @@ public partial class LootDrop : Node2D
         if (DroppedOrb is Orb orb) text = $"{orb} orb";
         if (GoldVisible) text += $"  {Contents.Gold} gold";
         if (_full && (item != null || DroppedOrb != null)) text += "  (Backpack full)";
-        DrawColoredPolygon([new(-7,0),new(0,-12),new(7,0),new(0,6)], color);
+        DrawLabel(this, text, color);
+    }
+
+    internal static void DrawLabel(CanvasItem canvas, string text, Color color)
+    {
+        canvas.DrawColoredPolygon([new(-7,0),new(0,-12),new(7,0),new(0,6)], color);
         float width = ThemeDB.FallbackFont.GetStringSize(text, fontSize: 14).X + 14;
-        DrawRect(new Rect2(-width/2,-39,width,22), new Color("100d17ed"));
-        DrawString(ThemeDB.FallbackFont, new(-width/2,-23), text, HorizontalAlignment.Center, width, 14, color);
+        canvas.DrawRect(new Rect2(-width/2,-39,width,22), new Color("100d17ed"));
+        canvas.DrawString(ThemeDB.FallbackFont, new(-width/2,-23), text, HorizontalAlignment.Center, width, 14, color);
     }
 }

@@ -70,7 +70,7 @@ public partial class ExpeditionMenuTest : Node
                     Talk("Bram"); Click("Craft"); break;
                 case 8: Click("Recycle"); break;
                 case 9: Click("Sets"); break;
-                case 10: Click("Orbs"); Click("Leave"); break;
+                case 10: Click("Craft"); Click("Leave"); break;
                 case 11: Talk("Chest"); Click("View bank"); break;
                 case 12:
                     Click("DepositGold");

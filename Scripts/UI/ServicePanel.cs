@@ -14,7 +14,7 @@ public partial class ServicePanel : ColorRect
     private readonly Label _message = new() { Position = new(35,488) };
     private Control _page = new();
     private Service _role;
-    private enum Mode { Buy, Sell, Recycle, Craft, Orbs, Gear, Gems, Sets }
+    private enum Mode { Buy, Sell, Recycle, Craft, Gear, Gems, Sets }
     private Mode _mode;
     private TradeGroup _group;
     private int _shopLevel;
@@ -22,8 +22,6 @@ public partial class ServicePanel : ColorRect
     private string _supportQuery = "";
     private Quality _quality;
     private GearAttribute _attribute;
-    private Orb _orb;
-    private Gear? _selected;
     private Gear? _hovered;
     private readonly Label _ranges = new() { Visible = false, MouseFilter = MouseFilterEnum.Ignore };
     private bool _shift;
@@ -102,7 +100,7 @@ public partial class ServicePanel : ColorRect
         _single = false;
         _staged.Clear();
         _role = role;
-        _mode = role switch { Service.Merchant => Mode.Buy, Service.Chest => Mode.Gear, _ => Mode.Orbs };
+        _mode = role switch { Service.Merchant => Mode.Buy, Service.Chest => Mode.Gear, _ => Mode.Craft };
         Show();
         Refresh();
     }
@@ -119,7 +117,7 @@ public partial class ServicePanel : ColorRect
     private void Refresh(string message = "")
     {
         bool trading = _mode is Mode.Sell or Mode.Recycle;
-        _bag.EquipOnClick = _role == Service.Smith && _mode == Mode.Orbs;
+        _bag.EquipOnClick = _role == Service.Smith && _mode == Mode.Craft;
         _bag.Visible = true;
         _frame.Scale = _bag.Visible ? Vector2.One * .85f : Vector2.One;
         _frame.Position = (Size - _frame.Size * _frame.Scale) / 2;
@@ -131,7 +129,6 @@ public partial class ServicePanel : ColorRect
         }
         _hovered = null;
         _ranges.Hide();
-        _selected = null;
         _message.Text = message;
         _balance.Text = $"Available   ·   {Build.Funds} gold     ·     Pack {Build.UsedSlots}/{CharacterBuild.Capacity}     ·     {Build.Supplies}";
         _frame.RemoveChild(_page);
@@ -237,7 +234,7 @@ public partial class ServicePanel : ColorRect
         else
         {
             Heading("Bram   /   Forge");
-            Tabs(Mode.Orbs, Mode.Craft, Mode.Recycle, Mode.Sell, Mode.Sets);
+            Tabs(Mode.Craft, Mode.Recycle, Mode.Sell, Mode.Sets);
             var identify = ActionButton(_page, "Identify All", 685, 15, 110, () =>
             {
                 int count = Build.IdentifyAllAtForge();
@@ -266,11 +263,6 @@ public partial class ServicePanel : ColorRect
                         button.Disabled = !_vault.Unlocked(slot) || Build.BagFull || !Build.Supplies.Covers(CharacterBuild.SetCost);
                     }
                 }
-                return;
-            }
-            if (_mode == Mode.Orbs)
-            {
-                Orbs();
                 return;
             }
             if (_mode == Mode.Craft)
@@ -590,55 +582,6 @@ public partial class ServicePanel : ColorRect
         ActionButton(_page, "Withdraw supplies", 230, 405, 250, () => { Build.TransferSupplies(false); Refresh(); });
         ActionButton(_footer, "Deposit supplies", 270, 552, 240, () => { Build.TransferSupplies(true); Refresh(); });
         if (_message.Text == "") _message.Text = "Supplies include materials, scrolls and orbs. Gold moves separately.";
-    }
-
-    private void Orbs()
-    {
-        foreach (var orb in Enum.GetValues<Orb>())
-        {
-            var button = ActionButton(_page, "Select" + orb, 35 + (int)orb * 152, 108, 144,
-                () => { _orb = orb; Refresh(); }, _orb == orb);
-            button.Text = $"×{Build.AvailableOrbs(orb)}";
-            button.Alignment = HorizontalAlignment.Right;
-            button.AddThemeConstantOverride("h_separation", 8);
-            button.AccessibilityName = $"{orb} orb ×{Build.AvailableOrbs(orb)}";
-            button.TooltipText = $"{orb} orb\n{Crafting.OrbEffect(orb)}";
-            CurrencyIcon(button, Enum.Parse<Currency>(orb.ToString()), 15, 6);
-            button.AddThemeFontSizeOverride("font_size", 14);
-        }
-        string effect = Crafting.OrbEffect(_orb);
-        var apply = ActionButton(_page, "ApplyOrb", 35,175,750, () =>
-        {
-            if (_selected == null) return;
-            int index = Build.ForgeItems.ToList().IndexOf(_selected);
-            if (Build.ApplyOrb(_orb, _selected, atForge: true))
-                Refresh(Build.ForgeItems.ElementAt(index).Summary);
-        }, true);
-        apply.Text = effect + "   ·   Select gear";
-        apply.AddThemeFontSizeOverride("font_size", 14);
-        apply.Disabled = true;
-        int i = 0;
-        foreach (var item in Build.ForgeItems)
-        {
-            var button = new ItemSocket
-            {
-                Name = "OrbItem" + i, Flat = true, TooltipText = item.Details,
-                Position = new(35 + i % 11 * 69, 246 + i / 11 * 69), Size = new(61,61)
-            };
-            _page.AddChild(button);
-            button.Display(item, Build.Equipped(item));
-            TrackGear(button, item);
-            if (!Crafting.CanApply(item, _orb)) button.Modulate = new Color("777777");
-            button.Pressed += () =>
-            {
-                _selected = item;
-                apply.Disabled = !Crafting.CanApply(item, _orb) || Build.AvailableOrbs(_orb) == 0;
-                apply.Text = $"Apply · {effect}";
-                _message.Text = item.Summary;
-            };
-            i++;
-        }
-        if (_message.Text == "") _message.Text = "Select gear here to apply an orb. Click backpack gear to equip it.";
     }
 
     private int _weaponIndex;

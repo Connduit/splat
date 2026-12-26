@@ -33,7 +33,7 @@ public partial class RefugeTest : Node
     {
         var home = Find<Hideout>()!;
         home.Player.Position = home.GetNode<Node2D>(place).Position + Vector2.Down * 50;
-        _game._UnhandledKeyInput(new InputEventKey { Keycode = Key.E, Pressed = true });
+        _game._UnhandledKeyInput(new InputEventKey { Keycode = Key.Space, Pressed = true });
     }
 
     private void ClosePanel() =>
@@ -82,6 +82,8 @@ public partial class RefugeTest : Node
                     fight.Run.Kills = 12;
                     Find<Walker>()!.Position = fight.Map.Gate;
                     _game._UnhandledKeyInput(new InputEventKey { Keycode = Key.E, Pressed = true });
+                    if (fight.Run.Secured) throw new InvalidOperationException("E activated gate");
+                    _game._UnhandledKeyInput(new InputEventKey { Keycode = Key.Space, Pressed = true });
                     _stage++;
                     break;
                 case 4: Press("Return to refuge"); break;

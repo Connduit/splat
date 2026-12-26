@@ -90,7 +90,9 @@ public sealed record Profile
     public Relic[] Pack { get; init; } = [];
     public Relic[] Bank { get; init; } = [];
     public Guid? Equipped { get; init; }
-    [JsonIgnore] public int Level => 1 + XP / 30;
+    public const int LevelXP = 30;
+    [JsonIgnore] public int Level => 1 + XP / LevelXP;
+    public Profile OnDeath() => this with { XP = XP - Math.Min(XP % LevelXP, LevelXP / 10) };
     [JsonIgnore] public int Points => Level - 1 - Vitality - Focus;
     [JsonIgnore] public Relic? Weapon => Pack.FirstOrDefault(x => x.Id == Equipped);
     [JsonIgnore]

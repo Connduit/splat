@@ -130,7 +130,7 @@ public partial class Refuge
         if (_editing) Snapshot(_hero with { Gold = Build.Gold }).Save(SavePath);
     }
 
-    private void HandleCommand(Command command, bool escape, bool alternate)
+    private void HandleCommand(Command command, bool escape)
     {
         if (_closing || _pause.Visible || _editing) return;
         if (_visiting && escape) { Explore(); return; }
@@ -147,7 +147,7 @@ public partial class Refuge
         if (command == Command.Loot) { _pause.Filter.ToggleVisibility(); return; }
         if (_home != null)
         {
-            if (command == Command.Interact || alternate) Approach(true);
+            if (command == Command.Interact) Approach(true);
             return;
         }
         if (_battle == null) return;
@@ -155,11 +155,11 @@ public partial class Refuge
             Build.UseFlask(command - Command.Flask1, _battle.Life, _sheet.Mana);
         if (command is Command.Trinket1 or Command.Trinket2)
             Build.UseTrinket(command - Command.Trinket1);
-        if (command == Command.Interact || alternate) UseGate(_battle);
+        if (command == Command.Interact) UseGate(_battle);
     }
 
     public override void _UnhandledInput(InputEvent input)
     {
-        if (input is InputEventMouseButton { Pressed: true }) HandleCommand(Keybinds.Resolve(input), false, false);
+        if (input is InputEventMouseButton { Pressed: true }) HandleCommand(Keybinds.Resolve(input), false);
     }
 }

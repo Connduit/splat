@@ -65,6 +65,14 @@ public partial class ExpeditionTest : Node
 
     private static void Combat()
     {
+        var field = new Battle(new Journey(55, Route.Vigil), new(), build: new CharacterBuild());
+        var item = new Gear("Band", GearSlot.Ring, new());
+        field.GroundGear.Add((Vector2.Zero, item, .35f));
+        field.Tick(.4f, Vector2.Zero, Vector2.Right, false);
+        field.Tick(.01f, new Vector2(150, 0), Vector2.Right, false);
+        Check(field.GroundGear.Count == 1 && field.Run.Gear.Count == 0, "Gear stays on ground");
+        field.Tick(.01f, Vector2.Zero, Vector2.Right, false);
+        Check(field.GroundGear.Count == 0 && field.Run.Gear.Single() == item, "Gear pickup");
         var r = new Journey(31, Route.Vigil);
         Check(r.Draft().SequenceEqual(new Journey(31, Route.Vigil).Draft()), "Draft seed");
         var b = new Battle(r, new());
@@ -105,6 +113,8 @@ public partial class ExpeditionTest : Node
         var path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".json");
         var rng = new Random(9);
         var unique = Relic.Make(rng, 8, true);
+        Check(new Profile { XP = 52 }.OnDeath().XP == 49, "Death penalty");
+        Check(new Profile { XP = 31 }.OnDeath().OnDeath().XP == 30, "Level floor");
         var pending = new Journey(5, Route.Vigil) { Gold = 55, Kills = 12 };
         pending.Loot.Add(unique);
         var hero = new Profile { XP = 22 };

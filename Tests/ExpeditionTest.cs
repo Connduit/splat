@@ -72,7 +72,9 @@ public partial class ExpeditionTest : Node
         b.Drops.Add(Vector2.Zero);
         b.Tick(.016f, Vector2.Zero, Vector2.Right, false);
         Check(r.XP == 4 && b.Drops.Count == 0, "Pickup");
-        r.Collect(16);
+        r.Collect(19);
+        Check(r.Level == 1 && r.Choices == 0, "First upgrade requires six shards");
+        r.Collect(51);
         Check(r.Level == 3 && r.XP == 2 && r.Choices == 2, "Overflow");
         r.Choose(Gift.Ember);
         Check(!r.Evolved, "Early evolution");
@@ -103,9 +105,9 @@ public partial class ExpeditionTest : Node
         var path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".json");
         var rng = new Random(9);
         var unique = Relic.Make(rng, 8, true);
-        var pending = new Journey(5, Route.Vigil) { Gold = 55, Kills = 15 };
+        var pending = new Journey(5, Route.Vigil) { Gold = 55, Kills = 12 };
         pending.Loot.Add(unique);
-        var hero = new Profile();
+        var hero = new Profile { XP = 22 };
         Check(hero.Extract(pending) == hero && hero.Forge(rng) == hero, "Premature transfer");
         pending.Finish();
         hero = hero.Extract(pending);
@@ -114,7 +116,7 @@ public partial class ExpeditionTest : Node
         File.WriteAllText(path + ".tmp", "interrupted");
         var loaded = Profile.Load(path);
         Check(loaded.Extract(pending) == loaded && loaded.Gold == 55 && loaded.Maps, "Replay receipt");
-        Check(loaded.Stats == hero.Stats && loaded.Level == 2 && loaded.Mastery == 1 && loaded.Weapon == unique, "Profile");
+        Check(loaded.Stats == hero.Stats && loaded.XP == 30 && loaded.Level == 2 && loaded.Mastery == 1 && loaded.Weapon == unique, "Profile");
         var stored = loaded.Move(unique.Id, true).Forge(rng);
         Check(stored.Gold == 30 && stored.Damage == 19 && stored.Bank.Single() == unique, "Bank and forge");
         stored = stored with { Equipped = stored.Pack.Single().Id };

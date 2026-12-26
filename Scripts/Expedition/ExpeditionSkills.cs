@@ -7,7 +7,7 @@ namespace Expedition;
 public partial class Refuge
 {
     private double _manaCredit;
-    private Label _skills = null!;
+    private Label _mana = null!;
 
     private void TickSkills(Battle battle, double delta)
     {
@@ -20,7 +20,6 @@ public partial class Refuge
             _sheet.Mana.SetCurrent(_sheet.Mana.Current + (int)_manaCredit);
             _manaCredit %= 1;
         }
-        string summary = "";
         for (int i = 0; i < SkillBook.Keys.Length; i++)
         {
             if (book[i] is not Skill skill) continue;
@@ -38,10 +37,8 @@ public partial class Refuge
                     ZIndex = 1
                 });
             }
-            summary += $"\n[{Keybinds.Label(command)}]  {SkillBook.Info(skill).Name}";
-            if (book.Remaining(skill) > 0) summary += $"   {book.Remaining(skill):0.0}s";
         }
-        _skills.Text = summary.Length == 0 ? "" : $"Mana  {_sheet.Mana.Current}/{_sheet.Mana.Maximum}" + summary;
+        _mana.Text = $"Mana  {_sheet.Mana.Current}/{_sheet.Mana.Maximum}";
     }
 }
 

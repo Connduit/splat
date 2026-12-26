@@ -16,6 +16,7 @@ public partial class Refuge
     private bool _editing;
     private bool _closing;
     private Label? _attackKey;
+    private readonly Label[] _skillKeys = new Label[SkillBook.Keys.Length];
 
     private void BindMenus()
     {
@@ -75,7 +76,15 @@ public partial class Refuge
         _walker.GetNode<Camera2D>("Camera2D").Zoom = Vector2.One * _pause.Zoom;
         if (_active) _panel.Visible = _pause.ShowHud;
         if (_battle != null && GodotObject.IsInstanceValid(_attackKey))
+        {
             _attackKey!.Text = Keybinds.Label(Command.Attack);
+            for (int i = 0; i < _skillKeys.Length; i++)
+            {
+                var label = _skillKeys[i];
+                label.Text = Keybinds.Label(Command.Skill1 + i);
+                label.AddThemeFontSizeOverride("font_size", label.Text.Length > 5 ? 10 : 15);
+            }
+        }
     }
 
     private void Edit(Action open)

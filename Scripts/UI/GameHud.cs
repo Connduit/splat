@@ -216,7 +216,7 @@ public partial class GameHud : Control
         Update();
     }
 
-    private static Label AddText(Control parent, string text, int y, int size)
+    internal static Label AddText(Control parent, string text, int y, int size)
     {
         var label = new Label
         {

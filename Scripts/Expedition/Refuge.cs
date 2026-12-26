@@ -288,24 +288,38 @@ public partial class Refuge : Node
         Text($"{title}   ·   {r.Room + 1} / {r.Rooms}", 39, 28, 18, Gold);
         _status = Text("", 39, 55, 15);
 
-        var bar = new Control { Name = "ActionBar", Position = new(360, 579), Size = new(560, 124) };
+        var bar = new Control { Name = "ActionBar", Position = new(304, 579), Size = new(672, 124) };
         _panel.AddChild(bar);
         bar.Draw += () =>
         {
-            bar.DrawRect(new(62, 16, 436, 92), new Color("100e16f2"));
-            bar.DrawRect(new(62, 16, 436, 92), new Color("906843"), false, 2);
-            bar.DrawLine(new(280, 31), new(280, 93), new Color("664331"));
-            DrawSkill(bar, new(158, 62), new Color("ffa947"), r.Evolved ? 3 : 1);
-            DrawSkill(bar, new(315, 62), new Color("6adff7"), b.Hero.Weapon?.Unique == true ? 2 : 1);
+            bar.DrawRect(new(62, 16, 548, 104), new Color("100e16f2"));
+            bar.DrawRect(new(62, 16, 548, 104), new Color("906843"), false, 2);
+            DrawSkill(bar, new(161, 58), new Color("ffa947"), r.Evolved ? 3 : 1);
+            DrawSkill(bar, new(511, 58), new Color("6adff7"), b.Hero.Weapon?.Unique == true ? 2 : 1);
         };
-        _skills = Text("", 22, 96, 14, Ice);
         _xp = new ResourcePool(r.Threshold);
         GameHud.AddOrb(bar, "Life", b.Life, 0, new Color("d32842"));
-        GameHud.AddOrb(bar, "Run XP", _xp, 436, new Color("237dea"));
-        Text(r.Evolved ? "Triad" : "Bolt", 549, 616, 18, Gold);
-        _attackKey = Text(Keybinds.Label(Command.Attack), 550, 646, 13);
-        Text("Seeker", 706, 616, 18, Ice);
-        Text("AUTO", 707, 646, 13);
+        GameHud.AddOrb(bar, "Run XP", _xp, 548, new Color("237dea"));
+        for (int i = 0; i < SkillBook.Keys.Length; i++)
+        {
+            var slot = new SkillSlot
+            {
+                Name = $"Skill{i + 1}", Position = new(200 + i * 70, 35),
+                Size = new(62, 61), Player = _sheet, Index = i
+            };
+            bar.AddChild(slot);
+            _skillKeys[i] = GameHud.AddText(slot, "", 39, 15);
+        }
+        _mana = GameHud.AddText(bar, $"Mana  {_sheet.Mana.Current}/{_sheet.Mana.Maximum}", 96, 13);
+        _mana.AddThemeColorOverride("font_color", new Color(Ice));
+        _attackKey = Text("", 430, 664, 13);
+        _attackKey.Size = new(70, 22);
+        _attackKey.HorizontalAlignment = HorizontalAlignment.Center;
+        _attackKey.TooltipText = r.Evolved ? "Triad" : "Bolt";
+        var auto = Text("AUTO", 780, 664, 13, Ice);
+        auto.Size = new(70, 22);
+        auto.HorizontalAlignment = HorizontalAlignment.Center;
+        auto.TooltipText = "Seeker";
         Box(604, 564, 72, 28, "100e16f7", "906843");
         var level = Text($"LV  {r.Level}", 604, 568, 14, Gold);
         level.Size = new(72, 20);
@@ -426,7 +440,7 @@ public partial class Refuge : Node
             Screen();
             Box(286, 200, 708, 315);
             Text("Extraction secured", 331, 237, 34, Gold);
-            Text($"+{r.Gold} gold     •     +{gearCount} gear     •     +{r.Kills + 20} XP     •     +1 mastery", 331, 311, 20, Ice);
+            Text($"+{r.Gold} gold     •     +{gearCount} gear     •     +{r.RewardXP} XP     •     +1 mastery", 331, 311, 20, Ice);
             Text(r.Route == Route.Vigil ? "Eclipse maps available at the Refuge." : "Your rewards are safe.", 331, 358);
             Button("Return to refuge", 331, 414, 610, Town, true);
         });

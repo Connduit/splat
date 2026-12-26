@@ -37,7 +37,8 @@ public sealed class Journey(int seed, Route route)
     private readonly Random _draft = new(seed);
     public int Gold, XP, Choices, Kills, Room;
     public int Level = 1;
-    public int Threshold => Level * 6;
+    public int Threshold => Level * 24;
+    public int RewardXP => 5 + Kills / 4;
     public int Rank(Gift gift) => Gifts.GetValueOrDefault(gift);
     public bool Evolved => Rank(Gift.Ember) > 0 && Rank(Gift.Echo) > 0;
     public bool Secured { get; private set; }
@@ -114,7 +115,7 @@ public sealed record Profile
             Receipts = [.. Receipts, j.Id],
             Pack = [.. Pack, .. j.Loot],
             Gold = Gold + j.Gold,
-            XP = XP + j.Kills + 20,
+            XP = XP + j.RewardXP,
             Mastery = Mastery + 1,
             Maps = Maps || j.Route == Route.Vigil
         };

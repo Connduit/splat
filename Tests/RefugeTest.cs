@@ -13,6 +13,7 @@ public partial class RefugeTest : Node
     public override void _Ready()
     {
         ProcessMode = ProcessModeEnum.Always;
+        new Profile { XP = 22 }.Save(_save);
         _game = new Refuge { SavePath = _save, Bindings = _save + ".keys", ProcessMode = ProcessModeEnum.Pausable };
         AddChild(_game);
     }
@@ -56,6 +57,8 @@ public partial class RefugeTest : Node
                     _stage++;
                     break;
                 case 1:
+                    if (_game.FindChildren("*", owned: false).OfType<SkillSlot>().Count(s => s.IsVisibleInTree()) != SkillBook.Keys.Length)
+                        throw new InvalidOperationException("Missing expedition skill slots");
                     _game._UnhandledKeyInput(new InputEventKey { Keycode = Key.Escape, Pressed = true });
                     _stage++;
                     break;

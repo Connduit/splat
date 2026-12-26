@@ -38,14 +38,15 @@ public partial class SkillSlot : Control
     {
         var book = Player.Build.Skills;
         var next = book[Index];
+        int damage = next.HasValue ? Player.Build.DamageFor(next.Value) : 0;
         int time = next is Skill skill ? Mathf.CeilToInt(book.Remaining(skill) * 10) : 0;
         bool low = next is Skill known && Player.Mana.Current < book.Effective(known).Mana;
         var link = next.HasValue ? book.Linked(next.Value) : Support.None;
-        if (_revision == book.Revision && _effects == book.Effects && _skill == next && time == _tenths && low == _emptyMana && _link == link && _damage == Player.Build.Damage) return;
+        if (_revision == book.Revision && _effects == book.Effects && _skill == next && time == _tenths && low == _emptyMana && _link == link && _damage == damage) return;
         _revision = book.Revision;
         _effects = book.Effects;
         _link = link;
-        _damage = Player.Build.Damage;
+        _damage = damage;
         _tenths = time;
         _emptyMana = low;
         _skill = next;

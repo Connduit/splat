@@ -124,11 +124,11 @@ public partial class GemView : Panel
             var source = Book.Source(skill);
             var pick = Choice("Gem" + skill, gem == null ? info.Name : $"{info.Name} · {gem.Level}", 32, y, 142, () => Select(gem!), gem != null && _selected == gem);
             pick.Size = new(142,36);
-            pick.TooltipText = $"{info.Description} {Book.Preview(skill, _player.Stats, _player.Build.Damage)}";
+            pick.TooltipText = $"{info.Description} {Book.Preview(skill, _player.Stats, _player.Build.DamageFor(skill))}";
             pick.AddThemeFontSizeOverride("font_size", 12);
             pick.Disabled = !Book.Known(skill) || source != null;
             LabelAt(_page, !Book.Known(skill) ? $"Mara   ·   {info.Price} gold" : source == null ? gem!.Progress :
-                $"{_player.Build.Target(source)}   ·   {info.Mana} MP   ·   {info.Cooldown:0.##}s\n{Book.Preview(skill, _player.Stats, _player.Build.Damage)}", 187, y, 12);
+                $"{_player.Build.Target(source)}   ·   {info.Mana} MP   ·   {info.Cooldown:0.##}s\n{Book.Preview(skill, _player.Stats, _player.Build.DamageFor(skill))}", 187, y, 12);
             if (source == null) continue;
             for (int i = 0; i < SkillBook.Keys.Length; i++)
             {

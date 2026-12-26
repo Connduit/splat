@@ -138,7 +138,8 @@ public partial class Player : CharacterBody2D
         _cooldown -= delta;
         if (_input.ConsumeAttack() && _cooldown <= 1e-9)
         {
-            _cooldown = Attack.Cooldown * 100 / Build.AttackRate;
+            int rate = Attack.Type == DamageType.Spell ? Build.CastRate : Build.AttackRate;
+            _cooldown = Attack.Cooldown * 100 / (rate + Build.Effects.BasicSpeedBonus);
             var end = Attack.EndPoint(this, _input.AimFor(-1));
             if (Attack == BasicAttack.Sweep) SweepTime = .2;
             else
@@ -219,7 +220,7 @@ public partial class Player : CharacterBody2D
     internal void Cast(Skill skill, Vector2 aim)
     {
         if (!Build.Skills.TrySpend(skill, Mana)) return;
-        int power = Build.Skills.Power(skill, Stats, Build.Damage);
+        int power = Build.Skills.Power(skill, Stats, Build.DamageFor(skill));
 
         var shape = skill switch
         {

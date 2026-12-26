@@ -5,10 +5,10 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 
-internal sealed record SavedGear(string Name, GearSlot Slot, Quality Quality, int Level, bool Identified, GearRoll[] Rolls, FlaskKind Flask, int Charges, bool TwoHanded = false, GearAttribute? Attribute = null, WeaponType? Weapon = null)
+internal sealed record SavedGear(string Name, GearSlot Slot, Quality Quality, int Level, bool Identified, GearRoll[] Rolls, FlaskKind Flask, int Charges, bool TwoHanded = false, GearAttribute? Attribute = null, WeaponType? Weapon = null, bool TypedDamage = false)
 {
     public static SavedGear From(Gear g) => new(g.Name, g.Slot, g.Quality, g.RequiredLevel, g.Identified,
-        g.Rolls.ToArray(), g.Flask, g.Charges, g.TwoHanded, g.Attribute, g.Weapon);
+        g.Rolls.ToArray(), g.Flask, g.Charges, g.TwoHanded, g.Attribute, g.Weapon, true);
 
     public Gear Restore()
     {
@@ -20,6 +20,9 @@ internal sealed record SavedGear(string Name, GearSlot Slot, Quality Quality, in
         var rolls = row.Slot == GearSlot.Weapon && row.Attribute != null
             ? row.Rolls.Where(r => r.Stat is not (GearStat.Armor or GearStat.Evasion or GearStat.Shield)).ToArray()
             : row.Rolls;
+        // Legacy damage used slot zero on every base, including caster weapons.
+        if (!row.TypedDamage && (Weapons.Caster(row.Weapon) || Gear.Scales(row.Slot) && row.Attribute == GearAttribute.Int))
+            rolls = rolls.Select(r => r.Stat == GearStat.PhysicalDamage ? r with { Stat = GearStat.SpellDamage } : r).ToArray();
         var gear = Gear.FromRolls(row.Name == "Vault plate" ? Crafting.Name(row.Slot, row.Attribute ?? GearAttribute.Str) : row.Name, row.Slot, row.Quality, row.Level, rolls, row.TwoHanded, row.Attribute ?? GearAttribute.Str,
             row.Weapon ?? (row.Name == "Iron cleaver" ? WeaponType.Axe : null));
         gear.Identified = row.Identified;

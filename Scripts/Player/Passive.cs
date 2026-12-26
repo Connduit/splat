@@ -99,11 +99,11 @@ public sealed record Passive(string Name, string Summary, Trait Effect, int Valu
     {
         new("Vigor", "+3 STR", Trait.Strength, 3),
         new("Stone", "+1 armor", Trait.Armor, 1),
-        new("Edge", "+2 damage", Trait.Damage, 2),
+        new("Edge", "+2 phys dmg", Trait.Damage, 2),
         new("Ironheart", "+2 armor", Trait.Armor, 2),
         new("Heavy Hand", "+4 STR", Trait.Strength, 4),
         new("Respite", "+2 HP/kill", Trait.HealthOnKill, 2),
-        new("Rend", "+3 damage", Trait.Damage, 3),
+        new("Rend", "+3 phys dmg", Trait.Damage, 3),
         new("Fortify", "+6 STR", Trait.Strength, 6),
         new("Bastion", "Bastion", Trait.Bastion, 1, "+5 armor and +10 STR. Lose 25% movement speed."),
 
@@ -118,12 +118,12 @@ public sealed record Passive(string Name, string Summary, Trait Effect, int Valu
         new("Conduit", "Conduit", Trait.Conduit, 1, "+40% skill power and −20% skill cooldowns. Each skill costs 5 extra mana."),
 
         new("Aim", "+3 DEX", Trait.Dexterity, 3),
-        new("Wind", "+8% speed", Trait.Speed, 8),
-        new("Tempo", "+10% atk rate", Trait.AttackRate, 10),
-        new("Fleetfoot", "+12% speed", Trait.Speed, 12),
+        new("Wind", "+8% move speed", Trait.Speed, 8),
+        new("Tempo", "+10% atk speed", Trait.AttackRate, 10),
+        new("Fleetfoot", "+12% move speed", Trait.Speed, 12),
         new("Precision", "+6 DEX", Trait.Dexterity, 6),
         new("Leech", "+1 mana/hit", Trait.ManaOnHit, 1),
-        new("Flurry", "+15% atk rate", Trait.AttackRate, 15),
+        new("Flurry", "+15% atk speed", Trait.AttackRate, 15),
         new("Mark", "+20% vs boss", Trait.BossDamage, 20),
         new("Pursuit", "Pursuit", Trait.Pursuit, 1, "+60% damage against guardians. Deal 15% less damage to other enemies."),
 
@@ -179,7 +179,7 @@ public sealed record Passive(string Name, string Summary, Trait Effect, int Valu
         new("Storm Power", "+6% skill power", Trait.SkillPower, 6),
         new("Storm Lightning", "+12% light. res", Trait.Lightning, 12),
         new("Storm Dexterity", "+4 DEX", Trait.Dexterity, 4),
-        new("Storm Tempo", "+6% atk rate", Trait.AttackRate, 6),
+        new("Storm Tempo", "+6% atk speed", Trait.AttackRate, 6),
         new("Storm Mana on hit", "+1 MP/hit", Trait.ManaOnHit, 1),
         new("Thunderhead", "−15% cooldown", Trait.Recovery, 15),
 
@@ -187,7 +187,7 @@ public sealed record Passive(string Name, string Summary, Trait Effect, int Valu
         new("Rime Cold", "+12% cold res", Trait.Cold, 12),
         new("Rime Intelligence", "+4 INT", Trait.Intelligence, 4),
         new("Rime Shatter", "+12% vs chilled", Trait.ChillDamage, 12),
-        new("Rime Speed", "+5% speed", Trait.Speed, 5),
+        new("Rime Speed", "+5% move speed", Trait.Speed, 5),
         new("Rime Hunt", "+10% vs boss", Trait.BossDamage, 10),
         new("Rime Mana on hit", "+1 MP/hit", Trait.ManaOnHit, 1),
         new("Rime Shatter", "+12% vs chilled", Trait.ChillDamage, 12),
@@ -195,37 +195,37 @@ public sealed record Passive(string Name, string Summary, Trait Effect, int Valu
         new("Whiteout", "Whiteout", Trait.Whiteout, 1, "Basic hits chill enemies. Basic attack rate drops by 20%."),
 
         // Hunter
-        new("Hunter Tempo", "+6% atk rate", Trait.AttackRate, 6),
+        new("Hunter Tempo", "+6% atk speed", Trait.AttackRate, 6),
         new("Hunter Dexterity", "+4 DEX", Trait.Dexterity, 4),
-        new("Hunter Speed", "+5% speed", Trait.Speed, 5),
+        new("Hunter Speed", "+5% move speed", Trait.Speed, 5),
         new("Hunter Hunt", "+10% vs boss", Trait.BossDamage, 10),
-        new("Hunter Damage", "+2 damage", Trait.Damage, 2),
+        new("Hunter Damage", "+2 phys dmg", Trait.Damage, 2),
         new("Hunter Mana on kill", "+3 MP/kill", Trait.ManaOnKill, 3),
         new("Hunter Dexterity", "+4 DEX", Trait.Dexterity, 4),
-        new("Hunter Tempo", "+6% atk rate", Trait.AttackRate, 6),
+        new("Hunter Tempo", "+6% atk speed", Trait.AttackRate, 6),
         new("Deadeye", "+35% vs boss", Trait.BossDamage, 35),
 
         // Dervish
-        new("Dervish Tempo", "+6% atk rate", Trait.AttackRate, 6),
+        new("Dervish Tempo", "+6% atk speed", Trait.AttackRate, 6),
         new("Dervish Mana on hit", "+1 MP/hit", Trait.ManaOnHit, 1),
-        new("Dervish Damage", "+2 damage", Trait.Damage, 2),
+        new("Dervish Damage", "+2 phys dmg", Trait.Damage, 2),
         new("Dervish Dexterity", "+4 DEX", Trait.Dexterity, 4),
-        new("Dervish Speed", "+5% speed", Trait.Speed, 5),
+        new("Dervish Speed", "+5% move speed", Trait.Speed, 5),
         new("Dervish Health on kill", "+2 HP/kill", Trait.HealthOnKill, 2),
-        new("Dervish Tempo", "+6% atk rate", Trait.AttackRate, 6),
+        new("Dervish Tempo", "+6% atk speed", Trait.AttackRate, 6),
         new("Dervish Lightning", "+12% light. res", Trait.Lightning, 12),
         new("Frenzy", "Frenzy", Trait.Frenzy, 1, "+50% basic attack rate. Lose 30% skill power."),
 
         // Wind
-        new("Wind Speed", "+5% speed", Trait.Speed, 5),
+        new("Wind Speed", "+5% move speed", Trait.Speed, 5),
         new("Wind Dexterity", "+4 DEX", Trait.Dexterity, 4),
         new("Wind Mana", "+6 mana", Trait.Mana, 6),
         new("Wind Recovery", "−5% cooldown", Trait.Recovery, 5),
-        new("Wind Speed", "+5% speed", Trait.Speed, 5),
+        new("Wind Speed", "+5% move speed", Trait.Speed, 5),
         new("Wind Lightning", "+12% light. res", Trait.Lightning, 12),
         new("Wind Health", "+6 HP", Trait.Health, 6),
         new("Wind Dexterity", "+4 DEX", Trait.Dexterity, 4),
-        new("Tailwind", "+18% speed", Trait.Speed, 18),
+        new("Tailwind", "+18% move speed", Trait.Speed, 18),
 
         // Veil
         new("Veil Fire", "+12% fire res", Trait.Fire, 12),
@@ -251,12 +251,12 @@ public sealed record Passive(string Name, string Summary, Trait Effect, int Valu
 
         // Titan
         new("Titan Strength", "+4 STR", Trait.Strength, 4),
-        new("Titan Damage", "+2 damage", Trait.Damage, 2),
+        new("Titan Damage", "+2 phys dmg", Trait.Damage, 2),
         new("Titan Hunt", "+10% vs boss", Trait.BossDamage, 10),
         new("Titan Health on kill", "+2 HP/kill", Trait.HealthOnKill, 2),
-        new("Titan Damage", "+2 damage", Trait.Damage, 2),
+        new("Titan Damage", "+2 phys dmg", Trait.Damage, 2),
         new("Titan Health", "+6 HP", Trait.Health, 6),
-        new("Titan Tempo", "+6% atk rate", Trait.AttackRate, 6),
+        new("Titan Tempo", "+6% atk speed", Trait.AttackRate, 6),
         new("Titan Strength", "+4 STR", Trait.Strength, 4),
         new("Overrun", "Overrun", Trait.Overrun, 1, "+60% damage against enemies below half life. Lose 15% against others."),
 
@@ -313,10 +313,10 @@ public static class ClassPassives
         new("Iron Wall", "+4 armor", Trait.Armor, 4),
         new("Last Stand", "+25 life", Trait.Health, 25),
 
-        new("Berserker", "+2 damage", Trait.Damage, 2),
-        new("Frenzied Blows", "+12% attack rate", Trait.AttackRate, 12),
+        new("Berserker", "+2 phys dmg", Trait.Damage, 2),
+        new("Frenzied Blows", "+12% attack speed", Trait.AttackRate, 12),
         new("Bloodlust", "+3 life per kill", Trait.HealthOnKill, 3),
-        new("Skullsplitter", "+5 damage", Trait.Damage, 5),
+        new("Skullsplitter", "+5 phys dmg", Trait.Damage, 5),
         new("Blood Price", "+1 life per melee hit", Trait.MeleeLeech, 1),
 
         new("Warlord", "+6% skill power", Trait.SkillPower, 6),
@@ -330,14 +330,14 @@ public static class ClassPassives
     [
         new("Scout", "+5 DEX", Trait.Dexterity, 5),
         new("Footwork", "+40 evasion", Trait.Evasion, 40),
-        new("Trailblazer", "+10% speed", Trait.Speed, 10),
+        new("Trailblazer", "+10% move speed", Trait.Speed, 10),
         new("Sidestep", "+8 mana per evade", Trait.EvadeMana, 8),
         new("Windrunner", "+100 evasion", Trait.Evasion, 100),
 
-        new("Marksman", "+2 damage", Trait.Damage, 2),
-        new("Quick Draw", "+15% attack rate", Trait.AttackRate, 15),
+        new("Marksman", "+2 phys dmg", Trait.Damage, 2),
+        new("Quick Draw", "+15% attack speed", Trait.AttackRate, 15),
         new("Quarry", "+15% boss damage", Trait.BossDamage, 15),
-        new("Volley", "+25% attack rate", Trait.AttackRate, 25),
+        new("Volley", "+25% attack speed", Trait.AttackRate, 25),
         new("Deadeye", "+35% boss damage", Trait.BossDamage, 35),
 
         new("Skirmisher", "+8% skill power", Trait.SkillPower, 8),
@@ -379,7 +379,8 @@ public sealed class PassiveEffects
     }
 
     public int this[Trait effect] => _totals.GetValueOrDefault(effect);
-    public int AttackRate => 100 + this[Trait.AttackRate] + 50 * this[Trait.Frenzy] - 20 * this[Trait.Whiteout];
+    public int BasicSpeedBonus => 50 * this[Trait.Frenzy] - 20 * this[Trait.Whiteout];
+    public int AttackRate => 100 + this[Trait.AttackRate] + BasicSpeedBonus;
     public int SkillPower => 100 + this[Trait.SkillPower] - 30 * this[Trait.Frenzy] + 40 * this[Trait.Conduit];
     public int Cooldown => 100 - this[Trait.Recovery] - 20 * this[Trait.Conduit];
 

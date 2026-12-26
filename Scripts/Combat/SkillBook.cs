@@ -37,7 +37,17 @@ public sealed record SkillInfo(string Name, string Description, int Price, int M
 
 public sealed class SkillBook(IReadOnlyDictionary<GearSlot, Gear> equipment)
 {
-    internal int ActionSpeed { get; set; }
+    public static bool IsSpell(Skill skill) => skill is Skill.Frost or Skill.Frostbolt or Skill.Inferno;
+    public int AttackRate { get; private set; } = 100;
+    public int CastRate { get; private set; } = 100;
+
+    internal void SetRates(int attack, int cast)
+    {
+        if (AttackRate == attack && CastRate == cast) return;
+        AttackRate = attack;
+        CastRate = cast;
+        Revision++;
+    }
     public PassiveEffects Effects { get; internal set; } = new([]);
     public const string Keys = "QERF";
     public static SkillInfo Info(Skill skill) => skill switch
@@ -214,7 +224,7 @@ public sealed class SkillBook(IReadOnlyDictionary<GearSlot, Gear> equipment)
         if (links.HasFlag(Support.Focus)) cooldown *= 1.35;
         if (Effects[Trait.Starwell] > 0) mana = (mana * 5 + 3) / 4;
         return info with { Mana = mana + 5 * Effects[Trait.Conduit],
-            Cooldown = cooldown * Effects.Cooldown / (100 + ActionSpeed) };
+            Cooldown = cooldown * Effects.Cooldown / (IsSpell(skill) ? CastRate : AttackRate) };
     }
 
     public static string Scaling(Skill skill) => skill switch
@@ -249,7 +259,7 @@ public sealed class SkillBook(IReadOnlyDictionary<GearSlot, Gear> equipment)
 
     public string Preview(Skill skill, Attributes stats, int damage)
     {
-        return $"{Scaling(skill)}  ·  {Power(skill, stats, damage)} damage";
+        return $"{Scaling(skill)}  ·  {Power(skill, stats, damage)} {(IsSpell(skill) ? "spell" : "physical")} damage";
     }
 
     internal void Learn(Skill skill)

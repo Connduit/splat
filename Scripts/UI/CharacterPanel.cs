@@ -99,6 +99,7 @@ public partial class CharacterPanel : ColorRect
         ShortcutButton(panel, "Gems", Command.Gems, 660, 24, 166, () => Open(Key.G));
         ActionButton(panel, "Close", 1060, 24, 128, Close);
         _stats = Caption(panel, "", 624);
+        _stats.AddThemeFontSizeOverride("font_size", 14);
         _detail = Caption(panel, "", 590);
         _detail.Modulate = new Color("e9dfde");
         BuildTree();
@@ -361,7 +362,7 @@ public partial class CharacterPanel : ColorRect
     {
         var stats = _player.Stats;
         var effects = Build.Effects;
-        _stats.Text = $"STR {stats.Strength}    DEX {stats.Dexterity}    INT {stats.Intelligence}     ·     Damage {_player.AttackDamage:0.##}    Armor {Build.Armor}    Speed {_player.MovementSpeed:0}     ·     Attack rate {Build.AttackRate}%    Skill power {effects.SkillPower}%    Cooldowns {effects.Cooldown}%";
+        _stats.Text = $"STR {stats.Strength}    DEX {stats.Dexterity}    INT {stats.Intelligence}     ·     Phys {Build.PhysicalDamage}   Spell {Build.SpellDamage}    Armor {Build.Armor}    Move speed {_player.MovementSpeed:0}     ·     Attack speed {Build.AttackRate}%   Cast speed {Build.CastRate}%    Skill power {effects.SkillPower}%    Cooldowns {effects.Cooldown}%";
         _refund.Text = $"Refund All · {Build.ResetCost} gold";
         _refund.AddThemeFontSizeOverride("font_size", 14);
         _points.Text = _classView ? $"{Build.Origin} paths   ·   {Build.ClassPoints} points   ·   Next after wave {(Build.ClearedMilestones + 1) * ClassPassives.PointInterval}" :

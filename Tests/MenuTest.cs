@@ -180,7 +180,7 @@ public partial class MenuTest : Node
                 main.GetNode<Hollow>("Crypt/East").Damage != 11)
                 throw new Exception("Difficulty or rank scaling failed");
             var drop = new LootDrop { Position = player.Position,
-                Contents = new Loot(9, new Gear("Test wand", GearSlot.Weapon, new(Power: 8), Quality.Rare, weapon: WeaponType.Wand)) };
+                Contents = new Loot(9, new Gear("Test wand", GearSlot.Weapon, new(SpellDamage: 8), Quality.Rare, weapon: WeaponType.Wand)) };
             Press(Key.Z);
             main.GetNode("Crypt").AddChild(drop);
             if (drop.Visible) throw new Exception("New drop ignored hide toggle");
@@ -278,7 +278,7 @@ public partial class MenuTest : Node
                 throw new Exception("Inventory rack or empty slot failed");
             Find("Gear0").GrabFocus();
             var details = (Label)FindChild("ItemDetails", true, false);
-            if (!details.IsVisibleInTree() || !details.Text.Contains("+3 damage") || !details.Text.Contains("3 linked sockets") ||
+            if (!details.IsVisibleInTree() || !details.Text.Contains("+3 spell damage") || !details.Text.Contains("3 linked sockets") ||
                 !details.Text.Contains("10 INT") || details.Text.Contains("Click") || details.Text.Contains("Replacing") ||
                 details.Text.Contains("empty slot") || details.Text.Contains("gold") || details.Text.Contains(wand.Name))
                 throw new Exception("Unexpected inventory details " + details.Text);
@@ -949,13 +949,13 @@ public partial class MenuTest : Node
             {
                 Items = new[] { new { Name = "Old bow", Slot = GearSlot.Weapon, Level = 4, Quality = Quality.Common,
                     Weapon = WeaponType.Bow, TwoHanded = true, Attribute = GearAttribute.Int, Identified = true,
-                    Rolls = new[] { GearRoll.Fixed(GearStat.Damage, 8), GearRoll.Fixed(GearStat.Shield, 5) } } },
+                    Rolls = new[] { GearRoll.Fixed(GearStat.PhysicalDamage, 8), GearRoll.Fixed(GearStat.Shield, 5) } } },
                 Gems = Array.Empty<object>(), Funds = new { }
             };
             System.IO.File.WriteAllText(main.VaultPath, System.Text.Json.JsonSerializer.Serialize(legacy));
             var migrated = new SharedChest(main.GetNode<Crypt>("Crypt"), player.Build, main.VaultPath);
             if (!migrated.Available || migrated.Items.Single() is not { Attribute: null, Requirement: GearAttribute.Dex,
-                RequiredPoints: 13, SocketCount: 6, Bonus: { Power: 8, Shield: 0 } })
+                RequiredPoints: 13, SocketCount: 6, Bonus: { PhysicalDamage: 8, Shield: 0 } })
                 throw new Exception("Legacy weapon migration failed");
             System.IO.File.Delete(main.VaultPath);
             foreach (var slot in new[] { GearSlot.Weapon, GearSlot.Armor, GearSlot.Helmet, GearSlot.Belt, GearSlot.Boots })
@@ -1114,6 +1114,9 @@ public partial class MenuTest : Node
                 throw new Exception("Return failed");
             if (!Find("Continue").IsVisibleInTree() || !Find("Continue").Text.Contains("Ash"))
                 throw new Exception("Missing Continue");
+            string original = System.IO.Directory.GetFiles(main.RunDirectory).Single();
+            string duplicate = System.IO.Path.Combine(main.RunDirectory, "zz-test.json");
+            System.IO.File.WriteAllText(duplicate, System.IO.File.ReadAllText(original).Replace("Ash", "WWWWWWWWWWWWWWWWWW"));
             var nextMain = GD.Load<PackedScene>("res://Scenes/UI/Main.tscn").Instantiate<Main>();
             nextMain.RunDirectory = main.RunDirectory;
             nextMain.BindingPath = main.BindingPath;
@@ -1123,6 +1126,15 @@ public partial class MenuTest : Node
             main = nextMain;
             AddChild(main);
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            var resume = Find("Continue");
+            var center = resume.GetGlobalRect().GetCenter();
+            if (!resume.Text.Contains("WWWW") || center.X != Find("NewCharacter").GetGlobalRect().GetCenter().X ||
+                center * 2 != Find("PreviousRun").GetGlobalRect().GetCenter() + Find("NextRun").GetGlobalRect().GetCenter())
+                throw new Exception($"Save selector misaligned {resume.Text} {center} {Find("PreviousRun").GetGlobalRect()} {Find("NextRun").GetGlobalRect()}");
+            Click("NextRun");
+            if (!resume.Text.Contains("Ash") || resume.GetGlobalRect().GetCenter() != center)
+                throw new Exception("Save selector shifted");
+            System.IO.File.Delete(duplicate);
             Click("Continue");
             var restored = main.GetNode<Crypt>("Crypt");
             player = restored.GetNode<Player>("Player");

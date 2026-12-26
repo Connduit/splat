@@ -15,6 +15,8 @@ public static class Weapons
     public static readonly WeaponType[] TwoHands = [WeaponType.Sword, WeaponType.Axe, WeaponType.Bow,
         WeaponType.Mace, WeaponType.Staff];
 
+    public static bool Caster(WeaponType? type) => type is WeaponType.Wand or WeaponType.Sceptre or WeaponType.Staff;
+
     public static WeaponType[] For(bool twoHanded) => twoHanded ? TwoHands : OneHand;
 
     public static WeaponType? Validate(GearSlot slot, bool twoHanded, WeaponType? weapon)
@@ -29,17 +31,21 @@ public static class Weapons
 public enum FlaskKind { Life, Mana, Hybrid }
 public enum IncomingDamage { Physical, Fire, Lightning, Cold, Chaos }
 
-public sealed record Bonus(int Power = 0, int Guard = 0, int Haste = 0,
-    int Fire = 0, int Lightning = 0, int Cold = 0, int Chaos = 0, int Evasion = 0, int Shield = 0)
+public sealed record Bonus(int PhysicalDamage = 0, int Guard = 0, int MoveSpeed = 0,
+    int Fire = 0, int Lightning = 0, int Cold = 0, int Chaos = 0, int Evasion = 0, int Shield = 0,
+    int SpellDamage = 0, int AttackSpeed = 0, int CastSpeed = 0)
 {
     public string Description => Describe("  ");
     public string Describe(string separator) => string.Join(separator, new[]
     {
-        Power == 0 ? "" : $"+{Power} damage",
+        PhysicalDamage == 0 ? "" : $"+{PhysicalDamage} physical damage",
+        SpellDamage == 0 ? "" : $"+{SpellDamage} spell damage",
         Guard == 0 ? "" : $"+{Guard} armor",
         Evasion == 0 ? "" : $"+{Evasion} evasion",
         Shield == 0 ? "" : $"+{Shield} energy shield",
-        Haste == 0 ? "" : $"+{Haste}% speed",
+        MoveSpeed == 0 ? "" : $"+{MoveSpeed}% move speed",
+        AttackSpeed == 0 ? "" : $"+{AttackSpeed}% attack speed",
+        CastSpeed == 0 ? "" : $"+{CastSpeed}% cast speed",
         Fire == 0 ? "" : $"+{Fire}% fire res",
         Lightning == 0 ? "" : $"+{Lightning}% lightning res",
         Cold == 0 ? "" : $"+{Cold}% cold res",
@@ -130,11 +136,11 @@ public sealed partial class CharacterBuild
     public IReadOnlyList<Gear> Items => _items;
     private readonly List<Gear> _items = new(Capacity)
     {
-        new("Iron cleaver", GearSlot.Weapon, new(Power: 3), weapon: WeaponType.Axe),
-        new("Duelist blade", GearSlot.Weapon, new(Power: 1, Haste: 8)),
+        new("Iron cleaver", GearSlot.Weapon, new(PhysicalDamage: 3), weapon: WeaponType.Axe),
+        new("Duelist blade", GearSlot.Weapon, new(PhysicalDamage: 1, MoveSpeed: 8)),
         new("Ring mail", GearSlot.Armor, new(Guard: 2)),
-        new("Scout cloak", GearSlot.Armor, new(Haste: 12), attribute: GearAttribute.Dex),
-        new("Wolf tooth", GearSlot.Charm, new(Power: 2)),
+        new("Scout cloak", GearSlot.Armor, new(MoveSpeed: 12), attribute: GearAttribute.Dex),
+        new("Wolf tooth", GearSlot.Charm, new(PhysicalDamage: 2)),
         new("Bone ward", GearSlot.Charm, new(Guard: 1))
     };
 
@@ -142,9 +148,9 @@ public sealed partial class CharacterBuild
     {
         if (role == Archetype.Warrior) return;
         var caster = role == Archetype.Mage;
-        _items[0] = new(caster ? "Ash wand" : "Hunting dagger", GearSlot.Weapon, new(Power: 3),
+        _items[0] = new(caster ? "Ash wand" : "Hunting dagger", GearSlot.Weapon, caster ? new(SpellDamage: 3) : new(PhysicalDamage: 3),
             weapon: caster ? WeaponType.Wand : WeaponType.Dagger);
-        _items[1] = new(caster ? "Dawn sceptre" : "Swift claw", GearSlot.Weapon, new(Power: 1, Haste: 8),
+        _items[1] = new(caster ? "Dawn sceptre" : "Swift claw", GearSlot.Weapon, caster ? new(SpellDamage: 1, MoveSpeed: 8) : new(PhysicalDamage: 1, MoveSpeed: 8),
             weapon: caster ? WeaponType.Sceptre : WeaponType.Claw);
     }
 
@@ -180,7 +186,10 @@ public sealed partial class CharacterBuild
     public event System.Action? FlasksChanged;
     private IEnumerable<Gear> Flasks => _equipped.Values.Where(item => Crafting.Base(item.Slot) == GearSlot.Flask);
     public bool CanRefill => Flasks.Any(f => f.Charges < Gear.MaxCharges);
-    public int Damage { get; private set; } = 10;
+    public int PhysicalDamage { get; private set; } = 10;
+    public int SpellDamage { get; private set; } = 10;
+    public int Damage => Origin == Archetype.Mage ? SpellDamage : PhysicalDamage;
+    public int DamageFor(Skill skill) => SkillBook.IsSpell(skill) ? SpellDamage : PhysicalDamage;
     public int Armor { get; private set; }
     public int SpeedPercent { get; private set; } = 100;
 
@@ -188,18 +197,21 @@ public sealed partial class CharacterBuild
     public int Evasion { get; private set; }
     public double EvadeChance => (double)Evasion / (1000 + Evasion);
     public int ShieldTenths { get; private set; }
-    public int AttackRate => Effects.AttackRate + Stats.ActionSpeed;
+    public int AttackRate => Skills.AttackRate;
+    public int CastRate => Skills.CastRate;
 
     private void Recalculate()
     {
         FlasksChanged?.Invoke();
         var stats = Stats;
-        Skills.ActionSpeed = stats.ActionSpeed;
         var bonuses = _equipped.Values.Select(item => item.EffectiveBonus(stats)).ToArray();
-        Damage = 10 + bonuses.Sum(b => b.Power) + Effects[Trait.Damage];
+        Skills.SetRates(100 + Effects[Trait.AttackRate] + stats.ActionSpeed + bonuses.Sum(b => b.AttackSpeed),
+            100 + stats.ActionSpeed + bonuses.Sum(b => b.CastSpeed));
+        SpellDamage = 10 + bonuses.Sum(b => b.SpellDamage);
+        PhysicalDamage = 10 + bonuses.Sum(b => b.PhysicalDamage) + Effects[Trait.Damage];
         Armor = bonuses.Sum(b => b.Guard) + Effects[Trait.Armor] + 5 * Effects[Trait.Bastion];
         if (Effects[Trait.Nightfall] > 0) Armor = 0;
-        SpeedPercent = 100 + bonuses.Sum(b => b.Haste) + Effects[Trait.Speed] - 25 * Effects[Trait.Bastion];
+        SpeedPercent = 100 + bonuses.Sum(b => b.MoveSpeed) + Effects[Trait.Speed] - 25 * Effects[Trait.Bastion];
         Evasion = stats.Evasion(bonuses.Sum(b => b.Evasion) + Effects[Trait.Evasion]);
         ShieldTenths = Effects.ShieldTenths(stats, bonuses.Sum(b => b.Shield));
         StatsChanged?.Invoke();

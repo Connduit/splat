@@ -24,10 +24,10 @@ public partial class StatsView : Panel
         AttributeCard(2, "INT   Intelligence", "91bcfa");
 
         Text(this, "C O M B A T", 30, 258, 500, 15, "edc68e");
-        var names = Text(this, $"Health\nMana\nEnergy shield\nAccuracy rating\nEvasion rating\n{player.Attack.Name} damage\nArmor\nMovement speed\nPassive points available",
-            44, 295, 472, 17, "d7cad0");
+        var names = Text(this, "Health\nMana\nEnergy shield\nAccuracy rating\nEvasion rating\nPhysical / spell damage\nAttack / cast speed\nArmor\nMovement speed\nPassive points available",
+            44, 295, 472, 15, "d7cad0");
         names.HorizontalAlignment = HorizontalAlignment.Left;
-        _values = Text(this, "", 44, 295, 472, 17, "ffdcaa");
+        _values = Text(this, "", 44, 295, 472, 15, "ffdcaa");
         _values.HorizontalAlignment = HorizontalAlignment.Right;
         names.AddThemeConstantOverride("line_spacing", 3);
         _values.AddThemeConstantOverride("line_spacing", 3);
@@ -70,6 +70,6 @@ public partial class StatsView : Panel
         _resists.Text = $"Fire {build.Resistance(IncomingDamage.Fire)}%    Lightning {build.Resistance(IncomingDamage.Lightning)}%    Cold {build.Resistance(IncomingDamage.Cold)}%    Chaos {build.Resistance(IncomingDamage.Chaos)}%";
         _progress.Text = $"Level {build.Level}     ·     {build.Experience} / {build.NextLevel} XP     ·     {player.Character.Difficulty}";
         _values.Text = $"{player.Health.Current} / {player.Health.Maximum}\n{player.Mana.Current} / {player.Mana.Maximum}\n" +
-            $"{player.ShieldText}\n{stats.Accuracy}   ·   {100 * (1 - stats.MissChance):0.00}% hit\n{build.Evasion}   ·   {100 * build.EvadeChance:0.00}% evade\n{player.AttackDamage:0.##}\n{build.Armor}\n{player.MovementSpeed:0}\n{build.Points} shared · {build.ClassPoints} class";
+            $"{player.ShieldText}\n{stats.Accuracy}   ·   {100 * (1 - stats.MissChance):0.00}% hit\n{build.Evasion}   ·   {100 * build.EvadeChance:0.00}% evade\n{build.PhysicalDamage} / {build.SpellDamage}\n{build.AttackRate}% / {build.CastRate}%\n{build.Armor}\n{player.MovementSpeed:0}\n{build.Points} shared · {build.ClassPoints} class";
     }
 }

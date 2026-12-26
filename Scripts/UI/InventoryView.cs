@@ -237,11 +237,11 @@ public partial class InventoryView : Panel
                 var changes = Enum.GetValues<GearStat>().Select(stat =>
                 {
                     int delta = next.Where(r => r.Stat == stat).Sum(r => r.Value) - old.Where(r => r.Stat == stat).Sum(r => r.Value);
-                    string unit = stat is >= GearStat.Speed and <= GearStat.Chaos ? "%" : "";
-                    return delta == 0 ? "" : $"{stat} {delta:+0;-0}{unit}";
+                    string unit = GearRoll.IsPercent(stat) ? "%" : "";
+                    return delta == 0 ? "" : $"{GearRoll.Label(stat)} {delta:+0;-0}{unit}";
                 }).Where(s => s != "").ToArray();
                 properties += "\n\nCompared with " + string.Join(" + ", replaced.Select(g => g.Name)) +
-                    "\n" + (changes.Length == 0 ? "Same stats" : string.Join("\n", changes.Chunk(3).Select(row => string.Join("   ", row))));
+                    "\n" + (changes.Length == 0 ? "Same stats" : string.Join("\n", changes.Chunk(2).Select(row => string.Join("   ", row))));
             }
         }
         string sockets = Crafting.Base(item.Slot) == GearSlot.Flask
@@ -295,7 +295,7 @@ public partial class InventoryView : Panel
         if (!Build.CanReturnHandGems) _swap.TooltipText += "\nFree backpack space for hand gems.";
         if (Build.BlockedReserve is Gear blocked) _swap.TooltipText += $"\n{blocked.Name} requires {blocked.Requirements}";
         _level.Text = $"{hero.Name}   ·   {hero.Class}   ·   Level {Build.Level}   ·   {Build.Experience}/{Build.NextLevel} XP";
-        _stats.Text = $"Damage  {_player.AttackDamage:0.##}     /     Armor  {Build.Armor}     /     Speed  {_player.MovementSpeed:0}     /     HP  {_player.Health.Current}/{_player.Health.Maximum}";
+        _stats.Text = $"Phys dmg {Build.PhysicalDamage} · Spell dmg {Build.SpellDamage} · Armor {Build.Armor} · Move speed {_player.MovementSpeed:0} · HP {_player.Health.Current}/{_player.Health.Maximum}";
         _space.Text = $"B A C K P A C K     {Build.UsedSlots} / {_bag.Length}    ·    {Build.Gold} gold    ·    {Build.Materials}";
         if (_selectedOrb is Orb selected)
             _space.Text = $"{selected}   ·   Left-click {Crafting.Requires(selected)} gear in your bag   ·   Esc cancels";

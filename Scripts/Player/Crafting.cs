@@ -131,16 +131,16 @@ public static class Crafting
         {
             case GearSlot.Weapon:
                 int multiplier = twoHanded ? 2 : 1;
-                Add(GearStat.Damage, (3 + offset) * multiplier, (5 + offset) * multiplier, tier);
+                Add(GearStat.PhysicalDamage, (3 + offset) * multiplier, (5 + offset) * multiplier, tier);
                 break;
             case GearSlot.Armor:
                 Add(GearStat.Armor, 1 + rarity + scaling, 2 + rarity + scaling, tier);
                 break;
             case GearSlot.Charm or GearSlot.Boots:
-                Add(GearStat.Speed, 6 + rarity * 4 + scaling, 10 + rarity * 4 + scaling, tier);
+                Add(GearStat.MoveSpeed, 6 + rarity * 4 + scaling, 10 + rarity * 4 + scaling, tier);
                 break;
             case GearSlot.Gloves:
-                rolls.Add(GearRoll.Fixed(GearStat.Damage, 1 + rarity + scaling));
+                rolls.Add(GearRoll.Fixed(GearStat.PhysicalDamage, 1 + rarity + scaling));
                 break;
             case GearSlot.Offhand or GearSlot.Helmet or GearSlot.Belt:
                 rolls.Add(GearRoll.Fixed(GearStat.Armor, 1 + rarity));
@@ -151,13 +151,13 @@ public static class Crafting
             var primary = rolls[0].Stat;
             var extra = (GearStat)(((int)primary + random.Next(1,3)) % 3);
             bool Include(GearStat stat) => stat != primary && (rarity == 2 || rarity == 1 && stat == extra);
-            if (Include(GearStat.Damage)) Add(GearStat.Damage, 1, 3, 1);
+            if (Include(GearStat.PhysicalDamage)) Add(GearStat.PhysicalDamage, 1, 3, 1);
             if (Include(GearStat.Armor))
             {
                 if (kind == GearSlot.Weapon) Add(Resistance(random), 7 + scaling, 14 + scaling, tier);
                 else rolls.Add(GearRoll.Fixed(GearStat.Armor, 1));
             }
-            if (Include(GearStat.Speed)) Add(GearStat.Speed, 3, 8, 1);
+            if (Include(GearStat.MoveSpeed)) Add(GearStat.MoveSpeed, 3, 8, 1);
         }
         else
         {
@@ -165,15 +165,29 @@ public static class Crafting
             for (int i = 0; i < count; i++)
                 Add(Resistance(random), 7 + scaling, 14 + scaling, tier);
         }
+        // Resolve the generic roll bands to the base's combat type before storing the item.
+        void Specialize(bool caster)
+        {
+            for (int i = 0; i < rolls.Count; i++)
+            {
+                var stat = rolls[i].Stat;
+                if (stat == GearStat.PhysicalDamage && caster) stat = GearStat.SpellDamage;
+                if (stat == GearStat.MoveSpeed && kind == GearSlot.Weapon)
+                    stat = caster ? GearStat.CastSpeed : GearStat.AttackSpeed;
+                rolls[i] = rolls[i] with { Stat = stat };
+            }
+        }
         if (kind == GearSlot.Weapon)
         {
             var types = Weapons.For(twoHanded);
             var weaponType = weapon ?? types[random.Next(types.Length)];
+            Specialize(Weapons.Caster(weaponType));
             return Gear.FromRolls(WeaponName(weaponType, twoHanded), slot, quality, level, rolls, twoHanded, weapon: weaponType);
         }
         if (Gear.Scales(kind))
         {
             var stat = attribute ?? (GearAttribute)random.Next(3);
+            Specialize(stat == GearAttribute.Int);
             return Gear.FromRolls(Name(slot, stat), slot, quality, level, rolls, attribute: stat);
         }
         if (kind != GearSlot.Flask) return Gear.FromRolls(Name(slot), slot, quality, level, rolls);

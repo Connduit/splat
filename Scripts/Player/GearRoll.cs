@@ -2,20 +2,35 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-public enum GearStat { Damage, Armor, Speed, Fire, Lightning, Cold, Chaos, Evasion, Shield }
+public enum GearStat { PhysicalDamage, Armor, MoveSpeed, Fire, Lightning, Cold, Chaos, Evasion, Shield, SpellDamage, AttackSpeed, CastSpeed }
 
 public enum Affix { Auto, Implicit, Prefix, Suffix }
 
 public readonly record struct GearRoll(GearStat Stat, int Value, int Minimum, int Maximum, int Tier, Affix Kind = Affix.Auto)
 {
     public static Affix ExplicitKind(GearStat stat) =>
-        stat is >= GearStat.Speed and <= GearStat.Chaos ? Affix.Suffix : Affix.Prefix;
+        IsPercent(stat) ? Affix.Suffix : Affix.Prefix;
+
+    public static bool IsPercent(GearStat stat) =>
+        stat is >= GearStat.MoveSpeed and <= GearStat.Chaos or GearStat.AttackSpeed or GearStat.CastSpeed;
+
+    public static string Label(GearStat stat) => stat switch
+    {
+        GearStat.PhysicalDamage => "Physical damage",
+        GearStat.SpellDamage => "Spell damage",
+        GearStat.MoveSpeed => "Move speed",
+        GearStat.AttackSpeed => "Attack speed",
+        GearStat.CastSpeed => "Cast speed",
+        GearStat.Shield => "Energy shield",
+        >= GearStat.Fire and <= GearStat.Chaos => $"{stat} resistance",
+        _ => stat.ToString()
+    };
 
     public static GearRoll Fixed(GearStat stat, int value) => new(stat, value, value, value, 0);
 
     public static GearRoll[] FixedStats(Bonus b)
     {
-        int[] values = [b.Power, b.Guard, b.Haste, b.Fire, b.Lightning, b.Cold, b.Chaos, b.Evasion, b.Shield];
+        int[] values = [b.PhysicalDamage, b.Guard, b.MoveSpeed, b.Fire, b.Lightning, b.Cold, b.Chaos, b.Evasion, b.Shield, b.SpellDamage, b.AttackSpeed, b.CastSpeed];
         return Enum.GetValues<GearStat>().Where(s => values[(int)s] > 0)
             .Select(s => Fixed(s, values[(int)s])).ToArray();
     }
@@ -23,8 +38,9 @@ public readonly record struct GearRoll(GearStat Stat, int Value, int Minimum, in
     public static Bonus Total(IReadOnlyList<GearRoll> rolls)
     {
         int Sum(GearStat stat) => rolls.Where(r => r.Stat == stat).Sum(r => r.Value);
-        return new(Sum(GearStat.Damage), Sum(GearStat.Armor), Sum(GearStat.Speed),
-            Sum(GearStat.Fire), Sum(GearStat.Lightning), Sum(GearStat.Cold), Sum(GearStat.Chaos), Sum(GearStat.Evasion), Sum(GearStat.Shield));
+        return new(Sum(GearStat.PhysicalDamage), Sum(GearStat.Armor), Sum(GearStat.MoveSpeed),
+            Sum(GearStat.Fire), Sum(GearStat.Lightning), Sum(GearStat.Cold), Sum(GearStat.Chaos), Sum(GearStat.Evasion), Sum(GearStat.Shield),
+            Sum(GearStat.SpellDamage), Sum(GearStat.AttackSpeed), Sum(GearStat.CastSpeed));
     }
 
     // Convert old armor rolls, including their tier bounds, once when constructing the item.
@@ -77,9 +93,8 @@ public readonly record struct GearRoll(GearStat Stat, int Value, int Minimum, in
 
     public override string ToString()
     {
-        string unit = Stat is >= GearStat.Speed and <= GearStat.Chaos ? "%" : "";
-        string name = Stat is >= GearStat.Fire and <= GearStat.Chaos ? $"{Stat} resistance" : Stat == GearStat.Shield ? "Energy shield" : Stat.ToString();
+        string unit = IsPercent(Stat) ? "%" : "";
         string range = Minimum == Maximum ? "Fixed" : $"T{Tier}   ·   {Minimum}–{Maximum}{unit}";
-        return $"{Kind} · {name}   +{Value}{unit}     ({range})";
+        return $"{Kind} · {Label(Stat)}   +{Value}{unit}     ({range})";
     }
 }

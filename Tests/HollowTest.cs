@@ -176,7 +176,7 @@ public partial class HollowTest : Node
         if (!b.HandsFull || !b.ApplyOrb(Orb.Regal, sword) || !b.HandsFull || !b.Toggle(main) || !b.Toggle(shield))
             throw new Exception("Weapon set or upgrade lost handedness");
         var rolled = Crafting.Roll(GearSlot.Weapon, Quality.Common, new Random(1), twoHanded: true);
-        if (rolled.Bonus.Power < 6 || !Crafting.Reforge(rolled, Orb.Transmutation, new Random(2)).TwoHanded ||
+        if (rolled.Bonus.PhysicalDamage + rolled.Bonus.SpellDamage < 6 || !Crafting.Reforge(rolled, Orb.Transmutation, new Random(2)).TwoHanded ||
             !b.RefreshStock() || !b.Offer(Stock.Greatsword)!.TwoHanded || b.Offer(Stock.Blade)!.TwoHanded)
             throw new Exception("Weapon base changed during reroll");
     }
@@ -204,11 +204,20 @@ public partial class HollowTest : Node
             throw new Exception("Stored gem did not survive reload");
 
         var capped = Gear.FromRolls("Test", GearSlot.Armor, Quality.Rare, 1,
-            Enumerable.Repeat(GearRoll.Fixed(GearStat.Damage, 1), 5)
+            Enumerable.Repeat(GearRoll.Fixed(GearStat.PhysicalDamage, 1), 5)
                 .Concat(Enumerable.Repeat(GearRoll.Fixed(GearStat.Fire, 1), 5)).ToArray());
         if (capped.Rolls.Count != 7 || capped.Rolls.Count(r => r.Kind == Affix.Implicit) != 1 ||
-            capped.Bonus != new Bonus(Power: 3, Guard: 1, Fire: 3))
+            capped.Bonus != new Bonus(PhysicalDamage: 3, Guard: 1, Fire: 3))
             throw new Exception("Affix cap counted implicit defense or allowed extra modifiers");
+        var mixed = new CharacterBuild();
+        var focus = new Gear("Focus", GearSlot.Ring, new(PhysicalDamage: 3, SpellDamage: 7,
+            MoveSpeed: 5, AttackSpeed: 25, CastSpeed: 50));
+        mixed.Store(focus);
+        if (!mixed.Toggle(focus) || mixed.DamageFor(Skill.Stab) != 13 || mixed.DamageFor(Skill.Frostbolt) != 17 ||
+            mixed.SpeedPercent != 105 || mixed.AttackRate != 125 || mixed.CastRate != 150 ||
+            Math.Abs(mixed.Skills.Effective(Skill.Stab).Cooldown - .24) > .001 ||
+            Math.Abs(mixed.Skills.Effective(Skill.Frostbolt).Cooldown - .7 / 1.5) > .001 ||
+            SavedGear.From(focus).Restore().Bonus != focus.Bonus) throw new Exception("Typed stat isolation");
         var weaponRandom = new Random(41);
         foreach (var role in Enum.GetValues<Archetype>())
         {
@@ -225,7 +234,7 @@ public partial class HollowTest : Node
                     Archetype.Ranger => type is WeaponType.Bow or WeaponType.Dagger or WeaponType.Claw,
                     _ => type is WeaponType.Wand or WeaponType.Sceptre or WeaponType.Staff
                 };
-                if (item.Attribute != null || item.Bonus != new Bonus(Power: item.Bonus.Power) ||
+                if (item.Attribute != null || item.Rolls.Single().Stat != (Weapons.Caster(type) ? GearStat.SpellDamage : GearStat.PhysicalDamage) ||
                     !hero.Store(item) || hero.Toggle(item) != allowed)
                     throw new Exception($"Unexpected {role} requirement for {type}");
                 if (allowed) hero.Toggle(item);
@@ -234,7 +243,7 @@ public partial class HollowTest : Node
         }
         var veteran = new CharacterBuild();
         while (veteran.Level < 7) veteran.RewardKill(4);
-        var heavyAxe = new Gear("Heavy axe", GearSlot.Weapon, new(Power: 5), requiredLevel: 7, twoHanded: true, weapon: WeaponType.Axe);
+        var heavyAxe = new Gear("Heavy axe", GearSlot.Weapon, new(PhysicalDamage: 5), requiredLevel: 7, twoHanded: true, weapon: WeaponType.Axe);
         veteran.CollectGold(1);
         veteran.Store(heavyAxe);
         if (veteran.Toggle(heavyAxe)) throw new Exception("Ignored STR requirement");
@@ -253,6 +262,11 @@ public partial class HollowTest : Node
             if (!rolled.SetEquals(expected)) throw new Exception("Incomplete weapon drop pool");
             foreach (var type in expected)
             {
+                var rare = Crafting.Roll(GearSlot.Weapon, Quality.Rare, weaponRandom, twoHanded: heavy, weapon: type);
+                if (rare.Bonus.MoveSpeed != 0 || (Weapons.Caster(type)
+                    ? rare.Bonus.CastSpeed == 0 || rare.Bonus.AttackSpeed != 0
+                    : rare.Bonus.AttackSpeed == 0 || rare.Bonus.CastSpeed != 0))
+                    throw new Exception($"Incorrect speed roll for {type}");
                 var piece = Crafting.Roll(GearSlot.Weapon, Quality.Common, weaponRandom, twoHanded: heavy, weapon: type);
                 if (piece.SocketCount != (heavy ? 6 : 3) || !piece.TypeLabel.Contains(type.ToString()) ||
                     Crafting.Reforge(piece, Orb.Transmutation, weaponRandom).Weapon != type)
@@ -346,7 +360,7 @@ public partial class HollowTest : Node
         {
             if (!b.MakeOrb(orb) || !b.ApplyOrb(orb, blade) || b.Count(orb) != 0) throw new Exception($"Failed {orb}");
             var next = b.Worn(GearSlot.Weapon)!;
-            if (next.Bonus == blade.Bonus || b.Skills.Source(Skill.Frost) != next || b.Damage != 10 + next.Bonus.Power)
+            if (next.Bonus == blade.Bonus || b.Skills.Source(Skill.Frost) != next || b.Damage != 10 + next.Bonus.PhysicalDamage)
                 throw new Exception("Reforge lost links or stats");
             blade = next;
         }
@@ -453,7 +467,7 @@ public partial class HollowTest : Node
         build.Recycle(build.Items[0]);
         if (build.Materials != new Materials(5,3)) throw new Exception("Rare salvage failed");
         while (!build.BagFull)
-            build.Store(new Gear("Spare", GearSlot.Weapon, new Bonus(Power: 1)));
+            build.Store(new Gear("Spare", GearSlot.Weapon, new Bonus(PhysicalDamage: 1)));
         var original = build.Items[0];
         build.Toggle(original);
         build.Store(new Gear("Replacement", original.Slot, new Bonus(Guard: 2)));
@@ -465,7 +479,7 @@ public partial class HollowTest : Node
             throw new Exception("Full bag consumed materials");
         build.Sell(build.Items[0]);
         var result = build.Craft(GearSlot.Charm, Quality.Rare);
-        if (result is not { Quality: Quality.Rare, Bonus: { Power: > 0, Guard: > 0, Haste: > 0 } } ||
+        if (result is not { Quality: Quality.Rare, Bonus: { PhysicalDamage: > 0, Guard: > 0, MoveSpeed: > 0 } } ||
             build.Materials != default) throw new Exception("Rare crafting failed");
 
         int lastGold = 0, lastGear = 0, lastRare = 0;

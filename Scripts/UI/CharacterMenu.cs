@@ -30,15 +30,19 @@ public partial class CharacterMenu : CenterContainer
     {
         AddChild(_canvas);
         _canvas.AddChild(_title);
+        // Center the title column in the 600-unit panel to the right of the artwork.
+        _title.Position = new(10, 0);
         _canvas.AddChild(_creator);
         Caption(_title, "D A R K   A R P G", 770, 206, 42);
         Caption(_title, $"{Crypt.EndlessThreshold} WAVES   ·   THEN ENDLESS", 770, 276, 15);
         _continue = ActionButton(_title, "Continue", 770, 322, 400, () => Continue?.Invoke(_saves[_index].Path), true);
-        _continue.AddThemeFontSizeOverride("font_size", 16);
+        _continue.ClipText = true;
+        _continue.Alignment = HorizontalAlignment.Center;
         _previous = ActionButton(_title, "PreviousRun", 710, 322, 48, () => SelectRun(-1));
         _previous.Text = "‹";
         _next = ActionButton(_title, "NextRun", 1182, 322, 48, () => SelectRun(1));
         _next.Text = "›";
+        _previous.Size = _next.Size = new(48, 52);
         _notice = Caption(_title, "", 770, 524);
         _newGame = ActionButton(_title, "New Character", 770, 390, 400, () =>
         {
@@ -91,7 +95,14 @@ public partial class CharacterMenu : CenterContainer
     private void SelectRun(int step)
     {
         _index = (_index + step + _saves.Count) % _saves.Count;
-        _continue.Text = $"Continue\n{_saves[_index].Label}";
+        string label = _saves[_index].Label;
+        var font = _continue.GetThemeFont("font");
+        int size = 16;
+        while (size > 11 && font.GetStringSize(label, fontSize: size).X > 374) size--;
+        _continue.AddThemeFontSizeOverride("font_size", size);
+        _continue.Text = (_saves.Count > 1 ? $"Continue   ·   {_index+1} / {_saves.Count}" : "Continue") + "\n" + label;
+        _continue.Size = new(400, 52);
+        _continue.TooltipText = label;
         _continue.GrabFocus();
     }
 
@@ -149,9 +160,14 @@ public partial class CharacterMenu : CenterContainer
         button.ButtonPressed = selected;
     }
 
-    private static Label Caption(Control parent, string text, int x, int y, int size = 14)
+    private Label Caption(Control parent, string text, int x, int y, int size = 14)
     {
         var label = new Label { Text = text, Position = new(x,y), Modulate = Gold };
+        if (parent == _title)
+        {
+            label.Size = new(400, 0);
+            label.HorizontalAlignment = HorizontalAlignment.Center;
+        }
         label.AddThemeFontSizeOverride("font_size", size);
         parent.AddChild(label);
         return label;

@@ -283,7 +283,7 @@ public partial class ServicePanel : ColorRect
             icon.Disabled = owned || Build.BagFull || Build.Funds < info.Price;
             icon.AccessibilityName = info.Name;
             icon.TooltipText = $"{info.Name}   ·   {info.Price} gold   ·   {book.ActiveGem(skill)?.Progress ?? "Lv 1"}\n" +
-                $"{info.Description}\n{book.Preview(skill, _player.Stats, Build.Damage)}   ·   {info.Mana} mana   ·   {info.Cooldown:0.##}s";
+                $"{info.Description}\n{book.Preview(skill, _player.Stats, Build.DamageFor(skill))}   ·   {info.Mana} mana   ·   {info.Cooldown:0.##}s";
             icon.Draw += () =>
             {
                 icon.DrawSetTransform(new(29,29));

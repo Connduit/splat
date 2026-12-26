@@ -7,19 +7,39 @@ public partial class AttackEffect : Node2D
     public Vector2 Offset { get; init; }
     private float _age;
 
+    private bool IsArrow => Attack == BasicAttack.Pierce && Tint == null;
+
     public override void _Process(double delta)
     {
         _age += (float)delta / .24f;
         if (_age >= 1) QueueFree();
         else
         {
-            Modulate = new Color(1,1,1,1-_age);
+            Modulate = new Color(1,1,1,IsArrow ? Mathf.Min(1, (1-_age)*6) : 1-_age);
             QueueRedraw();
         }
     }
 
     private Color EffectColor(string fallback, float alpha = 1) =>
         Tint is Color tint ? new Color(tint, alpha) : new Color(fallback);
+
+    private void DrawArrow()
+    {
+        float length = Offset.Length();
+        float travel = Mathf.Min(1, _age * 1.14f);
+        var tip = Offset * travel + Vector2.Up * (1-travel) * (18 + 36 * travel);
+        var tangent = Offset + Vector2.Down * (72 * travel - 18);
+        float scale = Mathf.Min(1, length / 42);
+        DrawSetTransform(tip, tangent.Angle(), Vector2.One * scale);
+        DrawLine(new(-42,0), new(-6,0), new Color("25171a"), 5, true);
+        DrawLine(new(-42,0), new(-6,0), new Color("e9b36e"), 2, true);
+        DrawColoredPolygon([new(0,0),new(-14,-6),new(-10,0),new(-14,6)], new Color("657991"));
+        DrawColoredPolygon([new(0,0),new(-14,-6),new(-10,0)], new Color("edf6ff"));
+        for (int side = -1; side <= 1; side += 2)
+            DrawColoredPolygon([new(-29,0),new(-36,5*side),new(-45,5*side),new(-40,0)],
+                side < 0 ? new Color("ffefc5") : new Color("c05035"));
+        DrawLine(new(-15,-2), new(-15,2), Colors.Ivory, 3);
+    }
 
     public override void _Draw()
     {
@@ -48,6 +68,11 @@ public partial class AttackEffect : Node2D
         if (Attack.Line)
         {
             if (Offset.IsZeroApprox()) return;
+            if (IsArrow)
+            {
+                DrawArrow();
+                return;
+            }
             DrawLine(Vector2.Zero, Offset, EffectColor("43ddb369", .45f), 9, true);
             DrawLine(Vector2.Zero, Offset, EffectColor("d6ffbe"), 2, true);
             var tip = Offset * Mathf.Min(1, .25f + _age * 3);
@@ -59,7 +84,6 @@ public partial class AttackEffect : Node2D
                 DrawLine(tip-shaft, tip+shaft, Colors.White, 3, true);
                 return;
             }
-            if (Tint == null) DrawLine(tip - shaft * 2, tip, new Color("edf9ab"), 3, true);
             DrawColoredPolygon([tip, tip-shaft.Rotated(.36f), tip-shaft.Rotated(-.36f)], Colors.Ivory);
             return;
         }

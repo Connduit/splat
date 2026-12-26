@@ -16,7 +16,10 @@ public partial class Refuge : Node
     private WalkerInput _input = null!;
     private Battle? _battle;
     private Label _status = null!, _goal = null!;
-    private ProgressBar _life = null!, _xp = null!;
+    private ResourcePool _xp = null!;
+    private Hideout? _home;
+    private bool _visiting;
+    private Relic? _stock;
     private bool _active;
     private int _page;
     private const string Gold = "f1c887", Ice = "86e4d4";
@@ -39,6 +42,7 @@ public partial class Refuge : Node
     private void Screen(bool dim = true)
     {
         _active = false;
+        _visiting = false;
         if (_world != null) _world.ProcessMode = ProcessModeEnum.Disabled;
         _panel?.QueueFree();
         _panel = new Control { Size = new(1280, 720) };
@@ -87,59 +91,131 @@ public partial class Refuge : Node
     private void Town()
     {
         _world?.QueueFree();
-        _world = null;
         _battle = null;
-        Screen();
-        _panel.Draw += DrawSky;
-        Text("D A R K   /   A R P G       •       T H E   R E F U G E", 65, 36, 15, Gold);
-        Text("The Hollow Vigil", 60, 63, 47);
-        Text($"LEVEL  {_hero.Level}     •     {_hero.XP % 30} / 30 XP     •     MASTERY  {_hero.Mastery}", 705, 63, 17, Ice);
-        Text($"{_hero.Gold}   GOLD", 1090, 63, 18, Gold);
-        Box(62, 155, 503, 502);
-        Text("01     /     EXPEDITIONS", 90, 181, 17, Gold);
-        Text("Clear each room and reach the blue gate.", 90, 218);
-        Text("Death forfeits the haul. Secured gear stays.", 90, 244);
-        Button("The Vigil    ·    Campaign", 90, 295, 445, () => Start(Route.Vigil), true);
-        Text("One arena   /   Defeat the Warden to unlock maps", 92, 355, 15);
-        Button("Ash Vault    ·    Dungeon", 90, 403, 445, () => Start(Route.Vault));
-        Text("2–4 chambers   /   Shifting pillars and exits", 92, 463, 15);
-        Button(_hero.Maps ? "Eclipse    ·    Endgame map" : "Eclipse    ·    Locked", 90, 511, 445, () => Start(Route.Eclipse)).Disabled = !_hero.Maps;
-        Text("+50% damage taken   /   Double gold   /   Extra packs", 92, 571, 15);
-        Box(588, 155, 630, 502);
-        Text("02     /     LOADOUT", 616, 181, 17, Gold);
-        var a = _hero.Stats;
-        Text($"STR  {a.Strength}     DEX  {a.Dexterity}     INT  {a.Intelligence}       •       {_hero.Health} life     {_hero.Damage} damage", 616, 220);
-        Text(_hero.Weapon?.ToString() ?? "Apprentice focus   •   Arcane bolt + auto seeker", 616, 257, 18, Ice);
-        if (_hero.Weapon is Relic wand)
-            Text($"Socket   /   {(wand.Socket == Support.None ? "Empty" : SkillBook.SupportName(wand.Socket))}    •    Modify in armory", 616, 289, 15, Gold);
-        Text($"PASSIVES     /     {_hero.Points} available", 616, 327, 16, Gold);
-        Button($"Vitality  {_hero.Vitality}    +10 life", 616, 367, 275, () => Commit(_hero with { Vitality = _hero.Vitality + 1 }, Town)).Disabled = _hero.Points <= 0;
-        Button($"Focus  {_hero.Focus}    +2 damage", 905, 367, 280, () => Commit(_hero with { Focus = _hero.Focus + 1 }, Town)).Disabled = _hero.Points <= 0;
-        Button($"Armory    ·    {_hero.Pack.Length} carried    /    {_hero.Bank.Length} stored", 616, 465, 569, () => Inventory(false));
-        Button("Forge a rolled wand    ·    25 gold", 616, 536, 569, () => Commit(_hero.Forge(Random.Shared), Town)).Disabled = _hero.Gold < 25;
-        Text("WASD   Move       /       Mouse   Aim       /       Hold RMB   Fire       /       E   Enter gate       /       Esc   Pause", 65, 676, 15);
+        _home = new Hideout { Maps = _hero.Maps };
+        _world = _home;
+        AddChild(_home);
+        _walker = _home.Player;
+        _stock = Relic.Make(Random.Shared, _hero.Level);
+        Explore();
     }
 
-    private void DrawSky()
+    private void Explore()
     {
-        var rng = new Random(141);
-        for (int i = 0; i < 70; i++)
+        Screen(false);
+        _home!.ProcessMode = ProcessModeEnum.Inherit;
+        _active = true;
+        Box(24, 22, 232, 65, "100e1adf");
+        Text("THE REFUGE", 42, 29, 18, Gold);
+        Text($"Safe area    ·    Level {_hero.Level}    ·    {_hero.Gold}g", 42, 56, 14, Ice);
+        Box(310, 650, 660, 46, "100e1ae8");
+        _goal = Text("", 310, 661, 16);
+        _goal.Size = new(660, 24);
+        _goal.HorizontalAlignment = HorizontalAlignment.Center;
+        _page = 0;
+    }
+
+    private void Approach(bool interact)
+    {
+        var target = _home!.Target();
+        if (target is Waygate gate)
         {
-            float x = rng.Next(1280), h = rng.Next(40, 400);
-            _panel.DrawColoredPolygon([new(x - 80, 720), new(x, h + 40), new(x + 16, h), new(x + 60, 720)], new Color("55314222"));
+            _goal.Text = gate.Locked ? gate.Hint : $"[E]  Enter   •   {gate.Hint}";
+            if (!gate.Locked && (interact || gate.Position.DistanceTo(_walker.Position) < 28))
+            {
+                _sound.Play("gate");
+                _home = null;
+                Start(gate.Route);
+            }
         }
-        for (int i = 0; i < 180; i++)
-            _panel.DrawCircle(new(rng.Next(1280), rng.Next(720)), rng.Next(1, 3), new Color("eda96850"));
+        else if (target is Resident npc)
+        {
+            _goal.Text = "[E]   " + npc.Title + "     •     " + (npc.Role switch
+            {
+                Service.Merchant => "Buy and sell",
+                Service.Smith => "Forge and recycle",
+                Service.Caller => "Attributes and passives",
+                _ => "Equipment and bank"
+            });
+            if (!interact) return;
+            switch (npc.Role)
+            {
+                case Service.Merchant: Shop(true); break;
+                case Service.Smith: Shop(false); break;
+                case Service.Caller: Guide(); break;
+                case Service.Chest: Inventory(false); break;
+            }
+        }
+        else _goal.Text = "WASD   Move      •      E   Interact      •      I   Armory      •      Walk into a portal";
+    }
+
+    private void ServiceScreen(string title)
+    {
+        Screen();
+        _visiting = true;
+        Text(title, 115, 44, 32, Gold);
+        Text($"{_hero.Gold} gold    ·    {_hero.Shards} shards", 450, 57, 16, Ice);
+        Button("Close    [Esc]", 910, 45, 240, Explore);
+    }
+
+    private void Guide()
+    {
+        ServiceScreen("Vey   /   Guide");
+        Box(242, 170, 796, 369);
+        Text($"Level {_hero.Level}    •    {_hero.XP % 30} / 30 XP    •    Mastery {_hero.Mastery}", 287, 205, 22, Gold);
+        var a = _hero.Stats;
+        Text($"STR  {a.Strength}     DEX  {a.Dexterity}     INT  {a.Intelligence}       •       {_hero.Health} life     {_hero.Damage} damage", 287, 251);
+        Text($"{_hero.Points} passive points available", 287, 312, 18, Ice);
+        Button($"Vitality  {_hero.Vitality}    +10 life", 287, 355, 335, () => Commit(_hero with { Vitality = _hero.Vitality + 1 }, Guide)).Disabled = _hero.Points <= 0;
+        Button($"Focus  {_hero.Focus}    +2 damage", 650, 355, 330, () => Commit(_hero with { Focus = _hero.Focus + 1 }, Guide)).Disabled = _hero.Points <= 0;
+        Text("Clear each chamber, then press E at the final gate to secure your haul.", 287, 447);
+        Text("Ember and Echo together turn your bolt into three shots.", 287, 479);
+    }
+
+    private void Shop(bool sell)
+    {
+        ServiceScreen(sell ? "Mara   /   Trade" : "Bram   /   Forge");
+        if (sell)
+        {
+            var offer = _stock!;
+            Text(offer.ToString(), 115, 143, 18, Ice);
+            Button($"Buy    {Profile.Price(offer)}g", 910, 130, 240, () => Commit(_hero.Buy(offer), () =>
+            {
+                _stock = Relic.Make(Random.Shared, _hero.Level);
+                Shop(true);
+            }), true).Disabled = _hero.Gold < Profile.Price(offer);
+        }
+        else
+        {
+            Button("Forge a wand   ·   25 gold", 115, 130, 500, () => Commit(_hero.Forge(Random.Shared), () => Shop(false)), true).Disabled = _hero.Gold < 25;
+            Button("Forge a wand   ·   3 shards", 650, 130, 500, () => Commit(_hero.Forge(Random.Shared, true), () => Shop(false))).Disabled = _hero.Shards < 3;
+        }
+        Text(sell ? "SELL FROM PACK" : "RECYCLE FROM PACK", 115, 218, 16, Gold);
+        Text("Equipped and socketed gear is protected.", 465, 218, 16);
+        _page = Math.Clamp(_page, 0, Math.Max(0, (_hero.Pack.Length - 1) / 5));
+        int y = 261;
+        foreach (var item in _hero.Pack.Skip(_page * 5).Take(5))
+        {
+            Box(115, y, 1035, 62);
+            Text(item.ToString(), 135, y + 18, 17, item.Unique ? Gold : Ice);
+            bool locked = item.Id == _hero.Equipped || item.Socket != Support.None;
+            string action = sell ? $"Sell   +{Profile.Price(item) / 2}g" : $"Recycle   +{(item.Unique ? 2 : 1)} shard";
+            Button(locked ? "Protected" : action, 910, y + 5, 220, () => Commit(_hero.Salvage(item.Id, sell), () => Shop(sell))).Disabled = locked;
+            y += 66;
+        }
+        if (_hero.Pack.Length == 0) Text("Your pack is empty.", 115, 280);
+        Button("Previous", 115, 617, 220, () => { _page--; Shop(sell); }).Disabled = _page == 0;
+        Button("Next", 930, 617, 220, () => { _page++; Shop(sell); }).Disabled = _hero.Pack.Length <= 5 * (_page + 1);
     }
 
     private void Inventory(bool bank)
     {
-        Screen();
+        ServiceScreen(bank ? "Bank" : "Armory");
         var items = bank ? _hero.Bank : _hero.Pack;
         _page = Math.Clamp(_page, 0, Math.Max(0, (items.Length - 1) / 7));
-        Text(bank ? "Bank" : "Armory", 115, 44, 36, Gold);
+        Text(_hero.Weapon is Relic held ? $"Equipped   •   {held}   /   Socket   {held.Socket}" : "Equipped   •   Apprentice focus", 115, 101, 15, Ice);
         Button(bank ? "Show pack" : "Show bank", 680, 45, 205, () => { _page = 0; Inventory(!bank); });
-        Button("Back to refuge", 910, 45, 240, Town);
+
         int y = 137;
         foreach (var item in items.Skip(_page * 7).Take(7))
         {
@@ -193,48 +269,76 @@ public partial class Refuge : Node
         Resume();
     }
 
-    private ProgressBar Bar(int x, int y, int width, string color)
-    {
-        var bar = new ProgressBar { Position = new(x, y), Size = new(width, 9), ShowPercentage = false };
-        bar.AddThemeStyleboxOverride("fill", MenuStyle.Frame(color, color));
-        bar.AddThemeStyleboxOverride("background", MenuStyle.Frame("322838", "322838"));
-        _panel.AddChild(bar);
-        return bar;
-    }
-
     private void Resume()
     {
         Screen(false);
         _world!.ProcessMode = ProcessModeEnum.Inherit;
         _active = true;
-        Box(22, 18, 1236, 80, "100e1ae8");
-        _status = Text("", 43, 29, 17, Gold);
+        var b = _battle!;
+        var r = b.Run;
+        Box(22, 20, 257, 68, "100e1ada");
+        string title = r.Route switch { Route.Vigil => "The Vigil", Route.Vault => "Ash Vault", _ => "Eclipse" };
+        Text($"{title}   ·   {r.Room + 1} / {r.Rooms}", 39, 28, 18, Gold);
+        _status = Text("", 39, 55, 15);
 
-        _life = Bar(43, 65, 290, "dc5563");
-        _xp = Bar(355, 65, 290, "62d4bf");
-        Box(203, 650, 874, 46, "100e1ae8");
-        _goal = Text("", 222, 661, 16, Ice);
+        var bar = new Control { Name = "ActionBar", Position = new(360, 579), Size = new(560, 124) };
+        _panel.AddChild(bar);
+        bar.Draw += () =>
+        {
+            bar.DrawRect(new(62, 16, 436, 92), new Color("100e16f2"));
+            bar.DrawRect(new(62, 16, 436, 92), new Color("906843"), false, 2);
+            bar.DrawLine(new(280, 31), new(280, 93), new Color("664331"));
+            DrawSkill(bar, new(158, 62), new Color("ffa947"), r.Evolved ? 3 : 1);
+            DrawSkill(bar, new(315, 62), new Color("6adff7"), b.Hero.Weapon?.Unique == true ? 2 : 1);
+        };
+        _xp = new ResourcePool(r.Threshold);
+        GameHud.AddOrb(bar, "Life", b.Life, 0, new Color("d32842"));
+        GameHud.AddOrb(bar, "Run XP", _xp, 436, new Color("237dea"));
+        Text(r.Evolved ? "Triad" : "Bolt", 549, 616, 18, Gold);
+        Text("RMB", 550, 646, 13);
+        Text("Seeker", 706, 616, 18, Ice);
+        Text("AUTO", 707, 646, 13);
+        Box(604, 564, 72, 28, "100e16f7", "906843");
+        var level = Text($"LV  {r.Level}", 604, 568, 14, Gold);
+        level.Size = new(72, 20);
+        level.HorizontalAlignment = HorizontalAlignment.Center;
+        _goal = Text("", 400, 514, 17, Ice);
+        _goal.Size = new(480, 26);
+        _goal.HorizontalAlignment = HorizontalAlignment.Center;
         UpdateHud();
+    }
+
+    private static void DrawSkill(Control bar, Vector2 center, Color tint, int bolts)
+    {
+        bar.DrawCircle(center, 24, new Color("252131"));
+        bar.DrawArc(center, 24, 0, Mathf.Tau, 48, tint, 1.5f, true);
+        for (int i = 0; i < bolts; i++)
+        {
+            var d = Vector2.Right.Rotated(-.8f + (i - (bolts - 1) * .5f) * .65f);
+            bar.DrawLine(center - d * 13, center + d * 10, tint, 3, true);
+            bar.DrawCircle(center + d * 10, 5, tint);
+            bar.DrawCircle(center + d * 10, 2, Colors.White);
+        }
     }
 
     private void UpdateHud()
     {
         var b = _battle!;
         var r = b.Run;
-        _life.MaxValue = b.Life.Maximum;
-        _life.Value = b.Life.Current;
-        _xp.MaxValue = r.Threshold;
-        _xp.Value = r.XP;
-        _status.Text = $"LIFE   {b.Life.Current} / {b.Life.Maximum}         RUN   {r.Level}     XP   {r.XP}/{r.Threshold}          {r.Route}   {r.Room + 1}/{r.Rooms}       •       {r.Kills} slain       •       Pending   {r.Gold} gold   /   {r.Loot.Count} gear";
-        var delta = b.Map.Gate - _walker.Position;
-        _goal.Text = b.Cleared
-            ? $"GATE    {(delta.Length() < 68 ? "Press E" : $"Walk {Mathf.RoundToInt(delta.Length())} px  {"→↘↓↙←↖↑↗"[(Mathf.RoundToInt(delta.Angle() * 4 / Mathf.Pi) + 8) % 8]}")}    /    {(r.Room + 1 == r.Rooms ? "Extract rewards" : "Next chamber")}     •     Collect green shards for XP"
-            : $"Hold RMB to shoot     /     Dodge red circles     /     {(r.Evolved ? "TRIAD active" : "Ember + Echo → Triad")}     /     Esc  Pause";
+        if (_xp.Maximum != r.Threshold) _xp.Resize(r.Threshold);
+        if (_xp.Current != r.XP) _xp.SetCurrent(r.XP);
+        _status.Text = $"{r.Kills} slain    •    {r.Gold}g    •    {r.Loot.Count} gear";
+        if (!b.Cleared) return;
+        var offset = b.Map.Gate - _walker.Position;
+        string hint = offset.Length() < 68 ? "[E]" : $"{"→↘↓↙←↖↑↗"[(Mathf.RoundToInt(offset.Angle() * 4 / Mathf.Pi) + 8) % 8]}  {Mathf.RoundToInt(offset.Length())} px";
+        _goal.Text = $"{hint}    ·    {(r.Room + 1 == r.Rooms ? "Extract rewards" : "Next chamber")}";
     }
 
     public override void _PhysicsProcess(double delta)
     {
-        if (!_active || _battle == null) return;
+        if (!_active) return;
+        if (_home != null) { Approach(false); return; }
+        if (_battle == null) return;
         var b = _battle;
         var r = b.Run;
         b.Tick((float)delta, _walker.Position, _walker.AimDirection, _input.Fire);
@@ -280,7 +384,16 @@ public partial class Refuge : Node
 
     public override void _UnhandledKeyInput(InputEvent @event)
     {
-        if (!_active || _battle == null || @event is not InputEventKey { Pressed: true, Echo: false } key) return;
+        if (@event is not InputEventKey { Pressed: true, Echo: false } key) return;
+        if (_visiting && key.Keycode == Key.Escape) { Explore(); return; }
+        if (!_active) return;
+        if (_home != null)
+        {
+            if (key.Keycode is Key.E or Key.Space) Approach(true);
+            if (key.Keycode == Key.I) Inventory(false);
+            return;
+        }
+        if (_battle == null) return;
         var b = _battle;
         var r = b.Run;
         if (key.Keycode == Key.Escape)

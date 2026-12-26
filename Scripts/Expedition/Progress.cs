@@ -129,8 +129,33 @@ public sealed record Profile
         };
     }
 
-    public Profile Forge(Random rng) => Gold < 25 ? this :
-        this with { Gold = Gold - 25, Pack = [.. Pack, Relic.Make(rng, Level)] };
+    public int Shards { get; init; }
+    public Profile Forge(Random rng, bool useShards = false)
+    {
+        if (useShards ? Shards < 3 : Gold < 25) return this;
+        return this with
+        {
+            Gold = Gold - (useShards ? 0 : 25),
+            Shards = Shards - (useShards ? 3 : 0),
+            Pack = [.. Pack, Relic.Make(rng, Level)]
+        };
+    }
+
+    public static int Price(Relic item) => item.Unique ? 20 : 9 + item.Roll.Value;
+    public Profile Buy(Relic item) => Gold < Price(item) || Pack.Concat(Bank).Any(x => x.Id == item.Id)
+        ? this : this with { Gold = Gold - Price(item), Pack = [.. Pack, item] };
+
+    public Profile Salvage(Guid id, bool sell)
+    {
+        var item = Pack.FirstOrDefault(x => x.Id == id);
+        if (item == null || Equipped == id || item.Socket != Support.None) return this;
+        return this with
+        {
+            Pack = Pack.Where(x => x.Id != id).ToArray(),
+            Gold = Gold + (sell ? Price(item) / 2 : 0),
+            Shards = Shards + (sell ? 0 : item.Unique ? 2 : 1)
+        };
+    }
 
     public static Profile Load(string path)
     {

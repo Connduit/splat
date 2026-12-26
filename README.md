@@ -21,11 +21,13 @@ Alternatively run `godot-mono --editor --path .` and press F5. The Compatibility
 
 ## Play the hybrid build
 
-1. Choose **The Vigil** for the first encounter. Walk with WASD or arrows, point with the mouse and hold right-click to fire. A blue seeker also fires at a nearby visible enemy. The red circles shrink toward impact. Move clear before they close.
+1. Walk around the safe Refuge with WASD or the arrow keys. Enter the amber **The Vigil** portal on the left by walking into it or pressing **E** nearby. In combat, aim with the mouse and hold right-click to fire. A blue seeker also fires at a nearby visible enemy. The red circles shrink toward impact. Move clear before they close.
 2. Collect green shards for run XP and healing. Pick one of three upgrades each run level. Combine Ember and Echo to evolve your manual attack into Triad. Esc pauses the encounter and offers a way to abandon it.
 3. Clear the packs and defeat the Warden. Follow the gate indicator and press **E** nearby. The last gate secures gold, gear, permanent XP and mastery. Death, abandoning or closing mid-run loses pending progress.
-4. Spend a permanent point on Vitality or Focus. Open the armory to equip a wand, replace its support with gold or transfer it to the bank. Forging costs 25 gold. Twin Sun is a possible boss drop that doubles seeker projectiles.
+4. Back in the Refuge, approach a resident and press **E** or **Space**. Mara buys and sells wands. Bram recycles gear and forges a wand for 25 gold or three shards. Equipped and socketed gear is protected from sale and recycling. Vey allocates permanent points to Vitality or Focus. Open the chest or press **I** to equip gear, replace supports and access the bank. Press **Esc** to close a service.
 5. Try **Ash Vault** for two to four connected chambers. Extract from The Vigil to unlock **Eclipse** with extra enemies, increased incoming damage and double gold.
+
+The red orb shows life and the blue orb tracks XP toward the next run level. The center bar shows manual and automatic abilities. Twin Sun is a possible boss drop that doubles seeker projectiles.
 
 The single expedition profile uses `user://expedition-v1.json`. Town changes and extraction are saved immediately. Unfinished runs are never saved. Earlier survival characters remain separate. See [design](Docs/GAME_DESIGN.md), [roadmap](Docs/ROADMAP.md) and [performance measurements](Docs/HORDE_BENCH.md).
 

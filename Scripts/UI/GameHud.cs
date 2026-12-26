@@ -231,7 +231,7 @@ public partial class GameHud : Control
         return label;
     }
 
-    private static void AddOrb(Control bar, string name, ResourcePool pool, int x, Color tint, Player? shieldOwner = null)
+    internal static void AddOrb(Control bar, string name, ResourcePool pool, int x, Color tint, Player? shieldOwner = null)
     {
         var orb = new Control { Name = name, Position = new(x, 0), Size = new(124, 124) };
         bar.AddChild(orb);

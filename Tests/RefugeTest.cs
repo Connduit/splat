@@ -27,6 +27,16 @@ public partial class RefugeTest : Node
         _stage++;
     }
 
+    private void Interact(string place)
+    {
+        var home = Find<Hideout>()!;
+        home.Player.Position = home.GetNode<Node2D>(place).Position + Vector2.Down * 50;
+        _game._UnhandledKeyInput(new InputEventKey { Keycode = Key.E, Pressed = true });
+    }
+
+    private void ClosePanel() =>
+        _game._UnhandledKeyInput(new InputEventKey { Keycode = Key.Escape, Pressed = true });
+
     public override void _PhysicsProcess(double delta)
     {
         try
@@ -35,7 +45,15 @@ public partial class RefugeTest : Node
             if (_ticks % 3 != 0) return;
             switch (_stage)
             {
-                case 0: Press("The Vigil"); break;
+                case 0:
+                    var home = Find<Hideout>()!;
+                    if (Find<FieldView>() != null || home.GetChildren().OfType<Resident>().Count() != 4)
+                        throw new InvalidOperationException("Unsafe or incomplete hideout");
+                    Interact("Eclipse");
+                    if (Find<FieldView>() != null) throw new InvalidOperationException("Bypassed map lock");
+                    home.Player.Position = home.GetNode<Waygate>("Vigil").Position;
+                    _stage++;
+                    break;
                 case 1:
                     _game._UnhandledKeyInput(new InputEventKey { Keycode = Key.Escape, Pressed = true });
                     _stage++;
@@ -55,8 +73,17 @@ public partial class RefugeTest : Node
                     _stage++;
                     break;
                 case 4: Press("Return to refuge"); break;
-                case 5: Press("Vitality"); break;
-                case 6: Press("Armory"); break;
+                case 5:
+                    if (Find<Hideout>()!.GetNode<Waygate>("Eclipse").Locked)
+                        throw new InvalidOperationException("Map still locked");
+                    Interact("Vey");
+                    Press("Vitality");
+                    break;
+                case 6:
+                    ClosePanel();
+                    Interact("Chest");
+                    _stage++;
+                    break;
                 case 7: Press("Equip"); break;
                 case 8: Press("Spell Power"); break;
                 case 9:
@@ -75,8 +102,34 @@ public partial class RefugeTest : Node
                 case 12:
                     if (Profile.Load(_save).Pack.Single().Socket != Support.SpellPower)
                         throw new InvalidOperationException("Withdrawal failed");
+                    ClosePanel();
+                    Interact("Mara");
+                    Press("Buy");
+                    break;
+                case 13:
+                    Press("Sell");
+                    break;
+                case 14:
+                    var sale = Profile.Load(_save);
+                    if (sale.Pack.Length != 1 || sale.Pack[0].Socket != Support.SpellPower || sale.Gold >= 34 || sale.Gold < 25)
+                        throw new InvalidOperationException("Merchant transaction failed");
+                    ClosePanel();
+                    Interact("Bram");
+                    Press("Forge a wand");
+                    break;
+                case 15:
+                    Press("Recycle");
+                    break;
+                case 16:
+                    var smith = Profile.Load(_save);
+                    if (smith.Shards != 1 || smith.Pack.Single().Socket != Support.SpellPower)
+                        throw new InvalidOperationException("Recycling failed");
+                    ClosePanel();
+                    Interact("Eclipse");
+                    if (Find<FieldView>()?.Fight.Run.Route != Route.Eclipse)
+                        throw new InvalidOperationException("Map entry failed");
                     File.Delete(_save);
-                    GD.Print("PASS Refuge UI, pause, gate, extraction, passive, equip, socket, bank and reload");
+                    GD.Print("PASS hideout, portals, trade, recycling, pause, gate, extraction, passive, equip, socket, bank and reload");
                     GetTree().Quit();
                     break;
             }

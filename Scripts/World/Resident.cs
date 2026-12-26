@@ -5,7 +5,8 @@ public enum Service { Merchant, Smith, Caller, Chest, Portal }
 public partial class Resident : Node2D
 {
     public Service Role { get; init; }
-    public string Title => Role switch
+    public string? Caption { get; init; }
+    public string Title => Caption ?? Role switch
     {
         Service.Portal => "World Buff Portal",
         Service.Chest => "Storage chest",

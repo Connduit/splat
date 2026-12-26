@@ -1203,6 +1203,14 @@ public partial class MenuTest : Node
                 throw new Exception("Level 5 should only grant shared points");
             Escape();
             var arena = main.GetNode<Crypt>("Crypt");
+            // The replacement arena's navigation region can sync after the first physics ticks.
+            var map = player.GetWorld2D().NavigationMap;
+            var merchantPosition = arena.GetNode<Resident>("Merchant").GlobalPosition;
+            for (int frame = 0; frame < 60; frame++)
+            {
+                if (NavigationServer2D.MapGetPath(map, new Vector2(0,96), merchantPosition, true).Length > 0) break;
+                await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+            }
             foreach (bool shop in new[] { false, true })
             {
                 var attacker = arena.GetNode<Hollow>(shop ? "East" : "North");

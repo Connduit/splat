@@ -24,9 +24,8 @@ internal static class SupportGrid
         rows.AddThemeConstantOverride("h_separation", 6);
         rows.AddThemeConstantOverride("v_separation", 6);
         scroll.AddChild(rows);
-        foreach (var support in Enum.GetValues<Support>())
+        foreach (var support in Enum.GetValues<Support>().Where(s => s != Support.None).OrderBy(SkillBook.AttributeOf))
         {
-            if (support == Support.None) continue;
             var row = new Control { Name = support.ToString(), CustomMinimumSize = new(58,58) };
             rows.AddChild(row);
             populate(row, support);
@@ -40,7 +39,7 @@ internal static class SupportGrid
             empty.Show();
             foreach (Control row in rows.GetChildren())
             {
-                row.Visible = row.Name.ToString().Contains(text.Trim().Replace(" ", ""), StringComparison.OrdinalIgnoreCase) ||
+                row.Visible = SkillBook.SupportName(Enum.Parse<Support>(row.Name.ToString())).Replace(" ", "").Contains(text.Trim().Replace(" ", ""), StringComparison.OrdinalIgnoreCase) ||
                     (row.Name == nameof(Support.GreaterMultipleProjectiles) && text.Trim().Equals("GMP", StringComparison.OrdinalIgnoreCase));
                 if (row.Visible) empty.Hide();
             }
@@ -50,17 +49,12 @@ internal static class SupportGrid
         Filter(query);
     }
 
-    internal static Color Tint(Support support) => new(support switch
+    internal static Color Tint(GearAttribute attribute) => new(attribute switch
     {
-        Support.Thrift or Support.Siphon => "62d3ff",
-        Support.Haste or Support.Ambush => "75f3bb",
-        Support.Rime or Support.Shatter => "b0eaff",
-        Support.Cull or Support.Drain => "ff8195",
-        Support.Focus => "cea0ff",
-        Support.Fork => "ffad70",
-        Support.Chain => "74dfff",
-        Support.GreaterMultipleProjectiles => "adf780",
-        _ => "ffc472"
+        GearAttribute.Str => "ff7373",
+        GearAttribute.Dex => "64e592",
+        GearAttribute.Int => "6eb1ff",
+        _ => throw new ArgumentOutOfRangeException(nameof(attribute))
     });
 
     internal static Button Icon(Control parent, string prefix, Support support, int count,
@@ -74,11 +68,11 @@ internal static class SupportGrid
             string.Join(", ", compatible.Select(s => SkillBook.Info(s).Name));
         string progress = shown == null ? "Lv 1" : shown.Progress;
         button.AccessibilityName = SkillBook.SupportName(support);
-        button.TooltipText = $"{SkillBook.SupportName(support)}   ·   {SkillBook.Price(support)} gold   ·   {progress}\n" +
+        button.TooltipText = $"{SkillBook.SupportName(support)} · {SkillBook.AttributeOf(support).ToString().ToUpperInvariant()}   ·   {SkillBook.Price(support)} gold   ·   {progress}\n" +
             $"{SkillBook.Description(support, shown?.Level ?? 1)}\nSupports {skills}";
         button.Draw += () =>
         {
-            Color tint = Tint(support);
+            Color tint = Tint(SkillBook.AttributeOf(support));
             if (button.Disabled) tint = tint.Darkened(.38f);
             var center = new Vector2(29,27);
             button.DrawCircle(center, 22, new Color("0e101b"));
@@ -101,6 +95,27 @@ internal static class SupportGrid
         void Stroke(params Vector2[] points) => canvas.DrawPolyline(points,tint,2.6f,true);
         switch (support)
         {
+            case Support.MeleePhysical:
+                Stroke(new(-11,11),new(11,-11),new(8,-2),new(-4,6));
+                Stroke(new(-11,0),new(0,11));
+                break;
+            case Support.IronGrip:
+                Stroke(new(-10,-8),new(-10,3),new(-3,12),new(6,12),new(11,2),new(11,-8),new(-10,-8));
+                for (int x = -5; x < 9; x += 5) Stroke(new(x,-9),new(x,1));
+                break;
+            case Support.FasterAttacks:
+                for (int x = -13; x <= 1; x += 7) Stroke(new(x,10),new(x+11,-10));
+                break;
+            case Support.ViciousProjectiles:
+                Stroke(new(-13,0),new(12,0),new(3,-9),new(3,9),new(12,0));
+                Stroke(new(-13,-6),new(-7,0),new(-13,6));
+                break;
+            case Support.FasterCasting:
+                Stroke(new(7,-14),new(-9,2),new(3,2),new(-6,14),new(10,-3),new(-1,-3),new(7,-14));
+                break;
+            case Support.SpellPower:
+                for (int i = 0; i < 8; i++) Stroke(Vector2.Zero, Vector2.Up.Rotated(i * Mathf.Pi / 4) * (i % 2 == 0 ? 15 : 9));
+                break;
             case Support.Fork:
                 Stroke(new(0,14),new(0,1),new(-11,-11));
                 Stroke(new(0,1),new(11,-11));

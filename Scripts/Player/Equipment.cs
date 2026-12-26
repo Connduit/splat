@@ -89,7 +89,7 @@ public sealed partial class CharacterBuild
     private readonly int[] _orbs = new int[Enum.GetValues<Orb>().Length];
     public int Count(Orb orb) => _orbs[(int)orb];
 
-    public IEnumerable<Gem> LooseGems => Skills.Owned.Where(g => !Skills.Socketed(g));
+    public IEnumerable<Gem> LooseGems => Skills.Owned.Where(g => !Skills.Socketed(g)).OrderBy(g => g.Attribute);
     public Gem? GemAt(int slot) => slot < PackedSlots ? null : LooseGems.ElementAtOrDefault(slot - PackedSlots);
     public int UsedSlots => PackedSlots + LooseGems.Count();
     private int PackedSlots => _items.Count + (Scrolls > 0 ? 1 : 0) + _orbs.Count(n => n > 0);

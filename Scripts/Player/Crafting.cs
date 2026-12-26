@@ -114,7 +114,7 @@ public static class Crafting
         _ => $"Ember {type.ToString().ToLowerInvariant()}"
     };
 
-    public static Gear Roll(GearSlot slot, Quality quality, Random random, int level = 1, bool twoHanded = false, GearAttribute? attribute = null, WeaponType? weapon = null)
+    public static Gear Roll(GearSlot slot, Quality quality, Random random, int level = 1, bool twoHanded = false, GearAttribute? attribute = null, WeaponType? weapon = null, FlaskKind? flaskKind = null)
     {
         int rarity = (int)quality;
         int scaling = (level - 1) / 4;
@@ -191,7 +191,7 @@ public static class Crafting
             return Gear.FromRolls(Name(slot, stat), slot, quality, level, rolls, attribute: stat);
         }
         if (kind != GearSlot.Flask) return Gear.FromRolls(Name(slot), slot, quality, level, rolls);
-        var type = (FlaskKind)random.Next(3);
+        var type = flaskKind ?? (FlaskKind)random.Next(3);
         var flask = Gear.FromRolls($"{type} flask", slot, quality, level, rolls);
         flask.Flask = type;
         return flask;

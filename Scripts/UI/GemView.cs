@@ -20,7 +20,7 @@ public partial class GemView : Panel
         SetAnchorsAndOffsetsPreset(LayoutPreset.Center, LayoutPresetMode.KeepSize);
         AddThemeStyleboxOverride("panel", Frame("15121c", "bd9058"));
         LabelAt(this, "LINKED GEMS", 32, 26, 24);
-        LabelAt(this, "Select a gem, then an empty socket. Click a filled socket to remove its gem.", 240, 34);
+        LabelAt(this, "Select a gem, then an empty socket. Right-click a gem to remove it.", 240, 34);
         ActionButton(this, "Close", 980, 15, 110, close);
         _hint = LabelAt(this, "", 32, 600);
         Refresh();
@@ -89,7 +89,7 @@ public partial class GemView : Panel
                 int x = 218 + 147 * i;
                 var gem = gear.Sockets[i];
                 if (i > 0) _page.AddChild(new ColorRect { Color = new("bb935f"), Position = new(x-12,y+25), Size = new(12,3) });
-                var button = Choice($"Socket{slot}{i}", gem == null ? "+ Empty" : $"{(gem.Modifier == Support.GreaterMultipleProjectiles ? "GMP" : gem.Name)}\n{gem.Progress}", x, y, 135, () =>
+                var button = Choice($"Socket{slot}{i}", gem == null ? "+ Empty" : $"{(gem.Modifier == Support.GreaterMultipleProjectiles ? "GMP" : gem.Modifier == Support.MeleePhysical ? "Melee Physical" : gem.Name)}\n{gem.Progress}", x, y, 135, () =>
                 {
                     if (gem != null && _player.Build.BagFull)
                     {
@@ -104,8 +104,11 @@ public partial class GemView : Panel
                     }
                     Refresh();
                 }, false);
-                if (gem != null) button.Modulate = gem.Active is Skill active
-                    ? new Color(SkillBook.Info(active).Color) : SupportGrid.Tint(gem.Modifier);
+                if (gem != null)
+                {
+                    button.ButtonMask = MouseButtonMask.Left | MouseButtonMask.Right;
+                    button.Modulate = SupportGrid.Tint(gem.Attribute);
+                }
                 button.AddThemeFontSizeOverride("font_size", 11);
                 if (gem?.Active is Skill skill) button.TooltipText = $"Supports · {Book.Linked(skill)}";
                 else if (gem != null)
@@ -116,13 +119,15 @@ public partial class GemView : Panel
             }
         }
         LabelAt(_page, "ACTIVE GEMS   /   Select a stored gem or assign a key", 32, 217);
-        foreach (var skill in Enum.GetValues<Skill>())
+        int row = 0;
+        foreach (var skill in SkillBook.SortedSkills)
         {
-            int y = 248 + (int)skill * 38;
+            int y = 248 + row++ * 38;
             var info = Book.Effective(skill);
             var gem = Book.ActiveGem(skill);
             var source = Book.Source(skill);
             var pick = Choice("Gem" + skill, gem == null ? info.Name : $"{info.Name} · {gem.Level}", 32, y, 142, () => Select(gem!), gem != null && _selected == gem);
+            pick.Modulate = SupportGrid.Tint(SkillBook.AttributeOf(skill));
             pick.Size = new(142,36);
             pick.TooltipText = $"{info.Description} {Book.Preview(skill, _player.Stats, _player.Build.DamageFor(skill))}";
             pick.AddThemeFontSizeOverride("font_size", 12);
@@ -141,7 +146,7 @@ public partial class GemView : Panel
                 bind.Size = new(44,36);
             }
         }
-        LabelAt(_page, "SUPPORTS   /   Green links are active", 600, 217);
+        LabelAt(_page, "SUPPORTS   /   Red STR   ·   Green DEX   ·   Blue INT", 600, 217);
         SupportGrid.Populate(_page, new(600,247), 492, 264, _supportQuery, value => _supportQuery = value, (row, support) =>
         {
             var gem = Book.Stored(support);

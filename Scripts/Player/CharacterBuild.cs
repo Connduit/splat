@@ -385,7 +385,11 @@ public sealed partial class CharacterBuild
             Experience -= NextLevel;
             Level++;
         }
-        if (Level > previous) LeveledUp?.Invoke();
+        if (Level > previous)
+        {
+            _sold.Clear();
+            LeveledUp?.Invoke();
+        }
         foreach (var flask in Flasks) flask.Charges = System.Math.Min(Gear.MaxCharges, flask.Charges + 1);
         FlasksChanged?.Invoke();
         Orb? overflow = null;
@@ -458,49 +462,36 @@ public sealed partial class CharacterBuild
     }
 
     public const int RefreshPrice = 5;
-    private readonly Dictionary<Stock, Gear?> _offers =
-        System.Enum.GetValues<Stock>().ToDictionary(stock => stock, Trade.Create);
-    public Gear? Offer(Stock stock) => _offers[stock];
+    private readonly HashSet<string> _sold = new();
+    public bool HasSoldBases => _sold.Count > 0;
+    public bool Available(Stock stock) => !_sold.Contains(stock.Id) &&
+        Trade.Catalog.Values.Any(group => group.Contains(stock));
 
     public bool RefreshStock()
     {
-        if (!SpendGold(RefreshPrice)) return false;
-        foreach (var stock in new[] { Stock.Blade, Stock.Mail, Stock.Charm, Stock.Greatsword })
-        {
-            var old = _offers[stock]!;
-            Gear next;
-            do
-            {
-                var quality = System.Random.Shared.Next(5) == 0 ? Quality.Rare : Quality.Magic;
-                next = Crafting.Roll(old.Slot, quality, System.Random.Shared, Level, old.TwoHanded);
-            } while (next.Bonus == old.Bonus);
-            _offers[stock] = next;
-        }
+        if (_sold.Count == 0 || !SpendGold(RefreshPrice)) return false;
+        _sold.Clear();
         Rewarded?.Invoke($"Stock refreshed  −{RefreshPrice} gold");
+        return true;
+    }
+
+    public const int RefillPrice = 3;
+    public bool Refill()
+    {
+        if (!CanRefill || !SpendGold(RefillPrice)) return false;
+        foreach (var flask in Flasks) flask.Charges = Gear.MaxCharges;
+        FlasksChanged?.Invoke();
+        Rewarded?.Invoke($"Refilled flasks  −{RefillPrice} gold");
         return true;
     }
 
     public bool Buy(Stock stock)
     {
-        int cost = Trade.Price(stock);
-        var item = Offer(stock);
-        if (item == null ? !CanRefill : BagFull) return false;
-        if (!SpendGold(cost)) return false;
-        if (item == null)
-        {
-            foreach (var flask in Flasks) flask.Charges = Gear.MaxCharges;
-            FlasksChanged?.Invoke();
-        }
-        else
-        {
-            _items.Add(item);
-            // Keep the advertised base and price, but roll the next copy independently.
-            var next = Crafting.Roll(item.Slot, item.Quality, System.Random.Shared, item.RequiredLevel,
-                item.TwoHanded, item.Attribute, item.Weapon);
-            _offers[stock] = Gear.FromRolls(item.Name, item.Slot, item.Quality, item.RequiredLevel,
-                next.Rolls, item.TwoHanded, item.Attribute ?? GearAttribute.Str, item.Weapon);
-        }
-        Rewarded?.Invoke($"Bought {item?.Name ?? "flask refill"}  −{cost} gold");
+        if (!Available(stock) || BagFull || !SpendGold(stock.Price)) return false;
+        var item = stock.Roll(Level, System.Random.Shared);
+        _sold.Add(stock.Id);
+        _items.Add(item);
+        Rewarded?.Invoke($"Bought {item.Quality} {item.Name}  −{stock.Price} gold");
         return true;
     }
 

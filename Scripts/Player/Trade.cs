@@ -1,20 +1,57 @@
-public enum Stock { Refill, Blade, Mail, Charm, Greatsword }
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+public enum TradeGroup { Weapons, Armor, Accessories, Flasks }
+
+public sealed record Stock(GearSlot Slot, GearAttribute Attribute = GearAttribute.Str,
+    WeaponType? Weapon = null, bool TwoHanded = false, FlaskKind Flask = FlaskKind.Hybrid)
+{
+    public static readonly Stock Blade = new(GearSlot.Weapon, Weapon: WeaponType.Sword);
+    public static readonly Stock Greatsword = Blade with { TwoHanded = true };
+    public static readonly Stock Charm = new(GearSlot.Charm);
+
+    public string Id => this == Blade ? "Blade" : Slot switch
+    {
+        GearSlot.Weapon => $"{Weapon}{(TwoHanded ? "2H" : "1H")}",
+        GearSlot.Flask => $"{Flask}Flask",
+        _ => $"{Attribute}{Slot}"
+    };
+
+    public int Price => Slot switch
+    {
+        GearSlot.Weapon => TwoHanded ? 25 : 15,
+        GearSlot.Flask or GearSlot.Charm or GearSlot.Belt or GearSlot.Ring => 10,
+        _ => 12
+    };
+
+    public Gear Preview(int level)
+    {
+        string name = Weapon is WeaponType type ? Crafting.WeaponName(type, TwoHanded) :
+            Slot == GearSlot.Flask ? $"{Flask} flask" : Crafting.Name(Slot, Attribute);
+        return new Gear(name, Slot, new Bonus(), requiredLevel: level, twoHanded: TwoHanded,
+            attribute: Attribute, weapon: Weapon) { Flask = Flask };
+    }
+
+    public Gear Roll(int level, Random random)
+    {
+        var quality = random.Next(5) == 0 ? Quality.Rare : Quality.Magic;
+        return Crafting.Roll(Slot, quality, random, level, TwoHanded, Attribute, Weapon, Flask);
+    }
+}
 
 public static class Trade
 {
-    public static int Price(Stock stock) => stock switch
-    {
-        Stock.Refill => 3, Stock.Blade => 15, Stock.Mail => 12, Stock.Charm => 10, Stock.Greatsword => 25,
-        _ => throw new System.ArgumentOutOfRangeException(nameof(stock))
-    };
+    private static IEnumerable<Stock> Variants(params GearSlot[] slots) =>
+        from slot in slots from stat in Enum.GetValues<GearAttribute>() select new Stock(slot, stat);
 
-    public static Gear? Create(Stock stock) => stock switch
+    public static readonly Dictionary<TradeGroup, Stock[]> Catalog = new()
     {
-        Stock.Greatsword => new("Sun greatsword", GearSlot.Weapon, new(PhysicalDamage: 10), Quality.Magic, twoHanded: true),
-        Stock.Blade => new("Sun blade", GearSlot.Weapon, new(PhysicalDamage: 5), Quality.Magic),
-        Stock.Mail => new("Dusk mail", GearSlot.Armor, new(Guard: 3), Quality.Magic, attribute: GearAttribute.Int),
-        Stock.Charm => new("Swift seal", GearSlot.Charm, new(MoveSpeed: 15), Quality.Magic),
-        _ => null
+        [TradeGroup.Weapons] = [.. Weapons.OneHand.Select(type => new Stock(GearSlot.Weapon, Weapon: type)),
+            .. Weapons.TwoHands.Select(type => new Stock(GearSlot.Weapon, Weapon: type, TwoHanded: true))],
+        [TradeGroup.Armor] = [.. Variants(GearSlot.Armor, GearSlot.Helmet, GearSlot.Gloves, GearSlot.Boots)],
+        [TradeGroup.Accessories] = [.. Variants(GearSlot.Offhand, GearSlot.Charm, GearSlot.Ring, GearSlot.Belt)],
+        [TradeGroup.Flasks] = [.. Enum.GetValues<FlaskKind>().Select(kind => new Stock(GearSlot.Flask, Flask: kind))]
     };
 
     public static int Value(Gear item) => 2 + 3 * (int)item.Quality;

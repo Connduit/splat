@@ -21,7 +21,7 @@ public partial class SkillSlot : Control
         if (book.Owned.Count == 0) return;
         var menu = new PopupMenu();
         AddChild(menu);
-        foreach (var skill in System.Enum.GetValues<Skill>())
+        foreach (var skill in SkillBook.SortedSkills)
             if (book.Source(skill) != null) menu.AddItem(SkillBook.Info(skill).Name, (int)skill);
         if (menu.ItemCount == 0)
         {
@@ -61,7 +61,7 @@ public partial class SkillSlot : Control
 
     public override void _Draw()
     {
-        var tint = _skill is Skill skill ? new Color(SkillBook.Info(skill).Color) : Brass;
+        var tint = _skill is Skill skill ? SupportGrid.Tint(SkillBook.AttributeOf(skill)) : Brass;
         DrawRect(new Rect2(0,0,62,56), new Color("15121c"));
         DrawRect(new Rect2(1,1,60,54), tint.Darkened(.35f), false);
         DrawCircle(new(31,21),17,new Color(tint,.13f));

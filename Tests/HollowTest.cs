@@ -180,24 +180,25 @@ public partial class HollowTest : Node
         b.Skills.Socket(off, 0, b.Skills.ActiveGem(Skill.Frost)!);
         if (!b.Buy(Stock.Greatsword)) throw new Exception("Greatsword unavailable");
         var sword = b.Items[^1];
-        b.CollectOrb(Orb.Regal);
+        var upgrade = sword.Quality == Quality.Magic ? Orb.Regal : Orb.Chaos;
+        b.CollectOrb(upgrade);
         while (!b.BagFull) b.Store(new Gear("Extra", GearSlot.Belt, new()));
         if (b.Toggle(sword) || b.Skills.Source(Skill.Frost) != off || !b.Equipped(main))
             throw new Exception("Full bag disrupted both hands");
         b.Sell(b.Items[^1]);
         if (b.Toggle(sword)) throw new Exception("Must reserve space for the loose gem");
         b.Sell(b.Items[^1]);
-        if (!b.Toggle(sword) || !b.HandsFull || b.Worn(GearSlot.Offhand) != null || b.Damage != 20 ||
+        if (!b.Toggle(sword) || !b.HandsFull || b.Worn(GearSlot.Offhand) != null || b.Damage != 10 + sword.Bonus.PhysicalDamage ||
             b.Skills.Source(Skill.Frost) != null || !b.Items.Contains(off) || !b.Items.Contains(main) || b.Toggle(shield))
             throw new Exception("Two-handed replacement failed");
         b.SwapHands();
         if (b.HandsFull) throw new Exception("Reserve blocked offhand");
         b.SwapHands();
-        if (!b.HandsFull || !b.ApplyOrb(Orb.Regal, sword) || !b.HandsFull || !b.Toggle(main) || !b.Toggle(shield))
+        if (!b.HandsFull || !b.ApplyOrb(upgrade, sword) || !b.HandsFull || !b.Toggle(main) || !b.Toggle(shield))
             throw new Exception("Weapon set or upgrade lost handedness");
         var rolled = Crafting.Roll(GearSlot.Weapon, Quality.Common, new Random(1), twoHanded: true);
         if (rolled.Bonus.PhysicalDamage + rolled.Bonus.SpellDamage < 6 || !Crafting.Reforge(rolled, Orb.Transmutation, new Random(2)).TwoHanded ||
-            !b.RefreshStock() || !b.Offer(Stock.Greatsword)!.TwoHanded || b.Offer(Stock.Blade)!.TwoHanded)
+            !b.RefreshStock() || !b.Available(Stock.Greatsword) || !b.Available(Stock.Blade))
             throw new Exception("Weapon base changed during reroll");
     }
 
@@ -465,6 +466,55 @@ public partial class HollowTest : Node
         }
     }
 
+    private static void CheckShopAndSupports()
+    {
+        var random = new Random(53);
+        var bases = Trade.Catalog.Values.SelectMany(group => group).ToArray();
+        if (bases.Select(stock => stock.Id).Distinct().Count() != 39 ||
+            !Crafting.Bases.All(slot => bases.Any(stock => stock.Slot == slot)))
+            throw new Exception("Merchant catalog incomplete");
+        foreach (var stock in bases)
+        {
+            var preview = stock.Preview(9);
+            var item = stock.Roll(9, random);
+            if (preview.Name != item.Name || preview.TypeLabel != item.TypeLabel ||
+                item.RequiredLevel != 9 || item.Flask != preview.Flask || item.Quality == Quality.Common)
+                throw new Exception("Mara changed the selected base");
+        }
+        int rares = Enumerable.Range(0, 1000).Count(_ => Stock.Blade.Roll(1, random).Quality == Quality.Rare);
+        if (rares < 150 || rares > 250) throw new Exception("Unexpected rarity weighting");
+        var customer = new CharacterBuild();
+        customer.CollectGold(100);
+        customer.Buy(Stock.Greatsword);
+        var resumed = new CharacterBuild();
+        resumed.Restore(customer.Capture());
+        if (resumed.Buy(Stock.Greatsword) || resumed.Gold != 75) throw new Exception("Lost sold stock");
+        for (int i = 0; i < 4; i++) resumed.RewardKill(0);
+        if (!resumed.Buy(Stock.Greatsword) || resumed.Items[^1].RequiredLevel != 2)
+            throw new Exception("Level restock failed");
+
+        foreach (var (skill, support, mana, faster) in new[]
+        {
+            (Skill.Cleave, Support.MeleePhysical, 1, false), (Skill.Stab, Support.IronGrip, 2, false),
+            (Skill.Rain, Support.FasterAttacks, 1, true), (Skill.Lance, Support.ViciousProjectiles, 2, false),
+            (Skill.Frostbolt, Support.FasterCasting, 1, true), (Skill.Inferno, Support.SpellPower, 2, false)
+        })
+        {
+            var build = new CharacterBuild();
+            build.CollectGold(50);
+            var gear = build.Items[2];
+            var book = build.Skills;
+            if (!build.Toggle(gear) || !build.BuySkill(skill) || !build.BuySupport(support) ||
+                !book.Socket(gear, 0, book.ActiveGem(skill)!)) throw new Exception("Starter link setup");
+            var before = book.Effective(skill);
+            int power = book.Power(skill, build.Stats, 10);
+            if (!book.Socket(gear, 1, book.Stored(support)!) || book.Effective(skill).Mana != before.Mana + mana ||
+                (faster ? book.Effective(skill).Cooldown >= before.Cooldown : book.Power(skill, build.Stats, 10) <= power) ||
+                SkillBook.Compatible(SkillBook.IsSpell(skill) ? Skill.Cleave : Skill.Inferno, support))
+                throw new Exception($"Bad support effect {support}");
+        }
+    }
+
     private static void CheckProgression()
     {
         var build = new CharacterBuild();
@@ -542,6 +592,7 @@ public partial class HollowTest : Node
                 case 0:
                     CheckPassives();
                     CheckSpecializations();
+                    CheckShopAndSupports();
                     CheckProgression();
                     CheckGear();
                     CheckIdentification();

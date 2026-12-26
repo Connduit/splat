@@ -41,14 +41,14 @@ public partial class ItemSocket : Button
     public void DisplayGem(Gem gem)
     {
         Disabled = false;
-        TooltipText = AccessibilityName = $"{gem.Name} · {gem.Progress}\n" +
+        TooltipText = AccessibilityName = $"{gem.Name} · {gem.Attribute.ToString().ToUpperInvariant()} · {gem.Progress}\n" +
             (gem.Active is Skill active ? SkillBook.Info(active).Description : SkillBook.Description(gem.Modifier, gem.Level));
         _stack = new Control { Size = Size, MouseFilter = MouseFilterEnum.Ignore };
         AddChild(_stack);
         var icon = _stack;
         icon.Draw += () =>
         {
-            var color = gem.Active is Skill skill ? new Color(SkillBook.Info(skill).Color) : SupportGrid.Tint(gem.Modifier);
+            var color = SupportGrid.Tint(gem.Attribute);
             icon.DrawSetTransform(Size / 2);
             icon.DrawCircle(Vector2.Zero, 22, color.Darkened(.75f));
             icon.DrawCircle(Vector2.Zero, 22, color, false, 2, true);
@@ -93,6 +93,9 @@ public partial class ItemSocket : Button
         AccessibilityName = item?.Details ?? (Placeholder is GearSlot slot ? $"Empty {Crafting.Label(slot)}" : "Empty slot");
         QueueRedraw();
     }
+
+    public Vector2 GemPosition(int index) => new(index % 2 == 0 ? 10 : Size.X - 10,
+        10 + index / 2 * (Size.Y - 20) / Mathf.Max(1, (Item!.SocketCount - 1) / 2));
 
     public override void _Draw()
     {
@@ -201,6 +204,18 @@ public partial class ItemSocket : Button
             int fontSize = Mathf.RoundToInt(radius * 1.55f);
             DrawString(ThemeDB.FallbackFont, center + new Vector2(-radius, fontSize * .36f),
                 "?", HorizontalAlignment.Center, radius * 2, fontSize, Colors.White);
+        }
+        if (!Preview && Placeholder != null && Item != null)
+        {
+            for (int i = 0; i < Item.SocketCount; i++)
+            {
+                if (Item.Sockets[i] is not Gem gem) continue;
+                var center = GemPosition(i);
+                var color = SupportGrid.Tint(gem.Attribute);
+                DrawCircle(center, 9, new Color("0b0912"), antialiased: true);
+                DrawCircle(center, 7, color, gem.Active != null, 2, true);
+                DrawCircle(center - new Vector2(2,2), 2, Colors.White);
+            }
         }
         if (_equipped)
         {

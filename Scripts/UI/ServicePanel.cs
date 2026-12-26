@@ -15,6 +15,8 @@ public partial class ServicePanel : ColorRect
     private Service _role;
     private enum Mode { Buy, Sell, Skills, Supports, Recycle, Craft, Orbs, Gear, Gems }
     private Mode _mode;
+    private TradeGroup _group;
+    private int _shopLevel;
     private bool _quick;
     private string _supportQuery = "";
     private Quality _quality;
@@ -79,6 +81,7 @@ public partial class ServicePanel : ColorRect
         if (Visible || _crypt.Finished) return;
         _quick = false;
         _supportQuery = "";
+        _group = TradeGroup.Weapons;
         _shared = _crypt.BossCleared;
         _gemPage = 0;
         _single = false;
@@ -93,6 +96,7 @@ public partial class ServicePanel : ColorRect
 
     public override void _Process(double delta)
     {
+        if (Visible && _role == Service.Merchant && _mode == Mode.Buy && _shopLevel != Build.Level) Refresh("Level up! Mara has restocked.");
         if (Visible && _role == Service.Caller && _callerState != (_crypt.Wave, _crypt.Remaining))
             Refresh();
     }
@@ -176,39 +180,7 @@ public partial class ServicePanel : ColorRect
             }
             if (_mode == Mode.Buy)
             {
-                foreach (var stock in Enum.GetValues<Stock>())
-                {
-                    var item = Build.Offer(stock);
-                    var button = ActionButton(_page, "Buy" + stock, 35, 106 + 56 * (int)stock, 750, () =>
-                    {
-                        if (Build.Buy(stock)) Refresh("Purchase complete.");
-                        else _message.Text = Build.Funds < Trade.Price(stock) ? "Not enough gold." : "Backpack full.";
-                    });
-                    if (item != null)
-                    {
-                        AddIcon(button, item.Slot, item);
-                        button.TooltipText = "Modifiers are revealed in your backpack after purchase.";
-                        button.AddThemeColorOverride("font_color", LootDrop.Tint(item.Quality));
-                    }
-                    if (item == null) button.Disabled = !Build.CanRefill;
-                    var description = item == null ? "Refill all equipped flasks" :
-                        $"{item.Name} · {item.Requirements} · {item.Quality} {item.TypeLabel}";
-                    button.Text = $"{description}      /      {Trade.Price(stock)} gold";
-                    button.AddThemeFontSizeOverride("font_size", 15);
-                }
-                var refresh = ActionButton(_page, "RefreshStock", 35, 392, 320, () =>
-                {
-                    if (Build.RefreshStock()) Refresh("New gear available.");
-                });
-                refresh.Text = $"Refresh gear   ·   {CharacterBuild.RefreshPrice} gold";
-                refresh.Disabled = Build.Funds < CharacterBuild.RefreshPrice;
-                var scroll = ActionButton(_page, "BuyScroll", 370, 392, 415, () =>
-                {
-                    if (Build.BuyScroll()) Refresh($"Identification scrolls   ×{Build.Scrolls}");
-                });
-                scroll.Text = $"Identification scroll   ·   {CharacterBuild.ScrollPrice} gold   ·   ×{Build.Scrolls}";
-                scroll.Disabled = !Build.CanCarry(Currency.Scroll) || Build.Funds < CharacterBuild.ScrollPrice;
-                CurrencyIcon(scroll, Currency.Scroll, 8, 6);
+                GearShop();
                 return;
             }
         }
@@ -235,6 +207,58 @@ public partial class ServicePanel : ColorRect
             }
         }
         if (trading) TradeTray();
+    }
+
+    private void GearShop()
+    {
+        _shopLevel = Build.Level;
+        foreach (var group in Enum.GetValues<TradeGroup>())
+        {
+            var tab = ActionButton(_page, "Shop" + group, 35 + 189 * (int)group, 106, 183,
+                () => { _group = group; Refresh(); }, _group == group);
+            tab.Text = group == TradeGroup.Accessories ? "Accessories & shields" : group.ToString();
+            tab.Size = new(183,34);
+            tab.AddThemeFontSizeOverride("font_size", 14);
+        }
+        var catalog = Trade.Catalog[_group];
+        for (int i = 0; i < catalog.Length; i++)
+        {
+            var stock = catalog[i];
+            if (!Build.Available(stock)) continue;
+            var item = stock.Preview(_shopLevel);
+            var buy = ActionButton(_page, "Buy" + stock.Id, 35 + i % 3 * 252, 146 + i / 3 * 58, 246, () =>
+            {
+                if (_shopLevel != Build.Level) Refresh("Level up! Mara has restocked.");
+                else if (Build.Buy(stock)) Refresh($"Bought {Build.Items[^1].Quality} {item.Name}.");
+                else _message.Text = Build.Funds < stock.Price ? "Not enough gold." : "Backpack full.";
+            });
+            AddIcon(buy, item.Slot, item);
+            string title = item.Slot == GearSlot.Flask ? item.Name : item.TypeLabel;
+            if (item.Slot == GearSlot.Armor) title += " · " + item.Name.Split(' ')[^1];
+            buy.Text = $"{title}\n{item.Requirements} · {stock.Price} gold";
+            buy.AddThemeFontSizeOverride("font_size", 13);
+            buy.TooltipText = $"{item.Name} · {item.TypeLabel}\n{item.Requirements} · {stock.Price} gold\nRarity and modifiers revealed on purchase.";
+        }
+        var refill = ActionButton(_page, "BuyRefill", 35, 390, 220, () =>
+        {
+            if (Build.Refill()) Refresh("Flasks refilled.");
+        });
+        refill.Text = $"Refill flasks · {CharacterBuild.RefillPrice} gold";
+        refill.Disabled = !Build.CanRefill || Build.Funds < CharacterBuild.RefillPrice;
+        var refresh = ActionButton(_page, "RefreshStock", 265, 390, 214, () =>
+        {
+            if (Build.RefreshStock()) Refresh("All bases restocked.");
+        });
+        refresh.Text = $"Restock · {CharacterBuild.RefreshPrice} gold";
+        refresh.Disabled = Build.Funds < CharacterBuild.RefreshPrice || !Build.HasSoldBases;
+        var scroll = ActionButton(_page, "BuyScroll", 489, 390, 296, () =>
+        {
+            if (Build.BuyScroll()) Refresh($"Identification scrolls   ×{Build.Scrolls}");
+        });
+        scroll.Text = $"Identify scroll · {CharacterBuild.ScrollPrice} gold · ×{Build.Scrolls}";
+        scroll.Disabled = !Build.CanCarry(Currency.Scroll) || Build.Funds < CharacterBuild.ScrollPrice;
+        CurrencyIcon(scroll, Currency.Scroll, 8, 6);
+        if (_message.Text == "") _message.Text = "Hidden rarity and modifiers. Sold bases return on restock or level up.";
     }
 
     private void Tabs(params Mode[] modes)
@@ -265,12 +289,13 @@ public partial class ServicePanel : ColorRect
     {
         var book = Build.Skills;
         _page.AddChild(new Label { Position = new(35,105), Text = "Click a gem to buy it. Open Gems to socket it in equipped gear." });
-        foreach (var skill in Enum.GetValues<Skill>())
+        int skillIndex = 0;
+        foreach (var skill in SkillBook.SortedSkills)
         {
-            int x = 35 + (int)skill % 4 * 190;
-            int y = 150 + (int)skill / 4 * 155;
+            int x = 35 + skillIndex % 4 * 190;
+            int y = 150 + skillIndex++ / 4 * 155;
             var info = book.Effective(skill);
-            var tint = new Color(info.Color);
+            var tint = SupportGrid.Tint(SkillBook.AttributeOf(skill));
             bool owned = book.Known(skill);
             bool socketed = book.Source(skill) != null;
             var icon = ActionButton(_page, "Learn" + skill, x + 60, y, 58, () =>
@@ -413,10 +438,11 @@ public partial class ServicePanel : ColorRect
         page.Text = $"Page {_gemPage + 1} / {pages}";
         page.Disabled = pages == 1;
         int i = 0;
-        foreach (var gem in gems.Skip(_gemPage * 12).Take(12))
+        foreach (var gem in gems.OrderBy(g => g.Attribute).Skip(_gemPage * 12).Take(12))
         {
             var move = ActionButton(_page, "VaultGem" + i, 35 + i%3 * 252, 182 + i/3 * 68, 244,
                 () => MoveGem(gem, false));
+            move.Modulate = SupportGrid.Tint(gem.Attribute);
             move.Text = $"{gem.Name}\\n{gem.Progress}";
             move.AddThemeFontSizeOverride("font_size", 14);
             move.Disabled = Build.BagFull || gem.Active is Skill skill && Build.Skills.Known(skill);

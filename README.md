@@ -159,7 +159,7 @@ Click a resident or their nameplate, or press **Space** within 82 pixels. Only o
 | Resident | Service |
 | --- | --- |
 | Vey, far west corner | Toggle Auto waves or start the next wave manually after a clear. Opening groups grow from 3 to 25. Two packs arrive at 3.5 and 7 seconds of combat regardless of kills or survivors, even with Auto waves off. Clear all groups to earn the break. Each cleared wave adds 3 health to future Hollows and every two add 1 damage. Character progress and uncollected loot carry over. |
-| Mara, west corner (upper) | Refill all equipped flasks for 3 gold or buy gear for 10–25. Gear shows its base, rarity, requirements and price. Modifiers are revealed in your backpack after purchase. Each replacement rolls independently. Refresh gear for 5 gold to reroll all four offers with a 20% chance of Rare per item. Select Sell, choose spare gear, then confirm. Common, Magic and Rare gear sell for 2, 5 and 8 gold. Equipped items are protected. |
+| Mara, west corner (upper) | Refill all equipped flasks for 3 gold or buy gear for 10–25. Choose a base at your current level. Purchase reveals rarity (80% Magic, 20% Rare) and all modifiers. Each base sells once until you level up or restock for 5 gold. Select Sell, choose spare gear, then confirm. Common, Magic and Rare gear sell for 2, 5 and 8 gold. Equipped items are protected. |
 | Bram, west corner (lower) | Use orbs to upgrade gear, including equipped items. Bram also crafts, identifies, buys and recycles gear. |
 
 Open the **Chest** between Mara and Bram. The 32-slot chest opens on the left and your inventory opens on the right. Click backpack items to deposit them or stored items to withdraw them. The supply buttons move iron, dust, scrolls and orbs together. Currency stacks sit below stored gear. Choose one unit or the full stack, then click a stack on either side. Gold, iron and dust deposit buttons appear below your backpack. Click loose gems to deposit them and open **Gems** to withdraw them. Stored items are safe from bulk sales and recycling. Purchases and crafting spend carried resources first, then chest resources. Enable **Use bank** at Mara or Bram to cover any remaining cost from the bank. The option starts off on each load and also applies to passive refunds. Only the chest resets. Switch to the bank to access deposits from prior runs.
@@ -184,7 +184,9 @@ The table shows base effects. Each point of the associated attribute adds 2% to 
 
 ### Linked sockets
 
-Equip items with **I** and press **G** to manage gems. Body armor and two-handed weapons have 6 linked sockets. Each one-handed weapon has 3, including an offhand weapon. Shields have 3. Helmets, gloves and boots have 4 each. Rings, amulets, belts and flasks have no sockets or links. Rarity does not affect socket count. Use the Gear button to cycle through equipped items. All sockets on a single item form one group and accept any gem. Select a stored active or support gem and click an empty socket. Click a filled socket to remove it. Bind socketed abilities with the Q, E, R and F buttons.
+Equip items with **I** and press **G** to manage gems. Body armor and two-handed weapons have 6 linked sockets. Each one-handed weapon has 3, including an offhand weapon. Shields have 3. Helmets, gloves and boots have 4 each. Rings, amulets, belts and flasks have no sockets or links. Rarity does not affect socket count. Use the Gear button to cycle through equipped items. All sockets on a single item form one group and accept any gem. Select a stored active or support gem and click an empty socket. Right-click a filled socket here or the colored gem on equipped gear in **I** to return it to a free backpack slot with its progress intact. Bind socketed abilities with the Q, E, R and F buttons.
+
+Active and support gems are grouped by red (STR), green (DEX), then blue (INT). Any class can mix all three colors.
 
 Every compatible active in a row benefits from all its supports. Each support can appear once per item. Each socket keeps its gem color. Hover a support to check compatibility. For example, Storm Lance and Inferno can share Rime and Drain on one two-handed weapon. Hover the hotbar to see the resulting links. Forging preserves gems. Unequipping returns gems to the backpack and removes those abilities from the bar. Cooldowns keep running during gameplay.
 
@@ -194,6 +196,12 @@ Thrift and Haste cost 4 and 6 gold respectively and improve by one percentage po
 
 | Support | Level 1 effect |
 | --- | --- |
+| Melee Physical Damage (STR) | 25% more melee physical damage for 1 extra mana |
+| Iron Grip (STR) | Add 30% of STR to attack damage before scaling for 2 extra mana |
+| Faster Attacks (DEX) | Attack 20% more often for 1 extra mana |
+| Vicious Projectiles (DEX) | Storm Lance and Rain of Arrows deal 35% more damage with 10% longer cooldowns for 2 extra mana |
+| Faster Casting (INT) | Cast spells 20% more often for 1 extra mana |
+| Spell Power (INT) | 25% more spell damage for 2 extra mana |
 | Thrift | Halve base mana cost before other modifiers, rounded up |
 | Haste | Reduce cooldown by 25% for 2 extra mana |
 | Empower | Increase damage by 30% for 4 extra mana |

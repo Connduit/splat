@@ -94,7 +94,7 @@ public partial class InventoryView : Panel
             });
             _scroll.Size = new(266,36);
             _scroll.AddThemeFontSizeOverride("font_size", 14);
-            var hint = TextLine(this, "Tap ? gear to identify", 640, 14);
+            var hint = TextLine(this, "Right-click gems to remove", 640, 14);
             hint.Position = new(296,640);
             hint.Size = new(218,22);
         }
@@ -265,6 +265,26 @@ public partial class InventoryView : Panel
             _selectedOrb = null;
         else if (input is InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true } click)
         {
+            if (_selectedOrb == null)
+            {
+                foreach (var rack in _rack)
+                {
+                    if (rack.Item is not Gear item || !rack.GetGlobalRect().HasPoint(click.Position)) continue;
+                    for (int i = 0; i < item.SocketCount; i++)
+                    {
+                        if (item.Sockets[i] is not Gem gem ||
+                            click.Position.DistanceTo(rack.GlobalPosition + rack.GemPosition(i)) > 10) continue;
+                        if (Build.BagFull) _space.Text = "Free a backpack slot before removing a gem.";
+                        else
+                        {
+                            Build.Skills.Remove(item, i);
+                            Refresh();
+                            _space.Text = $"{gem.Name} returned to backpack.";
+                        }
+                        return true;
+                    }
+                }
+            }
             var hit = _bag.FirstOrDefault(slot => slot.GetGlobalRect().HasPoint(click.Position));
             if (hit?.StackOrb == null && _selectedOrb == null) return false;
             _selectedOrb = hit?.StackOrb == _selectedOrb ? null : hit?.StackOrb;
@@ -305,7 +325,13 @@ public partial class InventoryView : Panel
             _scroll.Disabled = !Build.CanCarry(Currency.Scroll) || !Build.Supplies.Covers(CharacterBuild.ScrollCost);
         }
         foreach (var slot in Enum.GetValues<GearSlot>())
-            _rack[(int)slot].Display(Build.Worn(slot), false);
+        {
+            var rack = _rack[(int)slot];
+            var item = Build.Worn(slot);
+            rack.Display(item, false);
+            rack.TooltipText = item == null ? "" : string.Join("\n", item.Sockets.Select((gem, i) =>
+                gem == null ? "" : $"{i + 1} · {gem.Name} · {gem.Progress}").Where(line => line != ""));
+        }
         _rack[(int)GearSlot.Offhand].Text = Build.HandsFull ? "2H" : "";
         for (int i = 0; i < _bag.Length; i++)
         {

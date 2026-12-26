@@ -663,8 +663,15 @@ public partial class MenuTest : Node
             if (player.Build.Skills.Linked(Skill.Frost) != Support.Thrift ||
                 player.Build.Skills.Linked(Skill.Lance) != (Support.Thrift | Support.Rime))
                 throw new Exception("Support compatibility failed");
-            Click("SocketArmor5");
-            Click("SocketArmor0");
+            Click("SocketArmor5", MouseButton.Right);
+            if (player.Build.Skills.Stored(Support.Rime) == null) throw new Exception("Right click support removal");
+            Press(Key.I);
+            var rack = (ItemSocket)Find("WornArmor");
+            var pointOnGem = rack.GlobalPosition + rack.GemPosition(0);
+            foreach (bool pressed in new[] { true, false })
+                SendInput(new InputEventMouseButton { Position = pointOnGem, ButtonIndex = MouseButton.Right, Pressed = pressed }, true);
+            if (chestArmor.Sockets[0] != null) throw new Exception("Right click equipped gem removal");
+            Press(Key.G);
             Click("SocketArmor1");
             Click("SocketArmor2");
             Click("GemFrost");
@@ -707,33 +714,30 @@ public partial class MenuTest : Node
                 throw new Exception("Bulk sale failed");
             Click("Leave");
             Talk("Merchant");
-            void CheckHiddenOffers()
+            foreach (var (group, bases) in Trade.Catalog)
             {
-                foreach (var stock in Enum.GetValues<Stock>())
+                Click("Shop" + group);
+                foreach (var stock in bases)
                 {
-                    if (player.Build.Offer(stock) is not Gear offer) continue;
-                    var buy = Find("Buy" + stock);
+                    var offer = stock.Preview(player.Build.Level);
+                    var buy = Find("Buy" + stock.Id);
                     var icon = buy.GetNode<ItemSocket>("Icon");
-                    if (buy.Text.Contains('+') || buy.TooltipText.Contains('+') || icon.AccessibilityName != offer.Name ||
-                        !buy.Text.Contains(offer.Requirements) || !buy.Text.Contains($"{Trade.Price(stock)} gold"))
-                        throw new Exception("Vendor offer leaked stats or hid purchase details");
+                    string offerText = buy.Text + buy.TooltipText + icon.AccessibilityName;
+                    if (offerText.Contains('+') || offerText.Contains("Rare") || offerText.Contains("Magic") ||
+                        icon.AccessibilityName != offer.Name || !buy.Text.Contains(offer.Requirements) ||
+                        !buy.Text.Contains($"{stock.Price} gold")) throw new Exception("Vendor preview leaked modifiers or hid purchase details");
                 }
             }
-            CheckHiddenOffers();
-            var oldBlade = player.Build.Offer(Stock.Blade)!;
+            Click("ShopWeapons");
             int wallet = player.Build.Gold;
-            Click("RefreshStock");
-            CheckHiddenOffers();
-            var blade = player.Build.Offer(Stock.Blade)!;
-            if (Find("BuyBlade").GetNode<ItemSocket>("Icon").Item != blade)
-                throw new Exception("Stale vendor icon");
-            if (oldBlade.Bonus == blade.Bonus || player.Build.Gold != wallet - 5)
-                throw new Exception("Vendor refresh failed");
             Click("BuyBlade");
-            CheckHiddenOffers();
-            if (!player.Build.Items.Single().Identified || player.Build.Offer(Stock.Blade) == blade)
-                throw new Exception("Purchase did not reveal gear and restock the offer");
-            if (player.Build.Items.Single().Weapon != blade.Weapon || player.Build.Items.Single().Bonus != blade.Bonus) throw new Exception("Wrong stock");
+            var blade = player.Build.Items.Single();
+            if (!blade.Identified || blade.RequiredLevel != player.Build.Level || blade.Weapon != WeaponType.Sword ||
+                blade.Quality == Quality.Common || main.FindChild("BuyBlade", true, false) != null ||
+                player.Build.Buy(Stock.Blade)) throw new Exception("Wrong stock or duplicate sale");
+            Click("RefreshStock");
+            if (!Find("BuyBlade").IsVisibleInTree() || player.Build.Gold != wallet - 20)
+                throw new Exception("Vendor refresh failed");
             Click("Leave");
             player.Build.Store(new Gear("Spare", GearSlot.Charm, new Bonus(Guard: 1)));
             Talk("Smith");

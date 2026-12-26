@@ -3,9 +3,12 @@ using System.Collections.Generic;
 using System.Linq;
 
 [Flags]
-public enum Support { None = 0, Thrift = 1, Haste = 2, Empower = 4, Rime = 8, Drain = 16, Cull = 32, Focus = 64, Ambush = 128, Shatter = 256, Siphon = 512, Slayer = 1024, Fork = 2048, Chain = 4096, GreaterMultipleProjectiles = 8192 }
+public enum Support { None = 0, Thrift = 1, Haste = 2, Empower = 4, Rime = 8, Drain = 16, Cull = 32, Focus = 64, Ambush = 128, Shatter = 256, Siphon = 512, Slayer = 1024, Fork = 2048, Chain = 4096, GreaterMultipleProjectiles = 8192,
+    MeleePhysical = 16384, IronGrip = 32768, FasterAttacks = 65536, ViciousProjectiles = 131072,
+    FasterCasting = 262144, SpellPower = 524288 }
 public sealed class Gem(Skill? active, Support modifier = Support.None)
 {
+    public GearAttribute Attribute => Active is Skill skill ? SkillBook.AttributeOf(skill) : SkillBook.AttributeOf(Modifier);
     public const int MaxLevel = 20;
     public Skill? Active { get; } = active;
     public Support Modifier { get; } = modifier;
@@ -99,11 +102,22 @@ public sealed class SkillBook(IReadOnlyDictionary<GearSlot, Gear> equipment)
     public Gem? Stored(Support support) => Copies(support).Where(g => !Socketed(g))
         .OrderByDescending(g => g.Level).ThenByDescending(g => g.Experience).FirstOrDefault();
 
-    public static string SupportName(Support support) => support == Support.GreaterMultipleProjectiles
-        ? "Greater Multiple Projectiles" : support.ToString();
+    public static string SupportName(Support support) => support switch
+    {
+        Support.GreaterMultipleProjectiles => "Greater Multiple Projectiles",
+        Support.MeleePhysical => "Melee Physical Damage",
+        Support.IronGrip => "Iron Grip",
+        Support.FasterAttacks => "Faster Attacks",
+        Support.ViciousProjectiles => "Vicious Projectiles",
+        Support.FasterCasting => "Faster Casting",
+        Support.SpellPower => "Spell Power",
+        _ => support.ToString()
+    };
 
     public static int Price(Support support) => support switch
     {
+        Support.MeleePhysical or Support.FasterAttacks or Support.FasterCasting => 4,
+        Support.IronGrip or Support.ViciousProjectiles or Support.SpellPower => 6,
         Support.Fork => 8,
         Support.Chain => 10,
         Support.GreaterMultipleProjectiles => 12,
@@ -115,6 +129,12 @@ public sealed class SkillBook(IReadOnlyDictionary<GearSlot, Gear> equipment)
 
     public static string Description(Support support, int level = 1) => support switch
     {
+        Support.MeleePhysical => $"+{24 + level}% melee physical damage, +1 mana",
+        Support.IronGrip => $"Add {29 + level}% of STR as physical attack damage before scaling, +2 mana",
+        Support.FasterAttacks => $"+{19 + level}% attack frequency, +1 mana",
+        Support.ViciousProjectiles => $"+{34 + level}% physical projectile damage, 10% longer cooldown, +2 mana",
+        Support.FasterCasting => $"+{19 + level}% cast frequency, +1 mana",
+        Support.SpellPower => $"+{24 + level}% spell damage, +2 mana",
         Support.Fork => $"Split in two on first hit, {21 - level}% less damage, +2 mana",
         Support.Chain => $"Jump to 2 nearby foes, {31 - level}% less damage, +3 mana",
         Support.GreaterMultipleProjectiles => $"Fire 4 extra projectiles, {36 - level}% less damage, +4 mana",
@@ -152,6 +172,10 @@ public sealed class SkillBook(IReadOnlyDictionary<GearSlot, Gear> equipment)
 
     public static bool Compatible(Skill skill, Support support) => support switch
     {
+        Support.MeleePhysical => skill is Skill.Cleave or Skill.Stab,
+        Support.FasterAttacks or Support.IronGrip => !IsSpell(skill),
+        Support.ViciousProjectiles => skill is Skill.Rain or Skill.Lance,
+        Support.FasterCasting or Support.SpellPower => IsSpell(skill),
         Support.Fork or Support.Chain or Support.GreaterMultipleProjectiles => skill is Skill.Lance or Skill.Frostbolt,
         Support.Rime => skill is not (Skill.Frost or Skill.Frostbolt),
         _ => true
@@ -210,6 +234,12 @@ public sealed class SkillBook(IReadOnlyDictionary<GearSlot, Gear> equipment)
         int mana = links.HasFlag(Support.Thrift)
             ? (info.Mana * (51 - SupportLevel(skill, Support.Thrift)) + 99) / 100 : info.Mana;
         double cooldown = info.Cooldown;
+        var speed = IsSpell(skill) ? Support.FasterCasting : Support.FasterAttacks;
+        if (links.HasFlag(speed)) { cooldown *= 100.0 / (119 + SupportLevel(skill, speed)); mana++; }
+        if (links.HasFlag(Support.MeleePhysical)) mana++;
+        if (links.HasFlag(Support.IronGrip)) mana += 2;
+        if (links.HasFlag(Support.SpellPower)) mana += 2;
+        if (links.HasFlag(Support.ViciousProjectiles)) { cooldown *= 1.1; mana += 2; }
         if (links.HasFlag(Support.Haste)) { cooldown *= (76 - SupportLevel(skill, Support.Haste)) / 100.0; mana += 2; }
         if (links.HasFlag(Support.Empower)) mana += 4;
         if (links.HasFlag(Support.Rime)) mana += 2;
@@ -227,15 +257,30 @@ public sealed class SkillBook(IReadOnlyDictionary<GearSlot, Gear> equipment)
             Cooldown = cooldown * Effects.Cooldown / (IsSpell(skill) ? CastRate : AttackRate) };
     }
 
-    public static string Scaling(Skill skill) => skill switch
+    public static GearAttribute AttributeOf(Skill skill) => skill switch
     {
-        Skill.Cleave => "STR",
-        Skill.Lance or Skill.Rain or Skill.Stab => "DEX",
-        _ => "INT"
+        Skill.Cleave => GearAttribute.Str,
+        Skill.Lance or Skill.Rain or Skill.Stab => GearAttribute.Dex,
+        _ => GearAttribute.Int
     };
+
+    public static GearAttribute AttributeOf(Support support) => support switch
+    {
+        Support.Empower or Support.Drain or Support.Slayer or Support.MeleePhysical or Support.IronGrip => GearAttribute.Str,
+        Support.Haste or Support.Cull or Support.Ambush or Support.Fork or Support.Chain or
+            Support.GreaterMultipleProjectiles or Support.FasterAttacks or Support.ViciousProjectiles => GearAttribute.Dex,
+        Support.Thrift or Support.Rime or Support.Focus or Support.Shatter or Support.Siphon or
+            Support.FasterCasting or Support.SpellPower => GearAttribute.Int,
+        _ => throw new ArgumentOutOfRangeException(nameof(support))
+    };
+
+    public static readonly Skill[] SortedSkills = Enum.GetValues<Skill>().OrderBy(AttributeOf).ToArray();
+    public static string Scaling(Skill skill) => AttributeOf(skill).ToString().ToUpperInvariant();
 
     public int Power(Skill skill, Attributes stats, int damage)
     {
+        int grip = SupportLevel(skill, Support.IronGrip);
+        if (grip > 0) damage += stats.Strength * (29 + grip) / 100;
         var (baseValue, points) = skill switch
         {
             Skill.Cleave => (damage * 2.2, stats.Strength),
@@ -248,6 +293,9 @@ public sealed class SkillBook(IReadOnlyDictionary<GearSlot, Gear> equipment)
             _ => throw new ArgumentOutOfRangeException(nameof(skill))
         };
         var links = Linked(skill);
+        if (links.HasFlag(Support.MeleePhysical)) baseValue *= (124 + SupportLevel(skill, Support.MeleePhysical)) / 100.0;
+        if (links.HasFlag(Support.SpellPower)) baseValue *= (124 + SupportLevel(skill, Support.SpellPower)) / 100.0;
+        if (links.HasFlag(Support.ViciousProjectiles)) baseValue *= (134 + SupportLevel(skill, Support.ViciousProjectiles)) / 100.0;
         baseValue *= 1 + .08 * ((ActiveGem(skill)?.Level ?? 1) - 1);
         if (links.HasFlag(Support.Focus)) baseValue *= (138 + 2 * SupportLevel(skill, Support.Focus)) / 100.0;
         if (links.HasFlag(Support.Empower)) baseValue *= (128 + 2 * SupportLevel(skill, Support.Empower)) / 100.0;

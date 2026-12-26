@@ -47,9 +47,9 @@ internal sealed record DropSave(Vector2 Position, int Gold, SavedGear? Item, Orb
 internal sealed record WornSave(SavedGear Gear, int[] Sockets);
 internal sealed record BuildSave(int Level, int Experience, int[] Passives, SavedGear[] Bag, SavedGear[] Stash,
     Dictionary<GearSlot,WornSave> Equipped, Dictionary<GearSlot,SavedGear> Reserve, bool SecondSet,
-    Dictionary<Currency,int> Funds, Dictionary<Currency,int> Stored, Dictionary<Stock,SavedGear> Offers,
+    Dictionary<Currency,int> Funds, Dictionary<Currency,int> Stored,
     SavedGem[] Gems, Skill?[] Bar, Dictionary<Skill,double> Timers, SavedGem[]? StoredGems = null,
-    Atlas PlannedAtlas = 0, Atlas ActiveAtlas = 0);
+    Atlas PlannedAtlas = 0, Atlas ActiveAtlas = 0, string[]? SoldBases = null);
 
 public sealed partial class CharacterBuild
 {
@@ -61,10 +61,9 @@ public sealed partial class CharacterBuild
                 new WornSave(SavedGear.From(p.Value), p.Value.Sockets.Select(g => Array.IndexOf(gems, g)).ToArray())),
             _reserve.ToDictionary(p => p.Key, p => SavedGear.From(p.Value)), SecondSet,
             Enum.GetValues<Currency>().ToDictionary(c => c, c => Amount(c)), _stored,
-            _offers.Where(p => p.Value != null).ToDictionary(p => p.Key, p => SavedGear.From(p.Value!)),
             gems.Select(SavedGem.From).ToArray(), Enumerable.Range(0, SkillBook.Keys.Length).Select(i => Skills[i]).ToArray(),
             Enum.GetValues<Skill>().Where(Skills.Known).ToDictionary(s => s, Skills.Remaining),
-            _storedGems.Select(SavedGem.From).ToArray(), PlannedAtlas, ActiveAtlas);
+            _storedGems.Select(SavedGem.From).ToArray(), PlannedAtlas, ActiveAtlas, _sold.ToArray());
     }
 
     // Called once on a freshly configured player before the HUD is bound.
@@ -86,7 +85,7 @@ public sealed partial class CharacterBuild
         SecondSet = state.SecondSet;
         foreach (var (kind, count) in state.Funds) ChangeCurrency(kind, count);
         foreach (var (kind, count) in state.Stored) _stored[kind] = count;
-        foreach (var (stock, gear) in state.Offers) _offers[stock] = gear.Restore();
+        _sold.UnionWith(state.SoldBases ?? []);
         foreach (var g in state.StoredGems ?? []) _storedGems.Add(Gem.Restore(g.Active, g.Modifier, g.Level, g.Experience));
         foreach (var gem in state.Gems)
             Skills.TransferSharedGem(Gem.Restore(gem.Active, gem.Modifier, gem.Level, gem.Experience), false);

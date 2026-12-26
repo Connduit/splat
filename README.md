@@ -91,6 +91,12 @@ The backpack holds 16 items and starts with six. Drops match monster level, calc
 
 Press **1–5** or tap the corresponding HUD flask. Every run starts with five empty flask slots. A level-eligible flask pickup automatically identifies and fills an empty slot, even with a full backpack. Life flasks restore 35 health and Mana flasks restore 25 mana. Hybrid flasks restore 20 health and 15 mana. Each holds nine charges, spends three per use and regains one per kill while equipped. A flask spends nothing if it cannot restore anything. Find flasks as loot or craft them at the forge. Their resistance bonuses apply while equipped.
 
+### Atlas Tree
+
+Open **Skill Tree** (default **P**) and select **Atlas Tree**. Each of the first ten cleared waves grants one Atlas point for this run. Follow connections from the center to specialize in gold and orbs, equipment, larger packs, or experience and guardian rewards. Hover for tradeoffs. Click an allocated leaf to refund it for 1 gold.
+
+The tree previews the next wave. Changes also wait until the next wave when made during combat. Continuing a character preserves both the active effects and pending changes.
+
 ### Skill Tree and Class Tree
 
 Press **P** to spend your three starting points. Each class starts at the gold marker on its own +3 attribute node. Three travel nodes separate each pair of class starts. Gain +3 to your class attribute, then +1 to all attributes, then +3 to the destination attribute. Reaching the other starting node costs four additional points. Each branch has nine nodes and two routes to its keystone. Only one keystone can be active.

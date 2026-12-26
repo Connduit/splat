@@ -9,6 +9,7 @@ public partial class CharacterPanel : ColorRect
     private readonly GemView _gems = new();
     private Key _active;
     private readonly Panel _treePanel = new();
+    private readonly AtlasView _atlas = new();
     private readonly Control _skills = new();
     private readonly List<Button> _nodes = new();
     private static readonly string[] Accents = ["ff9c81", "8bdcf5", "9bdeb1"];
@@ -87,16 +88,20 @@ public partial class CharacterPanel : ColorRect
         AddChild(panel);
         panel.SetAnchorsAndOffsetsPreset(LayoutPreset.Center, LayoutPresetMode.KeepSize);
         BuildNavigation();
+        AddChild(_atlas);
+        _atlas.Hide();
+        _atlas.Bind(Build, () => Open(Key.P), Close);
+        ActionButton(panel, "Atlas Tree", 774, 24, 132, () => { panel.Hide(); _atlas.Show(); });
         AddChild(_inventory);
         _inventory.OpenGems = gem => { Open(Key.G); _gems.Select(gem); };
         _inventory.Bind(player, Close, () => Open(Key.P));
         ShortcutButton(panel, "Inventory", Command.Inventory, 32, 24, 210, () => Open(Key.I));
-        ShortcutButton(panel, "Stats", Command.Stats, 480, 24, 166, () => Open(Key.C));
+        ShortcutButton(panel, "Stats", Command.Stats, 480, 24, 134, () => Open(Key.C));
         AddChild(_sheet);
         _sheet.Bind(player, Close, () => Open(Key.I), () => Open(Key.P));
         AddChild(_gems);
         _gems.Bind(player, Close);
-        ShortcutButton(panel, "Gems", Command.Gems, 660, 24, 166, () => Open(Key.G));
+        ShortcutButton(panel, "Gems", Command.Gems, 626, 24, 134, () => Open(Key.G));
         ActionButton(panel, "Close", 1060, 24, 128, Close);
         _stats = Caption(panel, "", 624);
         _stats.AddThemeFontSizeOverride("font_size", 14);
@@ -281,7 +286,7 @@ public partial class CharacterPanel : ColorRect
             button.FocusEntered += () => Inspect(index);
             _nodes.Add(button);
         }
-        _refund = ActionButton(_treePanel, "Refund All", 852, 24, 190, () =>
+        _refund = ActionButton(_treePanel, "Refund All", 918, 24, 134, () =>
         {
             if (!Build.CanReset)
             {
@@ -363,7 +368,7 @@ public partial class CharacterPanel : ColorRect
         var stats = _player.Stats;
         var effects = Build.Effects;
         _stats.Text = $"STR {stats.Strength}    DEX {stats.Dexterity}    INT {stats.Intelligence}     ·     Phys {Build.PhysicalDamage}   Spell {Build.SpellDamage}    Armor {Build.Armor}    Move speed {_player.MovementSpeed:0}     ·     Attack speed {Build.AttackRate}%   Cast speed {Build.CastRate}%    Skill power {effects.SkillPower}%    Cooldowns {effects.Cooldown}%";
-        _refund.Text = $"Refund All · {Build.ResetCost} gold";
+        _refund.Text = $"Reset · {Build.ResetCost} gold";
         _refund.AddThemeFontSizeOverride("font_size", 14);
         _points.Text = _classView ? $"Class Tree   ·   {Build.ClassPoints} points   ·   Next after wave {(Build.ClearedMilestones + 1) * ClassPassives.PointInterval}" :
             $"Skill Tree   ·   {Build.Points} points   ·   Drag to pan";
@@ -412,6 +417,7 @@ public partial class CharacterPanel : ColorRect
         Color = new Color(page == Key.I ? "08060b66" : "08060bcc");
         Show();
         _active = page;
+        _atlas.Hide();
         _treePanel.Visible = page == Key.P;
         _inventory.Visible = page == Key.I;
         _sheet.Visible = page == Key.C;

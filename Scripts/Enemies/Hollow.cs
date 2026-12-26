@@ -74,6 +74,11 @@ public partial class Hollow : CharacterBody2D
         int endless = Mathf.Max(0, crypt.Wave - Crypt.EndlessThreshold);
         MaxHealth += Tier * 12 + cleared * 3 + endless * 6;
         Damage += Tier * 3 + cleared / 2 + endless;
+        var atlas = crypt.GetNode<Player>("Player").Build.ActiveAtlas;
+        int life = atlas.Bonus(Atlas.Ransom, 25) + atlas.Bonus(Atlas.Oath, 35);
+        if (Guardian != null) life += atlas.Bonus(Atlas.Regicide, 50);
+        MaxHealth += MaxHealth * life / 100;
+        Damage += atlas.Bonus(Atlas.Crucible, 2) + atlas.Bonus(Atlas.Siege, 1);
         Health = new(MaxHealth);
         _agent = GetNode<NavigationAgent2D>("Navigation");
         _player = GetNode<Player>("../Player");

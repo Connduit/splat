@@ -48,7 +48,8 @@ internal sealed record WornSave(SavedGear Gear, int[] Sockets);
 internal sealed record BuildSave(int Level, int Experience, int[] Passives, SavedGear[] Bag, SavedGear[] Stash,
     Dictionary<GearSlot,WornSave> Equipped, Dictionary<GearSlot,SavedGear> Reserve, bool SecondSet,
     Dictionary<Currency,int> Funds, Dictionary<Currency,int> Stored, Dictionary<Stock,SavedGear> Offers,
-    SavedGem[] Gems, Skill?[] Bar, Dictionary<Skill,double> Timers, SavedGem[]? StoredGems = null);
+    SavedGem[] Gems, Skill?[] Bar, Dictionary<Skill,double> Timers, SavedGem[]? StoredGems = null,
+    Atlas PlannedAtlas = 0, Atlas ActiveAtlas = 0);
 
 public sealed partial class CharacterBuild
 {
@@ -63,13 +64,15 @@ public sealed partial class CharacterBuild
             _offers.Where(p => p.Value != null).ToDictionary(p => p.Key, p => SavedGear.From(p.Value!)),
             gems.Select(SavedGem.From).ToArray(), Enumerable.Range(0, SkillBook.Keys.Length).Select(i => Skills[i]).ToArray(),
             Enum.GetValues<Skill>().Where(Skills.Known).ToDictionary(s => s, Skills.Remaining),
-            _storedGems.Select(SavedGem.From).ToArray());
+            _storedGems.Select(SavedGem.From).ToArray(), PlannedAtlas, ActiveAtlas);
     }
 
     // Called once on a freshly configured player before the HUD is bound.
     internal void Restore(BuildSave state, int clearedWaves = 0)
     {
         UpdateWaveProgress(clearedWaves, announce: false);
+        PlannedAtlas = state.PlannedAtlas;
+        ActiveAtlas = state.ActiveAtlas;
         Level = state.Level;
         Experience = state.Experience;
         _learned.UnionWith(state.Passives);

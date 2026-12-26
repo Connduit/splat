@@ -913,8 +913,22 @@ public partial class MenuTest : Node
                     }
                     if (wave == 15)
                     {
+                        int baseline = crypt.NextWaveSize;
+                        Press(Key.P);
+                        Click("AtlasTree");
+                        Click("AtlasVanguard");
+                        if (player.Build.AtlasPoints != 10) throw new Exception("Atlas cap or prerequisite failed");
+                        Click("AtlasSwarm");
+                        Click("AtlasVanguard");
+                        Click("AtlasCovenant");
+                        if (player.Build.AtlasPoints != 7 || crypt.NextWaveSize != baseline + 2 ||
+                            player.Build.ActiveAtlas != Atlas.None) throw new Exception("Atlas wave preview");
+                        Click("Backtopassives");
+                        Escape();
                         Talk("Caller");
                         Click("StartWave");
+                        if (crypt.Remaining != baseline + 2 || player.Build.ActiveAtlas.ArrivalRank(0) != MonsterRank.Rare)
+                            throw new Exception("Atlas wave activation");
                         if (!crypt.Endless || crypt.Wave != 16 || player.Build.ResistancePenalty != 60 ||
                             Crypt.GuardianName(20) == null) throw new Exception("Endless transition");
                         CheckSpecialists(crypt, player);

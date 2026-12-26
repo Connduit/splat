@@ -8,6 +8,26 @@ public partial class HollowTest : Node
 
     private static void CheckPassives()
     {
+        var atlas = new CharacterBuild();
+        atlas.UpdateWaveProgress(3);
+        atlas.CollectGold(5);
+        atlas.ToggleAtlas(Atlas.Lore);
+        atlas.ToggleAtlas(Atlas.Hunt);
+        atlas.ToggleAtlas(Atlas.Regicide);
+        atlas.BeginWave();
+        atlas.ToggleAtlas(Atlas.Hunt);
+        atlas.ToggleAtlas(Atlas.Regicide);
+        var continued = new CharacterBuild();
+        continued.Restore(atlas.Capture(), 3);
+        if (continued.AtlasPoints != 1 || continued.Funds != 4 || continued.PlannedAtlas.Has(Atlas.Regicide) ||
+            !continued.ActiveAtlas.Has(Atlas.Regicide)) throw new Exception("Atlas refund or restore");
+        continued.RewardKill(0);
+        if (continued.Experience != 33 ||
+            Loot.Roll(0, new Random(10), 5, continued.ActiveAtlas, true).Item?.Quality != Quality.Rare)
+            throw new Exception("Atlas rewards");
+        continued.BeginWave();
+        if (continued.ActiveAtlas.Has(Atlas.Regicide)) throw new Exception("Stale Atlas effects");
+
         foreach (var role in Enum.GetValues<Archetype>())
         {
             var hero = new CharacterBuild { Origin = role };

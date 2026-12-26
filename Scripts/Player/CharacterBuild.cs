@@ -170,10 +170,17 @@ public sealed partial class CharacterBuild
     public int ClearedMilestones { get; private set; }
     internal void UpdateWaveProgress(int clearedWaves, bool announce = true)
     {
+        int earned = System.Math.Min(clearedWaves, AtlasTree.Limit);
+        bool gained = earned > AtlasEarned;
+        if (gained) AtlasEarned = earned;
         int milestones = clearedWaves / ClassPassives.PointInterval;
-        if (milestones <= ClearedMilestones) return;
+        if (milestones <= ClearedMilestones)
+        {
+            if (announce && gained) Rewarded?.Invoke("+1 Atlas point");
+            return;
+        }
         ClearedMilestones = milestones;
-        if (announce) Rewarded?.Invoke("+1 Class Tree point");
+        if (announce) Rewarded?.Invoke(gained ? "+1 Class Tree point   +1 Atlas point" : "+1 Class Tree point");
     }
 
     public int ClassPoints => ClearedMilestones - _learned.Count(i => i >= Tree.Count);
@@ -363,9 +370,12 @@ public sealed partial class CharacterBuild
         Recalculate();
     }
 
-    public Orb? RewardKill(int tier)
+    public Orb? RewardKill(int tier, MonsterRank rank = MonsterRank.Common, bool guardian = false)
     {
-        int xp = Loot.Experience(tier);
+        var atlas = ActiveAtlas;
+        int bonus = atlas.Bonus(Atlas.Lore, 10) + atlas.Bonus(Atlas.Study, 15) + atlas.Bonus(Atlas.Oath, 40);
+        if (guardian || rank != MonsterRank.Common) bonus += atlas.Bonus(Atlas.Hunt, 20);
+        int xp = Loot.Experience(tier) * (100 + bonus) / 100;
         int leveled = Skills.AwardExperience(xp);
         if (leveled > 0) Rewarded?.Invoke(leveled == 1 ? "Gem leveled up" : $"{leveled} gems leveled up");
         int previous = Level;
@@ -379,7 +389,8 @@ public sealed partial class CharacterBuild
         foreach (var flask in Flasks) flask.Charges = System.Math.Min(Gear.MaxCharges, flask.Charges + 1);
         FlasksChanged?.Invoke();
         Orb? overflow = null;
-        if (System.Random.Shared.Next(100) < 15 + 7 * tier)
+        int chance = 15 + 7 * tier + atlas.Bonus(Atlas.Tribute, 5) + atlas.Bonus(Atlas.Crown, 15);
+        if ((guardian && atlas.Has(Atlas.Regicide)) || System.Random.Shared.Next(100) < chance)
         {
             var orb = (Orb)System.Random.Shared.Next(_orbs.Length);
             if (!CollectOrb(orb)) overflow = orb;

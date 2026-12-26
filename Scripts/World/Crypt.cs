@@ -17,7 +17,7 @@ public partial class Crypt : Node2D
 
     private void UpdateWaveProgress()
     {
-        int cleared = Wave - 1 + (BossCleared ? 1 : 0);
+        int cleared = Remaining == 0 && !Finished ? Wave : Wave - 1;
         _player.Build.UpdateWaveProgress(cleared);
     }
     private Player _player = null!;
@@ -31,10 +31,11 @@ public partial class Crypt : Node2D
     public int Wave { get; private set; } = 1;
     private static readonly int[] FormationOffsets = [0, -50, 50, -100, 100];
     private const double ReinforcementDelay = 3.5;
-    public int NextPack => Mathf.Min(Incoming, (Reinforcements(Wave) + 1) / 2);
+    private int CurrentArrivals => Reinforcements(Wave) + _player.Build.ActiveAtlas.Arrivals();
+    public int NextPack => Mathf.Min(Incoming, (CurrentArrivals + 1) / 2);
     private static int Reinforcements(int wave) => 2 + wave / 2;
     private int OpeningSize(int wave) => Mathf.Min(1 + 2 * wave, _spawns.Length * FormationOffsets.Length);
-    public int NextWaveSize => OpeningSize(Wave + 1) + Reinforcements(Wave + 1);
+    public int NextWaveSize => OpeningSize(Wave + 1) + Reinforcements(Wave + 1) + _player.Build.PlannedAtlas.Arrivals();
     public int Incoming { get; private set; } = Reinforcements(1);
     public double ArrivalTime { get; private set; } = ReinforcementDelay;
     public int Remaining => Incoming + GetChildren().OfType<Hollow>().Count();
@@ -63,7 +64,8 @@ public partial class Crypt : Node2D
             }
             return;
         }
-        if (Wave % ClassPassives.PointInterval == 0 && _player.Build.ClearedMilestones < Wave / ClassPassives.PointInterval) UpdateWaveProgress();
+        if (_player.Build.AtlasEarned < Mathf.Min(Wave, AtlasTree.Limit) ||
+            _player.Build.ClearedMilestones < Wave / ClassPassives.PointInterval) UpdateWaveProgress();
         if (!AutoWaves || GuardianName(Wave) != null) return;
         if (WaveCountdown == WaveDelay)
         {
@@ -92,7 +94,8 @@ public partial class Crypt : Node2D
                 active.Any(mob => mob.Position.DistanceTo(point) < 32)) continue;
             var enemy = scene.Instantiate<Hollow>();
             enemy.Position = point;
-            enemy.Special = HollowPacks.Specialist(Wave, OpeningSize(Wave) + Reinforcements(Wave) - Incoming);
+            enemy.Rank = _player.Build.ActiveAtlas.ArrivalRank(CurrentArrivals - Incoming);
+            enemy.Special = HollowPacks.Specialist(Wave, OpeningSize(Wave) + CurrentArrivals - Incoming);
             AddChild(enemy);
             enemy.Hunt();
             Incoming--;
@@ -105,7 +108,8 @@ public partial class Crypt : Node2D
         if (_player.Health.Current == 0 || Remaining != 0 || _spawns.Length == 0) return false;
         var scene = GD.Load<PackedScene>("res://Scenes/Enemies/Hollow.tscn");
         int count = OpeningSize(Wave + 1);
-        Incoming = Reinforcements(Wave + 1);
+        _player.Build.BeginWave();
+        Incoming = Reinforcements(Wave + 1) + _player.Build.ActiveAtlas.Arrivals();
         ArrivalTime = ReinforcementDelay;
         WaveCountdown = WaveDelay;
         Wave++;

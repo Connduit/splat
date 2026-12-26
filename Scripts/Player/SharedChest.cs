@@ -18,7 +18,7 @@ public sealed class SharedChest
         return false;
     }
     private readonly string _path;
-    private readonly Crypt _crypt;
+    private readonly Crypt? _crypt;
     private readonly CharacterBuild _build;
     private readonly List<Gear> _items = new();
     private readonly List<Gem> _gems = new();
@@ -26,19 +26,19 @@ public sealed class SharedChest
     public IReadOnlyList<Gear> Items => _items;
     public IReadOnlyList<Gem> Gems => _gems;
     public int Count(Currency currency) => _funds.GetValueOrDefault(currency);
-    public bool CanDeposit => _crypt.BossCleared && Available;
+    public bool CanDeposit => (_crypt == null || _crypt.BossCleared) && Available;
     public bool Available { get; } = true;
     public string Error { get; private set; } = "";
 
-    public SharedChest(Crypt crypt, CharacterBuild build, string path)
+    public SharedChest(Crypt? crypt, CharacterBuild build, string path, string? embedded = null)
     {
         _crypt = crypt;
         _build = build;
         _path = path;
-        if (!File.Exists(path)) return;
+        if (embedded == null && !File.Exists(path)) return;
         try
         {
-            var data = JsonSerializer.Deserialize<Save>(File.ReadAllText(path));
+            var data = JsonSerializer.Deserialize<Save>(embedded ?? File.ReadAllText(path));
             if (data?.Items == null || data.Gems == null || data.Funds == null) throw new InvalidDataException();
             _recipes.UnionWith(data.Recipes ?? []);
             static Gem RestoreGem(SavedGem row)
@@ -71,14 +71,21 @@ public sealed class SharedChest
     }
 
     // Persist the proposed vault contents before changing the player's inventory.
-    private bool Commit()
+    internal string Snapshot()
     {
         var data = new Save(_items.Select(SavedGear.From).ToArray(),
             _gems.Select(SavedGem.From).ToArray(), _funds,
             _items.Select(item => item.Sockets.Select(g => g == null ? null : SavedGem.From(g)).ToArray()).ToArray(), _recipes.ToArray());
+        return JsonSerializer.Serialize(data);
+    }
+
+    private bool Commit()
+    {
+        // In the Refuge both sides of a transfer are stored in the same profile.
+        if (_crypt == null) return true;
         try
         {
-            File.WriteAllText(_path + ".tmp", JsonSerializer.Serialize(data));
+            File.WriteAllText(_path + ".tmp", Snapshot());
             File.Move(_path + ".tmp", _path, true);
             Error = "";
             return true;

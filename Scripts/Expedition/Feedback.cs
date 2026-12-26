@@ -34,5 +34,8 @@ public partial class Feedback : Node
             _players[name] = player;
         }
     }
-    public void Play(string cue) => _players[cue].Play();
+    public void Play(string cue)
+    {
+        if (DisplayServer.GetName() != "headless") _players[cue].Play();
+    }
 }

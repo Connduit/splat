@@ -28,12 +28,13 @@ public partial class Refuge : Node
     {
         AddChild(_sound);
         AddChild(_canvas);
-        try { _hero = Profile.Load(SavePath); }
+        try { _hero = Profile.Load(SavePath); BindMenus(); }
         catch (Exception ex)
         {
             Screen();
             Text("Cannot read expedition save. The file has been preserved.", 100, 200, 25);
             Text(ex.Message, 100, 260);
+            Button("Main Menu", 100, 350, 280, () => Leave?.Invoke());
             return;
         }
         Town();
@@ -85,6 +86,7 @@ public partial class Refuge : Node
             return;
         }
         _hero = next;
+        SyncProfile();
         success();
     }
 
@@ -92,6 +94,7 @@ public partial class Refuge : Node
     {
         _world?.QueueFree();
         _battle = null;
+        SyncProfile();
         _home = new Hideout { Maps = _hero.Maps };
         _world = _home;
         AddChild(_home);
@@ -113,6 +116,7 @@ public partial class Refuge : Node
         _goal.Size = new(660, 24);
         _goal.HorizontalAlignment = HorizontalAlignment.Center;
         _page = 0;
+        ApplyDisplay();
     }
 
     private void Approach(bool interact)
@@ -120,7 +124,7 @@ public partial class Refuge : Node
         var target = _home!.Target();
         if (target is Waygate gate)
         {
-            _goal.Text = gate.Locked ? gate.Hint : $"[E]  Enter   •   {gate.Hint}";
+            _goal.Text = gate.Locked ? gate.Hint : $"[{Keybinds.Label(Command.Interact)}]  Enter   •   {gate.Hint}";
             if (!gate.Locked && (interact || gate.Position.DistanceTo(_walker.Position) < 28))
             {
                 _sound.Play("gate");
@@ -130,7 +134,7 @@ public partial class Refuge : Node
         }
         else if (target is Resident npc)
         {
-            _goal.Text = "[E]   " + npc.Title + "     •     " + (npc.Role switch
+            _goal.Text = $"[{Keybinds.Label(Command.Interact)}]   " + npc.Title + "     •     " + (npc.Role switch
             {
                 Service.Merchant => "Buy and sell",
                 Service.Smith => "Forge and recycle",
@@ -138,15 +142,10 @@ public partial class Refuge : Node
                 _ => "Equipment and bank"
             });
             if (!interact) return;
-            switch (npc.Role)
-            {
-                case Service.Merchant: Shop(true); break;
-                case Service.Smith: Shop(false); break;
-                case Service.Caller: Guide(); break;
-                case Service.Chest: Inventory(false); break;
-            }
+            if (npc.Role == Service.Caller) Guide();
+            else Edit(() => _services.Open(npc.Role));
         }
-        else _goal.Text = "WASD   Move      •      E   Interact      •      I   Armory      •      Walk into a portal";
+        else _goal.Text = $"{Keybinds.Label(Command.Interact)}   Interact      •      {Keybinds.Label(Command.Inventory)}   Inventory      •      Esc   Menu      •      Walk into a portal";
     }
 
     private void ServiceScreen(string title)
@@ -163,13 +162,16 @@ public partial class Refuge : Node
         ServiceScreen("Vey   /   Guide");
         Box(242, 170, 796, 369);
         Text($"Level {_hero.Level}    •    {_hero.XP % 30} / 30 XP    •    Mastery {_hero.Mastery}", 287, 205, 22, Gold);
-        var a = _hero.Stats;
+        var a = Build.Stats;
         Text($"STR  {a.Strength}     DEX  {a.Dexterity}     INT  {a.Intelligence}       •       {_hero.Health} life     {_hero.Damage} damage", 287, 251);
         Text($"{_hero.Points} passive points available", 287, 312, 18, Ice);
         Button($"Vitality  {_hero.Vitality}    +10 life", 287, 355, 335, () => Commit(_hero with { Vitality = _hero.Vitality + 1 }, Guide)).Disabled = _hero.Points <= 0;
         Button($"Focus  {_hero.Focus}    +2 damage", 650, 355, 330, () => Commit(_hero with { Focus = _hero.Focus + 1 }, Guide)).Disabled = _hero.Points <= 0;
-        Text("Clear each chamber, then press E at the final gate to secure your haul.", 287, 447);
+        Text($"Clear each chamber, then press {Keybinds.Label(Command.Interact)} at the gate to secure your haul.", 287, 447);
         Text("Ember and Echo together turn your bolt into three shots.", 287, 479);
+        Button("Skill Tree", 245, 553, 244, () => Edit(() => _character.Open(Key.P)));
+        Button("Class & stats", 515, 553, 244, () => Edit(() => _character.Open(Key.C)));
+        Button("World buffs", 785, 553, 244, () => Edit(() => _services.Open(Service.Portal))).Disabled = !Build.WorldBuffsUnlocked;
     }
 
     private void Shop(bool sell)
@@ -251,12 +253,17 @@ public partial class Refuge : Node
         Button("Next", 930, 617, 220, () => { _page++; Inventory(bank); }).Disabled = items.Length <= 7 * (_page + 1);
     }
 
-    private void Start(Route route) => Enter(new(Random.Shared.Next(), route));
+    private void Start(Route route)
+    {
+        Build.BeginWave();
+        _sheet.Mana.SetCurrent(_sheet.Mana.Maximum);
+        Enter(new(Random.Shared.Next(), route));
+    }
 
     private void Enter(Journey run, ResourcePool? life = null)
     {
         _world?.QueueFree();
-        _battle = new(run, _hero, life);
+        _battle = new(run, _hero, life, Build) { Filter = _pause.Filter };
         _battle.Cue += _sound.Play;
         _world = new Node2D { YSortEnabled = true };
         AddChild(_world);
@@ -291,11 +298,12 @@ public partial class Refuge : Node
             DrawSkill(bar, new(158, 62), new Color("ffa947"), r.Evolved ? 3 : 1);
             DrawSkill(bar, new(315, 62), new Color("6adff7"), b.Hero.Weapon?.Unique == true ? 2 : 1);
         };
+        _skills = Text("", 22, 96, 14, Ice);
         _xp = new ResourcePool(r.Threshold);
         GameHud.AddOrb(bar, "Life", b.Life, 0, new Color("d32842"));
         GameHud.AddOrb(bar, "Run XP", _xp, 436, new Color("237dea"));
         Text(r.Evolved ? "Triad" : "Bolt", 549, 616, 18, Gold);
-        Text("RMB", 550, 646, 13);
+        _attackKey = Text(Keybinds.Label(Command.Attack), 550, 646, 13);
         Text("Seeker", 706, 616, 18, Ice);
         Text("AUTO", 707, 646, 13);
         Box(604, 564, 72, 28, "100e16f7", "906843");
@@ -306,6 +314,7 @@ public partial class Refuge : Node
         _goal.Size = new(480, 26);
         _goal.HorizontalAlignment = HorizontalAlignment.Center;
         UpdateHud();
+        ApplyDisplay();
     }
 
     private static void DrawSkill(Control bar, Vector2 center, Color tint, int bolts)
@@ -327,10 +336,13 @@ public partial class Refuge : Node
         var r = b.Run;
         if (_xp.Maximum != r.Threshold) _xp.Resize(r.Threshold);
         if (_xp.Current != r.XP) _xp.SetCurrent(r.XP);
-        _status.Text = $"{r.Kills} slain    •    {r.Gold}g    •    {r.Loot.Count} gear";
+        var filter = _pause.Filter;
+        int shown = r.Loot.Count + r.Gear.Count(g => filter.Includes(g.Quality, Crafting.Base(g.Slot)));
+        var loot = filter.Hidden ? "" : (filter.ShowGold ? $"   •   {r.Gold}g" : "") + $"   •   {shown} gear";
+        _status.Text = $"{r.Kills} slain{loot}";
         if (!b.Cleared) return;
         var offset = b.Map.Gate - _walker.Position;
-        string hint = offset.Length() < 68 ? "[E]" : $"{"→↘↓↙←↖↑↗"[(Mathf.RoundToInt(offset.Angle() * 4 / Mathf.Pi) + 8) % 8]}  {Mathf.RoundToInt(offset.Length())} px";
+        string hint = offset.Length() < 68 ? $"[{Keybinds.Label(Command.Interact)}]" : $"{"→↘↓↙←↖↑↗"[(Mathf.RoundToInt(offset.Angle() * 4 / Mathf.Pi) + 8) % 8]}  {Mathf.RoundToInt(offset.Length())} px";
         _goal.Text = $"{hint}    ·    {(r.Room + 1 == r.Rooms ? "Extract rewards" : "Next chamber")}";
     }
 
@@ -341,18 +353,26 @@ public partial class Refuge : Node
         if (_battle == null) return;
         var b = _battle;
         var r = b.Run;
-        b.Tick((float)delta, _walker.Position, _walker.AimDirection, _input.Fire);
+        _walker.Speed = _sheet.MovementSpeed;
+        b.Tick((float)delta, _walker.Position, _walker.AimDirection, Keybinds.Held(Command.Attack));
+        if (!r.Dead && r.Choices == 0) TickSkills(b, delta);
         if (r.Dead)
         {
-            Screen();
-            Box(325, 220, 630, 270);
-            Text("The vigil ends", 365, 252, 33, Gold);
-            Text($"Lost {r.Gold} gold and {r.Loot.Count} gear. Your secured loadout is safe.", 365, 320);
-            Button("Retry", 365, 392, 255, () => Start(r.Route), true);
-            Button("Refuge", 640, 392, 260, Town);
+            Build.LoseBlessings();
+            Commit(Snapshot(_hero), () => Defeat(r));
         }
         else if (r.Choices > 0) Draft(r);
         else UpdateHud();
+    }
+
+    private void Defeat(Journey r)
+    {
+        Screen();
+        Box(325, 220, 630, 270);
+        Text("The vigil ends", 365, 252, 33, Gold);
+        Text($"Lost {r.Gold} gold and {r.Loot.Count + r.Gear.Count} gear. Your secured loadout is safe.", 365, 320);
+        Button("Retry", 365, 392, 255, () => Start(r.Route), true);
+        Button("Refuge", 640, 392, 260, Town);
     }
 
     private void Draft(Journey run)
@@ -385,35 +405,28 @@ public partial class Refuge : Node
     public override void _UnhandledKeyInput(InputEvent @event)
     {
         if (@event is not InputEventKey { Pressed: true, Echo: false } key) return;
-        if (_visiting && key.Keycode == Key.Escape) { Explore(); return; }
-        if (!_active) return;
-        if (_home != null)
-        {
-            if (key.Keycode is Key.E or Key.Space) Approach(true);
-            if (key.Keycode == Key.I) Inventory(false);
-            return;
-        }
-        if (_battle == null) return;
-        var b = _battle;
+        HandleCommand(Keybinds.Resolve(key), key.Keycode == Key.Escape,
+            key.Keycode == Key.E && Keybinds.Resolve(key) == Command.Skill2);
+    }
+
+    private void UseGate(Battle b)
+    {
         var r = b.Run;
-        if (key.Keycode == Key.Escape)
-        {
-            Screen();
-            Box(340, 220, 600, 255);
-            Text($"Paused    /    Seed {r.Seed}", 378, 262, 24, Gold);
-            Text("Leaving forfeits this expedition's pending haul.", 378, 310);
-            Button("Resume", 378, 375, 244, Resume, true);
-            Button("Abandon run", 640, 375, 255, Town);
-        }
-        if (key.Keycode != Key.E || !b.EnterGate(_walker.Position)) return;
+        if (!b.EnterGate(_walker.Position)) return;
         _sound.Play("gate");
         if (!r.Secured) { Enter(r, b.Life); return; }
-        Commit(_hero.Extract(r), () =>
+        var next = _hero.Extract(r);
+        foreach (var gear in r.Gear) if (!Build.Pickup(gear)) break;
+        foreach (var orb in r.Orbs) Build.CollectOrb(orb);
+        Build.Skills.AwardExperience(r.Kills * 10);
+        int gearCount = r.Loot.Count + r.Gear.Count;
+        if (!Build.BagFull && Build.Store(Build.GuardianDrop(next.Level))) gearCount++;
+        Commit(Snapshot(next), () =>
         {
             Screen();
             Box(286, 200, 708, 315);
             Text("Extraction secured", 331, 237, 34, Gold);
-            Text($"+{r.Gold} gold     •     +{r.Loot.Count} gear     •     +{r.Kills + 20} XP     •     +1 mastery", 331, 311, 20, Ice);
+            Text($"+{r.Gold} gold     •     +{gearCount} gear     •     +{r.Kills + 20} XP     •     +1 mastery", 331, 311, 20, Ice);
             Text(r.Route == Route.Vigil ? "Eclipse maps available at the Refuge." : "Your rewards are safe.", 331, 358);
             Button("Return to refuge", 331, 414, 610, Town, true);
         });

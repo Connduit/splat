@@ -1,6 +1,6 @@
 # DarkARPG · hybrid
 
-DarkARPG is a single-player, 2D isometric dark fantasy action RPG. This branch opens at the Refuge. Build a loadout, fight through chambers, choose temporary upgrades and return with secured loot.
+DarkARPG is a single-player, 2D isometric dark fantasy action RPG. Choose **Continue** or **New Character** on the title screen to enter the Refuge. Build a loadout, fight through chambers, choose temporary upgrades and return with secured loot.
 
 ## Launch on Arch Linux
 
@@ -21,15 +21,20 @@ Alternatively run `godot-mono --editor --path .` and press F5. The Compatibility
 
 ## Play the hybrid build
 
-1. Walk around the safe Refuge with WASD or the arrow keys. Enter the amber **The Vigil** portal on the left by walking into it or pressing **E** nearby. In combat, aim with the mouse and hold right-click to fire. A blue seeker also fires at a nearby visible enemy. The red circles shrink toward impact. Move clear before they close.
+1. Create a named Warrior, Ranger or Mage and choose a difficulty. Walk around the safe Refuge with WASD or the arrow keys. Enter the amber **The Vigil** portal on the left by walking into it or pressing **E** nearby. In combat, aim with the mouse and hold right-click to fire. A blue seeker also fires at a nearby visible enemy. The red circles shrink toward impact. Move clear before they close.
 2. Collect green shards for run XP and healing. Pick one of three upgrades each run level. Combine Ember and Echo to evolve your manual attack into Triad. Esc pauses the encounter and offers a way to abandon it.
 3. Clear the packs and defeat the Warden. Follow the gate indicator and press **E** nearby. The last gate secures gold, gear, permanent XP and mastery. Death, abandoning or closing mid-run loses pending progress.
-4. Back in the Refuge, approach a resident and press **E** or **Space**. Mara buys and sells wands. Bram recycles gear and forges a wand for 25 gold or three shards. Equipped and socketed gear is protected from sale and recycling. Vey allocates permanent points to Vitality or Focus. Open the chest or press **I** to equip gear, replace supports and access the bank. Press **Esc** to close a service.
+4. Back in the Refuge, approach a resident and press **E** or **Space**. Mara trades gear and gems. Bram identifies, crafts, recycles and sells gear. Vey handles progression and offers world buffs once Eclipse is unlocked. The storage chest includes gear, currencies, gems and a bank. Choose **Expedition relics** at the chest, Mara or Bram for the original hybrid wand, shard and support actions. Press **Esc** to close a service.
 5. Try **Ash Vault** for two to four connected chambers. Extract from The Vigil to unlock **Eclipse** with extra enemies, increased incoming damage and double gold.
 
 The red orb shows life and the blue orb tracks XP toward the next run level. The center bar shows manual and automatic abilities. Twin Sun is a possible boss drop that doubles seeker projectiles.
 
-The single expedition profile uses `user://expedition-v1.json`. Town changes and extraction are saved immediately. Unfinished runs are never saved. Earlier survival characters remain separate. See [design](Docs/GAME_DESIGN.md), [roadmap](Docs/ROADMAP.md) and [performance measurements](Docs/HORDE_BENCH.md).
+### Menus and saves
+
+- **Esc** pauses the game and opens controls, keybinds, HUD visibility, camera zoom, loot filtering and exit options. Press **Esc** to close a panel first.
+- **I** opens inventory, **C** character stats, **P** the skill tree with Class Tree and Atlas Tree, and **G** linked gems. Use **Q/E/R/F** for assigned skills, **1–5** for flasks and **6–7** for trinkets. **Space** is the default interaction key. **E** also works in the Refuge and at cleared gates with default bindings.
+- **L** opens loot filtering. **Z** toggles pending loot counters. The pickup filter applies to regular gear drops, while expedition relics are separate. Each successful extraction counts as one milestone toward the original trees.
+- The title lists new profiles in `user://expeditions/` and the existing `user://expedition-v1.json` profile. Older profiles retain their original base attributes and use the Mage tree. Closing a gear or NPC panel saves the inventory, chest and bank together for that character. Extraction saves secured rewards. Unfinished runs are never saved. Earlier survival characters remain separate. See [design](Docs/GAME_DESIGN.md), [roadmap](Docs/ROADMAP.md) and [performance measurements](Docs/HORDE_BENCH.md).
 
 ## Standalone courtyard checks
 
@@ -57,7 +62,7 @@ In the cloud environment Godot 4.5.1 exits import with code 0 but logs an Editor
 After building, run the expedition and courtyard tests and the retained regression scenes from the project root.
 
 ```sh
-for test in MobView Refuge Expedition Courtyard ManualShot Movement Attack Skill Hollow Menu; do
+for test in ExpeditionMenu MobView Refuge Expedition Courtyard ManualShot Movement Attack Skill Hollow Menu; do
   godot-mono --headless --fixed-fps 60 "res://Tests/${test}Test.tscn" || break
 done
 ```

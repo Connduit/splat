@@ -53,8 +53,16 @@ public partial class ServicePanel : ColorRect
     public void Bind(Crypt crypt, string vaultPath)
     {
         _crypt = crypt;
-        _player = crypt.GetNode<Player>("Player");
-        _vault = new SharedChest(crypt, Build, vaultPath);
+        var player = crypt.GetNode<Player>("Player");
+        BindInventory(player, new SharedChest(crypt, player.Build, vaultPath));
+        _interaction = new ResidentInteraction { Player = player, Open = Open };
+        crypt.AddChild(_interaction);
+    }
+
+    internal void BindInventory(Player player, SharedChest vault)
+    {
+        _player = player;
+        _vault = vault;
         Build.Bank = _vault;
         Color = new Color("08060bcc");
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
@@ -73,18 +81,23 @@ public partial class ServicePanel : ColorRect
         _frame.AddChild(_balance);
         _frame.AddChild(_message);
         _frame.AddChild(_page);
+        if (_crypt == null)
+            ActionButton(this, "Expedition relics", 18, 50, 224, () =>
+            {
+                Close();
+                Relics?.Invoke(_role);
+            });
         ActionButton(_frame, "Leave", 650, 470, 135, Close);
-        _interaction = new ResidentInteraction { Player = _player, Open = Open };
-        crypt.AddChild(_interaction);
+
     }
 
-    private void Open(Service role)
+    internal void Open(Service role)
     {
-        if (Visible || _crypt.Finished) return;
+        if (Visible || _crypt?.Finished == true || (_crypt == null && role == Service.Caller)) return;
         _quick = false;
         _supportQuery = "";
         _group = TradeGroup.Weapons;
-        _shared = _crypt.BossCleared;
+        _shared = _crypt?.BossCleared ?? false;
         _gemPage = 0;
         _single = false;
         _staged.Clear();
@@ -134,7 +147,7 @@ public partial class ServicePanel : ColorRect
         {
             Heading("World Buff Portal");
             _page.AddChild(new Label { Position = new(0,165), Size = new(820,50),
-                HorizontalAlignment = HorizontalAlignment.Center, Text = "Choose your blessings for the endless waves." });
+                HorizontalAlignment = HorizontalAlignment.Center, Text = _crypt == null ? "Choose a blessing for your expeditions." : "Choose your blessings for the endless waves." });
             _page.AddChild(new Label { Position = new(40,263), Text = $"World buffs   ·   {CharacterBuild.BlessingCost} gold each   ·   Last until death" });
             int column = 0;
             foreach (var buff in Enum.GetValues<WorldBuff>())
@@ -793,6 +806,7 @@ public partial class ServicePanel : ColorRect
         _page.AddChild(label);
     }
 
+    internal Action<Service>? Relics;
     private void Close()
     {
         _shift = false;

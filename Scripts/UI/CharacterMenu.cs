@@ -8,6 +8,9 @@ using System.Linq;
 public partial class CharacterMenu : CenterContainer
 {
     public event Action<Hero>? Play;
+    internal Func<IEnumerable<(string Path, string Label)>>? Profiles;
+    internal Action? Settings;
+    private bool Hybrid => Profiles != null;
     internal event Action<string>? Continue;
     internal string RunDirectory { get; set; } = ProjectSettings.GlobalizePath("user://runs");
     private readonly List<(string Path, string Label)> _saves = new();
@@ -36,7 +39,7 @@ public partial class CharacterMenu : CenterContainer
         _title.Position = new(10, 0);
         _canvas.AddChild(_creator);
         Caption(_title, "D A R K   A R P G", 770, 206, 42);
-        Caption(_title, $"{Crypt.EndlessThreshold} WAVES   ·   THEN ENDLESS", 770, 276, 15);
+        Caption(_title, Hybrid ? "T H E    R E F U G E" : $"{Crypt.EndlessThreshold} WAVES   ·   THEN ENDLESS", 770, 276, 15);
         _continue = ActionButton(_title, "Continue", 770, 322, 400, () => Continue?.Invoke(_saves[_index].Path), true);
         _continue.ClipText = true;
         _continue.Alignment = HorizontalAlignment.Center;
@@ -75,7 +78,8 @@ public partial class CharacterMenu : CenterContainer
             _name.GrabFocus();
             _name.SelectAll();
         }, true);
-        ActionButton(_title, "Quit", 770, 456, 400, () => GetTree().Quit());
+        if (Settings != null) ActionButton(_title, "Settings", 770,456,194,Settings);
+        ActionButton(_title, "Quit", Settings == null ? 770 : 976, 456, Settings == null ? 400 : 194, () => GetTree().Quit());
         BuildCreator();
         ShowTitle();
     }
@@ -89,7 +93,8 @@ public partial class CharacterMenu : CenterContainer
         _saves.Clear();
         try
         {
-            if (Directory.Exists(RunDirectory))
+            if (Profiles != null) _saves.AddRange(Profiles());
+            else if (Directory.Exists(RunDirectory))
                 foreach (var path in Directory.GetFiles(RunDirectory, "*.json").OrderDescending())
                 {
                     try
@@ -131,6 +136,15 @@ public partial class CharacterMenu : CenterContainer
         _continue.GrabFocus();
     }
 
+    public override void _UnhandledKeyInput(InputEvent input)
+    {
+        if (Hybrid && IsVisibleInTree() && _creator.Visible && input.IsActionPressed("ui_cancel"))
+        {
+            GetViewport().SetInputAsHandled();
+            ShowTitle();
+        }
+    }
+
     private void BuildCreator()
     {
         _creator.AddChild(_preview);
@@ -161,7 +175,7 @@ public partial class CharacterMenu : CenterContainer
             difficulty.Text = $"Difficulty     {next}";
         };
         ActionButton(_creator, "Back", 746, 518, 128, ShowTitle);
-        _enter = ActionButton(_creator, "Enter Crypt", 886, 518, 308, () =>
+        _enter = ActionButton(_creator, Hybrid ? "Enter Refuge" : "Enter Crypt", 886, 518, 308, () =>
         {
             if (!_enter.Disabled) Play?.Invoke(_hero with { Name = _name.Text.Trim() });
         }, true);
@@ -174,6 +188,12 @@ public partial class CharacterMenu : CenterContainer
         _preview.Apply(_hero);
         var attack = BasicAttack.For(role);
         _description.Text = $"{attack.Name}   ·   {attack.Description}";
+        if (Hybrid) _description.Text = role switch
+        {
+            Archetype.Warrior => "Strength   ·   Life and physical gear",
+            Archetype.Ranger => "Dexterity   ·   Faster automatic seekers",
+            _ => "Intelligence   ·   Stronger arcane bolts"
+        };
         var stats = _hero.Stats;
         _attributes.Text = $"STR  {stats.Strength}       DEX  {stats.Dexterity}       INT  {stats.Intelligence}";
     }

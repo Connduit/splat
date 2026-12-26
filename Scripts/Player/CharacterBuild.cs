@@ -213,7 +213,7 @@ public sealed partial class CharacterBuild
     public const int MaxLevel = 100;
     public bool AtMaxLevel => Level >= MaxLevel;
     internal static int RequiredXP(int level) => 100 + 50 * (level - 1) + (level - 1) * (level - 1);
-    public int NextLevel => AtMaxLevel ? 0 : RequiredXP(Level);
+    public int NextLevel => AtMaxLevel ? 0 : ExpeditionMode ? 30 : RequiredXP(Level);
     public string Progress => AtMaxLevel ? $"Level {Level} · MAX" : $"Level {Level}   ·   {Experience} / {NextLevel} XP";
     public int Gold { get; private set; }
     public int Points => Level + 2 - _learned.Count(i => i < Tree.Count);
@@ -250,7 +250,9 @@ public sealed partial class CharacterBuild
     public int Armor { get; private set; }
     public int SpeedPercent { get; private set; } = 100;
 
-    public Attributes Stats => Effects.Apply(Attributes.For(Origin));
+    internal Attributes? ExpeditionStats { get; private set; }
+    internal bool ExpeditionMode => ExpeditionStats.HasValue;
+    public Attributes Stats => Effects.Apply(ExpeditionStats ?? Attributes.For(Origin));
     public int Evasion { get; private set; }
     public double EvadeChance => (double)Evasion / (1000 + Evasion);
     public int ShieldTenths { get; private set; }
@@ -262,7 +264,7 @@ public sealed partial class CharacterBuild
 
     public WorldBuff Buffs { get; private set; }
     public const int BlessingCost = 500;
-    public bool WorldBuffsUnlocked => ClearedMilestones * ClassPassives.PointInterval >= Crypt.EndlessThreshold;
+    public bool WorldBuffsUnlocked => _expeditionBuffs || ClearedMilestones * ClassPassives.PointInterval >= Crypt.EndlessThreshold;
     public bool BuyBuff(WorldBuff buff)
     {
         if (!WorldBuffsUnlocked || !System.Enum.IsDefined(buff) || Buffs.HasFlag(buff) || !SpendGold(BlessingCost)) return false;
@@ -499,7 +501,7 @@ public sealed partial class CharacterBuild
 
     private bool SupportsEquipment(IEnumerable<int> learned)
     {
-        var stats = new PassiveEffects(learned, Origin).Apply(Attributes.For(Origin));
+        var stats = new PassiveEffects(learned, Origin).Apply(ExpeditionStats ?? Attributes.For(Origin));
         return _equipped.Values.All(item => item.MeetsAttribute(stats));
     }
 
@@ -764,5 +766,26 @@ public sealed partial class CharacterBuild
         mana.SetCurrent(mana.Current + magic);
         FlasksChanged?.Invoke();
         return true;
+    }
+}
+
+public sealed partial class CharacterBuild
+{
+    private bool _expeditionBuffs;
+    internal void SyncExpedition(int level, int xp, int mastery, bool maps, Attributes stats)
+    {
+        ExpeditionStats = stats;
+        Recalculate();
+        _expeditionBuffs = maps;
+        if (level > Level) _sold.Clear();
+        Level = System.Math.Clamp(level, 1, MaxLevel);
+        Experience = AtMaxLevel ? 0 : xp % 30;
+        UpdateWaveProgress(mastery, false);
+    }
+
+    internal void LoseBlessings()
+    {
+        Buffs = 0;
+        Recalculate();
     }
 }

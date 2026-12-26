@@ -5,6 +5,12 @@ using static MenuStyle;
 public partial class PauseMenu : ColorRect
 {
     internal Func<bool>? SaveRun;
+    internal bool ExpeditionMode { get; init; }
+    internal bool TitleOnly { get; init; }
+    internal Action? ReturnToRefuge;
+    internal bool InRun;
+    private Button? _return;
+    private Action? _refreshSettings;
     public event Action? ExitToTitle;
     public event Action? SettingsChanged;
     public bool ShowHud { get; private set; } = true;
@@ -52,13 +58,21 @@ public partial class PauseMenu : ColorRect
         }
 
         Heading(_home, "Game Menu");
-        Note(_home, new Label { Text = "Combat continues until you open Settings." });
+        if (!ExpeditionMode) Note(_home, new Label { Text = "Game paused." });
         Row(_home, "Resume", 0, Resume, true);
         Row(_home, "Controls", 1, () => Display(_controls));
         Row(_home, "Settings", 2, OpenSettings);
         Row(_home, "Exit to Main Menu", 3, () => Confirm(false));
         Row(_home, "Quit Game", 4, () => Confirm(true));
 
+        if (ExpeditionMode)
+        {
+            _return = ActionButton(_home, "Abandon run", 40, 423, 360, () => {
+                Resume();
+                ReturnToRefuge?.Invoke();
+            });
+            _return.Size = new(360,44);
+        }
         Keybinds.Load(BindingPath);
         _category.Name = "BindingPage";
         _category.Position = new(65,14);
@@ -108,16 +122,20 @@ public partial class PauseMenu : ColorRect
         {
             hud.Text = ShowHud ? "HUD     On" : "HUD     Off";
             zoom.Text = $"Camera zoom     {Zoom * 100:0}%";
+            if (ExpeditionMode) SavePreferences();
             SettingsChanged?.Invoke();
         }
+        _refreshSettings = UpdateSettings;
+        if (ExpeditionMode) LoadPreferences();
         UpdateSettings();
         Row(_settings, "Loot Filter", 2, OpenFilter);
         Row(_settings, "Keybinds", 3, () => Display(_controls));
         BuildFilter();
+        if (ExpeditionMode) Filter.Changed += SavePreferences;
         Row(_settings, "Back", 4, Home);
         Note(_settings, new Label { Text = "Keybinds save automatically on this device." });
 
-        Heading(_confirm, "Save and leave?");
+        Heading(_confirm, ExpeditionMode ? "Leave game?" : "Save and leave?");
         Note(_confirm, _prompt, 140);
         Row(_confirm, "Cancel", 3, Home);
         Row(_confirm, "Confirm", 4, () =>
@@ -131,6 +149,37 @@ public partial class PauseMenu : ColorRect
             if (_quit) GetTree().Quit();
             else ExitToTitle?.Invoke();
         }, true);
+    }
+
+    private bool _reading;
+    private void LoadPreferences()
+    {
+        using var config = new ConfigFile();
+        if (config.Load(BindingPath + ".display") != Error.Ok) return;
+        _reading = true;
+        Zoom = Mathf.Clamp(config.GetValue("display","zoom",1f).AsSingle(),1,1.5f);
+        ShowHud = config.GetValue("display","hud",true).AsBool();
+        Filter.Reset();
+        if (!config.GetValue("loot","gold",true).AsBool()) Filter.ToggleGold();
+        if (config.GetValue("loot","skip",false).AsBool()) Filter.TogglePickup();
+        foreach (var quality in Enum.GetValues<Quality>())
+            foreach (var slot in Crafting.Bases)
+                if (!config.GetValue("loot",$"{quality}-{slot}",true).AsBool()) Filter.Toggle(quality,slot);
+        _reading = false;
+    }
+
+    private void SavePreferences()
+    {
+        if (_reading) return;
+        using var config = new ConfigFile();
+        config.SetValue("display","zoom",Zoom);
+        config.SetValue("display","hud",ShowHud);
+        config.SetValue("loot","gold",Filter.ShowGold);
+        config.SetValue("loot","skip",Filter.SkipExcluded);
+        foreach (var quality in Enum.GetValues<Quality>())
+            foreach (var slot in Crafting.Bases)
+                if (!Filter.Includes(quality,slot)) config.SetValue("loot",$"{quality}-{slot}",false);
+        if (config.Save(BindingPath + ".display") != Error.Ok) GD.PushWarning("Could not save preferences");
     }
 
     private static void Heading(Control page, string title)
@@ -165,7 +214,7 @@ public partial class PauseMenu : ColorRect
 
     private void BuildFilter()
     {
-        Heading(_loot, "Ground loot");
+        Heading(_loot, ExpeditionMode ? "Expedition loot" : "Ground loot");
         int page = 0;
         var groups = new Control[(Crafting.Bases.Length + 2) / 3];
         for (int i = 0; i < groups.Length; i++)
@@ -229,12 +278,20 @@ public partial class PauseMenu : ColorRect
 
     private void Home()
     {
+        if (TitleOnly) { if (_controls.Visible) Display(_settings); else Resume(); return; }
+        if (_return != null) _return.Visible = InRun;
         GetTree().Paused = true;
         Display(_home);
     }
 
     public void OpenSettings()
     {
+        if (TitleOnly)
+        {
+            LoadPreferences();
+            _refreshSettings?.Invoke();
+            RefreshKeys();
+        }
         Show();
         Display(_settings);
         GetTree().Paused = true;
@@ -256,16 +313,19 @@ public partial class PauseMenu : ColorRect
     {
         _quit = quit;
         _prompt.Text = quit ? "Save this character and quit?" : "Save this character and return to the title?";
+        if (ExpeditionMode) _prompt.Text = InRun ? "Leaving forfeits your pending haul." : "Secured progress is saved automatically.";
         Display(_confirm);
     }
 
     private void RefreshKeys()
     {
-        _category.Text = $"{Groups[_group]}    {_group+1}/{Groups.Length}";
+        string group = ExpeditionMode && _group == 1 ? "Skills & loot" : Groups[_group];
+        _category.Text = $"{group}    {_group+1}/{Groups.Length}";
         _hint.Text = _capture < 0 ? "Choose an action. Assigned keys swap automatically." : "Press a key or mouse button. Esc cancels.";
         for (int i = 0; i < _bindings.Length; i++)
         {
-            _bindings[i].Visible = i >= Starts[_group] && i < Starts[_group+1];
+            bool unused = ExpeditionMode && (Command)i is Command.Move or Command.Wave or Command.AltWave;
+            _bindings[i].Visible = !unused && i >= Starts[_group] && i < Starts[_group+1];
             _bindings[i].Text = Labels[i] + "     ·     " + (i == _capture ? "Listening…" : Keybinds.Label((Command)i));
         }
     }
@@ -281,7 +341,7 @@ public partial class PauseMenu : ColorRect
     public override void _Input(InputEvent input)
     {
         if (!Visible) return;
-        if (input.IsActionPressed("ui_cancel"))
+        if (input.IsActionPressed("ui_cancel") || input is InputEventKey { Pressed:true, Keycode:Key.Escape })
         {
             GetViewport().SetInputAsHandled();
             if (_capture >= 0)
@@ -289,7 +349,7 @@ public partial class PauseMenu : ColorRect
                 _capture = -1;
                 RefreshKeys();
             }
-            else if (_home.Visible || _loot.Visible) Resume();
+            else if (_home.Visible || _loot.Visible || TitleOnly) Resume();
             else Home();
             return;
         }

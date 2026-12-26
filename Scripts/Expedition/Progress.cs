@@ -29,6 +29,9 @@ public sealed class Journey(int seed, Route route)
     public readonly int Seed = seed;
     public readonly Route Route = route;
     public readonly int Rooms = route == Route.Vigil ? 1 : new Random(seed).Next(2, 5);
+    public readonly List<Gear> Gear = [];
+    public readonly List<Orb> Orbs = [];
+    public int ExperienceBonus;
     public readonly List<Relic> Loot = [];
     public readonly Dictionary<Gift, int> Gifts = [];
     private readonly Random _draft = new(seed);
@@ -70,6 +73,11 @@ public sealed class Journey(int seed, Route route)
 
 public sealed record Profile
 {
+    public string Name { get; init; } = "Rowan";
+    public Archetype? Origin { get; init; }
+    public Difficulty Difficulty { get; init; }
+    [JsonInclude] internal BuildSave? Loadout { get; init; }
+    public string? Vault { get; init; }
     public int Version { get; init; } = 1;
     public int Gold { get; init; }
     public int XP { get; init; }
@@ -84,7 +92,15 @@ public sealed record Profile
     [JsonIgnore] public int Level => 1 + XP / 30;
     [JsonIgnore] public int Points => Level - 1 - Vitality - Focus;
     [JsonIgnore] public Relic? Weapon => Pack.FirstOrDefault(x => x.Id == Equipped);
-    [JsonIgnore] public Attributes Stats => new(10 + Vitality * 6, 10 + Mastery, 10 + Focus * 4);
+    [JsonIgnore]
+    public Attributes Stats
+    {
+        get
+        {
+            var start = Origin is Archetype role ? Attributes.For(role) : new Attributes(10, 10, 10);
+            return new(start.Strength + Vitality * 6, start.Dexterity + Mastery, start.Intelligence + Focus * 4);
+        }
+    }
     [JsonIgnore]
     public int Damage => (12 + Stats.Intelligence / 2 + (Weapon?.Roll.Value ?? 0)) *
         (Weapon?.Socket == Support.SpellPower ? 125 : 100) / 100;

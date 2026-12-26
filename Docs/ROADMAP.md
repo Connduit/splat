@@ -1,13 +1,13 @@
 # Hybrid roadmap
 
-Each row is a separate milestone with an observable outcome. The [code audit](CODE_AUDIT.md) maps retained systems to these stages. The combined review build starts at the Refuge. The courtyard fixture and survival game remain separately launchable. Each stage has an implementation for review. The graphical performance target remains open.
+Each row is a separate milestone with an observable outcome. The [code audit](CODE_AUDIT.md) maps retained systems to these stages. The combined build starts at character selection and enters the Refuge. The courtyard fixture and survival game remain separately launchable. Each stage has an implementation for review. The graphical performance target remains open.
 
 ## Review evidence
 
 - **1–2** · CourtyardTest and ManualShotTest cover movement, camera, geometry and the original shooting fixture.
 - **3–7** · Battle, Chamber and Journey implement timed formations, shared route guidance, separation, damage, dropped XP, seeded choices, manual bolts, auto seekers and Triad. ExpeditionTest checks baseline and grid parity, cover, damage and run resets.
 - **8 and 16** · [Replay results](HORDE_BENCH.md) compare separation and rendering strategies. The review build adds animated actors, warning rings, hit flashes, projectile trails and synthesized cues. Verify sound and GPU performance locally. The software renderer misses the provisional frame budget.
-- **9–11** · Profile persists one character, a wand slot, a socket, a unique, passives, mastery and bank ownership. Extraction receipts commit with rewards. RefugeTest drives the town UI, pause, gate, equip, socket and bank actions with a temporary profile and accelerated encounter. ExpeditionTest checks repeated awards, interrupted writes and loadout restoration.
+- **9–11** · Each profile persists the character, rolled equipment, socketed gems, expedition relics, passives, mastery and bank ownership. ExpeditionMenuTest covers creation, selection, deletion, settings, purchases and reloads. Extraction receipts commit with rewards. RefugeTest drives the town UI, pause, gate, equip, socket and bank actions with a temporary profile and accelerated encounter. ExpeditionTest checks repeated awards, interrupted writes and loadout restoration.
 - **12–15** · The Vigil is one designed arena. Vault and Eclipse generate linear sequences of pillar rooms joined by gates. ExpeditionTest checks reachable layouts across 40 seeds and exercises every route. The Refuge contains the armory, bank, support replacement and forge.
 
 ## Exit checks

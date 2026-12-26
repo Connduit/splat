@@ -31,9 +31,9 @@ public partial class AtlasView : Panel
         }
         _points = Caption(28, 23);
         _points.Modulate = new Color("f4ce94");
-        Caption(76, 16).Text = $"Earn 1 point per wave cleared   ·   {AtlasTree.Limit} per run   ·   Changes apply next wave   ·   Click an allocated end node to refund for 1 gold";
+        Caption(76, 16).Text = build.ExpeditionMode ? $"1 point per extraction   ·   {AtlasTree.Limit} total   ·   Changes apply next expedition   ·   Refund an end node for 1 gold" : $"Earn 1 point per wave cleared   ·   {AtlasTree.Limit} per run   ·   Changes apply next wave   ·   Click an allocated end node to refund for 1 gold";
         _detail = Caption(585, 16);
-        Caption(626, 15).Text = "★  Allocated     ·     +  Adding next wave     ·     −  Removing next wave     ·     Chance bonuses add percentage points";
+        Caption(626, 15).Text = "★  Allocated     ·     +  Adding     ·     −  Removing     ·     Chance bonuses add percentage points";
         Vector2[] offsets = [new(112,65), new(306,65), new(306,174), new(500,65), new(500,174), new(112,174)];
         for (int i = 0; i < AtlasTree.Nodes.Length; i++)
         {

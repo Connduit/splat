@@ -12,7 +12,8 @@ public partial class RefugeTest : Node
 
     public override void _Ready()
     {
-        _game = new Refuge { SavePath = _save };
+        ProcessMode = ProcessModeEnum.Always;
+        _game = new Refuge { SavePath = _save, Bindings = _save + ".keys", ProcessMode = ProcessModeEnum.Pausable };
         AddChild(_game);
     }
 
@@ -22,7 +23,7 @@ public partial class RefugeTest : Node
     private void Press(string prefix)
     {
         var button = _game.FindChildren("*", "Button", true, false).OfType<Button>()
-            .First(b => b.Text.StartsWith(prefix) && !b.Disabled);
+            .First(b => b.Text.StartsWith(prefix) && b.IsVisibleInTree() && !b.Disabled);
         button.EmitSignal(Button.SignalName.Pressed);
         _stage++;
     }
@@ -82,7 +83,7 @@ public partial class RefugeTest : Node
                 case 6:
                     ClosePanel();
                     Interact("Chest");
-                    _stage++;
+                    Press("Expedition relics");
                     break;
                 case 7: Press("Equip"); break;
                 case 8: Press("Spell Power"); break;
@@ -104,23 +105,29 @@ public partial class RefugeTest : Node
                         throw new InvalidOperationException("Withdrawal failed");
                     ClosePanel();
                     Interact("Mara");
-                    Press("Buy");
+                    Press("Expedition relics");
                     break;
                 case 13:
-                    Press("Sell");
+                    Press("Buy");
                     break;
                 case 14:
+                    Press("Sell");
+                    break;
+                case 15:
                     var sale = Profile.Load(_save);
                     if (sale.Pack.Length != 1 || sale.Pack[0].Socket != Support.SpellPower || sale.Gold >= 34 || sale.Gold < 25)
                         throw new InvalidOperationException("Merchant transaction failed");
                     ClosePanel();
                     Interact("Bram");
-                    Press("Forge a wand");
-                    break;
-                case 15:
-                    Press("Recycle");
+                    Press("Expedition relics");
                     break;
                 case 16:
+                    Press("Forge a wand");
+                    break;
+                case 17:
+                    Press("Recycle");
+                    break;
+                case 18:
                     var smith = Profile.Load(_save);
                     if (smith.Shards != 1 || smith.Pack.Single().Socket != Support.SpellPower)
                         throw new InvalidOperationException("Recycling failed");
@@ -129,6 +136,7 @@ public partial class RefugeTest : Node
                     if (Find<FieldView>()?.Fight.Run.Route != Route.Eclipse)
                         throw new InvalidOperationException("Map entry failed");
                     File.Delete(_save);
+                    File.Delete(_save + ".keys.display");
                     GD.Print("PASS hideout, portals, trade, recycling, pause, gate, extraction, passive, equip, socket, bank and reload");
                     GetTree().Quit();
                     break;

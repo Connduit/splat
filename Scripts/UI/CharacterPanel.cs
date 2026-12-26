@@ -246,11 +246,11 @@ public partial class CharacterPanel : ColorRect
         }
         int shared = ClassPassives.Start;
         var switchTree = ActionButton(_treePanel, "ClassTree", 256, 24, 210, null);
-        switchTree.Text = $"{Build.Origin} paths";
+        switchTree.Text = "Class Tree";
         switchTree.Pressed += () =>
         {
             _classView = !_classView;
-            switchTree.Text = _classView ? "Shared tree" : $"{Build.Origin} paths";
+            switchTree.Text = _classView ? "Skill Tree" : "Class Tree";
             foreach (var label in _sharedLabels) label.Visible = !_classView;
             for (int i = 0; i < _nodes.Count; i++) _nodes[i].Visible = (i >= shared) == _classView;
             _search.Clear();
@@ -365,8 +365,8 @@ public partial class CharacterPanel : ColorRect
         _stats.Text = $"STR {stats.Strength}    DEX {stats.Dexterity}    INT {stats.Intelligence}     ·     Phys {Build.PhysicalDamage}   Spell {Build.SpellDamage}    Armor {Build.Armor}    Move speed {_player.MovementSpeed:0}     ·     Attack speed {Build.AttackRate}%   Cast speed {Build.CastRate}%    Skill power {effects.SkillPower}%    Cooldowns {effects.Cooldown}%";
         _refund.Text = $"Refund All · {Build.ResetCost} gold";
         _refund.AddThemeFontSizeOverride("font_size", 14);
-        _points.Text = _classView ? $"{Build.Origin} paths   ·   {Build.ClassPoints} points   ·   Next after wave {(Build.ClearedMilestones + 1) * ClassPassives.PointInterval}" :
-            $"Shared tree   ·   {Build.Points} points   ·   Drag to pan";
+        _points.Text = _classView ? $"Class Tree   ·   {Build.ClassPoints} points   ·   Next after wave {(Build.ClearedMilestones + 1) * ClassPassives.PointInterval}" :
+            $"Skill Tree   ·   {Build.Points} points   ·   Drag to pan";
         _detail.Text = _classView ? "Choose one path. Gain a point every 5 waves cleared. Refund the entire path to switch." :
             "Hover for details. Refund All resets both trees for 1 gold per point.";
         _route = [];

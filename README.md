@@ -91,11 +91,11 @@ The backpack holds 16 items and starts with six. Drops match monster level, calc
 
 Press **1–5** or tap the corresponding HUD flask. Every run starts with five empty flask slots. A level-eligible flask pickup automatically identifies and fills an empty slot, even with a full backpack. Life flasks restore 35 health and Mana flasks restore 25 mana. Hybrid flasks restore 20 health and 15 mana. Each holds nine charges, spends three per use and regains one per kill while equipped. A flask spends nothing if it cannot restore anything. Find flasks as loot or craft them at the forge. Their resistance bonuses apply while equipped.
 
-### Passive tree
+### Skill Tree and Class Tree
 
 Press **P** to spend your three starting points. Each class starts at the gold marker on its own +3 attribute node. Three travel nodes separate each pair of class starts. Gain +3 to your class attribute, then +1 to all attributes, then +3 to the destination attribute. Reaching the other starting node costs four additional points. Each branch has nine nodes and two routes to its keystone. Only one keystone can be active.
 
-Select **Warrior paths**, **Ranger paths** or **Mage paths** on the passive screen to see your class’s three exclusive trees. Each tree splits into two branches. Choose one path. You earn a path point after clearing waves 5, 10, 15 and every fifth wave thereafter. Both branches within your chosen path are available. Refund all nodes in that path to switch. Older saves with multiple paths or excess allocations have their class paths reset for free. Each node costs one point. Click a learned leaf to refund it for one gold. **Refund All** resets both trees.
+Select **Class Tree** from the **Skill Tree** to see your class’s three exclusive paths. Each path splits into two branches. Choose one path. You earn a path point after clearing waves 5, 10, 15 and every fifth wave thereafter. Both branches within your chosen path are available. Refund all nodes in that path to switch. Older saves with multiple paths or excess allocations have their class paths reset for free. Each node costs one point. Click a learned leaf to refund it for one gold. **Refund All** resets both trees.
 
 | Class | First path | Second path | Third path |
 | --- | --- | --- | --- |
@@ -126,7 +126,7 @@ Diamonds mark keystones. The six outer keystones share the one-keystone limit wi
 
 Click a learned node to refund it if every dependent node still has a path to your class marker. **Refund All** resets both trees for one gold per allocated node. Changing maximum HP or mana never refills a pool. Removing capacity caps the current value at the new maximum.
 
-Each kill grants XP and flask charges. The gold bar below your skills tracks progress toward the next level. Each character level-up restores health and mana to full and grants one shared point. Level 2 takes 100 XP and each following level requires 50 more than the previous one. Excess XP carries forward. Armor reduces physical hits to a minimum of one damage. Move speed changes how fast you travel. Attack speed and cast speed shorten the cooldowns of physical attacks and spells respectively. Combat continues in all three panels. Esc closes them. Gear and gems stay with you across waves. Store valuables in the bank before ending the run. C, I and P are reserved for these panels.
+Each kill grants XP and flask charges. The gold bar below your skills tracks progress toward the next level. Each character level-up restores health and mana to full and grants one Skill Tree point. Level 2 takes 100 XP and each following level requires 50 more than the previous one. Excess XP carries forward. Armor reduces physical hits to a minimum of one damage. Move speed changes how fast you travel. Attack speed and cast speed shorten the cooldowns of physical attacks and spells respectively. Combat continues in all three panels. Esc closes them. Gear and gems stay with you across waves. Store valuables in the bank before ending the run. C, I and P are reserved for these panels.
 
 ## Difficulty and loot
 
@@ -267,7 +267,7 @@ At zero health the run ends. Use your Life or Hybrid flask before health reaches
 
 ## Design and status
 
-The main scene is Scenes/UI/Main.tscn. Choose **New Character**, enter a name (1–18 characters), select Warrior, Ranger or Mage, and choose a difficulty. The preview and player share the Adventurer renderer. All classes share the same equipment options and passive tree.
+The main scene is Scenes/UI/Main.tscn. Choose **New Character**, enter a name (1–18 characters), select Warrior, Ranger or Mage, and choose a difficulty. The preview and player share the Adventurer renderer. All classes share the same equipment options and Skill Tree.
 
 **Enter Crypt** starts at the spawn point. The bottom HUD shows life and mana. The icy crescent over the right side of the mana orb shows energy shield (ES). Its fill and numbers update independently of mana. Hover over the four ability slots (Q, E, R, F) to check their assignment. Clicking a slot does not move your character.
 

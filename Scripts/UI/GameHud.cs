@@ -47,7 +47,7 @@ public partial class GameHud : Control
         };
         identity.AddThemeConstantOverride("outline_size", 5);
         AddChild(identity);
-        BindingsChanged += () => identity.Text = $"{hero.Name}   ·   {hero.Class}    |    {Keybinds.Label(Command.Stats)} Stats    {Keybinds.Label(Command.Inventory)} Inventory    {Keybinds.Label(Command.Passives)} Passives    {Keybinds.Label(Command.Attack)} {player.Attack.Name}    |    Esc Menu";
+        BindingsChanged += () => identity.Text = $"{hero.Name}   ·   {hero.Class}    |    {Keybinds.Label(Command.Stats)} Stats    {Keybinds.Label(Command.Inventory)} Inventory    {Keybinds.Label(Command.Passives)} Skill Tree    {Keybinds.Label(Command.Attack)} {player.Attack.Name}    |    Esc Menu";
         var progress = new Label { Name = "Progress", Position = new(24, 47), MouseFilter = MouseFilterEnum.Ignore };
         progress.AddThemeConstantOverride("outline_size", 4);
         AddChild(progress);

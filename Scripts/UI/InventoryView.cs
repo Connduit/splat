@@ -86,7 +86,7 @@ public partial class InventoryView : Panel
             var flaskHint = TextLine(this, "Flasks   ·   Use hotkeys or HUD", 586, 14);
             flaskHint.Position = new(20,586);
             flaskHint.Size = new(270,22);
-            ShortcutButton(this, "Passives", Command.Passives, 296, 570, 218, passives);
+            ShortcutButton(this, "Skill Tree", Command.Passives, 296, 570, 218, passives);
             _scroll = ActionButton(this, "MakeScroll", 22, 633, 266, () =>
             {
                 Build.MakeScroll();

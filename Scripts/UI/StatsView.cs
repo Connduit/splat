@@ -34,7 +34,7 @@ public partial class StatsView : Panel
         _resists = Text(this, "", 12, 548, 536, 15, "a6d8ed");
         _resists.TooltipText = "Damage resistance · capped at 75%";
         ShortcutButton(this, "Inventory", Command.Inventory, 30, 585, 160, inventory);
-        ShortcutButton(this, "Passive Tree", Command.Passives, 201, 585, 178, passives);
+        ShortcutButton(this, "Skill Tree", Command.Passives, 201, 585, 178, passives);
         ShortcutButton(this, "Close", Command.Stats, 390, 585, 140, close);
     }
 
@@ -70,6 +70,6 @@ public partial class StatsView : Panel
         _resists.Text = $"Fire {build.Resistance(IncomingDamage.Fire)}%    Lightning {build.Resistance(IncomingDamage.Lightning)}%    Cold {build.Resistance(IncomingDamage.Cold)}%    Chaos {build.Resistance(IncomingDamage.Chaos)}%";
         _progress.Text = $"Level {build.Level}     ·     {build.Experience} / {build.NextLevel} XP     ·     {player.Character.Difficulty}";
         _values.Text = $"{player.Health.Current} / {player.Health.Maximum}\n{player.Mana.Current} / {player.Mana.Maximum}\n" +
-            $"{player.ShieldText}\n{stats.Accuracy}   ·   {100 * (1 - stats.MissChance):0.00}% hit\n{build.Evasion}   ·   {100 * build.EvadeChance:0.00}% evade\n{build.PhysicalDamage} / {build.SpellDamage}\n{build.AttackRate}% / {build.CastRate}%\n{build.Armor}\n{player.MovementSpeed:0}\n{build.Points} shared · {build.ClassPoints} class";
+            $"{player.ShieldText}\n{stats.Accuracy}   ·   {100 * (1 - stats.MissChance):0.00}% hit\n{build.Evasion}   ·   {100 * build.EvadeChance:0.00}% evade\n{build.PhysicalDamage} / {build.SpellDamage}\n{build.AttackRate}% / {build.CastRate}%\n{build.Armor}\n{player.MovementSpeed:0}\n{build.Points} skill · {build.ClassPoints} class";
     }
 }

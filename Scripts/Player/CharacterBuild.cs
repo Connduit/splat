@@ -173,7 +173,7 @@ public sealed partial class CharacterBuild
         int milestones = clearedWaves / ClassPassives.PointInterval;
         if (milestones <= ClearedMilestones) return;
         ClearedMilestones = milestones;
-        if (announce) Rewarded?.Invoke("+1 class path point");
+        if (announce) Rewarded?.Invoke("+1 Class Tree point");
     }
 
     public int ClassPoints => ClearedMilestones - _learned.Count(i => i >= Tree.Count);
@@ -385,7 +385,7 @@ public sealed partial class CharacterBuild
             if (!CollectOrb(orb)) overflow = orb;
         }
         string reward = $"+{xp} XP";
-        if (Level > previous) reward += $"   Level {Level}  +1 shared point";
+        if (Level > previous) reward += $"   Level {Level}  +1 Skill Tree point";
         Rewarded?.Invoke(reward);
         return overflow;
     }

@@ -29,7 +29,7 @@ public partial class PauseMenu : ColorRect
         "Move up", "Move down", "Move left", "Move right", "Move to cursor", "Basic attack", "Interact",
         "Skill 1", "Skill 2", "Skill 3", "Skill 4", "Next wave", "Show / hide loot", "Loot filter",
         "Flask 1", "Flask 2", "Flask 3", "Flask 4", "Flask 5", "Inspect rolls", "Menu (also Esc)",
-        "Inventory", "Passive tree", "Character stats", "Gems", "Move up", "Move down", "Move left", "Move right", "Next wave"
+        "Inventory", "Skill Tree", "Character stats", "Gems", "Move up", "Move down", "Move left", "Move right", "Next wave"
     ];
     private int _capture = -1;
     private bool _quit;

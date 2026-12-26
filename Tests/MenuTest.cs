@@ -325,7 +325,9 @@ public partial class MenuTest : Node
             if (player.Build.Damage != 11 || player.MovementSpeed < 259)
                 throw new Exception("Weapon swap failed");
             Press(Key.P);
+            if (Find("ClassTree").Text != "Class Tree") throw new Exception("Missing Class Tree label");
             Click("ClassTree");
+            if (Find("ClassTree").Text != "Skill Tree") throw new Exception("Missing Skill Tree label");
             var mageRoot = Find("Passive" + ClassPassives.Start);
             if (!mageRoot.IsVisibleInTree() || !mageRoot.Disabled || !mageRoot.Text.Contains("Arcanist") ||
                 Find("Passive9").IsVisibleInTree()) throw new Exception("Missing Mage paths");

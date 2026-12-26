@@ -72,6 +72,14 @@ internal static class MenuStyle
                         icon.DrawLine(p-Vector2.Right*3, p+Vector2.Right*3, shine, 2);
                     }
                     return;
+                case Currency.AlterationShard:
+                case Currency.ChaosShard:
+                    Color shard = new(kind == Currency.AlterationShard ? "63e9b6" : "ff655f");
+                    icon.DrawColoredPolygon([new(8,25),new(29,3),new(26,29),new(14,37)], shard.Darkened(.4f));
+                    icon.DrawColoredPolygon([new(8,25),new(29,3),new(17,25)], shard);
+                    icon.DrawColoredPolygon([new(17,25),new(29,3),new(26,29)], shard.Lightened(.45f));
+                    icon.DrawLine(new(8,25),new(26,29),shine,1.5f);
+                    return;
                 case Currency.Scroll:
                     icon.DrawRect(new(9,6,22,27), new Color("e7c48c"));
                     foreach (int h in new[] { 6, 33 }) icon.DrawLine(new(6,h), new(34,h), new Color("b67f49"), 5);

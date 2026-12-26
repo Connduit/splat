@@ -178,10 +178,9 @@ public sealed class SharedChest
     public bool MoveFunds(Currency currency, bool deposit, int limit)
     {
         if (!Available || (deposit && !CanDeposit)) return false;
-        if (!deposit && !_build.CanCarry(currency)) return false;
         int stored = Count(currency);
         int amount = Math.Min(limit, deposit ? _build.Amount(currency) : stored);
-        if (amount <= 0) return false;
+        if (amount <= 0 || (!deposit && !_build.CanCarry(currency, amount))) return false;
         int change = deposit ? amount : -amount;
         _funds[currency] = stored + change;
         if (Commit())

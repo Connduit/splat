@@ -444,6 +444,31 @@ public partial class HollowTest : Node
 
     private static void CheckCurrencySlots()
     {
+        var shards = new CharacterBuild();
+        shards.RecycleAll();
+        for (int i = 0; i < 9; i++) shards.Store(new Gear("Ring", GearSlot.Ring, new(), Quality.Magic));
+        shards.Store(new Gear("Boots", GearSlot.Boots, new(), Quality.Rare));
+        if (shards.RecycleAll() != new SalvageYield(0,18,1) || shards.UsedSlots != 2 ||
+            shards.StackAt(0) != Currency.AlterationShard || shards.StackAt(1) != Currency.ChaosShard)
+            throw new Exception("Shard stacks");
+        shards.MoveCurrency(Currency.ChaosShard, true);
+        var loaded = new CharacterBuild();
+        loaded.Restore(shards.Capture());
+        loaded.ChangeCurrency(Currency.ChaosShard, 19);
+        loaded.MoveCurrency(Currency.ChaosShard, false);
+        var ring = new Gear("Ring", GearSlot.Ring, new(), Quality.Magic);
+        loaded.Store(ring);
+        if (!loaded.Recycle(ring) || loaded.Count(Orb.Alteration) != 1 || loaded.Count(Orb.Chaos) != 1 ||
+            loaded.UsedSlots != 2 || loaded.Amount(Currency.ChaosShard) + loaded.Amount(Currency.AlterationShard) != 0)
+            throw new Exception("Automatic shard conversion after save and withdrawal");
+        loaded.ChangeCurrency(Currency.ChaosShard, 19);
+        loaded.MoveCurrency(Currency.ChaosShard, true);
+        loaded.MoveCurrency(Currency.Chaos, true);
+        loaded.ChangeCurrency(Currency.ChaosShard, 3);
+        while (!loaded.BagFull) loaded.Store(new Gear("Full", GearSlot.Belt, new()));
+        loaded.MoveCurrency(Currency.ChaosShard, false);
+        if (loaded.Amount(Currency.ChaosShard, true) != 19 || loaded.Amount(Currency.ChaosShard) != 3)
+            throw new Exception("Full bag must preserve stored shards when both stacks need space");
         var bag = new CharacterBuild();
         bag.CollectGold(20);
         bag.RecycleAll();
@@ -673,7 +698,11 @@ public partial class HollowTest : Node
         if (!build.Recycle(relic) || build.Recycle(relic)) throw new Exception("Duplicate salvage");
         build.Recycle(build.Items[0]);
         build.Recycle(build.Items[0]);
-        if (build.Materials != new Materials(5,3)) throw new Exception("Rare salvage failed");
+        if (build.Materials != new Materials(2,0) || build.Amount(Currency.ChaosShard) != 1)
+            throw new Exception("Rare salvage failed");
+        build.ChangeCurrency(Currency.Iron, 9);
+        for (int i = 0; i < 3; i++)
+            if (!build.RefineDust()) throw new Exception("Dust refining failed");
         while (!build.BagFull)
             build.Store(new Gear("Spare", GearSlot.Weapon, new Bonus(PhysicalDamage: 1)));
         var original = build.Items[0];

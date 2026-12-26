@@ -245,13 +245,15 @@ Hold **Shift** over gear to see the actual rolls, inclusive ranges and stat chan
 
 At Mara, open **Sell** and enable **Quick Sell** to immediately sell each clicked item for the displayed price. Switching tabs or leaving resets the toggle. **Sell All** always requires confirmation. Review the count and gold total, then confirm to sell every unequipped item, including rares. Equipped items and gear containing gems cannot be sold or recycled.
 
+At **Bram → Craft**, refine 2 iron into 1 dust. Every 20 matching shards in your backpack automatically form an Alteration or Chaos orb. Each shard type takes one backpack slot and can be stored in the chest or bank.
+
 At Bram, choose **Sell** or **Recycle**. Click or drag backpack gear into the offer, click offered items to remove them and confirm the displayed total. Leaving cancels the offer. Toggle **Quick Recycle** in that tab to dismantle each clicked item immediately. Either mode offers **Recycle All** with a material preview and confirmation. This includes rare backpack items and excludes equipped gear. **Craft** lets you choose a quality and click a recipe to spend materials immediately. Iron and dust stack outside the backpack and last for the run.
 
 | Quality | Recycle yield | Craft cost | Random properties |
 | --- | --- | --- | --- |
 | Common | 1 iron | 2 iron | Base stat |
-| Magic | 2 iron, 1 dust | 3 iron, 1 dust | Base plus one secondary stat |
-| Rare | 3 iron, 3 dust | 5 iron, 3 dust | Base plus two bonus rolls |
+| Magic | 2 Alteration shards | 3 iron, 1 dust | Base plus one secondary stat |
+| Rare | 1 Chaos shard | 5 iron, 3 dust | Base plus two bonus rolls |
 
 Choose a weapon type at Bram before crafting. Claws, daggers, sceptres and wands are one-handed. Bows and staves are two-handed. Axes, maces and swords come in both sizes. Weapon type sets the requirement. Bram’s attribute buttons select defensive bases only. Your class still determines your basic attack.
 

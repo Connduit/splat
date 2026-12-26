@@ -75,8 +75,10 @@ Gold pays for purchases and services. Bram uses iron and dust for crafting. An i
 | Rarity | Crafting cost | Recycling yield |
 | --- | --- | --- |
 | Common | 2 iron | 1 iron |
-| Magic | 3 iron, 1 dust | 2 iron, 1 dust |
-| Rare | 5 iron, 3 dust | 3 iron, 3 dust |
+| Magic | 3 iron, 1 dust | 2 Alteration shards |
+| Rare | 5 iron, 3 dust | 1 Chaos shard |
+
+At **Bram → Craft**, refine 2 iron into 1 dust. Every 20 matching shards in your backpack automatically form an Alteration or Chaos orb. Each shard type takes one backpack slot and can be stored in the chest or bank.
 
 Monsters can also award orbs on extraction. Right-click an orb in inventory, then left-click eligible unequipped gear.
 

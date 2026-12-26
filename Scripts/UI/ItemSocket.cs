@@ -89,11 +89,22 @@ public partial class ItemSocket : Button
         };
     }
 
+    internal static string StackName(Currency currency) => currency switch
+    {
+        Currency.Scroll => "Identification scroll",
+        Currency.AlterationShard => "Alteration shard",
+        Currency.ChaosShard => "Chaos shard",
+        Currency.Gold or Currency.Iron or Currency.Dust => currency.ToString(),
+        _ => $"{currency} orb"
+    };
+
     public void DisplayStack(Currency currency, int count)
     {
         StackOrb = System.Enum.TryParse<Orb>(currency.ToString(), out var orb) ? orb : null;
-        string name = currency == Currency.Scroll ? "Identification scroll" : $"{currency} orb";
+        string name = StackName(currency);
         TooltipText = AccessibilityName = $"{name} ×{count}";
+        if (currency is Currency.AlterationShard or Currency.ChaosShard)
+            TooltipText += $"\n{CharacterBuild.ShardsPerOrb} matching shards automatically form one orb.";
         _stack = new Control { Size = Size, MouseFilter = MouseFilterEnum.Ignore };
         AddChild(_stack);
         float scale = Mathf.Min(1, (Size.Y - 10) / 40);

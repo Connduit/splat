@@ -12,13 +12,28 @@ public readonly record struct Materials(int Iron, int Dust)
     public override string ToString() => $"{Iron} iron   ·   {Dust} dust";
 }
 
+public readonly record struct SalvageYield(int Iron, int Alteration, int Chaos)
+{
+    public static SalvageYield operator +(SalvageYield a, SalvageYield b) =>
+        new(a.Iron + b.Iron, a.Alteration + b.Alteration, a.Chaos + b.Chaos);
+
+    public override string ToString()
+    {
+        var parts = new List<string>();
+        if (Iron > 0) parts.Add($"{Iron} iron");
+        if (Alteration > 0) parts.Add($"{Alteration} Alteration shards");
+        if (Chaos > 0) parts.Add($"{Chaos} Chaos shard{(Chaos == 1 ? "" : "s")}");
+        return string.Join(" · ", parts);
+    }
+}
+
 public static class Crafting
 {
-    public static Materials Salvage(Quality quality) => quality switch
+    public static SalvageYield Salvage(Quality quality) => quality switch
     {
-        Quality.Common => new(1,0),
-        Quality.Magic => new(2,1),
-        Quality.Rare => new(3,3),
+        Quality.Common => new(1,0,0),
+        Quality.Magic => new(0,2,0),
+        Quality.Rare => new(0,0,1),
         _ => throw new ArgumentOutOfRangeException(nameof(quality))
     };
 

@@ -468,16 +468,16 @@ public partial class ServicePanel : ColorRect
         quantity.Size = new(180,42);
         foreach (var currency in Enum.GetValues<Currency>())
         {
-            int x = 35 + (int)currency * 84;
+            int x = 35 + (int)currency * 69;
             int count = _shared ? _vault.Count(currency) : Build.Amount(currency, true);
-            var button = ActionButton(_page, "Withdraw" + currency, x, 363, 78, () => MoveStack(currency, false));
+            var button = ActionButton(_page, "Withdraw" + currency, x, 363, 66, () => MoveStack(currency, false));
             button.Text = count.ToString();
             button.Alignment = HorizontalAlignment.Right;
-            button.TooltipText = $"Withdraw {currency} ×{count}";
+            button.TooltipText = $"Withdraw {ItemSocket.StackName(currency)} ×{count}";
             button.ClipText = true;
             button.AddThemeFontSizeOverride("font_size", 12);
-            button.Size = new(78,32);
-            button.Disabled = count == 0 || !Build.CanCarry(currency);
+            button.Size = new(66,32);
+            button.Disabled = count == 0 || !Build.CanCarry(currency, _single ? 1 : count);
             CurrencyIcon(button, currency, 2, 3).Scale = Vector2.One * .65f;
         }
         foreach (var currency in new[] { Currency.Gold, Currency.Iron, Currency.Dust })
@@ -632,6 +632,16 @@ public partial class ServicePanel : ColorRect
         scroll.Disabled = !Build.CanCarry(Currency.Scroll) || !Build.Supplies.Covers(CharacterBuild.ScrollCost);
         CurrencyIcon(scroll, Currency.Scroll, 6, 2).Scale = Vector2.One * .65f;
 
+        var dust = ActionButton(_page, "RefineDust", 380, 454, 260, () =>
+        {
+            if (Build.RefineDust()) Refresh("Refined 2 iron into 1 dust.");
+        });
+        dust.Size = new(260,32);
+        dust.Text = "Refine 2 iron → 1 dust";
+        dust.AddThemeFontSizeOverride("font_size", 14);
+        dust.Disabled = !Build.Supplies.Covers(CharacterBuild.DustCost);
+        CurrencyIcon(dust, Currency.Dust, 6, 2).Scale = Vector2.One * .65f;
+
         void Recipe(GearSlot slot, int index)
         {
             bool twoHanded = slot == GearSlot.Weapon && heavy;
@@ -651,7 +661,7 @@ public partial class ServicePanel : ColorRect
             button.Disabled = !Build.Supplies.Covers(cost) || Build.BagFull;
         }
         if (Build.BagFull) _message.Text = "Backpack full. New items need a free slot.";
-        else if (!Build.Supplies.Covers(cost) && _message.Text == "") _message.Text = "Recycle spare gear to obtain more iron and dust.";
+        else if (!Build.Supplies.Covers(cost) && _message.Text == "") _message.Text = "Recycle common gear for iron. Refine iron into dust.";
     }
 
     private static void AddIcon(Button button, GearSlot slot, Gear? item)
@@ -690,7 +700,11 @@ public partial class ServicePanel : ColorRect
         if (_quick)
         {
             if (_mode == Mode.Sell) Build.Sell(item);
-            else Build.Recycle(item);
+            else if (Build.Recycle(item))
+            {
+                Refresh($"Recovered {Crafting.Salvage(item.Quality)}");
+                return;
+            }
         }
         else if (!_staged.Remove(item)) _staged.Add(item);
         Refresh();
@@ -738,7 +752,8 @@ public partial class ServicePanel : ColorRect
         }, true);
         confirm.Disabled = _staged.Count == 0;
         string payout = selling ? $"{_staged.Sum(Trade.Value)} gold" :
-            _staged.Aggregate(default(Materials), (sum, item) => sum + Crafting.Salvage(item.Quality)).ToString();
+            _staged.Aggregate(default(SalvageYield), (sum, item) => sum + Crafting.Salvage(item.Quality)).ToString();
+        confirm.AddThemeFontSizeOverride("font_size", 14);
         confirm.Text = confirm.Disabled ? "Choose backpack gear" : $"{_mode} {_staged.Count} for {payout}";
     }
 

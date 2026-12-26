@@ -864,11 +864,17 @@ public partial class MenuTest : Node
             if (player.Build.Materials != new Materials(1,0)) throw new Exception("Quick recycle");
             Click("RecycleAll");
             if (player.Build.Items.Count != 1) throw new Exception("Premature recycling");
+            if (!Find("ConfirmTrade").Text.Contains(Crafting.Salvage(blade.Quality).ToString()))
+                throw new Exception("Incorrect shard preview");
             Click("ConfirmTrade");
             if (player.Build.Items.Count != 0 || !player.Build.Equipped(weapon) ||
-                player.Build.Materials != new Materials(1,0) + Crafting.Salvage(blade.Quality))
+                player.Build.Materials != new Materials(1,0) ||
+                player.Build.Amount(Currency.AlterationShard) != Crafting.Salvage(blade.Quality).Alteration ||
+                player.Build.Amount(Currency.ChaosShard) != Crafting.Salvage(blade.Quality).Chaos)
                 throw new Exception("Bulk recycle");
             Click("Leave");
+            var scrap = new Gear("Scrap", GearSlot.Belt, new());
+            if (!player.Build.Store(scrap) || !player.Build.Recycle(scrap)) throw new Exception("Scroll supply");
             player.Build.Store(new Gear("Band", GearSlot.Ring, new(Fire: 20)));
             Talk("Chest");
             Click("ChestScope");
@@ -915,7 +921,8 @@ public partial class MenuTest : Node
             if (!Find("Gear2").TooltipText.Contains("Identification scroll ×1"))
                 throw new Exception("Missing scroll stack");
             Click("Gear1");
-            if (!Find("Gear2").TooltipText.Contains("Chaos orb ×1") || !Find("Gear3").TooltipText.Contains("Rime") || Find("Gear4").TooltipText != "")
+            if (!Find("Gear2").TooltipText.Contains("Chaos orb ×1") || !Find("Gear3").TooltipText.Contains("shard") ||
+                !Find("Gear4").TooltipText.Contains("Rime") || Find("Gear5").TooltipText != "")
                 throw new Exception("Consuming the last scroll did not free its slot");
             if (!hidden.Identified || unidentified.AccessibilityName.Contains("Unidentified") || player.Build.Scrolls != 0 || player.Build.Equipped(hidden))
                 throw new Exception("Scroll identification failed");

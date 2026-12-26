@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-public enum Currency { Gold, Iron, Dust, Scroll, Transmutation, Alteration, Alchemy, Regal, Chaos }
+public enum Currency { Gold, Iron, Dust, Scroll, Transmutation, Alteration, Alchemy, Regal, Chaos, AlterationShard, ChaosShard }
 
 public sealed partial class CharacterBuild
 {
@@ -96,10 +96,22 @@ public sealed partial class CharacterBuild
     public IEnumerable<Gem> LooseGems => Skills.Owned.Where(g => !Skills.Socketed(g)).OrderBy(g => g.Attribute);
     public Gem? GemAt(int slot) => slot < PackedSlots ? null : LooseGems.ElementAtOrDefault(slot - PackedSlots);
     public int UsedSlots => PackedSlots + LooseGems.Count();
-    private int PackedSlots => _items.Count + (Scrolls > 0 ? 1 : 0) + _orbs.Count(n => n > 0);
+    public const int ShardsPerOrb = 20;
+    private int _alterationShards, _chaosShards;
+    private int PackedSlots => (_alterationShards > 0 ? 1 : 0) + (_chaosShards > 0 ? 1 : 0) +
+        _items.Count + (Scrolls > 0 ? 1 : 0) + _orbs.Count(n => n > 0);
     public bool BagFull => UsedSlots >= Capacity;
-    public bool CanCarry(Currency type) => type is Currency.Gold or Currency.Iron or Currency.Dust ||
-        Amount(type) > 0 || !BagFull;
+    public bool CanCarry(Currency type, int count = 1)
+    {
+        if (type is Currency.Gold or Currency.Iron or Currency.Dust) return true;
+        if (type is not (Currency.AlterationShard or Currency.ChaosShard)) return Amount(type) > 0 || !BagFull;
+        var orb = type == Currency.AlterationShard ? Orb.Alteration : Orb.Chaos;
+        int held = Amount(type);
+        long total = (long)held + count;
+        int needed = total % ShardsPerOrb == 0 ? 0 : 1;
+        if (total >= ShardsPerOrb && Count(orb) == 0) needed++;
+        return UsedSlots - (held > 0 ? 1 : 0) + needed <= Capacity;
+    }
     public bool CanCarry(Orb orb) => Count(orb) > 0 || !BagFull;
 
     // Gear is packed first. Each nonempty currency stack follows in a stable order.
@@ -110,6 +122,8 @@ public sealed partial class CharacterBuild
         if (Scrolls > 0 && index-- == 0) return Currency.Scroll;
         for (int i = 0; i < _orbs.Length; i++)
             if (_orbs[i] > 0 && index-- == 0) return Enum.Parse<Currency>(((Orb)i).ToString());
+        if (_alterationShards > 0 && index-- == 0) return Currency.AlterationShard;
+        if (_chaosShards > 0 && index == 0) return Currency.ChaosShard;
         return null;
     }
 
@@ -140,6 +154,8 @@ public sealed partial class CharacterBuild
             Currency.Iron => Materials.Iron,
             Currency.Dust => Materials.Dust,
             Currency.Scroll => Scrolls,
+            Currency.AlterationShard => _alterationShards,
+            Currency.ChaosShard => _chaosShards,
             _ => Count(Enum.Parse<Orb>(currency.ToString()))
         };
     }
@@ -182,7 +198,7 @@ public sealed partial class CharacterBuild
     public void MoveCurrency(Currency currency, bool deposit, int limit = int.MaxValue)
     {
         int count = Math.Min(limit, Amount(currency, !deposit));
-        if (count <= 0 || (!deposit && !CanCarry(currency))) return;
+        if (count <= 0 || (!deposit && !CanCarry(currency, count))) return;
         int change = deposit ? -count : count;
         _stored[currency] = Amount(currency, true) - change;
         ChangeCurrency(currency, change);
@@ -212,9 +228,18 @@ public sealed partial class CharacterBuild
             case Currency.Iron: Materials += new Materials(change, 0); break;
             case Currency.Dust: Materials += new Materials(0, change); break;
             case Currency.Scroll: Scrolls += change; break;
+            case Currency.AlterationShard: AddShards(ref _alterationShards, Orb.Alteration, change); break;
+            case Currency.ChaosShard: AddShards(ref _chaosShards, Orb.Chaos, change); break;
             default: _orbs[(int)Enum.Parse<Orb>(currency.ToString())] += change; break;
         }
         if (notify && currency == Currency.Gold) Rewarded?.Invoke($"{(change < 0 ? "Stored" : "Withdrew")} {Math.Abs(change)} gold");
+    }
+
+    private void AddShards(ref int held, Orb orb, int change)
+    {
+        long total = (long)held + change;
+        held = (int)(total % ShardsPerOrb);
+        _orbs[(int)orb] += (int)(total / ShardsPerOrb);
     }
 
     public void TransferSupplies(bool deposit)

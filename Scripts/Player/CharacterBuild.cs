@@ -713,21 +713,36 @@ public sealed partial class CharacterBuild
 
     public Materials Materials { get; private set; }
 
-    public Materials RecyclePreview() => _items.Where(item => !item.HasGems).Aggregate(default(Materials),
+    public SalvageYield RecyclePreview() => _items.Where(item => !item.HasGems).Aggregate(default(SalvageYield),
         (total, item) => total + Crafting.Salvage(item.Quality));
 
-    public Materials RecycleAll()
+    public SalvageYield RecycleAll()
     {
         var recovered = RecyclePreview();
-        Materials += recovered;
         _items.RemoveAll(item => !item.HasGems);
+        Recover(recovered);
         return recovered;
+    }
+
+    private void Recover(SalvageYield yield)
+    {
+        Materials += new Materials(yield.Iron, 0);
+        ChangeCurrency(Currency.AlterationShard, yield.Alteration);
+        ChangeCurrency(Currency.ChaosShard, yield.Chaos);
+    }
+
+    public static readonly Materials DustCost = new(2, 0);
+    public bool RefineDust()
+    {
+        if (!SpendMaterials(DustCost)) return false;
+        ChangeCurrency(Currency.Dust, 1);
+        return true;
     }
 
     public bool Recycle(Gear item)
     {
         if (item.HasGems || Equipped(item) || !_items.Remove(item)) return false;
-        Materials += Crafting.Salvage(item.Quality);
+        Recover(Crafting.Salvage(item.Quality));
         return true;
     }
 

@@ -46,8 +46,9 @@ public sealed class SkillBook(IReadOnlyDictionary<GearSlot, Gear> equipment, IEn
     public int Reservation => 25 * All.Count(s => IsAura(s) && Source(s) != null);
 
     public static bool IsSpell(Skill skill) => skill is Skill.Frost or Skill.Frostbolt or Skill.Inferno;
-    public int AttackRate { get; private set; } = 100;
-    public int CastRate { get; private set; } = 100;
+    public const int BaseRate = 80;
+    public int AttackRate { get; private set; } = BaseRate;
+    public int CastRate { get; private set; } = BaseRate;
 
     internal void SetRates(int attack, int cast)
     {

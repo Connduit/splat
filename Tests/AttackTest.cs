@@ -86,36 +86,36 @@ public partial class AttackTest : Node
                     near.Position = new(120,96);
                     player.Configure(Hero.Default with { Class = Archetype.Ranger });
                     if (player.Character.Stats != new Attributes(5, 15, 5) || player.Health.Maximum != 82 ||
-                        player.Mana.Maximum != 42 || player.MovementSpeed != 240 || player.Build.AttackRate != 102 || player.Build.Skills.Effective(Skill.Frost).Cooldown >= 2)
+                        player.Mana.Maximum != 42 || player.MovementSpeed != 240 || player.Build.AttackRate != 82 || player.Build.Skills.Effective(Skill.Frost).Cooldown != 200.0 / 82)
                         throw new Exception("Ranger stats failed");
                     break;
                 case 3:
                     Aim(player, far!.Position);
                     break;
-                case 32:
+                case 39:
                     Aim(player, far!.Position, false);
                     if (near.Health.Current != 10 || far!.Health.Current != 10 || side.Health.Current != side.MaxHealth)
                         throw new Exception("Piercing line or repeat failed");
                     player.Configure(Hero.Default with { Class = Archetype.Mage });
                     break;
-                case 60:
+                case 74:
                     Aim(player, far!.Position);
                     Aim(player, far!.Position, false);
                     break;
-                case 63:
+                case 77:
                     if (far != null || near.Health.Current != 10 || side.Health.Current != side.MaxHealth - 10 ||
                         player.Build.Experience != 30) throw new Exception("Burst area or kill reward failed");
                     near.Position = new(0,-65);
                     break;
-                case 102:
+                case 126:
                     Aim(player, near.Position);
                     Aim(player, near.Position, false);
                     break;
-                case 143:
+                case 178:
                     player.Configure(Hero.Default with { Class = Archetype.Ranger });
                     Aim(player, near.Position);
                     break;
-                case 145:
+                case 180:
                     if (near.Health.Current != 10) throw new Exception("Attack crossed pillar");
                     GD.Print("PASS piercing, repeat, burst, kill reward and pillar cover");
                     GetTree().Quit();

@@ -1,12 +1,13 @@
 using Godot;
 
-public enum Service { Merchant, Smith, Caller, Chest }
+public enum Service { Merchant, Smith, Caller, Chest, Portal }
 
 public partial class Resident : Node2D
 {
     public Service Role { get; init; }
     public string Title => Role switch
     {
+        Service.Portal => "World Buff Portal",
         Service.Chest => "Storage chest",
         Service.Merchant => "Mara · Merchant",
         Service.Caller => "Vey · Wave Caller",
@@ -39,7 +40,16 @@ public partial class Resident : Node2D
         DrawCircle(Vector2.Zero, 24, new Color("0e0b13aa"));
         DrawArc(Vector2.Zero, 24, 0, Mathf.Tau, 40, Selected ? gold : robe, 2, true);
         DrawSetTransform(Vector2.Zero);
-        if (Role == Service.Chest)
+        if (Role == Service.Portal)
+        {
+            DrawSetTransform(new(0,-26), 0, new(.78f,1));
+            DrawCircle(Vector2.Zero, 27, new Color("211539"));
+            DrawCircle(Vector2.Zero, 26, Selected ? gold : new Color("bb8fff"), false, 3, true);
+            for (int i = 0; i < 4; i++)
+                DrawArc(Vector2.Zero, 21 - i * 5, i * 1.7f, i * 1.7f + 4.6f, 32, new Color("8bddff"), 3, true);
+            DrawSetTransform(Vector2.Zero);
+        }
+        else if (Role == Service.Chest)
         {
             DrawRect(new Rect2(-25,-34,50,34), new Color("7c4131"));
             DrawRect(new Rect2(-25,-34,50,34), gold, false, 2);

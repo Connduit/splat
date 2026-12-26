@@ -407,7 +407,7 @@ public sealed class PassiveEffects
 
     public int this[Trait effect] => _totals.GetValueOrDefault(effect);
     public int BasicSpeedBonus => 50 * this[Trait.Frenzy] - 20 * this[Trait.Whiteout];
-    public int AttackRate => 100 + this[Trait.AttackRate] + BasicSpeedBonus;
+    public int AttackRate => SkillBook.BaseRate + this[Trait.AttackRate] + BasicSpeedBonus;
     public int SkillPower => 100 + this[Trait.SkillPower] - 30 * this[Trait.Frenzy] + 40 * this[Trait.Conduit];
     public int Cooldown => 100 - this[Trait.Recovery] - 20 * this[Trait.Conduit];
 

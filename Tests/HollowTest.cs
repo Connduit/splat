@@ -119,8 +119,8 @@ public partial class HollowTest : Node
             {
                 Archetype.Warrior => build.Armor == 8 && build.SpeedPercent == 75 && build.Damage == 15,
                 Archetype.Mage => build.Skills.Effective(Skill.Frost).Mana == 17 &&
-                     build.Skills.Effective(Skill.Frost).Cooldown == 1.4 && effects.SkillPower == 165,
-                _ => effects.Hit(100, true) == 180 && effects.Hit(100, false) == 85 && effects.AttackRate == 125
+                     build.Skills.Effective(Skill.Frost).Cooldown == 1.75 && effects.SkillPower == 165,
+                _ => effects.Hit(100, true) == 180 && effects.Hit(100, false) == 85 && effects.AttackRate == 105
             };
             if (!valid || !build.HasKeystone) throw new Exception($"Keystone {role} failed");
             build.Refund(root + 1);
@@ -163,13 +163,13 @@ public partial class HollowTest : Node
         caster.Restore(new CharacterBuild().Capture() with { Level = 30 });
         foreach (var effect in new[] { Trait.CastRate, Trait.SpellDamage })
             foreach (int step in caster.RouteTo(Find(effect))) caster.Learn(step);
-        if (caster.CastRate <= 100 || caster.SpellDamage <= 10 || caster.HasKeystone)
+        if (caster.CastRate <= 80 || caster.SpellDamage <= 10 || caster.HasKeystone)
             throw new Exception("Caster specialization requires a keystone or has no effect");
         var stats = Attributes.For(Archetype.Mage);
         var frenzy = Effect(Trait.Frenzy);
         var overrun = Effect(Trait.Overrun);
-        if (frenzy.AttackRate != 150 || frenzy.SkillPower != 70 ||
-            Effect(Trait.Whiteout).AttackRate != 80 ||
+        if (frenzy.AttackRate != 130 || frenzy.SkillPower != 70 ||
+            Effect(Trait.Whiteout).AttackRate != 60 ||
             Effect(Trait.Pact).ShieldTenths(stats) != stats.MaxShieldTenths / 2 ||
             Effect(Trait.Starwell).MaxMana(stats) != stats.MaxMana * 2 ||
             overrun.Hit(100, false) != 85 || overrun.Hit(100, false, wounded: true) != 160 ||
@@ -278,9 +278,9 @@ public partial class HollowTest : Node
             MoveSpeed: 5, AttackSpeed: 25, CastSpeed: 50));
         mixed.Store(focus);
         if (!mixed.Toggle(focus) || mixed.DamageFor(Skill.Stab) != 13 || mixed.DamageFor(Skill.Frostbolt) != 17 ||
-            mixed.SpeedPercent != 105 || mixed.AttackRate != 125 || mixed.CastRate != 150 ||
-            Math.Abs(mixed.Skills.Effective(Skill.Stab).Cooldown - .24) > .001 ||
-            Math.Abs(mixed.Skills.Effective(Skill.Frostbolt).Cooldown - .7 / 1.5) > .001 ||
+            mixed.SpeedPercent != 105 || mixed.AttackRate != 105 || mixed.CastRate != 130 ||
+            Math.Abs(mixed.Skills.Effective(Skill.Stab).Cooldown - .3 / 1.05) > .001 ||
+            Math.Abs(mixed.Skills.Effective(Skill.Frostbolt).Cooldown - .7 / 1.3) > .001 ||
             SavedGear.From(focus).Restore().Bonus != focus.Bonus) throw new Exception("Typed stat isolation");
         var weaponRandom = new Random(41);
         foreach (var role in Enum.GetValues<Archetype>())
@@ -767,11 +767,11 @@ public partial class HollowTest : Node
                     if (!player.Build.Store(flask) || !player.Build.Toggle(flask)) throw new Exception("Flask equip failed");
                     if (east.Health.Current != 20) throw new Exception("Sweep cooldown failed");
                     break;
-                case 166:
-                case 192:
+                case 172:
+                case 204:
                     Sweep();
                     break;
-                case 196:
+                case 208:
                     if (east != null) throw new Exception("Dead Hollow still present");
                     if (player.Build.Experience != 30 || player.Build.Points != 3 || player.Build.Worn(GearSlot.Flask)!.Charges != 4)
                         throw new Exception("Kill rewards missing");
@@ -784,7 +784,7 @@ public partial class HollowTest : Node
                 case 255:
                     if (player.SweepTime > 0) throw new Exception("Sweep repeated before cooldown");
                     break;
-                case 262:
+                case 269:
                     if (player.SweepTime <= 0) throw new Exception("Held sweep failed while moving");
                     Input.ActionRelease("move_right");
                     SetSweep(false);

@@ -5,6 +5,7 @@ using static MenuStyle;
 
 public partial class ServicePanel : ColorRect
 {
+    private ResidentInteraction _interaction = null!;
     private Crypt _crypt = null!;
     private Player _player = null!;
     private CharacterBuild Build => _player.Build;
@@ -73,7 +74,8 @@ public partial class ServicePanel : ColorRect
         _frame.AddChild(_message);
         _frame.AddChild(_page);
         ActionButton(_frame, "Leave", 650, 470, 135, Close);
-        crypt.AddChild(new ResidentInteraction { Player = _player, Open = Open });
+        _interaction = new ResidentInteraction { Player = _player, Open = Open };
+        crypt.AddChild(_interaction);
     }
 
     private void Open(Service role)
@@ -127,20 +129,11 @@ public partial class ServicePanel : ColorRect
             Chest();
             return;
         }
-        if (_role == Service.Caller)
+        if (_role == Service.Portal)
         {
-            Heading("Vey   /   Wave Caller");
-            int left = _crypt.Remaining;
-            _callerState = (_crypt.Wave, left);
-            var guardian = Crypt.GuardianName(_crypt.Wave + 1);
-            string goal = left == 0 ? "Wave cleared. Prepare your gear." : $"Hollows remaining   ·   {left}";
-            _page.AddChild(new Label
-            {
-                Position = new(0,144), Size = new(820,120),
-                HorizontalAlignment = HorizontalAlignment.Center,
-                Text = $"{_crypt.Location}\n\n{goal}\n\n" +
-                    (guardian == null ? "Every fifth wave brings a guardian and a −20% resistance penalty." : $"Next guardian   ·   {guardian}")
-            });
+            Heading("World Buff Portal");
+            _page.AddChild(new Label { Position = new(0,165), Size = new(820,50),
+                HorizontalAlignment = HorizontalAlignment.Center, Text = "Choose your blessings for the endless waves." });
             _page.AddChild(new Label { Position = new(40,263), Text = $"World buffs   ·   {CharacterBuild.BlessingCost} gold each   ·   Last until death" });
             int column = 0;
             foreach (var buff in Enum.GetValues<WorldBuff>())
@@ -160,6 +153,34 @@ public partial class ServicePanel : ColorRect
                 buy.AddThemeFontSizeOverride("font_size", 14);
                 buy.Disabled = active || Build.Funds < CharacterBuild.BlessingCost;
             }
+            return;
+        }
+        if (_role == Service.Caller)
+        {
+            Heading("Vey   /   Wave Caller");
+            int left = _crypt.Remaining;
+            _callerState = (_crypt.Wave, left);
+            var guardian = Crypt.GuardianName(_crypt.Wave + 1);
+            string goal = left == 0 ? "Wave cleared. Prepare your gear." : $"Hollows remaining   ·   {left}";
+            _page.AddChild(new Label
+            {
+                Position = new(0,144), Size = new(820,120),
+                HorizontalAlignment = HorizontalAlignment.Center,
+                Text = $"{_crypt.Location}\n\n{goal}\n\n" +
+                    (guardian == null ? "Every fifth wave brings a guardian and a −20% resistance penalty." : $"Next guardian   ·   {guardian}")
+            });
+            if (Build.WorldBuffsUnlocked)
+            {
+                var portal = ActionButton(_page, "OpenPortal", 175, 286, 470, () =>
+                {
+                    _interaction.Portal.Show();
+                    Close();
+                });
+                portal.Text = _interaction.Portal.Visible ? "World buff portal open · North of Mara" : "Open world buff portal · North of Mara";
+                portal.Disabled = _interaction.Portal.Visible;
+            }
+            else _page.AddChild(new Label { Position = new(198,298),
+                Text = $"Clear wave {Crypt.EndlessThreshold} to unlock Vey’s world buff portal." });
             var start = ActionButton(_page, "StartWave", 100, 365, 335, () =>
             {
                 if (_crypt.StartNextWave()) Close();

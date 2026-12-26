@@ -11,6 +11,9 @@ public partial class MenuTest : Node
         try
         {
             build.CollectGold(1000);
+            build.UpdateWaveProgress(14);
+            if (build.BuyBuff(WorldBuff.Might) || build.Gold != 1000) throw new Exception("Early world buff");
+            build.UpdateWaveProgress(15);
             int damage = build.PhysicalDamage;
             if (!build.BuyBuff(WorldBuff.Might) || build.BuyBuff(WorldBuff.Might) || build.Gold != 500 ||
                 build.PhysicalDamage != damage + 8) throw new Exception("World buff price or effect");
@@ -480,7 +483,7 @@ public partial class MenuTest : Node
                 var path = NavigationServer2D.MapGetPath(player.GetWorld2D().NavigationMap,
                     new Vector2(0,96), npc.GlobalPosition, true);
                 if (path.Length == 0 || path[^1].DistanceTo(npc.GlobalPosition) > 1 || npc.Position.X > -850)
-                    throw new Exception("Resident unreachable or outside west corner");
+                    throw new Exception($"{name} unreachable or outside west corner, path ends at {path.LastOrDefault()}");
                 var point = npc.GetGlobalTransformWithCanvas() * new Vector2(0,-22);
                 foreach (bool pressed in new[] { true, false })
                     SendInput(new InputEventMouseButton
@@ -516,6 +519,7 @@ public partial class MenuTest : Node
             player.Position = start;
             player.GetNode<Camera2D>("Camera2D").ForceUpdateScroll();
             Talk("Caller");
+            if (crypt.GetNode<Resident>("Portal").Visible || main.FindChild("OpenPortal", true, false) != null) throw new Exception("Early portal");
             if (!Find("StartWave").Disabled || crypt.StartNextWave())
                 throw new Exception("Overlapping waves allowed");
             Click("Leave");
@@ -1045,6 +1049,14 @@ public partial class MenuTest : Node
                         Click("Backtopassives");
                         Escape();
                         Talk("Caller");
+                        Click("OpenPortal");
+                        if (!crypt.GetNode<Resident>("Portal").Visible) throw new Exception("Missing portal");
+                        player.Build.CollectGold(CharacterBuild.BlessingCost);
+                        Talk("Portal");
+                        Click("Might");
+                        if (!player.Build.Buffs.HasFlag(WorldBuff.Might)) throw new Exception("Portal purchase");
+                        Click("Leave");
+                        Talk("Caller");
                         Click("StartWave");
                         if (crypt.Remaining != baseline + 6 || player.Build.ActiveAtlas.ArrivalRank(0) != MonsterRank.Rare)
                             throw new Exception("Atlas wave activation");
@@ -1098,6 +1110,7 @@ public partial class MenuTest : Node
                     throw new Exception("Retry did not reset build");
             }
             await Retry();
+            if (player.Build.Buffs != 0 || player.Build.WorldBuffsUnlocked) throw new Exception("Endgame survived death");
             var shared = new SharedChest(main.GetNode<Crypt>("Crypt"), player.Build, main.VaultPath);
             if (!shared.Available || shared.Items.Count != 1 || shared.Items[0].Weapon != hidden.Weapon || shared.Items[0].Attribute != hidden.Attribute || shared.Items[0].Bonus != hidden.Bonus ||
                 !shared.Items[0].Identified || shared.Items[0].RequiredLevel != 5 || shared.Gems.Count != 1 || shared.Gems[0] is not { Level: 2, Experience: 25 } ||
@@ -1183,8 +1196,6 @@ public partial class MenuTest : Node
                     throw new Exception($"Combat or wave timer stopped during {(shop ? "trade" : "inventory")}");
                 if (!shop) Escape();
             }
-            player.Build.CollectGold(CharacterBuild.BlessingCost);
-            if (!player.Build.BuyBuff(WorldBuff.Might)) throw new Exception("World buff purchase");
             player.Health.SetCurrent(0);
             await Retry();
             if (player.Build.Buffs != 0) throw new Exception("World buff survived death");

@@ -262,9 +262,10 @@ public sealed partial class CharacterBuild
 
     public WorldBuff Buffs { get; private set; }
     public const int BlessingCost = 500;
+    public bool WorldBuffsUnlocked => ClearedMilestones * ClassPassives.PointInterval >= Crypt.EndlessThreshold;
     public bool BuyBuff(WorldBuff buff)
     {
-        if (!System.Enum.IsDefined(buff) || Buffs.HasFlag(buff) || !SpendGold(BlessingCost)) return false;
+        if (!WorldBuffsUnlocked || !System.Enum.IsDefined(buff) || Buffs.HasFlag(buff) || !SpendGold(BlessingCost)) return false;
         Buffs |= buff;
         Recalculate();
         return true;
@@ -341,8 +342,8 @@ public sealed partial class CharacterBuild
         LifeOnKill = Effects[Trait.HealthOnKill] + bonuses.Sum(b => b.LifeOnKill);
         ManaOnKill = Effects[Trait.ManaOnKill] + bonuses.Sum(b => b.ManaOnKill);
         ShieldOnKill = Effects[Trait.ShieldOnKill] + bonuses.Sum(b => b.ShieldOnKill);
-        Skills.SetRates(100 + Effects[Trait.AttackRate] + stats.ActionSpeed + bonuses.Sum(b => b.AttackSpeed),
-            100 + Effects[Trait.CastRate] + stats.ActionSpeed + bonuses.Sum(b => b.CastSpeed));
+        Skills.SetRates(SkillBook.BaseRate + Effects[Trait.AttackRate] + stats.ActionSpeed + bonuses.Sum(b => b.AttackSpeed),
+            SkillBook.BaseRate + Effects[Trait.CastRate] + stats.ActionSpeed + bonuses.Sum(b => b.CastSpeed));
         int Aura(Skill skill, int amount)
         {
             int level = Skills.AuraLevel(skill);

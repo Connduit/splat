@@ -7,6 +7,7 @@ public partial class ResidentInteraction : Node
     public Player Player { get; init; } = null!;
     public Action<Service> Open { get; init; } = null!;
     private readonly List<Resident> _residents = new();
+    public Resident Portal { get; private set; } = null!;
     private MovementInput _movement = null!;
     private Vector2 _cursor;
 
@@ -18,11 +19,17 @@ public partial class ResidentInteraction : Node
         {
             var position = role switch
             {
+                Service.Portal => new Vector2(-855, -163),
                 Service.Chest => new Vector2(-870, 0),
                 Service.Caller => new Vector2(-1070, 0),
                 _ => new Vector2(-920, role == Service.Merchant ? -88 : 88)
             };
             var resident = new Resident { Name = role.ToString(), Role = role, Position = position };
+            if (role == Service.Portal)
+            {
+                Portal = resident;
+                Portal.Hide();
+            }
             GetParent().AddChild(resident);
             _residents.Add(resident);
         }
@@ -34,6 +41,7 @@ public partial class ResidentInteraction : Node
         float best = float.PositiveInfinity;
         foreach (var resident in _residents)
         {
+            if (!resident.Visible) continue;
             float distance = Player.GlobalPosition.DistanceSquaredTo(resident.GlobalPosition);
             if (!click && distance > 82 * 82) continue;
             if (resident.HitTest(_cursor)) return resident;

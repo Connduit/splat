@@ -72,10 +72,10 @@ public partial class SkillTest : Node
                     if (!mob!.Chilled || mob.Health.Current != 44 || player.Mana.Current != 30)
                         throw new Exception("Frost nova");
                     break;
-                case 122:
+                case 152:
                     if (mob!.Health.Current != 44) throw new Exception("Early repeat");
                     break;
-                case 125:
+                case 155:
                     Press(Key.Q,false);
                     if (mob!.Health.Current != 28) throw new Exception("Held skill");
                     book.Equip(Skill.Frost,1);
@@ -84,7 +84,7 @@ public partial class SkillTest : Node
                     Press(Key.Q);
                     Press(Key.Q,false);
                     break;
-                case 128:
+                case 158:
                     if (mob!.Health.Current != 6) throw new Exception("Lance");
                     mob.Health.Reset(200);
                     second!.Position = new(80,96);
@@ -93,26 +93,26 @@ public partial class SkillTest : Node
                     Press(Key.R);
                     Press(Key.R,false);
                     break;
-                case 131:
+                case 161:
                     if (mob!.Health.Current != 183 || second!.Health.Current != 183 || !second.Chilled) throw new Exception("Frostbolt");
                     Aim(mob.Position);
                     Press(Key.F);
                     Press(Key.F,false);
                     break;
-                case 134:
+                case 164:
                     if (mob!.Health.Current != 157 || second!.Health.Current != 157) throw new Exception("Rain");
                     book.Equip(Skill.Cleave, 2);
                     Press(Key.R);
                     Press(Key.R,false);
                     break;
-                case 137:
+                case 167:
                     if (mob!.Health.Current is < 128 or > 129 || second!.Health.Current is < 128 or > 129) throw new Exception("Cleave");
                     second.Health.Reset(200);
                     book.Equip(Skill.Stab, 2);
                     Press(Key.R);
                     Press(Key.R,false);
                     break;
-                case 140:
+                case 170:
                     if (mob!.Health.Current is < 112 or > 114 || second!.Health.Current != 200) throw new Exception("Stab");
                     second.Position = new(-400,96);
                     mob.Health.Reset(6);
@@ -120,12 +120,12 @@ public partial class SkillTest : Node
                     player.Mana.SetCurrent(0);
                     Press(Key.E);
                     break;
-                case 144:
+                case 174:
                     if (mob == null || book.Remaining(Skill.Inferno) > 0) throw new Exception("Mana gate");
                     player.Mana.SetCurrent(50);
                     Aim(mob.Position);
                     break;
-                case 148:
+                case 178:
                     Press(Key.E,false);
                     if (mob != null || build.Experience != 50) throw new Exception("Inferno rewards");
                     book.Tick(1);
@@ -139,7 +139,7 @@ public partial class SkillTest : Node
                     if (!book.TrySpend(Skill.Lance, pool) || pool.Current != 0) throw new Exception("Mana");
                     book.Remove(armor, 0);
                     book.Socket(armor, 0, book.Stored(Support.Haste)!);
-                    if (Math.Abs(book.Effective(Skill.Lance).Cooldown - .6) > .001 ||
+                    if (Math.Abs(book.Effective(Skill.Lance).Cooldown - .75) > .001 ||
                         book.Effective(Skill.Lance).Mana != 7 || book.Remaining(Skill.Lance) <= 0)
                         throw new Exception("Stacked supports");
                     build.CollectGold(100);
@@ -160,7 +160,7 @@ public partial class SkillTest : Node
                         throw new Exception("Level-up did not restore health and mana");
                     if (lance.Level != 2 || lance.Experience != 50 || haste.Level != 2 ||
                         book.Stored(Support.Haste)!.Experience != 0 || book.ActiveGem(Skill.Frost)!.Experience != 50 ||
-                        book.Power(Skill.Lance, player.Stats, 10) <= 28 || book.Effective(Skill.Lance).Cooldown >= .6)
+                        book.Power(Skill.Lance, player.Stats, 10) <= 28 || book.Effective(Skill.Lance).Cooldown >= .75)
                         throw new Exception("Gem progression");
                     build.Toggle(improved);
                     player.Health.SetCurrent(5);

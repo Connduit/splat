@@ -55,9 +55,11 @@ In the cloud environment Godot 4.5.1 exits import with code 0 but logs an Editor
 After building, run the expedition and courtyard tests and the retained regression scenes from the project root.
 
 ```sh
-for test in Refuge Expedition Courtyard ManualShot Movement Attack Skill Hollow Menu; do
+for test in MobView Refuge Expedition Courtyard ManualShot Movement Attack Skill Hollow Menu; do
   godot-mono --headless --fixed-fps 60 "res://Tests/${test}Test.tscn" || break
 done
 ```
+
+Run `godot-mono --resolution 1280x720 res://Tests/MobViewTest.tscn` with a display to check rendered pixels for all three enemy types and reinforcements. The headless version checks view creation and placement.
 
 The courtyard test drives input through physics ticks and checks normalized travel, independent aim, idle facing, camera tracking, speed, draw order settings and collisions. Headless tests cannot judge animation, contrast, cursor feel or actual occlusion. ExpeditionTest replays seeded room layouts and combat, checks separation and projectile cover, then tests extraction, death and ownership against a temporary profile. HordeBench is a separate performance harness.

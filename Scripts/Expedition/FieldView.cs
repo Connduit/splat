@@ -6,7 +6,21 @@ namespace Expedition;
 public partial class FieldView : Node2D
 {
     public Battle Fight = null!;
-    private readonly Texture2D _sprite = GD.Load<Texture2D>("res://Assets/Shade.svg");
+    private readonly Texture2D? _sprite = LoadShade();
+
+    private static Texture2D? LoadShade()
+    {
+        const string path = "res://Assets/Shade.svg";
+        // A direct launch after git pull can precede Godot's asset import.
+        // Exported games normally contain only the remapped texture.
+        if (!FileAccess.FileExists(path))
+            return ResourceLoader.Exists(path) ? GD.Load<Texture2D>(path) : null;
+
+        using var image = new Image();
+        return image.LoadSvgFromString(FileAccess.GetFileAsString(path)) == Error.Ok && !image.IsEmpty()
+            ? ImageTexture.CreateFromImage(image) : null;
+    }
+
     private readonly HashSet<Foe> _seen = [];
     public override void _Process(double delta)
     {

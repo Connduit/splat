@@ -4,7 +4,7 @@ namespace Expedition;
 
 public partial class ShadeView : Node2D
 {
-    public Texture2D Sprite = null!;
+    public Texture2D? Sprite;
     public Foe Enemy = null!;
     public override void _Process(double delta)
     {
@@ -26,7 +26,7 @@ public partial class ShadeView : Node2D
         if (Enemy.Enraged) color = new Color("ff4433");
         if (Enemy.Flash > 0) color = Colors.White;
         float lift = Enemy.Windup > 0 ? 5 : 2 * Mathf.Sin((float)(Time.GetTicksMsec() % 60000) * .007f + Position.X * .02f);
-        if (Enemy.Kind == Kind.Shade && Enemy.Flash <= 0)
+        if (Enemy.Kind == Kind.Shade && Enemy.Flash <= 0 && Sprite != null)
             DrawTexture(Sprite, new(-18, -40 - lift));
         else
         {

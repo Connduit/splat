@@ -25,6 +25,7 @@ public sealed class Missile(Vector2 point, Vector2 direction, int damage)
     public Vector2 Point = point;
     public readonly Vector2 Direction = direction;
     public readonly int Damage = damage;
+    public HashSet<Foe>? Pierced;
     public float Remaining = BasicAttack.Bolt.Range;
 }
 
@@ -44,7 +45,9 @@ public sealed partial class Battle
     private int _incoming;
     private float _arrival, _manual, _grace;
     public bool Cleared => _incoming == 0 && Enemies.Count == 0;
-    private float _castRate;
+    public BasicAttack Basic { get; }
+    public event Action<Vector2>? Swept;
+    private float _manualRate;
     private readonly CharacterBuild? _build;
     private readonly Random _loot;
     private Atlas Plan => _build?.ActiveAtlas ?? Atlas.None;
@@ -52,8 +55,8 @@ public sealed partial class Battle
     public LootFilter? Filter { get; init; }
     public void RefreshStats()
     {
-        _castRate = (Hero.Weapon?.Socket == Support.FasterCasting ? 1.2f : 1) *
-            (_build?.CastRate ?? SkillBook.BaseRate) / SkillBook.BaseRate;
+        _manualRate = (Hero.Weapon?.Socket == Support.FasterCasting ? 1.2f : 1) *
+            ((Basic == BasicAttack.Bolt ? _build?.CastRate : _build?.AttackRate) ?? SkillBook.BaseRate) / SkillBook.BaseRate;
         Life.Resize(Hero.Health + (_build == null ? 0 : _build.Effects.MaxHealth(_build.Stats) - (_build.ExpeditionStats ?? Attributes.For(_build.Origin)).MaxHealth));
     }
 
@@ -64,6 +67,7 @@ public sealed partial class Battle
     {
         Run = run;
         Hero = hero;
+        Basic = BasicAttack.For(hero.Origin ?? build?.Origin ?? Archetype.Mage);
         MobLevel = hero.Level + run.Room;
         _build = build;
         _loot = new Random(run.Seed ^ (run.Room + 539));
@@ -116,10 +120,10 @@ public sealed partial class Battle
         if (Run.Dead || Run.Secured || Run.Choices > 0) return;
         if (_incoming > 0 && (_arrival -= dt) <= 0) Spawn(player);
         _grace -= dt;
-        _manual -= dt * _castRate;
+        _manual -= dt * _manualRate;
         if (fire && _manual <= 0)
         {
-            _manual = (float)BasicAttack.Bolt.Cooldown / (1.6f + .2f * Run.Rank(Gift.Haste));
+            _manual = (float)Basic.Cooldown / (1.6f + .2f * Run.Rank(Gift.Haste));
             Launch(player, aim);
             Cue?.Invoke("fire");
         }
@@ -258,10 +262,33 @@ public sealed partial class Battle
     private void Launch(Vector2 p, Vector2 dir)
     {
         int damage = Hero.Damage + Run.Rank(Gift.Ember) * 6 + (_build?.Damage ?? 10) - 10;
-        Shots.Add(new(p, dir, damage));
-        if (Hero.Weapon?.Unique == true) Shots.Add(new(p, dir.Rotated(.09f), damage));
+        if (Basic == BasicAttack.Sweep)
+        {
+            int bonus = (_build?.Stats ?? Hero.Stats).MeleePercent;
+            int strikes = 1 + (Hero.Weapon?.Unique == true ? 1 : 0) + (Run.Evolved ? 2 : 0);
+            damage = damage * strikes * (100 + bonus) / 100;
+            for (int i = Enemies.Count - 1; i >= 0; i--)
+            {
+                var foe = Enemies[i];
+                if (Basic.ContainsPoint(p, p, foe.Point) && Map.Visible(p, foe.Point))
+                    Damage(foe, damage);
+            }
+            Swept?.Invoke(p);
+            return;
+        }
+
+        void Shoot(Vector2 direction) => Shots.Add(new(p, direction, damage)
+        {
+            Remaining = Basic.Range,
+            Pierced = Basic == BasicAttack.Pierce ? [] : null
+        });
+        Shoot(dir);
+        if (Hero.Weapon?.Unique == true) Shoot(dir.Rotated(.09f));
         if (Run.Evolved)
-            foreach (float angle in new[] { -.2f, .2f }) Shots.Add(new(p, dir.Rotated(angle), damage));
+        {
+            Shoot(dir.Rotated(-.2f));
+            Shoot(dir.Rotated(.2f));
+        }
     }
 
     private void AdvanceShots(float dt)
@@ -273,15 +300,19 @@ public sealed partial class Battle
             var end = s.Point + s.Direction * travel;
             Foe? hit = null;
             float best = float.MaxValue;
-            foreach (var e in Enemies)
+            for (int j = Enemies.Count - 1; j >= 0; j--)
             {
+                var e = Enemies[j];
                 float d = s.Point.DistanceSquaredTo(e.Point);
-                if (d < best && BasicAttack.Bolt.ContainsPoint(s.Point, end, e.Point) &&
-                    Map.Visible(s.Point, e.Point))
+                if (d >= best || !Basic.ContainsPoint(s.Point, end, e.Point) ||
+                    !Map.Visible(s.Point, e.Point)) continue;
+                if (s.Pierced != null)
                 {
-                    best = d;
-                    hit = e;
+                    if (s.Pierced.Add(e)) Damage(e, s.Damage);
+                    continue;
                 }
+                best = d;
+                hit = e;
             }
             s.Remaining -= travel;
             if (hit != null || s.Remaining <= 0 || !Map.Visible(s.Point, end)) Shots.RemoveAt(i);

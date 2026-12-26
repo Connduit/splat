@@ -163,6 +163,22 @@ public partial class ExpeditionTest : Node
         field.Tick(.01f, Vector2.Zero, Vector2.Right, false);
         Check(field.GroundGear.Count == 0 && field.Run.Gear.Single() == item, "Gear pickup");
         var r = new Journey(31, Route.Vigil);
+        foreach (var role in new[] { Archetype.Warrior, Archetype.Ranger, Archetype.Mage })
+        {
+            var fight = new Battle(new Journey(31, Route.Vigil), new Profile { Origin = role });
+            fight.Enemies.Clear();
+            var near = new Foe(new(50, 0), Kind.Shade, 100);
+            var far = new Foe(new(115, 0), Kind.Shade, 100);
+            var behind = new Foe(new(-50, 0), Kind.Shade, 100);
+            fight.Enemies.AddRange([near, far, behind]);
+            fight.Tick(.08f, Vector2.Zero, Vector2.Right, true);
+            int hp = near.HP;
+            fight.Tick(.08f, Vector2.Zero, Vector2.Right, true);
+            Check(hp < 100 && near.HP == hp, $"{role} hits once per attack");
+            Check((behind.HP < 100) == (role == Archetype.Warrior), "Only Sweep hits behind");
+            Check((far.HP < 100) == (role == Archetype.Ranger), "Only arrows pierce");
+            Check(fight.Shots.Count == (role == Archetype.Ranger ? 1 : 0), "Bolt stops at first hit");
+        }
         Check(r.Draft().SequenceEqual(new Journey(31, Route.Vigil).Draft()), "Draft seed");
         var b = new Battle(r, new());
         b.Enemies.Clear();

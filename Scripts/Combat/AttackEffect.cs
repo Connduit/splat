@@ -30,15 +30,21 @@ public partial class AttackEffect : Node2D
         var tip = Offset * travel + Vector2.Up * (1-travel) * (18 + 36 * travel);
         var tangent = Offset + Vector2.Down * (72 * travel - 18);
         float scale = Mathf.Min(1, length / 42);
-        DrawSetTransform(tip, tangent.Angle(), Vector2.One * scale);
-        DrawLine(new(-42,0), new(-6,0), new Color("25171a"), 5, true);
-        DrawLine(new(-42,0), new(-6,0), new Color("e9b36e"), 2, true);
-        DrawColoredPolygon([new(0,0),new(-14,-6),new(-10,0),new(-14,6)], new Color("657991"));
-        DrawColoredPolygon([new(0,0),new(-14,-6),new(-10,0)], new Color("edf6ff"));
+        DrawArrow(this, tip, tangent.Angle(), scale);
+    }
+
+    internal static void DrawArrow(CanvasItem canvas, Vector2 tip, float angle, float scale)
+    {
+        canvas.DrawSetTransform(tip, angle, Vector2.One * scale);
+        canvas.DrawLine(new(-42,0), new(-6,0), new Color("25171a"), 5, true);
+        canvas.DrawLine(new(-42,0), new(-6,0), new Color("e9b36e"), 2, true);
+        canvas.DrawColoredPolygon([new(0,0),new(-14,-6),new(-10,0),new(-14,6)], new Color("657991"));
+        canvas.DrawColoredPolygon([new(0,0),new(-14,-6),new(-10,0)], new Color("edf6ff"));
         for (int side = -1; side <= 1; side += 2)
-            DrawColoredPolygon([new(-29,0),new(-36,5*side),new(-45,5*side),new(-40,0)],
+            canvas.DrawColoredPolygon([new(-29,0),new(-36,5*side),new(-45,5*side),new(-40,0)],
                 side < 0 ? new Color("ffefc5") : new Color("c05035"));
-        DrawLine(new(-15,-2), new(-15,2), Colors.Ivory, 3);
+        canvas.DrawLine(new(-15,-2), new(-15,2), Colors.Ivory, 3);
+        canvas.DrawSetTransform(Vector2.Zero);
     }
 
     public override void _Draw()

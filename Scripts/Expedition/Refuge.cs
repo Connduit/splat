@@ -160,7 +160,7 @@ public partial class Refuge : Node
         Button($"Vitality  {_hero.Vitality}    +10 life", 287, 355, 335, () => Commit(_hero with { Vitality = _hero.Vitality + 1 }, Guide)).Disabled = _hero.Points <= 0;
         Button($"Focus  {_hero.Focus}    +2 damage", 650, 355, 330, () => Commit(_hero with { Focus = _hero.Focus + 1 }, Guide)).Disabled = _hero.Points <= 0;
         Text($"Clear each chamber, then press {Keybinds.Label(Command.Interact)} at the gate to secure your haul.", 287, 447);
-        Text("Ember and Echo together turn your bolt into three shots.", 287, 479);
+        Text(EvolutionText, 287, 479);
         Button("Skill Tree", 245, 553, 244, () => Edit(() => _character.Open(Key.P)));
         Button("Class & stats", 515, 553, 244, () => Edit(() => _character.Open(Key.C)));
         Button("World buffs", 785, 553, 244, () => Edit(() => _services.Open(Service.Portal))).Disabled = !Build.WorldBuffsUnlocked;
@@ -235,7 +235,7 @@ public partial class Refuge : Node
                 option.Disabled = _hero.Gold < price || wand.Socket == support;
                 option.TooltipText = support switch
                 {
-                    Support.SpellPower => "25% more base spell damage",
+                    Support.SpellPower => "25% more base attack damage",
                     Support.FasterCasting => "20% faster manual fire",
                     _ => "Destroy the support and leave the socket empty"
                 };
@@ -263,6 +263,10 @@ public partial class Refuge : Node
             ReceiveHit = (amount, type) => _sheet.TakeDamage(amount, type == IncomingDamage.Physical, type)
         };
         _battle.Cue += _sound.Play;
+        _battle.Swept += point => _world!.AddChild(new AttackEffect
+        {
+            Position = point, Attack = BasicAttack.Sweep, Tint = new Color("ffa947"), ZIndex = 1
+        });
         _world = new Node2D { YSortEnabled = true };
         AddChild(_world);
         Courtyard.Populate(_world, false, _battle.Map.Pillars);
@@ -296,6 +300,7 @@ public partial class Refuge : Node
     private void PlayerHud()
     {
         var run = _battle?.Run;
+        var basic = BasicAttack.For(Build.Origin);
         bool evolved = run?.Evolved == true;
         var bar = new Control { Name = "ActionBar", Position = new(304, 563), Size = new(672, 150) };
         _panel.AddChild(bar);
@@ -303,7 +308,7 @@ public partial class Refuge : Node
         {
             bar.DrawRect(new(62, 0, 548, 124), new Color("100e16f2"));
             bar.DrawRect(new(62, 0, 548, 124), new Color("906843"), false, 2);
-            DrawSkill(bar, new(172, 58), new Color("ffa947"), evolved ? 3 : 1);
+            DrawSkill(bar, new(172, 58), basic, evolved ? 3 : 1);
         };
         _xp = GameHud.ExperienceBar((int)bar.Size.X);
         _xp.Size = new(bar.Size.X, 22);
@@ -329,19 +334,34 @@ public partial class Refuge : Node
         _attackKey = Text("", 441, 648, 13);
         _attackKey.Size = new(70, 22);
         _attackKey.HorizontalAlignment = HorizontalAlignment.Center;
-        _attackKey.TooltipText = evolved ? "Triad" : "Bolt";
+        _attackKey.TooltipText = basic.Name + " · " + basic.Description + (evolved ? " · Triad" : "");
         _goal = Text("", 400, 514, 17, Ice);
         _goal.Size = new(480, 26);
         _goal.HorizontalAlignment = HorizontalAlignment.Center;
     }
 
-    private static void DrawSkill(Control bar, Vector2 center, Color tint, int bolts)
+    private string EvolutionText => Build.Origin == Archetype.Warrior
+        ? "Ember + Echo triples Sweep damage."
+        : "Ember + Echo fires three projectiles.";
+
+    private static void DrawSkill(Control bar, Vector2 center, BasicAttack basic, int bolts)
     {
+        var tint = new Color(basic == BasicAttack.Sweep ? "ffa947" : basic == BasicAttack.Pierce ? "91e296" : "ad8aff");
         bar.DrawCircle(center, 24, new Color("252131"));
         bar.DrawArc(center, 24, 0, Mathf.Tau, 48, tint, 1.5f, true);
         for (int i = 0; i < bolts; i++)
         {
             var d = Vector2.Right.Rotated(-.8f + (i - (bolts - 1) * .5f) * .65f);
+            if (basic == BasicAttack.Pierce)
+            {
+                AttackEffect.DrawArrow(bar, center + d * 17, d.Angle(), .75f);
+                continue;
+            }
+            if (basic == BasicAttack.Sweep)
+            {
+                bar.DrawArc(center, 17 - i * 5, -.8f, 3.7f, 32, tint, 3, true);
+                continue;
+            }
             bar.DrawLine(center - d * 13, center + d * 10, tint, 3, true);
             bar.DrawCircle(center + d * 10, 5, tint);
             bar.DrawCircle(center + d * 10, 2, Colors.White);
@@ -419,7 +439,7 @@ public partial class Refuge : Node
         {
             string detail = gift switch
             {
-                Gift.Ember => "+6 spell damage",
+                Gift.Ember => "+6 basic attack damage",
                 Gift.Echo => "+2 mana per second",
                 Gift.Ward => "Reduce each hit by 2",
                 Gift.Haste => "Faster manual fire",
@@ -432,7 +452,7 @@ public partial class Refuge : Node
             });
             y += 86;
         }
-        Text("Ember + Echo evolves your bolt into three shots.", 321, 511, 18, Ice);
+        Text(EvolutionText, 321, 511, 18, Ice);
         Text("All choices expire when you leave.", 321, 548);
     }
 

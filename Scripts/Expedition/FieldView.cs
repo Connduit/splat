@@ -62,7 +62,12 @@ public partial class FieldView : Node2D
         foreach (var s in Fight.Shots)
         {
             var p = s.Point + Vector2.Up * 16;
-            var c = new Color("ffbd55");
+            if (Fight.Basic == BasicAttack.Pierce)
+            {
+                AttackEffect.DrawArrow(this, p, s.Direction.Angle(), 1);
+                continue;
+            }
+            var c = new Color("ad8aff");
             DrawLine(p - s.Direction * 20, p, c, 4, true);
             DrawCircle(p, 10, new Color(c, .24f));
             DrawCircle(p, 4, Colors.White);

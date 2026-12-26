@@ -20,7 +20,7 @@ public sealed record Relic(Guid Id, GearRoll Roll, bool Unique, Support Socket =
     }
 
     public override string ToString() =>
-        $"{(Unique ? "Twin Sun  •  extra bolt" : "Cinder wand")}   T{Roll.Tier}   +{Roll.Value} spell";
+        $"{(Unique ? "Twin Sun  •  extra strike" : "Cinder wand")}   T{Roll.Tier}   +{Roll.Value} spell";
 }
 
 public sealed class Journey(int seed, Route route)
@@ -104,8 +104,14 @@ public sealed record Profile
             return new(start.Strength + Vitality * 6, start.Dexterity + Mastery, start.Intelligence + Focus * 4);
         }
     }
+    private int Primary => Origin switch
+    {
+        Archetype.Warrior => Stats.Strength,
+        Archetype.Ranger => Stats.Dexterity,
+        _ => Stats.Intelligence
+    };
     [JsonIgnore]
-    public int Damage => (12 + Stats.Intelligence / 2 + (Weapon?.Roll.Value ?? 0)) *
+    public int Damage => (12 + Primary / 2 + (Weapon?.Roll.Value ?? 0)) *
         (Weapon?.Socket == Support.SpellPower ? 125 : 100) / 100;
     [JsonIgnore] public int Health => Stats.MaxHealth + Vitality * 7;
 

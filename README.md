@@ -27,7 +27,7 @@ Alternatively run `godot-mono --editor --path .` and press F5. The Compatibility
 4. Back in the Refuge, approach a resident and press **E** or **Space**. Mara trades gear and gems. Bram identifies, crafts, recycles and sells gear. Vey handles progression and offers world buffs once Eclipse is unlocked. The storage chest includes gear, currencies, gems and a bank. Choose **Expedition relics** at the chest, Mara or Bram for the original hybrid wand, shard and support actions. Press **Esc** to close a service.
 5. Try **Ash Vault** for two to four connected chambers. Extract from The Vigil to unlock **Eclipse** with extra enemies, increased incoming damage and double gold.
 
-The red orb shows life and the blue orb tracks XP toward the next run level. The center bar shows mana and four assignable gem slots between manual and automatic attacks. Click a slot to select a socketed skill. Run levels cost 24 XP times the current run level. Extraction awards 5 character XP plus 1 per four kills, with 30 XP per character level. Twin Sun is a possible boss drop that doubles seeker projectiles.
+The red orb shows life. The blue orb and level badge track character progress in the Refuge and run progress during expeditions. The center bar shows mana and four assignable gem slots between manual and automatic attacks. Click a slot to select a socketed skill. Run levels cost 24 XP times the current run level. Extraction awards 5 character XP plus 1 per four kills, with 30 XP per character level. Twin Sun is a possible boss drop that doubles seeker projectiles.
 
 ### Menus and saves
 

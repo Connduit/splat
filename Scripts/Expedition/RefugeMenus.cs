@@ -75,7 +75,7 @@ public partial class Refuge
         if (_world == null) return;
         _walker.GetNode<Camera2D>("Camera2D").Zoom = Vector2.One * _pause.Zoom;
         if (_active) _panel.Visible = _pause.ShowHud;
-        if (_battle != null && GodotObject.IsInstanceValid(_attackKey))
+        if (_active && GodotObject.IsInstanceValid(_attackKey))
         {
             _attackKey!.Text = Keybinds.Label(Command.Attack);
             for (int i = 0; i < _skillKeys.Length; i++)
@@ -91,7 +91,6 @@ public partial class Refuge
     {
         _sheet.Health.SetCurrent(_battle?.Life.Current ?? _sheet.Health.Maximum);
         _active = _visiting = false;
-        _panel.Hide();
         _world!.ProcessMode = ProcessModeEnum.Disabled;
         _editing = true;
         open();

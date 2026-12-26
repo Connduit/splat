@@ -45,6 +45,12 @@ public partial class RefugeTest : Node
         {
             if (++_ticks > 120) throw new InvalidOperationException($"Timeout at {_stage}");
             if (_ticks % 3 != 0) return;
+            if (_stage is 0 or 1 or 3 or 5)
+            {
+                var slots = _game.FindChildren("*", owned: false).OfType<SkillSlot>();
+                if (slots.Count(s => s.IsVisibleInTree()) != SkillBook.Keys.Length)
+                    throw new InvalidOperationException($"Missing HUD slots at stage {_stage}");
+            }
             switch (_stage)
             {
                 case 0:
@@ -57,8 +63,6 @@ public partial class RefugeTest : Node
                     _stage++;
                     break;
                 case 1:
-                    if (_game.FindChildren("*", owned: false).OfType<SkillSlot>().Count(s => s.IsVisibleInTree()) != SkillBook.Keys.Length)
-                        throw new InvalidOperationException("Missing expedition skill slots");
                     _game._UnhandledKeyInput(new InputEventKey { Keycode = Key.Escape, Pressed = true });
                     _stage++;
                     break;

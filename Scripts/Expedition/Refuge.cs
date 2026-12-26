@@ -95,6 +95,7 @@ public partial class Refuge : Node
         _world?.QueueFree();
         _battle = null;
         SyncProfile();
+        _sheet.Mana.SetCurrent(_sheet.Mana.Maximum);
         _home = new Hideout { Maps = _hero.Maps };
         _world = _home;
         AddChild(_home);
@@ -108,13 +109,7 @@ public partial class Refuge : Node
         Screen(false);
         _home!.ProcessMode = ProcessModeEnum.Inherit;
         _active = true;
-        Box(24, 22, 232, 65, "100e1adf");
-        Text("THE REFUGE", 42, 29, 18, Gold);
-        Text($"Safe area    ·    Level {_hero.Level}    ·    {_hero.Gold}g", 42, 56, 14, Ice);
-        Box(310, 650, 660, 46, "100e1ae8");
-        _goal = Text("", 310, 661, 16);
-        _goal.Size = new(660, 24);
-        _goal.HorizontalAlignment = HorizontalAlignment.Center;
+        PlayerHud();
         _page = 0;
         ApplyDisplay();
     }
@@ -124,7 +119,7 @@ public partial class Refuge : Node
         var target = _home!.Target();
         if (target is Waygate gate)
         {
-            _goal.Text = gate.Locked ? gate.Hint : $"[{Keybinds.Label(Command.Interact)}]  Enter   •   {gate.Hint}";
+            _goal.Text = gate.Locked ? gate.Hint : "";
             if (!gate.Locked && (interact || gate.Position.DistanceTo(_walker.Position) < 28))
             {
                 _sound.Play("gate");
@@ -134,18 +129,13 @@ public partial class Refuge : Node
         }
         else if (target is Resident npc)
         {
-            _goal.Text = $"[{Keybinds.Label(Command.Interact)}]   " + npc.Title + "     •     " + (npc.Role switch
-            {
-                Service.Merchant => "Buy and sell",
-                Service.Smith => "Forge and recycle",
-                Service.Caller => "Attributes and passives",
-                _ => "Equipment and bank"
-            });
+            _goal.Text = "";
             if (!interact) return;
             if (npc.Role == Service.Caller) Guide();
             else Edit(() => _services.Open(npc.Role));
         }
-        else _goal.Text = $"{Keybinds.Label(Command.Interact)}   Interact      •      {Keybinds.Label(Command.Inventory)}   Inventory      •      Esc   Menu      •      Walk into a portal";
+        else _goal.Text = "";
+
     }
 
     private void ServiceScreen(string title)
@@ -288,18 +278,28 @@ public partial class Refuge : Node
         Text($"{title}   ·   {r.Room + 1} / {r.Rooms}", 39, 28, 18, Gold);
         _status = Text("", 39, 55, 15);
 
+        PlayerHud();
+        UpdateHud();
+        ApplyDisplay();
+    }
+
+    private void PlayerHud()
+    {
+        var run = _battle?.Run;
+        bool evolved = run?.Evolved == true;
         var bar = new Control { Name = "ActionBar", Position = new(304, 579), Size = new(672, 124) };
         _panel.AddChild(bar);
         bar.Draw += () =>
         {
             bar.DrawRect(new(62, 16, 548, 104), new Color("100e16f2"));
             bar.DrawRect(new(62, 16, 548, 104), new Color("906843"), false, 2);
-            DrawSkill(bar, new(161, 58), new Color("ffa947"), r.Evolved ? 3 : 1);
-            DrawSkill(bar, new(511, 58), new Color("6adff7"), b.Hero.Weapon?.Unique == true ? 2 : 1);
+            DrawSkill(bar, new(161, 58), new Color("ffa947"), evolved ? 3 : 1);
+            DrawSkill(bar, new(511, 58), new Color("6adff7"), _hero.Weapon?.Unique == true ? 2 : 1);
         };
-        _xp = new ResourcePool(r.Threshold);
-        GameHud.AddOrb(bar, "Life", b.Life, 0, new Color("d32842"));
-        GameHud.AddOrb(bar, "Run XP", _xp, 548, new Color("237dea"));
+        _xp = new ResourcePool(run?.Threshold ?? 30);
+        _xp.SetCurrent(run?.XP ?? _hero.XP % 30);
+        GameHud.AddOrb(bar, "Life", _battle?.Life ?? _sheet.Health, 0, new Color("d32842"));
+        GameHud.AddOrb(bar, run == null ? "XP" : "Run XP", _xp, 548, new Color("237dea"));
         for (int i = 0; i < SkillBook.Keys.Length; i++)
         {
             var slot = new SkillSlot
@@ -315,20 +315,18 @@ public partial class Refuge : Node
         _attackKey = Text("", 430, 664, 13);
         _attackKey.Size = new(70, 22);
         _attackKey.HorizontalAlignment = HorizontalAlignment.Center;
-        _attackKey.TooltipText = r.Evolved ? "Triad" : "Bolt";
+        _attackKey.TooltipText = evolved ? "Triad" : "Bolt";
         var auto = Text("AUTO", 780, 664, 13, Ice);
         auto.Size = new(70, 22);
         auto.HorizontalAlignment = HorizontalAlignment.Center;
         auto.TooltipText = "Seeker";
         Box(604, 564, 72, 28, "100e16f7", "906843");
-        var level = Text($"LV  {r.Level}", 604, 568, 14, Gold);
+        var level = Text($"LV  {run?.Level ?? _hero.Level}", 604, 568, 14, Gold);
         level.Size = new(72, 20);
         level.HorizontalAlignment = HorizontalAlignment.Center;
         _goal = Text("", 400, 514, 17, Ice);
         _goal.Size = new(480, 26);
         _goal.HorizontalAlignment = HorizontalAlignment.Center;
-        UpdateHud();
-        ApplyDisplay();
     }
 
     private static void DrawSkill(Control bar, Vector2 center, Color tint, int bolts)
@@ -363,7 +361,12 @@ public partial class Refuge : Node
     public override void _PhysicsProcess(double delta)
     {
         if (!_active) return;
-        if (_home != null) { Approach(false); return; }
+        if (_home != null)
+        {
+            Build.Skills.Tick(delta);
+            Approach(false);
+            return;
+        }
         if (_battle == null) return;
         var b = _battle;
         var r = b.Run;

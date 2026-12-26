@@ -70,7 +70,7 @@ public sealed partial class CharacterBuild
                 new WornSave(SavedGear.From(p.Value), p.Value.Sockets.Select(g => Array.IndexOf(gems, g)).ToArray())),
             _reserve.ToDictionary(p => p.Key, p => Pack(p.Value)), SecondSet,
             Enum.GetValues<Currency>().ToDictionary(c => c, c => Amount(c)), _stored,
-            gems.Select(SavedGem.From).ToArray(), Enumerable.Range(0, SkillBook.Keys.Length).Select(i => Skills[i]).ToArray(),
+            gems.Select(SavedGem.From).ToArray(), Enumerable.Range(0, SkillBook.SlotCount).Select(i => Skills[i]).ToArray(),
             Enum.GetValues<Skill>().Where(Skills.Known).ToDictionary(s => s, Skills.Remaining),
             _storedGems.Select(SavedGem.From).ToArray(), PlannedAtlas, ActiveAtlas, _sold.ToArray(), Buffs, _trinketTimers.ToArray());
     }

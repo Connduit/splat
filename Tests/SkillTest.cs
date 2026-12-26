@@ -64,6 +64,13 @@ public partial class SkillTest : Node
                         if (!book.Socket(item, skill == Skill.Stab ? 3 : (int)skill % 3, book.ActiveGem(skill)!)) throw new Exception("Active socket");
                     }
                     if (build.Gold != 0 || book.SlotOf(Skill.Inferno) != -1) throw new Exception("Full bar");
+                    book.Equip(Skill.Inferno, 4);
+                    var restored = new CharacterBuild();
+                    restored.Restore(build.Capture());
+                    if (restored.Skills[4] != Skill.Inferno || restored.Skills[0] != Skill.Frost)
+                        throw new Exception("Secondary bar save");
+                    book.RestoreBar(build.Capture().Bar[..4], new());
+                    if (book[4] != null || book[0] != Skill.Frost) throw new Exception("Legacy bar");
                     break;
                 case 3:
                     Press(Key.Q);

@@ -22,7 +22,7 @@ public partial class Refuge
         }
         for (int i = 0; i < SkillBook.Keys.Length; i++)
         {
-            if (book[i] is not Skill skill) continue;
+            if (book[_skillOffset + i] is not Skill skill) continue;
             var command = Command.Skill1 + i;
             if (Keybinds.Held(command) && book.TrySpend(skill, _sheet.Mana))
             {

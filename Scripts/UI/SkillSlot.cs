@@ -2,7 +2,8 @@ using Godot;
 
 public partial class SkillSlot : Control
 {
-    public int Index { get; init; }
+    public int Index { get; set; }
+    public System.Action? Assigned { get; init; }
     public Player Player { get; init; } = null!;
     private Skill? _skill;
     private Support _link;
@@ -28,7 +29,13 @@ public partial class SkillSlot : Control
             menu.AddItem("Socket a skill gem first");
             menu.SetItemDisabled(0, true);
         }
-        menu.IdPressed += id => book.Equip((Skill)id, Index);
+        // Ctrl may be released while the popup is open.
+        int target = Index;
+        menu.IdPressed += id =>
+        {
+            book.Equip((Skill)id, target);
+            Assigned?.Invoke();
+        };
         menu.PopupHide += menu.QueueFree;
         menu.ResetSize();
         menu.Popup(new Rect2I((Vector2I)GetScreenPosition() - new Vector2I(0, menu.Size.Y), menu.Size));

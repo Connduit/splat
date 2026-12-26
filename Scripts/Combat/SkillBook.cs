@@ -74,7 +74,8 @@ public sealed class SkillBook(IReadOnlyDictionary<GearSlot, Gear> equipment, IRe
         _ => throw new ArgumentOutOfRangeException(nameof(skill))
     };
 
-    private readonly Skill?[] _slots = new Skill?[Keys.Length];
+    public static int SlotCount => Keys.Length * 2;
+    private readonly Skill?[] _slots = new Skill?[SlotCount];
     private readonly Dictionary<Skill,double> _timers = new();
     private static readonly Skill[] All = Enum.GetValues<Skill>();
     public Skill? this[int slot] => _slots[slot];
@@ -99,6 +100,7 @@ public sealed class SkillBook(IReadOnlyDictionary<GearSlot, Gear> equipment, IRe
 
     internal void RestoreBar(Skill?[] slots, Dictionary<Skill, double> timers)
     {
+        Array.Clear(_slots);
         slots.CopyTo(_slots, 0);
         foreach (var (skill, time) in timers) _timers[skill] = time;
         Revision++;
@@ -223,7 +225,7 @@ public sealed class SkillBook(IReadOnlyDictionary<GearSlot, Gear> equipment, IRe
         item.Sockets[index] = gem;
         if (gem.Active is Skill skill && equipment.Values.Contains(item))
         {
-            int free = Array.IndexOf(_slots, null);
+            int free = Array.IndexOf(_slots, null, 0, Keys.Length);
             if (IsAura(skill)) AuraChanged?.Invoke();
             else if (free >= 0) _slots[free] = skill;
         }
@@ -252,7 +254,7 @@ public sealed class SkillBook(IReadOnlyDictionary<GearSlot, Gear> equipment, IRe
         foreach (var gem in gear.Sockets)
         {
             if (gem?.Active is not Skill active || IsAura(active) || SlotOf(active) >= 0) continue;
-            int free = Array.IndexOf(_slots, null);
+            int free = Array.IndexOf(_slots, null, 0, Keys.Length);
             if (free < 0) break;
             _slots[free] = active;
         }

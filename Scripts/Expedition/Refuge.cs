@@ -305,8 +305,10 @@ public partial class Refuge : Node
             var slot = new SkillSlot
             {
                 Name = $"Skill{i + 1}", Position = new(200 + i * 70, 35),
-                Size = new(62, 61), Player = _sheet, Index = i
+                Size = new(62, 61), Player = _sheet, Index = i,
+                Assigned = () => { if (_home != null) Commit(Snapshot(_hero), () => { }); }
             };
+            _skillSlots[i] = slot;
             bar.AddChild(slot);
             _skillKeys[i] = GameHud.AddText(slot, "", 39, 15);
         }
@@ -361,6 +363,7 @@ public partial class Refuge : Node
     public override void _PhysicsProcess(double delta)
     {
         if (!_active) return;
+        SelectSkillBar(Input.IsKeyPressed(Key.Ctrl));
         if (_home != null)
         {
             Build.Skills.Tick(delta);
@@ -423,7 +426,7 @@ public partial class Refuge : Node
     {
         if (@event is not InputEventKey { Pressed: true, Echo: false } key) return;
         HandleCommand(Keybinds.Resolve(key), key.Keycode == Key.Escape,
-            key.Keycode == Key.E && Keybinds.Resolve(key) == Command.Skill2);
+            !key.CtrlPressed && key.Keycode == Key.E && Keybinds.Resolve(key) == Command.Skill2);
     }
 
     private void UseGate(Battle b)

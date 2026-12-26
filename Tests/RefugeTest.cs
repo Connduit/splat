@@ -48,7 +48,9 @@ public partial class RefugeTest : Node
             if (_stage is 0 or 1 or 3 or 5)
             {
                 var slots = _game.FindChildren("*", owned: false).OfType<SkillSlot>();
-                if (slots.Count(s => s.IsVisibleInTree()) != SkillBook.Keys.Length)
+                int offset = _stage == 1 ? SkillBook.Keys.Length : 0;
+                if (!slots.Where(s => s.IsVisibleInTree()).Select(s => s.Index)
+                    .SequenceEqual(Enumerable.Range(offset, SkillBook.Keys.Length)))
                     throw new InvalidOperationException($"Missing HUD slots at stage {_stage}");
             }
             switch (_stage)
@@ -59,10 +61,12 @@ public partial class RefugeTest : Node
                         throw new InvalidOperationException("Unsafe or incomplete hideout");
                     Interact("Eclipse");
                     if (Find<FieldView>() != null) throw new InvalidOperationException("Bypassed map lock");
+                    Input.ParseInputEvent(new InputEventKey { Keycode = Key.Ctrl, Pressed = true });
                     home.Player.Position = home.GetNode<Waygate>("Vigil").Position;
                     _stage++;
                     break;
                 case 1:
+                    Input.ParseInputEvent(new InputEventKey { Keycode = Key.Ctrl, Pressed = false });
                     _game._UnhandledKeyInput(new InputEventKey { Keycode = Key.Escape, Pressed = true });
                     _stage++;
                     break;

@@ -16,6 +16,8 @@ public partial class Refuge
     private bool _editing;
     private bool _closing;
     private Label? _attackKey;
+    private int _skillOffset;
+    private readonly SkillSlot[] _skillSlots = new SkillSlot[SkillBook.Keys.Length];
     private readonly Label[] _skillKeys = new Label[SkillBook.Keys.Length];
 
     private void BindMenus()
@@ -78,12 +80,22 @@ public partial class Refuge
         if (_active && GodotObject.IsInstanceValid(_attackKey))
         {
             _attackKey!.Text = Keybinds.Label(Command.Attack);
-            for (int i = 0; i < _skillKeys.Length; i++)
-            {
-                var label = _skillKeys[i];
-                label.Text = Keybinds.Label(Command.Skill1 + i);
-                label.AddThemeFontSizeOverride("font_size", label.Text.Length > 5 ? 10 : 15);
-            }
+            SelectSkillBar(Input.IsKeyPressed(Key.Ctrl), true);
+        }
+    }
+
+    private void SelectSkillBar(bool secondary, bool refresh = false)
+    {
+        int offset = secondary ? SkillBook.Keys.Length : 0;
+        if (!refresh && _skillOffset == offset) return;
+        _skillOffset = offset;
+        for (int i = 0; i < _skillKeys.Length; i++)
+        {
+            _skillSlots[i].Index = offset + i;
+            var label = _skillKeys[i];
+            label.Text = (secondary ? "Ctrl+" : "") + Keybinds.Label(Command.Skill1 + i);
+            label.AddThemeFontSizeOverride("font_size", label.Text.Length > 5 ? 10 : 15);
+            label.Modulate = secondary ? Colors.LightSkyBlue : Colors.White;
         }
     }
 

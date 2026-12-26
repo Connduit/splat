@@ -7,14 +7,13 @@ namespace Expedition;
 public partial class Refuge
 {
     private double _manaCredit;
-    private Label _mana = null!;
 
     private void TickSkills(Battle battle, double delta)
     {
         var book = Build.Skills;
         book.Tick(delta);
         Build.TickTrinkets(delta);
-        _manaCredit += delta * (5 + Build.Effects[Trait.ManaRegen]);
+        _manaCredit += delta * (5 + 2 * battle.Run.Rank(Gift.Echo) + Build.Effects[Trait.ManaRegen]);
         if (_manaCredit >= 1)
         {
             _sheet.Mana.SetCurrent(_sheet.Mana.Current + (int)_manaCredit);
@@ -25,38 +24,76 @@ public partial class Refuge
             if (book[_skillOffset + i] is not Skill skill) continue;
             var command = Command.Skill1 + i;
             if (Keybinds.Held(command) && book.TrySpend(skill, _sheet.Mana))
-            {
-                var offset = _input.AimFrom(_walker);
-                var attack = battle.Cast(skill, _walker.Position, offset, _walker.AimDirection);
-                _world!.AddChild(new AttackEffect
-                {
-                    Position = _walker.Position,
-                    Offset = attack.End - _walker.Position,
-                    Attack = attack.Shape,
-                    Tint = new Color(SkillBook.Info(skill).Color),
-                    ZIndex = 1
-                });
-            }
+                Cast(skill, _input.AimFrom(_walker), _walker.AimDirection);
         }
-        _mana.Text = $"Mana  {_sheet.Mana.Current}/{_sheet.Mana.Maximum}";
+        for (int i = 0; i < SkillBook.SlotCount; i++)
+        {
+            if (book[i] is Skill skill && battle.TryAutoCast(skill, _walker.Position, _sheet.Mana, out var offset))
+                Cast(skill, offset, offset.IsZeroApprox() ? _walker.AimDirection : offset.Normalized());
+        }
+
+        void Cast(Skill skill, Vector2 offset, Vector2 direction)
+        {
+            var attack = battle.Cast(skill, _walker.Position, offset, direction);
+            _world!.AddChild(new AttackEffect
+            {
+                Position = _walker.Position,
+                Offset = attack.End - _walker.Position,
+                Attack = attack.Shape,
+                Tint = new Color(SkillBook.Info(skill).Color),
+                ZIndex = 1
+            });
+        }
     }
 }
 
 public sealed partial class Battle
 {
+    private static BasicAttack Shape(Skill skill) => skill switch
+    {
+        Skill.Lance => BasicAttack.Pierce,
+        Skill.Frostbolt => BasicAttack.Frostbolt,
+        Skill.Rain => BasicAttack.Rain,
+        Skill.Cleave => BasicAttack.Cleave,
+        Skill.Stab => BasicAttack.Stab,
+        _ => BasicAttack.Burst
+    };
+
+    private int _linkRevision = -1;
+    private readonly HashSet<Skill> _automated = [];
+
+    internal bool TryAutoCast(Skill skill, Vector2 start, ResourcePool mana, out Vector2 offset)
+    {
+        offset = Vector2.Zero;
+        var book = _build!.Skills;
+        if (_linkRevision != book.Revision)
+        {
+            _automated.Clear();
+            foreach (var active in SkillBook.SortedSkills)
+                if (book.Linked(active).HasFlag(Support.AutoCast)) _automated.Add(active);
+            _linkRevision = book.Revision;
+        }
+        if (!_automated.Contains(skill) || book.Remaining(skill) > 0) return false;
+        var shape = Shape(skill);
+        float range = skill == Skill.Frost ? shape.Radius : shape.Range;
+        float best = range * range;
+        bool found = false;
+        foreach (var foe in Enemies)
+        {
+            float distance = start.DistanceSquaredTo(foe.Point);
+            if (distance > best || !Map.Visible(start, foe.Point)) continue;
+            best = distance;
+            offset = foe.Point - start;
+            found = true;
+        }
+        return found && book.TrySpend(skill, mana);
+    }
+
     internal (BasicAttack Shape, Vector2 End) Cast(Skill skill, Vector2 start, Vector2 cursor, Vector2 direction)
     {
         var build = _build!;
         var book = build.Skills;
-        var shape = skill switch
-        {
-            Skill.Lance => BasicAttack.Pierce,
-            Skill.Frostbolt => BasicAttack.Frostbolt,
-            Skill.Rain => BasicAttack.Rain,
-            Skill.Cleave => BasicAttack.Cleave,
-            Skill.Stab => BasicAttack.Stab,
-            _ => BasicAttack.Burst
-        };
+        var shape = Shape(skill);
         var end = skill == Skill.Frost ? start : start + (shape.Line || skill == Skill.Cleave ?
             direction * shape.Range : cursor.LimitLength(shape.Range));
         var origin = shape == BasicAttack.Burst || shape == BasicAttack.Rain ? end : start;

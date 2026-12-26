@@ -113,6 +113,11 @@ internal static class SupportGrid
             case Support.FasterCasting:
                 Stroke(new(7,-14),new(-9,2),new(3,2),new(-6,14),new(10,-3),new(-1,-3),new(7,-14));
                 break;
+            case Support.AutoCast:
+                canvas.DrawArc(Vector2.Zero, 12, 0, Mathf.Pi * 1.75f, 24, tint, 2, true);
+                Stroke(new(1,-10), new(9,-8), new(8,-16));
+                canvas.DrawCircle(Vector2.Zero, 4, tint);
+                break;
             case Support.SpellPower:
                 for (int i = 0; i < 8; i++) Stroke(Vector2.Zero, Vector2.Up.Rotated(i * Mathf.Pi / 4) * (i % 2 == 0 ? 15 : 9));
                 break;

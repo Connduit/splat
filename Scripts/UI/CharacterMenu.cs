@@ -191,7 +191,7 @@ public partial class CharacterMenu : CenterContainer
         if (Hybrid) _description.Text = role switch
         {
             Archetype.Warrior => "Strength   ·   Life and physical gear",
-            Archetype.Ranger => "Dexterity   ·   Faster automatic seekers",
+            Archetype.Ranger => "Dexterity   ·   Evasion and attack speed",
             _ => "Intelligence   ·   Stronger arcane bolts"
         };
         var stats = _hero.Stats;

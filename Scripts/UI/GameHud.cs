@@ -9,6 +9,20 @@ public partial class GameHud : Control
     private event System.Action? BindingsChanged;
     public void RefreshBindings() => BindingsChanged?.Invoke();
 
+    internal static ProgressBar ExperienceBar(int width)
+    {
+        var experience = new ProgressBar
+        {
+            Name = "Experience", Position = new(0,128), Size = new(width,10),
+            ShowPercentage = false, MouseFilter = MouseFilterEnum.Ignore
+        };
+        var track = new StyleBoxFlat { BgColor = Ink, BorderColor = Bronze };
+        track.SetBorderWidthAll(1);
+        experience.AddThemeStyleboxOverride("background", track);
+        experience.AddThemeStyleboxOverride("fill", new StyleBoxFlat { BgColor = Gold });
+        return experience;
+    }
+
     public void Bind(Player player, Hero hero)
     {
         MouseFilter = MouseFilterEnum.Ignore;
@@ -82,15 +96,7 @@ public partial class GameHud : Control
             lootHint.Hide();
             progress.Position = new(28,70);
         }
-        var experience = new ProgressBar
-        {
-            Name = "Experience", Position = new(0,128), Size = new(560,10),
-            ShowPercentage = false, MouseFilter = MouseFilterEnum.Ignore
-        };
-        var track = new StyleBoxFlat { BgColor = Ink, BorderColor = Bronze };
-        track.SetBorderWidthAll(1);
-        experience.AddThemeStyleboxOverride("background", track);
-        experience.AddThemeStyleboxOverride("fill", new StyleBoxFlat { BgColor = Gold });
+        var experience = ExperienceBar(560);
         void UpdateProgress()
         {
             experience.MaxValue = build.AtMaxLevel ? 1 : build.NextLevel;

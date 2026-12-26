@@ -5,7 +5,7 @@ using System.Linq;
 [Flags]
 public enum Support { None = 0, Thrift = 1, Haste = 2, Empower = 4, Rime = 8, Drain = 16, Cull = 32, Focus = 64, Ambush = 128, Shatter = 256, Siphon = 512, Slayer = 1024, Fork = 2048, Chain = 4096, GreaterMultipleProjectiles = 8192,
     MeleePhysical = 16384, IronGrip = 32768, FasterAttacks = 65536, ViciousProjectiles = 131072,
-    FasterCasting = 262144, SpellPower = 524288 }
+    FasterCasting = 262144, SpellPower = 524288, AutoCast = 1048576 }
 public sealed class Gem(Skill? active, Support modifier = Support.None)
 {
     public GearAttribute Attribute => Active is Skill skill ? SkillBook.AttributeOf(skill) : SkillBook.AttributeOf(Modifier);
@@ -122,6 +122,7 @@ public sealed class SkillBook(IReadOnlyDictionary<GearSlot, Gear> equipment, IRe
         Support.ViciousProjectiles => "Vicious Projectiles",
         Support.FasterCasting => "Faster Casting",
         Support.SpellPower => "Spell Power",
+        Support.AutoCast => "Auto Cast",
         _ => support.ToString()
     };
 
@@ -130,7 +131,7 @@ public sealed class SkillBook(IReadOnlyDictionary<GearSlot, Gear> equipment, IRe
         Support.MeleePhysical or Support.FasterAttacks or Support.FasterCasting => 4,
         Support.IronGrip or Support.ViciousProjectiles or Support.SpellPower => 6,
         Support.Fork => 8,
-        Support.Chain => 10,
+        Support.Chain or Support.AutoCast => 10,
         Support.GreaterMultipleProjectiles => 12,
         Support.Thrift or Support.Rime => 4,
         Support.Haste or Support.Drain or Support.Cull or Support.Siphon or Support.Ambush => 6,
@@ -145,6 +146,7 @@ public sealed class SkillBook(IReadOnlyDictionary<GearSlot, Gear> equipment, IRe
         Support.FasterAttacks => $"+{19 + level}% attack frequency, +1 mana",
         Support.ViciousProjectiles => $"+{34 + level}% physical projectile damage, 10% longer cooldown, +2 mana",
         Support.FasterCasting => $"+{19 + level}% cast frequency, +1 mana",
+        Support.AutoCast => $"Cast assigned skills at nearby visible enemies, +{21 - level}% cooldown",
         Support.SpellPower => $"+{24 + level}% spell damage, +2 mana",
         Support.Fork => $"Split in two on first hit, {21 - level}% less damage, +2 mana",
         Support.Chain => $"Jump to 2 nearby foes, {31 - level}% less damage, +3 mana",
@@ -268,6 +270,7 @@ public sealed class SkillBook(IReadOnlyDictionary<GearSlot, Gear> equipment, IRe
         int mana = links.HasFlag(Support.Thrift)
             ? (info.Mana * (51 - SupportLevel(skill, Support.Thrift)) + 99) / 100 : info.Mana;
         double cooldown = info.Cooldown;
+        if (links.HasFlag(Support.AutoCast)) cooldown *= (121 - SupportLevel(skill, Support.AutoCast)) / 100.0;
         var speed = IsSpell(skill) ? Support.FasterCasting : Support.FasterAttacks;
         if (links.HasFlag(speed)) { cooldown *= 100.0 / (119 + SupportLevel(skill, speed)); mana++; }
         if (links.HasFlag(Support.MeleePhysical)) mana++;
@@ -306,7 +309,7 @@ public sealed class SkillBook(IReadOnlyDictionary<GearSlot, Gear> equipment, IRe
         Support.Haste or Support.Cull or Support.Ambush or Support.Fork or Support.Chain or
             Support.GreaterMultipleProjectiles or Support.FasterAttacks or Support.ViciousProjectiles => GearAttribute.Dex,
         Support.Thrift or Support.Rime or Support.Focus or Support.Shatter or Support.Siphon or
-            Support.FasterCasting or Support.SpellPower => GearAttribute.Int,
+            Support.FasterCasting or Support.SpellPower or Support.AutoCast => GearAttribute.Int,
         _ => throw new ArgumentOutOfRangeException(nameof(support))
     };
 

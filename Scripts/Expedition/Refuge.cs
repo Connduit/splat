@@ -16,7 +16,7 @@ public partial class Refuge : Node
     private WalkerInput _input = null!;
     private Battle? _battle;
     private Label _status = null!, _goal = null!;
-    private ResourcePool _xp = null!;
+    private ProgressBar _xp = null!;
     private Hideout? _home;
     private bool _visiting;
     private Relic? _stock;
@@ -234,7 +234,7 @@ public partial class Refuge : Node
                 option.TooltipText = support switch
                 {
                     Support.SpellPower => "25% more base spell damage",
-                    Support.FasterCasting => "20% faster manual fire and automatic seekers",
+                    Support.FasterCasting => "20% faster manual fire",
                     _ => "Destroy the support and leave the socket empty"
                 };
                 x += 177;
@@ -293,18 +293,18 @@ public partial class Refuge : Node
         {
             bar.DrawRect(new(62, 16, 548, 104), new Color("100e16f2"));
             bar.DrawRect(new(62, 16, 548, 104), new Color("906843"), false, 2);
-            DrawSkill(bar, new(161, 58), new Color("ffa947"), evolved ? 3 : 1);
-            DrawSkill(bar, new(511, 58), new Color("6adff7"), _hero.Weapon?.Unique == true ? 2 : 1);
+            DrawSkill(bar, new(172, 58), new Color("ffa947"), evolved ? 3 : 1);
         };
-        _xp = new ResourcePool(run?.Threshold ?? Profile.LevelXP);
-        _xp.SetCurrent(run?.XP ?? _hero.XP % Profile.LevelXP);
+        _xp = GameHud.ExperienceBar(672);
+        bar.AddChild(_xp);
+        SetExperience(run?.XP ?? _hero.XP % Profile.LevelXP, run?.Threshold ?? Profile.LevelXP);
         GameHud.AddOrb(bar, "Life", _battle?.Life ?? _sheet.Health, 0, new Color("d32842"));
-        GameHud.AddOrb(bar, run == null ? "XP" : "Run XP", _xp, 548, new Color("237dea"));
+        GameHud.AddOrb(bar, "Mana", _sheet.Mana, 548, new Color("237dea"));
         for (int i = 0; i < SkillBook.Keys.Length; i++)
         {
             var slot = new SkillSlot
             {
-                Name = $"Skill{i + 1}", Position = new(200 + i * 70, 35),
+                Name = $"Skill{i + 1}", Position = new(222 + i * 80, 35),
                 Size = new(62, 61), Player = _sheet, Index = i,
                 Assigned = () => { if (_home != null) Commit(Snapshot(_hero), () => { }); }
             };
@@ -312,16 +312,10 @@ public partial class Refuge : Node
             bar.AddChild(slot);
             _skillKeys[i] = GameHud.AddText(slot, "", 39, 15);
         }
-        _mana = GameHud.AddText(bar, $"Mana  {_sheet.Mana.Current}/{_sheet.Mana.Maximum}", 96, 13);
-        _mana.AddThemeColorOverride("font_color", new Color(Ice));
-        _attackKey = Text("", 430, 664, 13);
+        _attackKey = Text("", 441, 664, 13);
         _attackKey.Size = new(70, 22);
         _attackKey.HorizontalAlignment = HorizontalAlignment.Center;
         _attackKey.TooltipText = evolved ? "Triad" : "Bolt";
-        var auto = Text("AUTO", 780, 664, 13, Ice);
-        auto.Size = new(70, 22);
-        auto.HorizontalAlignment = HorizontalAlignment.Center;
-        auto.TooltipText = "Seeker";
         Box(604, 564, 72, 28, "100e16f7", "906843");
         var level = Text($"LV  {run?.Level ?? _hero.Level}", 604, 568, 14, Gold);
         level.Size = new(72, 20);
@@ -344,12 +338,19 @@ public partial class Refuge : Node
         }
     }
 
+    private void SetExperience(int current, int required)
+    {
+        _xp.MaxValue = required;
+        _xp.Value = current;
+        _xp.MouseFilter = Control.MouseFilterEnum.Pass;
+        _xp.TooltipText = $"{(_battle == null ? "Character" : "Run")} XP   {current} / {required}";
+    }
+
     private void UpdateHud()
     {
         var b = _battle!;
         var r = b.Run;
-        if (_xp.Maximum != r.Threshold) _xp.Resize(r.Threshold);
-        if (_xp.Current != r.XP) _xp.SetCurrent(r.XP);
+        if (_xp.MaxValue != r.Threshold || _xp.Value != r.XP) SetExperience(r.XP, r.Threshold);
         var filter = _pause.Filter;
         int shown = r.Loot.Count + r.Gear.Count(g => filter.Includes(g.Quality, Crafting.Base(g.Slot)));
         var loot = filter.Hidden ? "" : (filter.ShowGold ? $"   •   {r.Gold}g" : "") + $"   •   {shown} gear";
@@ -408,7 +409,7 @@ public partial class Refuge : Node
             string detail = gift switch
             {
                 Gift.Ember => "+6 spell damage",
-                Gift.Echo => "Faster automatic seekers",
+                Gift.Echo => "+2 mana per second",
                 Gift.Ward => "Reduce each hit by 2",
                 Gift.Haste => "Faster manual fire",
                 _ => "+70 pickup radius"

@@ -16,12 +16,11 @@ public sealed class Foe(Vector2 point, Kind kind, int health)
     public bool Enraged => Kind == Kind.Warden && HP <= Maximum / 2;
     public float Radius => Kind switch { Kind.Warden => 94, Kind.Hexer => 52, _ => 37 };
 }
-public sealed class Missile(Vector2 point, Vector2 direction, int damage, bool auto)
+public sealed class Missile(Vector2 point, Vector2 direction, int damage)
 {
     public Vector2 Point = point;
     public readonly Vector2 Direction = direction;
     public readonly int Damage = damage;
-    public readonly bool Auto = auto;
     public float Remaining = BasicAttack.Bolt.Range;
 }
 
@@ -39,7 +38,7 @@ public sealed partial class Battle
     public readonly ResourcePool Life;
     private readonly Random _rng;
     private int _incoming;
-    private float _arrival, _manual, _automatic, _grace;
+    private float _arrival, _manual, _grace;
     public bool Cleared => _incoming == 0 && Enemies.Count == 0;
     private float _castRate;
     private readonly CharacterBuild? _build;
@@ -104,30 +103,11 @@ public sealed partial class Battle
         if (_incoming > 0 && (_arrival -= dt) <= 0) Spawn(player);
         _grace -= dt;
         _manual -= dt * _castRate;
-        _automatic -= dt * _castRate;
         if (fire && _manual <= 0)
         {
             _manual = (float)BasicAttack.Bolt.Cooldown / (1.6f + .2f * Run.Rank(Gift.Haste));
-            Launch(player, aim, false);
+            Launch(player, aim);
             Cue?.Invoke("fire");
-        }
-        if (_automatic <= 0)
-        {
-            _automatic = .1f;
-            Foe? nearest = null;
-            float best = BasicAttack.Bolt.Range * BasicAttack.Bolt.Range;
-            foreach (var e in Enemies)
-            {
-                float d = player.DistanceSquaredTo(e.Point);
-                if (d < best && Map.Visible(player, e.Point)) { nearest = e; best = d; }
-            }
-            if (nearest != null)
-            {
-                _automatic = 1.3f / (1 + .3f * Run.Rank(Gift.Echo) + .01f * Hero.Stats.Dexterity);
-                var dir = player.DirectionTo(nearest.Point);
-                Launch(player, dir, true);
-                if (Hero.Weapon?.Unique == true) Launch(player, dir.Rotated(.09f), true);
-            }
         }
         AdvanceShots(dt);
         Move(dt, player);
@@ -201,12 +181,13 @@ public sealed partial class Battle
         Cue?.Invoke("hurt");
     }
 
-    private void Launch(Vector2 p, Vector2 dir, bool auto)
+    private void Launch(Vector2 p, Vector2 dir)
     {
         int damage = Hero.Damage + Run.Rank(Gift.Ember) * 6 + (_build?.Damage ?? 10) - 10;
-        Shots.Add(new(p, dir, damage, auto));
-        if (!auto && Run.Evolved)
-            foreach (float angle in new[] { -.2f, .2f }) Shots.Add(new(p, dir.Rotated(angle), damage, false));
+        Shots.Add(new(p, dir, damage));
+        if (Hero.Weapon?.Unique == true) Shots.Add(new(p, dir.Rotated(.09f), damage));
+        if (Run.Evolved)
+            foreach (float angle in new[] { -.2f, .2f }) Shots.Add(new(p, dir.Rotated(angle), damage));
     }
 
     private void AdvanceShots(float dt)

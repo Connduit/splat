@@ -64,7 +64,9 @@ Buy gems at **Mara → Gems**. Socket them in equipped gear. Click a HUD slot to
 | --- | --- | --- | --- |
 | Red (STR) | Cleave | Iron Ward | Empower, Drain, Slayer, Melee Physical Damage, Iron Grip |
 | Green (DEX) | Storm Lance, Rain of Arrows, Stab | Windstep | Haste, Cull, Ambush, Fork, Chain, Greater Multiple Projectiles, Faster Attacks, Vicious Projectiles |
-| Blue (INT) | Frost Nova, Frostbolt, Inferno | Mindfire | Thrift, Rime, Focus, Shatter, Siphon, Faster Casting, Spell Power |
+| Blue (INT) | Frost Nova, Frostbolt, Inferno | Mindfire | Thrift, Rime, Focus, Shatter, Siphon, Faster Casting, Spell Power, Auto Cast |
+
+**Auto Cast** costs 10 gold. Link it to an active skill assigned to either HUD bar. During expeditions it targets the nearest visible enemy in skill range, spending mana and respecting the shared cooldown. It increases cooldown by 20% at gem level 1, falling to 1% at level 20. Auras cannot trigger it.
 
 ## Currency and crafting
 
@@ -91,7 +93,7 @@ Monsters can also award orbs on extraction. Right-click an orb in inventory, the
 The **Expedition relics** menus at Mara, Bram and the chest manage a separate wand slot. The Apprentice focus is the fallback when this slot is empty. Relics can drop from monsters and are secured at extraction.
 
 - **Cinder wand** adds rolled spell damage.
-- **Twin Sun** is a unique boss drop that also fires a second automatic Seeker projectile.
+- **Twin Sun** is a unique boss drop that also adds one extra projectile to your manual attack.
 - **Shards** come from salvaging relics. A Cinder wand yields one and Twin Sun yields two. Forge a wand for 3 shards or 25 gold.
 
 A relic can link one of Faster Casting or Spell Power through its own menu. Remove the link and unequip the wand before salvaging it.

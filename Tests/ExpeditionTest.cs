@@ -17,6 +17,7 @@ public partial class ExpeditionTest : Node
         {
             Movement();
             Combat();
+            Automation();
             Rewards();
             Campaign();
             GD.Print("PASS seeded rooms, pursuit, separation, projectiles, evolution, death, rewards, saves, crafting and campaign");
@@ -63,6 +64,35 @@ public partial class ExpeditionTest : Node
         Check(grid.Enemies[0].Point.DistanceTo(grid.Enemies[1].Point) > 15, "Separation");
     }
 
+    private static void Automation()
+    {
+        var build = new CharacterBuild();
+        build.CollectGold(20);
+        var armor = build.Items[2];
+        var book = build.Skills;
+        Check(build.Toggle(armor) && build.BuySkill(Skill.Frost) && build.BuySupport(Support.AutoCast)
+            && book.Socket(armor, 0, book.ActiveGem(Skill.Frost)!), "Auto Cast setup");
+        var fight = new Battle(new(31, Route.Vigil), new(), build: build);
+        fight.Enemies.Clear();
+        var target = new Foe(new(40, 0), Kind.Shade, 100);
+        fight.Enemies.Add(target);
+        var mana = new ResourcePool(40);
+        bool Trigger() => fight.TryAutoCast(Skill.Frost, Vector2.Zero, mana, out _);
+        Check(!Trigger(), "Unlinked skill triggered");
+        Check(book.Socket(armor, 1, book.Stored(Support.AutoCast)!), "Link Auto Cast");
+        book.Equip(Skill.Frost, 4);
+        target.Point = new(180, 0);
+        Check(!Trigger() && mana.Current == 40, "Out of range trigger");
+        target.Point = new(40, 0);
+        mana.SetCurrent(0);
+        Check(!Trigger(), "Trigger without mana");
+        mana.SetCurrent(40);
+        Check(Trigger() && !Trigger() && mana.Current == 28, "Secondary bar, mana and cooldown");
+        book.Tick(5);
+        book.Remove(armor, 1);
+        Check(!Trigger(), "Removed support still triggered");
+    }
+
     private static void Combat()
     {
         var field = new Battle(new Journey(55, Route.Vigil), new(), build: new CharacterBuild());
@@ -88,12 +118,14 @@ public partial class ExpeditionTest : Node
         Check(!r.Evolved, "Early evolution");
         r.Choose(Gift.Echo);
         b.Enemies.Add(new(new(220, 0), Kind.Shade, 100));
+        b.Tick(.01f, Vector2.Zero, Vector2.Right, false);
+        Check(b.Shots.Count == 0, "Idle characters must not fire");
         b.Tick(.11f, Vector2.Zero, Vector2.Right, true);
-        Check(b.Shots.Count == 4 && b.Shots.Count(s => s.Auto) == 1, "Manual and automatic synergy");
+        Check(b.Shots.Count == 3, "Manual Triad");
         b.Shots.Clear();
         var pillar = b.Map.Pillars[0];
         b.Enemies[0].Point = pillar + Vector2.Right * 100;
-        b.Shots.Add(new(pillar + Vector2.Left * 100, Vector2.Right, 50, false));
+        b.Shots.Add(new(pillar + Vector2.Left * 100, Vector2.Right, 50));
         b.Tick(.3f, pillar + Vector2.Left * 100, Vector2.Up, false);
         Check(b.Enemies[0].HP == 100 && b.Shots.Count == 0, "Swept cover");
         b.Hurt(10);

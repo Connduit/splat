@@ -721,9 +721,9 @@ public partial class MenuTest : Node
             if (player.Build.Gold != 19 || player.Build.Skills[1] != null ||
                 player.Build.BuySkill(Skill.Lance)) throw new Exception("Skill purchase failed");
             Click("Leave");
-            Press(Key.G);
+            Press(Key.K);
             if (!Find("SupportThrift").Disabled) throw new Exception("Support available for free");
-            Press(Key.G);
+            Press(Key.K);
             Talk("Merchant");
             Click("Gems");
             var supportButton = Find("BuyThrift");
@@ -745,7 +745,7 @@ public partial class MenuTest : Node
             Click("Leave");
             var chestArmor = new Gear("Test plate", GearSlot.Armor, new());
             if (!player.Build.Store(chestArmor) || !player.Build.Toggle(chestArmor)) throw new Exception("Equip body armor");
-            Press(Key.G);
+            Press(Key.K);
             var rows = SkillBook.SortedSkills.Select(skill => Find("Gem" + skill).GetGlobalRect()).ToArray();
             if (rows.Zip(rows.Skip(1)).Any(pair => pair.First.Intersects(pair.Second)) ||
                 rows.Any(row => row.End.X > Find("GemFrost").GlobalPosition.X + 150))
@@ -788,7 +788,7 @@ public partial class MenuTest : Node
             Drag("Gear" + loose, "WornArmor");
             if (chestArmor.Sockets[0]?.Active != Skill.Frost) throw new Exception("Backpack gem drag failed");
             player.Build.Skills.Remove(chestArmor, 0);
-            Press(Key.G);
+            Press(Key.K);
             Click("SocketArmor1");
             Click("SocketArmor2");
             Click("GemFrost");
@@ -798,7 +798,7 @@ public partial class MenuTest : Node
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
             Click("SupportThrift");
             Click("SocketWeapon2");
-            Press(Key.G);
+            Press(Key.K);
             if (!player.Build.Toggle(chestArmor)) throw new Exception("Remove body armor");
             var empty = bar.GetNode<SkillSlot>("SlotR");
             empty._GuiInput(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true });
@@ -1143,7 +1143,7 @@ public partial class MenuTest : Node
                 var piece = new Gear("Test", slot, new(), twoHanded: slot == GearSlot.Weapon, weapon: WeaponType.Staff);
                 if (!player.Build.Store(piece) || !player.Build.Toggle(piece)) throw new Exception("Socket test setup");
             }
-            Press(Key.G);
+            Press(Key.K);
             if (!Find("SocketWeapon5").IsVisibleInTree()) throw new Exception("Missing sixth staff socket");
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
             Click("SupportRime");
@@ -1151,7 +1151,7 @@ public partial class MenuTest : Node
             Click("SocketBoots3");
             if (player.Build.Worn(GearSlot.Boots)!.Sockets[3]?.Modifier != Support.Rime)
                 throw new Exception("Lost selected gem across gear pages");
-            Press(Key.G);
+            Press(Key.K);
             player.Build.CollectOrb(Orb.Transmutation);
             string orbSlot = "Gear" + player.Build.Items.Count;
             Press(Key.I);

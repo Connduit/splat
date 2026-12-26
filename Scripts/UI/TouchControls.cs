@@ -29,7 +29,7 @@ public partial class TouchControls : Control
         Tab("Bag", 1, () => panel.Open(Key.I));
         Tab("Stats", 2, () => panel.Open(Key.C));
         Tab("Tree", 3, () => panel.Open(Key.P));
-        Tab("Gems", 4, () => panel.Open(Key.G));
+        Tab("Gems", 4, () => panel.Open(Key.K));
         Tab("Loot", 5, filter.ToggleVisibility);
         Tab("Filter", 6, pause.OpenFilter);
 

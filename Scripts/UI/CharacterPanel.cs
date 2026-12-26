@@ -87,7 +87,7 @@ public partial class CharacterPanel : ColorRect
         _atlas.Bind(Build, () => Open(Key.P), Close);
         ActionButton(panel, "Atlas Tree", 774, 24, 132, () => { panel.Hide(); _atlas.Show(); });
         AddChild(_inventory);
-        _inventory.OpenGems = gem => { Open(Key.G); _gems.Select(gem); };
+        _inventory.OpenGems = gem => { Open(Key.K); _gems.Select(gem); };
         _inventory.Bind(player, Close, () => Open(Key.P));
         ShortcutButton(panel, "Inventory", Command.Inventory, 32, 24, 210, () => Open(Key.I));
         ShortcutButton(panel, "Stats", Command.Stats, 480, 24, 134, () => Open(Key.C));
@@ -95,7 +95,7 @@ public partial class CharacterPanel : ColorRect
         _sheet.Bind(player, Close, () => Open(Key.I), () => Open(Key.P));
         AddChild(_gems);
         _gems.Bind(player, Close);
-        ShortcutButton(panel, "Gems", Command.Gems, 626, 24, 134, () => Open(Key.G));
+        ShortcutButton(panel, "Gems", Command.Gems, 626, 24, 134, () => Open(Key.K));
         ActionButton(panel, "Close", 1060, 24, 128, Close);
         _stats = Caption(panel, "", 624);
         _stats.AddThemeFontSizeOverride("font_size", 14);
@@ -417,7 +417,7 @@ public partial class CharacterPanel : ColorRect
         _treePanel.Visible = page == Key.P;
         _inventory.Visible = page == Key.I;
         _sheet.Visible = page == Key.C;
-        _gems.Visible = page == Key.G;
+        _gems.Visible = page == Key.K;
         if (_gems.Visible) _gems.Refresh();
         if (_sheet.Visible) _sheet.Refresh(_player);
         Refresh();

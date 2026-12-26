@@ -19,7 +19,7 @@ public static class Keybinds
         (long)Key.W, (long)Key.S, (long)Key.A, (long)Key.D, -(long)MouseButton.Left, -(long)MouseButton.Right, (long)Key.Space,
         (long)Key.Q, (long)Key.E, (long)Key.R, (long)Key.F, (long)Key.Enter, (long)Key.Z, (long)Key.L,
         (long)Key.Key1, (long)Key.Key2, (long)Key.Key3, (long)Key.Key4, (long)Key.Key5, (long)Key.Shift, (long)Key.Pause,
-        (long)Key.I, (long)Key.P, (long)Key.C, (long)Key.G, (long)Key.Up, (long)Key.Down, (long)Key.Left, (long)Key.Right, (long)Key.KpEnter, (long)Key.Key6, (long)Key.Key7
+        (long)Key.I, (long)Key.P, (long)Key.C, (long)Key.K, (long)Key.Up, (long)Key.Down, (long)Key.Left, (long)Key.Right, (long)Key.KpEnter, (long)Key.Key6, (long)Key.Key7
     ];
     private static long[] _codes = Defaults;
     public static long Code(InputEvent input) => input switch
@@ -38,7 +38,7 @@ public static class Keybinds
 
     public static Key Page(Command action) => action switch
     {
-        Command.Inventory => Key.I, Command.Passives => Key.P, Command.Stats => Key.C, Command.Gems => Key.G, _ => Key.None
+        Command.Inventory => Key.I, Command.Passives => Key.P, Command.Stats => Key.C, Command.Gems => Key.K, _ => Key.None
     };
 
     public static bool Held(Command action)

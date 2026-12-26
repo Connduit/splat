@@ -1,0 +1,106 @@
+# Item catalog
+
+This catalog covers the hybrid expedition game. It lists base names once, since level, rarity and rolled modifiers can vary between copies. Press **I** for inventory and **K** for linked gems using the default controls.
+
+## Starting inventory
+
+Each character starts with two class weapons, two body armors (Ring mail and Scout cloak) and two amulets (Wolf tooth and Bone ward).
+
+| Class | First weapon | Second weapon |
+| --- | --- | --- |
+| Warrior | Iron cleaver (axe) | Duelist blade (sword) |
+| Ranger | Hunting dagger | Swift claw |
+| Mage | Ash wand | Dawn sceptre |
+
+## Equipment
+
+Walk near monster drops to collect them and extract to keep them. In the Refuge, Mara sells gear at your level. Her previews hide the modifiers and rarity. Purchases roll 80% Magic and 20% Rare. Bram crafts equipment and recycles unwanted gear.
+
+### Weapons and shields
+
+One-handed weapons have **3 sockets** each and can be dual wielded. Two-handed weapons have **6 sockets** and occupy both hands. Weapons and shields require the listed attribute at item level plus 9 points.
+
+| Requirement | One-handed | Two-handed |
+| --- | --- | --- |
+| Strength | Ember blade, Ember axe, Ember mace | Ember greatsword, Ember greataxe, Ember maul |
+| Dexterity | Ember claw, Ember dagger | Ember bow |
+| Intelligence | Ember sceptre, Ember wand | Ember staff |
+
+The **Iron shield** requires Strength, occupies the offhand and has 3 sockets.
+
+### Armor and accessories
+
+Strength bases grant armor, Dexterity bases grant evasion and Intelligence bases grant energy shield. Several bases share a name across attributes. Check the item's type label.
+
+| Slot | Base names | Sockets per item |
+| --- | --- | --- |
+| Body | Vault plate (STR), Vault leather (DEX), Vault cloth (INT) | 6 |
+| Helmet | Ash helm | 4 |
+| Gloves | Wolf grips | 4 |
+| Boots | Wind boots | 4 |
+| Amulet | Dawn seal | 0 |
+| Belt | Hide belt | 0 |
+| Ring (two slots) | Rune ring | 0 |
+
+**Dawnforged set.** A successful extraction with bag space awards a rare set piece. The set uses the helmet, body and boots bases above with the Dawnforged prefix. Each unlocked slot can be crafted at Bram for 20 iron and 10 dust. Two pieces grant +5 armor. Three also grant +10 physical and spell damage.
+
+### Trinkets and flasks
+
+Two trinket slots use **6** and **7**. Active effects last 6 seconds with a 30-second cooldown. Trinkets and flasks have no sockets.
+
+| Base | Passive trinket | Active trinket | On use |
+| --- | --- | --- | --- |
+| STR | Bloodstone Idol | Granite Heart | 40% less damage taken |
+| DEX | Falcon Feather | Hawkeye Fang | +18 physical damage |
+| INT | Star Prism | Astral Lens | +18 spell damage |
+
+Five flask slots use **1–5**. Life flask restores 35 life, Mana flask restores 25 mana and Hybrid flask restores 20 life and 15 mana.
+
+## Gems
+
+Buy gems at **Mara → Gems**. Socket them in equipped gear. Click a HUD slot to assign an active skill. Hold **Ctrl** for four more slots. Linked supports modify compatible skills in the same item. Each equipped aura reserves 25% of maximum mana. Gems can reach level 20.
+
+| Color | Active skills | Aura | Support gems |
+| --- | --- | --- | --- |
+| Red (STR) | Cleave | Iron Ward | Empower, Drain, Slayer, Melee Physical Damage, Iron Grip |
+| Green (DEX) | Storm Lance, Rain of Arrows, Stab | Windstep | Haste, Cull, Ambush, Fork, Chain, Greater Multiple Projectiles, Faster Attacks, Vicious Projectiles |
+| Blue (INT) | Frost Nova, Frostbolt, Inferno | Mindfire | Thrift, Rime, Focus, Shatter, Siphon, Faster Casting, Spell Power |
+
+## Currency and crafting
+
+Gold pays for purchases and services. Bram uses iron and dust for crafting. An identification scroll costs 2 gold to buy or 2 iron to craft. Bram can also identify all backpack gear.
+
+| Rarity | Crafting cost | Recycling yield |
+| --- | --- | --- |
+| Common | 2 iron | 1 iron |
+| Magic | 3 iron, 1 dust | 2 iron, 1 dust |
+| Rare | 5 iron, 3 dust | 3 iron, 3 dust |
+
+Monsters can also award orbs on extraction. Right-click an orb in inventory, then left-click eligible unequipped gear.
+
+| Orb | Effect |
+| --- | --- |
+| Transmutation | Common → Magic |
+| Alteration | Reroll Magic modifiers |
+| Alchemy | Common → Rare |
+| Regal | Magic → Rare, adding resistance |
+| Chaos | Reroll Rare modifiers |
+
+## Expedition relics
+
+The **Expedition relics** menus at Mara, Bram and the chest manage a separate wand slot. The Apprentice focus is the fallback when this slot is empty. Relics can drop from monsters and are secured at extraction.
+
+- **Cinder wand** adds rolled spell damage.
+- **Twin Sun** is a unique boss drop that also fires a second automatic Seeker projectile.
+- **Shards** come from salvaging relics. A Cinder wand yields one and Twin Sun yields two. Forge a wand for 3 shards or 25 gold.
+
+A relic can link one of Faster Casting or Spell Power through its own menu. Remove the link and unequip the wand before salvaging it.
+
+## Source references
+
+- [Starting gear, sockets and sets](../Scripts/Player/CharacterBuild.cs)
+- [Base names, recipes and orbs](../Scripts/Player/Crafting.cs)
+- [Mara's stock](../Scripts/Player/Trade.cs)
+- [Skills, auras and supports](../Scripts/Combat/SkillBook.cs)
+- [Monster drops](../Scripts/Expedition/Battle.cs) and [extraction](../Scripts/Expedition/Refuge.cs)
+- [Relics and shards](../Scripts/Expedition/Progress.cs)

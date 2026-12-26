@@ -2,6 +2,8 @@
 
 DarkARPG is a single-player, 2D isometric dark fantasy action RPG. Choose **Continue** or **New Character** on the title screen to enter the Refuge. Build a loadout, fight through chambers, choose temporary upgrades and return with secured loot.
 
+See the [item catalog](Docs/ITEMS.md) for equipment, gems, currencies and expedition relics.
+
 ## Launch on Arch Linux
 
 Use Git, Godot 4 .NET (the executable must report a Mono build) and the .NET 8 SDK. VS Code OSS is optional. The project uses Godot.NET.Sdk 4.5.1 and targets net8.0 on desktop. The verified cloud toolchain is Godot 4.5.1 .NET and SDK 8.0.428 on Debian Linux. Other versions, including the Arch 4.8 and .NET 11 combination, need local verification. Substitute your editor binary name as needed.
@@ -32,7 +34,7 @@ The red orb shows life. The blue orb and level badge track character progress in
 ### Menus and saves
 
 - **Esc** pauses the game and opens controls, keybinds, HUD visibility, camera zoom, loot filtering and exit options. Press **Esc** to close a panel first.
-- **I** opens inventory, **C** character stats, **P** the skill tree with Class Tree and Atlas Tree, and **G** linked gems. Use **Q/E/R/F** for assigned skills, **1–5** for flasks and **6–7** for trinkets. **Space** is the default interaction key. **E** is reserved for the second skill by default.
+- **I** opens inventory, **C** character stats, **P** the skill tree with Class Tree and Atlas Tree, and **K** linked gems. Use **Q/E/R/F** for assigned skills, **1–5** for flasks and **6–7** for trinkets. **Space** is the default interaction key. **E** is reserved for the second skill by default.
 - **L** opens loot filtering. **Z** toggles pending loot counters. The pickup filter applies to regular gear drops, while expedition relics are separate. Each successful extraction counts as one milestone toward the original trees.
 - The title lists new profiles in `user://expeditions/` and the existing `user://expedition-v1.json` profile. Older profiles retain their original base attributes and use the Mage tree. Closing a gear or NPC panel saves the inventory, chest and bank together for that character. Extraction saves secured rewards. Unfinished runs are never saved. Earlier survival characters remain separate. See [design](Docs/GAME_DESIGN.md), [roadmap](Docs/ROADMAP.md) and [performance measurements](Docs/HORDE_BENCH.md).
 

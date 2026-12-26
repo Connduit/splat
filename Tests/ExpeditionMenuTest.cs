@@ -80,8 +80,13 @@ public partial class ExpeditionMenuTest : Node
                 case 14: KeyPress(Key.P); break;
                 case 15: Click("Atlas Tree"); break;
                 case 16: KeyPress(Key.C); break;
-                case 17: KeyPress(Key.G); break;
-                case 18: KeyPress(Key.Escape); break;
+                case 17:
+                    if (Keybinds.Resolve(new InputEventKey { Keycode = Key.G }) != Command.None)
+                        throw new Exception("G should be unbound by default");
+                    KeyPress(Key.K); break;
+                case 18:
+                    if (!Find<GemView>().IsVisibleInTree()) throw new Exception("K should open linked gems");
+                    KeyPress(Key.Escape); break;
                 case 19: KeyPress(Key.Escape); break;
                 case 20:
                     if (!GetTree().Paused) throw new Exception("Pause");

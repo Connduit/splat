@@ -814,12 +814,18 @@ public partial class MenuTest : Node
             player.Build.Skills.Equip(Skill.Frost, 0);
             Talk("Merchant");
             Click("Gems");
-            Click("LanceQ");
+            if (!Find("LearnLance").Disabled || SkillBook.Keys.Any(key => FindChild("Lance" + key, true, false) != null))
+                throw new Exception("Mara should only offer gem purchases");
+            Click("Leave");
+            var firstSlot = bar.GetNode<SkillSlot>("SlotQ");
+            firstSlot._GuiInput(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true });
+            var swap = firstSlot.GetChildren().OfType<PopupMenu>().Single();
+            swap.EmitSignal(PopupMenu.SignalName.IdPressed, (long)Skill.Lance);
+            swap.Hide();
             if (player.Build.Skills.Effective(Skill.Lance).Mana != 5)
                 throw new Exception("Support lost during assignment");
             if (player.Build.Skills[0] != Skill.Lance || player.Build.Skills[1] != Skill.Frost)
                 throw new Exception("Skill assignment failed");
-            Click("Leave");
             foreach (var spare in player.Build.Stash.ToArray()) player.Build.Transfer(spare, false);
             Talk("Merchant");
             Click("Sell");

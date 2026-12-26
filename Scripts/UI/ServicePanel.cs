@@ -363,7 +363,6 @@ public partial class ServicePanel : ColorRect
             var info = book.Effective(skill);
             var tint = SupportGrid.Tint(SkillBook.AttributeOf(skill));
             bool owned = book.Known(skill);
-            bool socketed = book.Source(skill) != null;
             var icon = ActionButton(_page, "Learn" + skill, x + 7, y, 58, () =>
             {
                 if (Build.BuySkill(skill)) Refresh($"{info.Name} added to backpack. Open Gems to socket it.");
@@ -390,34 +389,15 @@ public partial class ServicePanel : ColorRect
                 SkillSlot.DrawGlyph(icon, skill, tint);
                 icon.DrawSetTransform(Vector2.Zero);
             };
-            void Caption(string text, int top, Color color)
+            var caption = new Label
             {
-                var label = new Label { Text = text, Position = new(x,top), Size = new(72,20),
-                    HorizontalAlignment = HorizontalAlignment.Center, Modulate = color };
-                label.AddThemeFontSizeOverride("font_size", 12);
-                _page.AddChild(label);
-            }
-            if (socketed && SkillBook.IsAura(skill)) { Caption(book.AuraEnabled(skill) ? "On" : "Off", y + 63, tint); continue; }
-            if (!socketed)
-            {
-                Caption(owned ? (book.Socketed(book.ActiveGem(skill)!) ? "In gear" : "In bag") : $"{info.Price} gold", y + 63,
-                    !owned && icon.Disabled ? new Color("ee9282") : new Color("edc68e"));
-                continue;
-            }
-            for (int i = 0; i < SkillBook.Keys.Length; i++)
-            {
-                int index = i;
-                string key = Keybinds.Label(Command.Skill1 + i);
-                var button = ActionButton(_page, skill.ToString() + SkillBook.Keys[i], x + i%2*36, y + 62 + i/2*28, 34, () =>
-                {
-                    book.Equip(skill, index);
-                    Refresh($"{info.Name} assigned to {key}.");
-                }, book[index] == skill);
-                button.ClipText = true;
-                button.Text = button.TooltipText = key;
-                button.AddThemeFontSizeOverride("font_size", 11);
-                button.Size = new(34,26);
-            }
+                Text = owned ? (book.Socketed(book.ActiveGem(skill)!) ? "In gear" : "In bag") : $"{info.Price} gold",
+                Position = new(x, y + 63), Size = new(72, 20),
+                HorizontalAlignment = HorizontalAlignment.Center,
+                Modulate = !owned && icon.Disabled ? new Color("ee9282") : new Color("edc68e")
+            };
+            caption.AddThemeFontSizeOverride("font_size", 12);
+            _page.AddChild(caption);
         }
     }
 

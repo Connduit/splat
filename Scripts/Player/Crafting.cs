@@ -69,16 +69,6 @@ public static class Crafting
         _ => throw new ArgumentOutOfRangeException(nameof(slot))
     };
 
-    public static Materials Price(Orb orb) => orb switch
-    {
-        Orb.Transmutation => new(2,0),
-        Orb.Alteration => new(1,0),
-        Orb.Alchemy => new(4,3),
-        Orb.Regal => new(2,2),
-        Orb.Chaos => new(1,1),
-        _ => throw new ArgumentOutOfRangeException(nameof(orb))
-    };
-
     public static string OrbEffect(Orb orb) => orb switch
     {
         Orb.Transmutation => "Upgrade Common to Magic",

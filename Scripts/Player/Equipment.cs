@@ -223,14 +223,6 @@ public sealed partial class CharacterBuild
             if (currency != Currency.Gold) MoveCurrency(currency, deposit);
     }
 
-    public bool MakeOrb(Orb orb)
-    {
-        var cost = Crafting.Price(orb);
-        if (!CanCarry(orb) || !SpendMaterials(cost)) return false;
-        _orbs[(int)orb]++;
-        return true;
-    }
-
     public int AvailableOrbs(Orb orb) => Available(Enum.Parse<Currency>(orb.ToString()));
 
     public bool ApplyOrb(Orb orb, Gear item, bool atForge = false)

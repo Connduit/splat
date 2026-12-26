@@ -422,13 +422,13 @@ public partial class HollowTest : Node
         b.RecycleAll();
         foreach (var orb in new[] { Orb.Transmutation, Orb.Alteration, Orb.Regal, Orb.Chaos })
         {
-            if (!b.MakeOrb(orb) || !b.ApplyOrb(orb, blade) || b.Count(orb) != 0) throw new Exception($"Failed {orb}");
+            if (!b.CollectOrb(orb) || !b.ApplyOrb(orb, blade) || b.Count(orb) != 0) throw new Exception($"Failed {orb}");
             var next = b.Worn(GearSlot.Weapon)!;
             if (next.Bonus == blade.Bonus || b.Skills.Source(Skill.Frost) != next || b.Damage != 10 + next.Bonus.PhysicalDamage)
                 throw new Exception("Reforge lost links or stats");
             blade = next;
         }
-        if (!b.MakeOrb(Orb.Alchemy) || b.ApplyOrb(Orb.Alchemy, blade) || b.Count(Orb.Alchemy) != 1)
+        if (!b.CollectOrb(Orb.Alchemy) || b.ApplyOrb(Orb.Alchemy, blade) || b.Count(Orb.Alchemy) != 1)
             throw new Exception("Invalid use consumed orb");
         var spare = Crafting.Roll(GearSlot.Boots, Quality.Common, random, 8);
         b.Store(spare);
@@ -456,7 +456,7 @@ public partial class HollowTest : Node
         var materials = bag.Materials;
         bag.MoveCurrency(Currency.Scroll, false);
         if (bag.Scrolls != 0 || bag.Amount(Currency.Scroll, true) != 2 || bag.BuyScroll() || bag.MakeScroll() ||
-            bag.MakeOrb(Orb.Alteration) || bag.Gold != gold || bag.Materials != materials || bag.CollectOrb(Orb.Regal))
+            bag.Gold != gold || bag.Materials != materials || bag.CollectOrb(Orb.Regal))
             throw new Exception("Full bag accepted a new stack or spent resources");
         if (!bag.CollectOrb(Orb.Chaos) || bag.Count(Orb.Chaos) != 2 || bag.UsedSlots != CharacterBuild.Capacity)
             throw new Exception("Failed to merge into a full bag");
@@ -538,7 +538,7 @@ public partial class HollowTest : Node
         {
             for (int i = 0; i < 2; i++) build.Store(Crafting.Roll(GearSlot.Ring, Quality.Rare, random));
             build.RecycleAll();
-            if (!build.MakeOrb(orb)) throw new Exception("Missing supplies");
+            if (!build.CollectOrb(orb)) throw new Exception("Orb pickup failed");
             build.TransferSupplies(true);
             if (build.Count(orb) != 0) throw new Exception("Orb deposit failed");
             build.TransferSupplies(false);

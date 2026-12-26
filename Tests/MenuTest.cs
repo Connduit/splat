@@ -602,6 +602,14 @@ public partial class MenuTest : Node
             if (main.FindChild("Upgrade", true, false) != null ||
                 ((ItemSocket)Find("OrbItem0")).Item != player.Build.Worn(GearSlot.Weapon))
                 throw new Exception("Bram should open on Orbs without an Upgrade tab");
+            if (main.FindChild("MakeOrb", true, false) != null) throw new Exception("Orb crafting still available");
+            var smithBag = Find("Deposit0").GetParent<InventoryView>();
+            var smithWeapon = player.Build.Worn(GearSlot.Weapon);
+            smithBag.GetNode<Button>("WornWeapon").EmitSignal(Button.SignalName.Pressed);
+            if (player.Build.Worn(GearSlot.Weapon) != null) throw new Exception("Unequip at Bram failed");
+            Click("Deposit" + (player.Build.Items.Count - 1));
+            if (player.Build.Worn(GearSlot.Weapon) != smithWeapon || !Find("ApplyOrb").IsVisibleInTree())
+                throw new Exception("Equip in Orbs tab failed");
             Click("OrbItem0");
             if (!Find("ApplyOrb").Disabled) throw new Exception("Gold cannot substitute for an orb");
             Click("Leave");
@@ -858,8 +866,8 @@ public partial class MenuTest : Node
                 if (!Find("Select" + orb).GetNode<Control>(orb + "Icon").IsVisibleInTree() ||
                     !Find("Select" + orb).TooltipText.Contains(Crafting.OrbEffect(orb)))
                     throw new Exception($"Missing forge icon or tooltip for {orb}");
+            player.Build.CollectOrb(Orb.Alteration);
             Click("SelectAlteration");
-            Click("MakeOrb");
             Click("OrbItem0");
             if (Find("ApplyOrb").Disabled) throw new Exception("Magic weapon unavailable");
             Click("ApplyOrb");

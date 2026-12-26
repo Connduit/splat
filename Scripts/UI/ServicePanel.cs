@@ -106,6 +106,7 @@ public partial class ServicePanel : ColorRect
     private void Refresh(string message = "")
     {
         bool trading = _mode is Mode.Sell or Mode.Recycle;
+        _bag.EquipOnClick = _role == Service.Smith && _mode == Mode.Orbs;
         _bag.Visible = true;
         _frame.Scale = _bag.Visible ? Vector2.One * .85f : Vector2.One;
         _frame.Position = (Size - _frame.Size * _frame.Scale) / 2;
@@ -434,12 +435,6 @@ public partial class ServicePanel : ColorRect
             if (Build.Items.ElementAtOrDefault(index) is Gear gear)
             {
                 if (_mode is Mode.Sell or Mode.Recycle) Stage(gear);
-                else if (_mode == Mode.Orbs)
-                {
-                    int i = Build.ForgeItems.ToList().IndexOf(gear);
-                    var button = _page.GetNodeOrNull<Button>("OrbItem" + i);
-                    if (button is { Disabled: false }) button.EmitSignal(Button.SignalName.Pressed);
-                }
             }
             return;
         }
@@ -594,20 +589,12 @@ public partial class ServicePanel : ColorRect
             button.Alignment = HorizontalAlignment.Right;
             button.AddThemeConstantOverride("h_separation", 8);
             button.AccessibilityName = $"{orb} orb ×{Build.AvailableOrbs(orb)}";
-            button.TooltipText = $"{orb} orb   ·   {Crafting.Price(orb)}\n{Crafting.OrbEffect(orb)}";
+            button.TooltipText = $"{orb} orb\n{Crafting.OrbEffect(orb)}";
             CurrencyIcon(button, Enum.Parse<Currency>(orb.ToString()), 15, 6);
             button.AddThemeFontSizeOverride("font_size", 14);
         }
         string effect = Crafting.OrbEffect(_orb);
-        var cost = Crafting.Price(_orb);
-        var make = ActionButton(_page, "MakeOrb", 35, 175, 325, () =>
-        {
-            if (Build.MakeOrb(_orb)) Refresh($"Made one {_orb} orb.");
-        });
-        make.Text = $"Make {_orb}   ·   {cost}";
-        make.AddThemeFontSizeOverride("font_size", 14);
-        make.Disabled = !Build.CanCarry(_orb) || !Build.Supplies.Covers(cost);
-        var apply = ActionButton(_page, "ApplyOrb", 375,175,410, () =>
+        var apply = ActionButton(_page, "ApplyOrb", 35,175,750, () =>
         {
             if (_selected == null) return;
             int index = Build.ForgeItems.ToList().IndexOf(_selected);
@@ -638,7 +625,7 @@ public partial class ServicePanel : ColorRect
             };
             i++;
         }
-        if (_message.Text == "") _message.Text = "Select an orb, then gear. Linked gems stay socketed.";
+        if (_message.Text == "") _message.Text = "Select gear here to apply an orb. Click backpack gear to equip it.";
     }
 
     private int _weaponIndex;

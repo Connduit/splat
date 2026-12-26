@@ -162,7 +162,7 @@ Click a resident or their nameplate, or press **Space** within 82 pixels. Only o
 | --- | --- |
 | Vey, far west corner | Toggle Auto waves or start the next wave manually after a clear. Opening groups grow from 3 to 25. Two packs arrive at 3.5 and 7 seconds of combat regardless of kills or survivors, even with Auto waves off. Clear all groups to earn the break. Each cleared wave adds 3 health to future Hollows and every two add 1 damage. Character progress and uncollected loot carry over. |
 | Mara, west corner (upper) | Refill all equipped flasks for 3 gold or buy gear for 10–25. Choose a base at your current level. Purchase reveals rarity (80% Magic, 20% Rare) and all modifiers. Each base sells once until you level up or restock for 5 gold. Select Sell, choose spare gear, then confirm. Common, Magic and Rare gear sell for 2, 5 and 8 gold. Equipped items are protected. |
-| Bram, west corner (lower) | Use orbs to upgrade gear, including equipped items. Bram also crafts, identifies, buys and recycles gear. |
+| Bram, west corner (lower) | In **Orbs**, click backpack gear to equip it or worn gear to unequip it. Select gear on the left to apply an existing orb. Bram also crafts, identifies, buys and recycles gear. |
 
 Open the **Chest** between Mara and Bram. The 32-slot chest opens on the left and your inventory opens on the right. Click backpack items to deposit them or stored items to withdraw them. The supply buttons move iron, dust, scrolls and orbs together. Currency stacks sit below stored gear. Choose one unit or the full stack, then click a stack on either side. Gold, iron and dust deposit buttons appear below your backpack. Click loose gems to deposit them and open **Gems** to withdraw them. Stored items are safe from bulk sales and recycling. Purchases and crafting spend carried resources first, then chest resources. Enable **Use bank** at Mara or Bram to cover any remaining cost from the bank. The option starts off on each load and also applies to passive refunds. After clearing a boss wave, click **Chest → Bank** in either view to send all stored gold, materials, orbs, scrolls, gems and as much gear as fits directly to the bank. Excess gear stays in the chest. Only the chest resets. Switch to the bank to access deposits from prior runs.
 
@@ -221,17 +221,17 @@ Thrift and Haste cost 4 and 6 gold respectively and improve by one percentage po
 
 These three projectile supports work with **Frostbolt** and **Storm Lance**. Each gem level reduces its damage penalty by one percentage point. With all three linked, each shot forks on impact and each branch can chain twice. Pillars block every segment. Each enemy can be hit once per cast.
 
-### Orb crafting
+### Applying orbs
 
-Kills award a random orb with a chance of 15% plus 7 percentage points per loot tier. Hover over a backpack orb to see its effect. Right-click the orb and left-click compatible, identified gear in the backpack. Equipped gear cannot be targeted this way. Esc or another right-click on the same stack cancels. At **Bram → Orbs**, select an orb and use **Make** to produce one from materials, or select carried or equipped gear and press **Apply** to spend one. Level requirements, the base item and existing gem links survive reforging.
+Kills award a random orb with a chance of 15% plus 7 percentage points per loot tier. Hover over a backpack orb to see its effect. Right-click the orb and left-click compatible, identified gear in the backpack. Equipped gear cannot be targeted this way. Esc or another right-click on the same stack cancels. At **Bram → Orbs**, select an orb, choose carried or equipped gear in the left panel and press **Apply** to spend one. Level requirements, the base item and existing gem links survive reforging.
 
-| Orb | Target and effect | Make cost |
-| --- | --- | --- |
-| Transmutation | Common to Magic | 2 iron |
-| Alteration | Reroll Magic properties | 1 iron |
-| Alchemy | Common to Rare | 4 iron, 3 dust |
-| Regal | Keep Magic properties and add a random resistance (15–21% at T4 up to 18–24% at T1), becoming Rare | 2 iron, 2 dust |
-| Chaos | Reroll Rare properties | 1 iron, 1 dust |
+| Orb | Target and effect |
+| --- | --- |
+| Transmutation | Common to Magic |
+| Alteration | Reroll Magic properties |
+| Alchemy | Common to Rare |
+| Regal | Keep Magic properties and add a random resistance (15–21% at T4 up to 18–24% at T1), becoming Rare |
+| Chaos | Reroll Rare properties |
 
 ### Identification and roll ranges
 

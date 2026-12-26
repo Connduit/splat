@@ -19,6 +19,7 @@ public partial class InventoryView : Panel
     private Orb? _selectedOrb;
     private static readonly Color Gold = new("e4bd80");
 
+    internal bool EquipOnClick { get; set; }
     private Action<int>? _deposit;
     public Action<Gem>? OpenGems { get; set; }
     public Action? EquipmentChanged { get; set; }
@@ -135,7 +136,7 @@ public partial class InventoryView : Panel
         AddChild(socket);
         socket.Pressed += () =>
         {
-            if (_selectedOrb == null && _deposit != null && socket.Placeholder == null)
+            if (!EquipOnClick && _selectedOrb == null && _deposit != null && socket.Placeholder == null)
             {
                 _deposit(Array.IndexOf(_bag, socket));
                 return;

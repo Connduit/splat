@@ -1,0 +1,51 @@
+using Godot;
+using System.Collections.Generic;
+
+namespace Expedition;
+
+public partial class FieldView : Node2D
+{
+    public Battle Fight = null!;
+    private readonly Texture2D _sprite = GD.Load<Texture2D>("res://Assets/Shade.svg");
+    private readonly HashSet<Foe> _seen = [];
+    public override void _Process(double delta)
+    {
+        foreach (var e in Fight.Enemies)
+            if (_seen.Add(e)) GetParent().AddChild(new ShadeView { Sprite = _sprite, Enemy = e, Position = e.Point });
+        QueueRedraw();
+    }
+
+    public override void _Draw()
+    {
+        foreach (var e in Fight.Enemies)
+        {
+            if (e.Windup <= 0) continue;
+            float t = e.Windup / (e.Kind == Kind.Shade ? .32f : .92f);
+            DrawCircle(e.Mark, e.Radius, new Color("ec33453f"));
+            DrawArc(e.Mark, e.Radius, 0, Mathf.Tau, 48, new Color("fc7c57"), 2, true);
+            DrawArc(e.Mark, e.Radius * t, 0, Mathf.Tau, 48, new Color("ffdaa2"), 2, true);
+        }
+        foreach (var drop in Fight.Drops)
+        {
+            DrawCircle(drop, 9, new Color("3bffbc45"));
+            DrawCircle(drop, 4, new Color("8cffd2"));
+        }
+        foreach (var s in Fight.Shots)
+        {
+            var p = s.Point + Vector2.Up * 16;
+            var c = s.Auto ? new Color("77dbff") : new Color("ffbd55");
+            DrawLine(p - s.Direction * 20, p, c, 4, true);
+            DrawCircle(p, 10, new Color(c, .24f));
+            DrawCircle(p, 4, Colors.White);
+        }
+        if (!Fight.Cleared) return;
+        var gate = Fight.Map.Gate;
+        DrawSetTransform(gate + Vector2.Up * 34, 0, new(.72f, 1));
+        DrawCircle(Vector2.Zero, 44, new Color("134653cc"));
+        for (int i = 0; i < 3; i++)
+        {
+            float angle = (Time.GetTicksMsec() % 60000) * .003f + i * Mathf.Tau / 3;
+            DrawArc(Vector2.Zero, 39, angle, angle + 1.8f, 24, new Color("90f8eb"), 4, true);
+        }
+    }
+}

@@ -29,7 +29,7 @@ Planned families include swords, greatswords, axes, daggers, spears, hammers, sc
 
 Support survival arenas and explorable dungeons, including boss hunts, endless survival, objective defense, handcrafted campaign encounters and generated endgame maps. Layout, duration, objectives, difficulty modifiers and enemy composition should vary independently. Include distinct enemies, elites and bosses. The fixed courtyard is a test fixture.
 
-Target 200–1,000+ simultaneous enemies depending on hardware and encounter complexity. This is a long-term goal without benchmark evidence yet. Profile representative movement, targeting, collision, projectile and effect loads before selecting optimizations.
+Target 200–1,000+ simultaneous enemies depending on hardware and encounter complexity. See the [first measurements](HORDE_BENCH.md) for simulation and software rendering limits. Profile representative movement, targeting, collision, projectile and effect loads before selecting optimizations.
 
 ## Open questions and proposals
 
@@ -38,4 +38,4 @@ Target 200–1,000+ simultaneous enemies depending on hardware and encounter com
 - Which objectives permit extraction, and when can players leave? Compare immediate extraction with optional higher-risk rooms. Prior secured assets always remain safe.
 - What dungeon lengths, map costs, crafting sinks, difficulty curves, frame budgets and reference hardware should define balance and performance?
 
-These proposals are experiments. The courtyard currently covers movement and manual combat.
+These proposals are experiments. The review build uses a final-room gate, an Ember and Echo evolution, and a small permanent wand loadout to test these ideas. The larger weapon catalog, branching dungeon layouts and mastery-weighted drafts remain design options.

@@ -7,7 +7,7 @@ public partial class Courtyard : Node2D
 
     public override void _Ready() => Populate(this);
 
-    internal static void Populate(Node2D world, bool bakeNavigation = false)
+    internal static void Populate(Node2D world, bool bakeNavigation = false, Vector2[]? pillars = null)
     {
         var obstacles = bakeNavigation ? new NavigationMeshSourceGeometryData2D() : null;
         // Y-sort actors and masonry only. Ground must stay below negative-Y positions too.
@@ -22,7 +22,7 @@ public partial class Courtyard : Node2D
                 AddBlock(Tile(x, y), false);
         }
 
-        foreach (var point in new Vector2[] { new(0,0), new(-256,-128), new(256,-128),
+        foreach (var point in pillars ?? new Vector2[] { new(0,0), new(-256,-128), new(256,-128),
                      new(256,192), new(-256,192), new(0,320), new(0,-320) })
             AddBlock(point, true);
 

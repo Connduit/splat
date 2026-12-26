@@ -1,0 +1,161 @@
+using Godot;
+using Expedition;
+using System;
+using System.Linq;
+using System.IO;
+
+public partial class ExpeditionTest : Node
+{
+    private static void Check(bool ok, string message)
+    {
+        if (!ok) throw new InvalidOperationException(message);
+    }
+
+    public override void _Ready()
+    {
+        try
+        {
+            Movement();
+            Combat();
+            Rewards();
+            Campaign();
+            GD.Print("PASS seeded rooms, pursuit, separation, projectiles, evolution, death, rewards, saves, crafting and campaign");
+            GetTree().Quit();
+        }
+        catch (Exception ex) { GD.PushError(ex.ToString()); GetTree().Quit(1); }
+    }
+
+    private static void Movement()
+    {
+        var lengths = new System.Collections.Generic.HashSet<int>();
+        for (int i = 0; i < 40; i++)
+        {
+            var run = new Journey(i, Route.Vault);
+            lengths.Add(run.Rooms);
+            for (; run.Room < run.Rooms; run.Room++)
+            {
+                var a = new Chamber(run);
+                var b = new Chamber(run);
+                Check(a.Pillars.SequenceEqual(b.Pillars) && a.Gate == b.Gate && a.Reachable(Vector2.Zero), "Layout");
+            }
+        }
+        Check(lengths.Count == 3, "Dungeon lengths");
+        var grid = new Battle(new(87, Route.Vigil), new());
+        var naive = new Battle(new(87, Route.Vigil), new()) { UseGrid = false };
+        Check(grid.Enemies.Select(e => e.Point).SequenceEqual(naive.Enemies.Select(e => e.Point)), "Spawn replay");
+        foreach (var b in new[] { grid, naive })
+        {
+            b.Enemies.Clear();
+            b.Enemies.Add(new(new(382, 192), Kind.Shade, 10));
+            b.Enemies.Add(new(new(385, 193), Kind.Shade, 10));
+        }
+        for (int i = 0; i < 420; i++)
+        {
+            grid.Move(1f / 60, Vector2.Zero);
+            naive.Move(1f / 60, Vector2.Zero);
+            for (int j = 0; j < 2; j++)
+            {
+                var p = grid.Enemies[j].Point;
+                Check(grid.Map.Clear(p) && p.DistanceTo(naive.Enemies[j].Point) < .01f, "Grid parity");
+            }
+        }
+        Check(grid.Enemies.All(e => e.Point.Length() < 48), "Pillar detour");
+        Check(grid.Enemies[0].Point.DistanceTo(grid.Enemies[1].Point) > 15, "Separation");
+    }
+
+    private static void Combat()
+    {
+        var r = new Journey(31, Route.Vigil);
+        Check(r.Draft().SequenceEqual(new Journey(31, Route.Vigil).Draft()), "Draft seed");
+        var b = new Battle(r, new());
+        b.Enemies.Clear();
+        b.Drops.Add(Vector2.Zero);
+        b.Tick(.016f, Vector2.Zero, Vector2.Right, false);
+        Check(r.XP == 4 && b.Drops.Count == 0, "Pickup");
+        r.Collect(16);
+        Check(r.Level == 3 && r.XP == 2 && r.Choices == 2, "Overflow");
+        r.Choose(Gift.Ember);
+        Check(!r.Evolved, "Early evolution");
+        r.Choose(Gift.Echo);
+        b.Enemies.Add(new(new(220, 0), Kind.Shade, 100));
+        b.Tick(.11f, Vector2.Zero, Vector2.Right, true);
+        Check(b.Shots.Count == 4 && b.Shots.Count(s => s.Auto) == 1, "Manual and automatic synergy");
+        b.Shots.Clear();
+        var pillar = b.Map.Pillars[0];
+        b.Enemies[0].Point = pillar + Vector2.Right * 100;
+        b.Shots.Add(new(pillar + Vector2.Left * 100, Vector2.Right, 50, false));
+        b.Tick(.3f, pillar + Vector2.Left * 100, Vector2.Up, false);
+        Check(b.Enemies[0].HP == 100 && b.Shots.Count == 0, "Swept cover");
+        b.Hurt(10);
+        Check(b.Life.Current == 75, "Damage");
+        int deaths = 0;
+        b.Life.Changed += () => { if (b.Life.Current == 0) deaths++; };
+        b.Tick(.5f, Vector2.Zero, Vector2.Up, false);
+        b.Hurt(1000);
+        b.Hurt(1000);
+        Check(deaths == 1 && r.Dead, "Death once");
+        var retry = new Battle(new(31, Route.Vigil), new());
+        Check(retry.Run.Level == 1 && !retry.Run.Evolved && retry.Life.Current == 85, "Retry");
+    }
+
+    private static void Rewards()
+    {
+        var path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".json");
+        var rng = new Random(9);
+        var unique = Relic.Make(rng, 8, true);
+        var pending = new Journey(5, Route.Vigil) { Gold = 55, Kills = 15 };
+        pending.Loot.Add(unique);
+        var hero = new Profile();
+        Check(hero.Extract(pending) == hero && hero.Forge(rng) == hero, "Premature transfer");
+        pending.Finish();
+        hero = hero.Extract(pending);
+        hero = hero with { Focus = 1, Equipped = unique.Id };
+        hero.Save(path);
+        File.WriteAllText(path + ".tmp", "interrupted");
+        var loaded = Profile.Load(path);
+        Check(loaded.Extract(pending) == loaded && loaded.Gold == 55 && loaded.Maps, "Replay receipt");
+        Check(loaded.Stats == hero.Stats && loaded.Level == 2 && loaded.Mastery == 1 && loaded.Weapon == unique, "Profile");
+        var stored = loaded.Move(unique.Id, true).Forge(rng);
+        Check(stored.Gold == 30 && stored.Damage == 19 && stored.Bank.Single() == unique, "Bank and forge");
+        stored = stored with { Equipped = stored.Pack.Single().Id };
+        Check(stored.Damage == 19 + stored.Weapon!.Roll.Value, "Rolled equip");
+        stored = stored.Move(unique.Id, false) with { Equipped = unique.Id };
+        var linked = stored.Link(Support.SpellPower);
+        Check(linked.Damage == stored.Damage * 125 / 100 && linked.Gold == stored.Gold - 6, "Support cost and power");
+        linked.Move(unique.Id, true).Save(path);
+        Check(Profile.Load(path).Bank.Single().Socket == Support.SpellPower, "Stored links");
+        stored.Save(path);
+        var restored = Profile.Load(path);
+        Check(restored.Damage == hero.Damage && restored.Pack.Length == 2 && restored.Bank.Length == 0, "Ownership");
+        var loss = new Journey(65, Route.Eclipse) { Gold = 500 };
+        loss.Die();
+        loss.Finish();
+        Check(restored.Extract(loss) == restored, "Death preserves bank");
+        File.Delete(path);
+    }
+
+    private static void Campaign()
+    {
+        foreach (var route in Enum.GetValues<Route>())
+        {
+            var run = new Journey(22, route);
+            while (!run.Secured)
+            {
+                var b = new Battle(run, route == Route.Vigil ? new Profile() : new Profile { Focus = 5 });
+                Check(!b.EnterGate(b.Map.Gate), "Premature gate");
+                for (int tick = 0; tick < 3600 && !b.Cleared; tick++)
+                {
+                    while (run.Choices > 0) run.Choose(Gift.Ember);
+                    var p = Vector2.Right.Rotated(tick * .025f) * 80;
+                    var target = b.Enemies.MinBy(e => e.Point.DistanceTo(p));
+                    b.Tick(1f / 60, p, p.DirectionTo(target?.Point ?? Vector2.Zero), true);
+                }
+                Check(b.Cleared && !run.Dead, $"Room {route} {run.Room} left {string.Join(",", b.Enemies.Select(e => e.Point))}");
+                while (run.Choices > 0) run.Choose(Gift.Ward);
+                Check(!b.EnterGate(Vector2.Zero) && b.EnterGate(b.Map.Gate), "Gate proximity");
+            }
+
+            Check(run.Secured && run.Loot.Count > 0, "Boss reward");
+        }
+    }
+}

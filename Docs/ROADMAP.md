@@ -1,11 +1,21 @@
 # Hybrid roadmap
 
-Each row is a separate milestone with an observable outcome. The [code audit](CODE_AUDIT.md) maps retained systems to these stages. Stage 2 implements the approved manual combat slice. Keep the survival scene and its saves independent throughout. The courtyard is the entry point for the current work.
+Each row is a separate milestone with an observable outcome. The [code audit](CODE_AUDIT.md) maps retained systems to these stages. The combined review build starts at the Refuge. The courtyard fixture and survival game remain separately launchable. Each stage has an implementation for review. The graphical performance target remains open.
+
+## Review evidence
+
+- **1–2** · CourtyardTest and ManualShotTest cover movement, camera, geometry and the original shooting fixture.
+- **3–7** · Battle, Chamber and Journey implement timed formations, shared route guidance, separation, damage, dropped XP, seeded choices, manual bolts, auto seekers and Triad. ExpeditionTest checks baseline and grid parity, cover, damage and run resets.
+- **8 and 16** · [Replay results](HORDE_BENCH.md) compare separation and rendering strategies. The review build adds animated actors, warning rings, hit flashes, projectile trails and synthesized cues. Verify sound and GPU performance locally. The software renderer misses the provisional frame budget.
+- **9–11** · Profile persists one character, a wand slot, a socket, a unique, passives, mastery and bank ownership. Extraction receipts commit with rewards. RefugeTest drives the town UI, pause, gate, equip, socket and bank actions with a temporary profile and accelerated encounter. ExpeditionTest checks repeated awards, interrupted writes and loadout restoration.
+- **12–15** · The Vigil is one designed arena. Vault and Eclipse generate linear sequences of pillar rooms joined by gates. ExpeditionTest checks reachable layouts across 40 seeds and exercises every route. The Refuge contains the armory, bank, support replacement and forge.
+
+## Exit checks
 
 | Stage | Scope | Exit check | Reuse and dependency |
 | --- | --- | --- | --- |
 | 1 · Complete | Foundation and movement | Walk in eight directions, aim independently, collide with pillars and walls, and pass the courtyard test. | Keep Walker and shared Courtyard geometry. |
-| 2 · Current | Manual aiming and basic combat | Move while aiming one attack at a stationary target. Confirm hit, miss, range and recovery timing. | Share BasicAttack line geometry and wall checks. Keep Player and Hollow out of the target fixture. |
+| 2 · Complete | Manual aiming and basic combat | Move while aiming one attack at a stationary target. Confirm hit, miss, range and recovery timing. | Share BasicAttack line geometry and wall checks. Keep Player and Hollow out of the target fixture. |
 | 3 | Spawning and horde behavior | Replay a seeded group spawn and observe approach and separation around obstacles. | Adapt Crypt formations and timed packs. Capture the first seeded navigation and collision baseline. |
 | 4 | Damage, health and death | Verify damage totals, death once at zero health and a clean restart. | Use ResourcePool and test mitigation rounding before adding kill effects. |
 | 5 | XP pickups and run levels | Pick up XP, cross a level threshold, carry overflow and reset on restart. | Reuse pickup and overflow logic with separate run XP. |

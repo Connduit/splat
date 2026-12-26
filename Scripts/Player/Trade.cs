@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-public enum TradeGroup { Weapons, Armor, Accessories, Flasks }
+public enum TradeGroup { Weapons, Armor, Accessories, Flasks, Trinkets }
 
 public sealed record Stock(GearSlot Slot, GearAttribute Attribute = GearAttribute.Str,
     WeaponType? Weapon = null, bool TwoHanded = false, FlaskKind Flask = FlaskKind.Hybrid)
@@ -51,6 +51,7 @@ public static class Trade
             .. Weapons.TwoHands.Select(type => new Stock(GearSlot.Weapon, Weapon: type, TwoHanded: true))],
         [TradeGroup.Armor] = [.. Variants(GearSlot.Armor, GearSlot.Helmet, GearSlot.Gloves, GearSlot.Boots)],
         [TradeGroup.Accessories] = [.. Variants(GearSlot.Offhand, GearSlot.Charm, GearSlot.Ring, GearSlot.Belt)],
+        [TradeGroup.Trinkets] = [.. Variants(GearSlot.Trinket)],
         [TradeGroup.Flasks] = [.. Enum.GetValues<FlaskKind>().Select(kind => new Stock(GearSlot.Flask, Flask: kind))]
     };
 

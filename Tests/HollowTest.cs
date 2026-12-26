@@ -555,7 +555,7 @@ public partial class HollowTest : Node
     {
         var random = new Random(53);
         var bases = Trade.Catalog.Values.SelectMany(group => group).ToArray();
-        if (bases.Select(stock => stock.Id).Distinct().Count() != 39 ||
+        if (bases.Select(stock => stock.Id).Distinct().Count() != 42 ||
             !Crafting.Bases.All(slot => bases.Any(stock => stock.Slot == slot)))
             throw new Exception("Merchant catalog incomplete");
         foreach (var stock in bases)

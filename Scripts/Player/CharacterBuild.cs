@@ -1,10 +1,13 @@
 using System.Collections.Generic;
 using System.Linq;
 
+[System.Flags]
+public enum WorldBuff { Might = 1, Shelter = 2, Swiftness = 4 }
+
 public enum GearSlot
 {
     Weapon, Armor, Charm, Offhand, Helmet, Gloves, Boots, Belt, Ring, Flask,
-    Ring2, Flask2, Flask3, Flask4, Flask5
+    Ring2, Flask2, Flask3, Flask4, Flask5, Trinket, Trinket2
 }
 public enum WeaponType { Sword, Axe, Bow, Claw, Dagger, Mace, Sceptre, Staff, Wand }
 
@@ -33,7 +36,8 @@ public enum IncomingDamage { Physical, Fire, Lightning, Cold, Chaos }
 
 public sealed record Bonus(int PhysicalDamage = 0, int Guard = 0, int MoveSpeed = 0,
     int Fire = 0, int Lightning = 0, int Cold = 0, int Chaos = 0, int Evasion = 0, int Shield = 0,
-    int SpellDamage = 0, int AttackSpeed = 0, int CastSpeed = 0)
+    int SpellDamage = 0, int AttackSpeed = 0, int CastSpeed = 0,
+    int LifeOnKill = 0, int ManaOnKill = 0, int ShieldOnKill = 0)
 {
     public string Description => Describe("  ");
     public string Describe(string separator) => string.Join(separator, new[]
@@ -49,6 +53,9 @@ public sealed record Bonus(int PhysicalDamage = 0, int Guard = 0, int MoveSpeed 
         Fire == 0 ? "" : $"+{Fire}% fire res",
         Lightning == 0 ? "" : $"+{Lightning}% lightning res",
         Cold == 0 ? "" : $"+{Cold}% cold res",
+        LifeOnKill == 0 ? "" : $"+{LifeOnKill} life on kill",
+        ManaOnKill == 0 ? "" : $"+{ManaOnKill} mana on kill",
+        ShieldOnKill == 0 ? "" : $"+{ShieldOnKill} energy shield on kill",
         Chaos == 0 ? "" : $"+{Chaos}% chaos res"
     }.Where(text => text.Length > 0));
 }
@@ -75,9 +82,12 @@ public sealed class Gear(string name, GearSlot slot, Bonus bonus, Quality qualit
             var lines = group.Select(roll => showRanges ? roll.ToString() : roll.Description);
             sections.Add($"── {heading} ──\n" + string.Join("\n", lines));
         }
+        if (Dawnforged) sections.Insert(0, SetText);
         return string.Join("\n\n", sections);
     }
 
+    public bool Dawnforged { get; internal set; }
+    public const string SetText = "Dawnforged · 2 pieces: +5 armor\n3 pieces: +10 physical and spell damage";
     public string Ranges => Modifiers(showRanges: true);
     public string Name { get; } = name;
     public GearSlot Slot { get; internal set; } = slot;
@@ -139,7 +149,7 @@ public sealed class Gear(string name, GearSlot slot, Bonus bonus, Quality qualit
         GearSlot.Weapon => twoHanded ? 6 : 3,
         GearSlot.Armor => 6,
         GearSlot.Offhand => 3,
-        GearSlot.Flask or GearSlot.Charm or GearSlot.Ring or GearSlot.Belt => 0,
+        GearSlot.Flask or GearSlot.Charm or GearSlot.Ring or GearSlot.Belt or GearSlot.Trinket => 0,
         _ => 4
     }];
     public int SocketCount => Sockets.Length;
@@ -238,19 +248,78 @@ public sealed partial class CharacterBuild
     public int ShieldTenths { get; private set; }
     public int AttackRate => Skills.AttackRate;
     public int CastRate => Skills.CastRate;
+    public int LifeOnKill { get; private set; }
+    public int ManaOnKill { get; private set; }
+    public int ShieldOnKill { get; private set; }
+
+    public WorldBuff Buffs { get; private set; }
+    public const int BlessingCost = 500;
+    public bool BuyBuff(WorldBuff buff)
+    {
+        if (!System.Enum.IsDefined(buff) || Buffs.HasFlag(buff) || !SpendGold(BlessingCost)) return false;
+        Buffs |= buff;
+        Recalculate();
+        return true;
+    }
+
+    public static readonly GearSlot[] SetSlots = [GearSlot.Helmet, GearSlot.Armor, GearSlot.Boots];
+    public static readonly Materials SetCost = new(20, 10);
+    public int SetCount => _equipped.Values.Count(g => g.Dawnforged);
+
+    private static Gear SetItem(GearSlot slot, GearAttribute attribute, int level)
+    {
+        var item = Crafting.Roll(slot, Quality.Rare, System.Random.Shared, level, attribute: attribute);
+        var piece = Gear.FromRolls("Dawnforged " + item.Name, slot, Quality.Rare, level, item.Rolls, attribute: attribute);
+        piece.Dawnforged = true;
+        return piece;
+    }
+
+    public Gear GuardianDrop(int level)
+    {
+        var random = System.Random.Shared;
+        var missing = SetSlots.Where(s => Bank?.Unlocked(s) != true).ToArray();
+        var pool = missing.Length > 0 ? missing : SetSlots;
+        var slot = pool[random.Next(pool.Length)];
+        if (Bank != null && !Bank.Unlocked(slot))
+        {
+            bool saved = Bank.Unlock(slot);
+            Rewarded?.Invoke(saved ? $"Bram unlocked Dawnforged {slot}" : "Could not save set recipe");
+        }
+        return SetItem(slot, (GearAttribute)random.Next(3), System.Math.Clamp(level, 1, MaxLevel));
+    }
+
+    public bool CraftSet(GearSlot slot, GearAttribute attribute)
+    {
+        if (!SetSlots.Contains(slot) || Bank?.Unlocked(slot) != true || BagFull || !SpendMaterials(SetCost)) return false;
+        _items.Add(SetItem(slot, attribute, Level));
+        return true;
+    }
+
+    public int UsableMana => Effects.MaxMana(Stats) * (100 - Skills.Reservation) / 100;
 
     private void Recalculate()
     {
         FlasksChanged?.Invoke();
         var stats = Stats;
         var bonuses = _equipped.Values.Select(item => item.EffectiveBonus(stats)).ToArray();
+        LifeOnKill = Effects[Trait.HealthOnKill] + bonuses.Sum(b => b.LifeOnKill);
+        ManaOnKill = Effects[Trait.ManaOnKill] + bonuses.Sum(b => b.ManaOnKill);
+        ShieldOnKill = Effects[Trait.ShieldOnKill] + bonuses.Sum(b => b.ShieldOnKill);
         Skills.SetRates(100 + Effects[Trait.AttackRate] + stats.ActionSpeed + bonuses.Sum(b => b.AttackSpeed),
             100 + Effects[Trait.CastRate] + stats.ActionSpeed + bonuses.Sum(b => b.CastSpeed));
-        SpellDamage = 10 + Effects[Trait.SpellDamage] + bonuses.Sum(b => b.SpellDamage);
-        PhysicalDamage = 10 + bonuses.Sum(b => b.PhysicalDamage) + Effects[Trait.Damage];
-        Armor = bonuses.Sum(b => b.Guard) + Effects[Trait.Armor] + 5 * Effects[Trait.Bastion];
+        int Aura(Skill skill, int amount)
+        {
+            int level = Skills.AuraLevel(skill);
+            return level > 0 ? amount + level - 1 : 0;
+        }
+        int power = (Buffs.HasFlag(WorldBuff.Might) ? 8 : 0) + (SetCount >= 3 ? 10 : 0);
+        SpellDamage = 10 + power + Aura(Skill.Mindfire, 4) + Effects[Trait.SpellDamage] + bonuses.Sum(b => b.SpellDamage);
+        PhysicalDamage = 10 + power + bonuses.Sum(b => b.PhysicalDamage) + Effects[Trait.Damage];
+        Armor = Aura(Skill.IronWard, 3) + (Buffs.HasFlag(WorldBuff.Shelter) ? 5 : 0) + (SetCount >= 2 ? 5 : 0)
+            + bonuses.Sum(b => b.Guard) + Effects[Trait.Armor] + 5 * Effects[Trait.Bastion];
         if (Effects[Trait.Nightfall] > 0) Armor = 0;
-        SpeedPercent = 100 + bonuses.Sum(b => b.MoveSpeed) + Effects[Trait.Speed] - 25 * Effects[Trait.Bastion];
+        SpeedPercent = 100 + Aura(Skill.Windstep, 15) + (Buffs.HasFlag(WorldBuff.Swiftness) ? 20 : 0)
+            + bonuses.Sum(b => b.MoveSpeed) + Effects[Trait.Speed] - 25 * Effects[Trait.Bastion];
         Evasion = stats.Evasion(bonuses.Sum(b => b.Evasion) + Effects[Trait.Evasion]);
         ShieldTenths = Effects.ShieldTenths(stats, bonuses.Sum(b => b.Shield));
         StatsChanged?.Invoke();
@@ -482,6 +551,7 @@ public sealed partial class CharacterBuild
     public CharacterBuild()
     {
         Skills = new SkillBook(_equipped, _items.Concat(_reserve.Values).Concat(_stash));
+        Skills.AuraChanged += Recalculate;
         Recalculate();
     }
     public Gear? Worn(GearSlot slot) => _equipped.GetValueOrDefault(slot);
@@ -630,6 +700,7 @@ public sealed partial class CharacterBuild
 
     private void Replace(Gear item, Gear improved, int index)
     {
+        improved.Dawnforged = item.Dawnforged;
         improved.Flask = item.Flask;
         improved.Charges = item.Charges;
         item.Sockets.CopyTo(improved.Sockets, 0);

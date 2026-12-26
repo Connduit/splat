@@ -4,6 +4,51 @@ using System.Linq;
 
 public partial class MenuTest : Node
 {
+    private static void CheckRewards(Crypt crypt, string path)
+    {
+        var build = new CharacterBuild();
+        build.Bank = new SharedChest(crypt, build, path);
+        try
+        {
+            build.CollectGold(1000);
+            int damage = build.PhysicalDamage;
+            if (!build.BuyBuff(WorldBuff.Might) || build.BuyBuff(WorldBuff.Might) || build.Gold != 500 ||
+                build.PhysicalDamage != damage + 8) throw new Exception("World buff price or effect");
+            foreach (var stat in new[] { GearAttribute.Str, GearAttribute.Dex })
+            {
+                var trinket = Crafting.Roll(GearSlot.Trinket, Quality.Common, Random.Shared, attribute: stat);
+                if (!build.Store(trinket) || !build.Toggle(trinket)) throw new Exception("Equip trinket");
+            }
+            if (build.LifeOnKill < 1 || build.ManaOnKill < 1) throw new Exception("Trinket effects");
+            for (int i = 0; i < 3; i++)
+            {
+                var piece = build.GuardianDrop(1);
+                if (!build.Store(piece) || !build.Toggle(piece)) throw new Exception("Set piece");
+            }
+            if (build.SetCount != 3 || build.Armor < 5 || build.PhysicalDamage < damage + 18)
+                throw new Exception("Dawnforged bonuses");
+            var armor = build.Worn(GearSlot.Armor)!;
+            int mana = build.UsableMana;
+            int guard = build.Armor;
+            if (!build.BuySkill(Skill.IronWard) || !build.Skills.Socket(armor, 0, build.Skills.ActiveGem(Skill.IronWard)!) ||
+                build.Skills[0] != null || build.UsableMana != mana * 3 / 4 || build.Armor != guard + 3)
+                throw new Exception("Aura activation");
+            var restored = new CharacterBuild();
+            restored.Restore(build.Capture());
+            if (restored.Buffs != WorldBuff.Might || restored.SetCount != 3 || restored.UsableMana != build.UsableMana ||
+                restored.Armor != build.Armor) throw new Exception("Buff, set or aura restore");
+            build.Toggle(armor);
+            if (build.UsableMana != mana || build.SetCount != 2) throw new Exception("Aura deactivation");
+            var fresh = new CharacterBuild();
+            fresh.Bank = new SharedChest(crypt, fresh, path);
+            fresh.ChangeCurrency(Currency.Iron, 20);
+            fresh.ChangeCurrency(Currency.Dust, 10);
+            if (fresh.Buffs != 0 || !fresh.CraftSet(GearSlot.Boots, GearAttribute.Dex) ||
+                !fresh.Items.Last().Dawnforged) throw new Exception("Cross-run unlocks");
+        }
+        finally { System.IO.File.Delete(path); }
+    }
+
     private Button Find(string name) => (Button)FindChild(name, true, false);
 
     private void SendInput(InputEvent input, bool local)
@@ -276,10 +321,10 @@ public partial class MenuTest : Node
             Press(Key.I);
             if (GetTree().Paused) throw new Exception("Inventory paused combat");
             var wand = player.Build.Items[6];
-            void Drag(string from, string to)
+            void Drag(string from, string to, Vector2? target = null)
             {
                 var origin = Find(from).GetGlobalRect().GetCenter();
-                var end = Find(to).GetGlobalRect().GetCenter();
+                var end = target ?? Find(to).GetGlobalRect().GetCenter();
                 SendInput(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true, Position = origin }, true);
                 SendInput(new InputEventMouseMotion { Position = end, Relative = end - origin, ButtonMask = MouseButtonMask.Left }, true);
                 SendInput(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Position = end }, true);
@@ -443,6 +488,7 @@ public partial class MenuTest : Node
                 if (GetTree().Paused || !Find("Leave").IsVisibleInTree()) throw new Exception("Could not talk to " + name);
             }
             var crypt = main.GetNode<Crypt>("Crypt");
+            CheckRewards(crypt, main.VaultPath + ".sets");
             var residents = crypt.GetChildren().OfType<Resident>().ToArray();
             var merchant = crypt.GetNode<Resident>("Merchant");
             var chest = crypt.GetNode<Resident>("Chest");
@@ -529,6 +575,9 @@ public partial class MenuTest : Node
                     throw new Exception($"Wave restart failed {wave} {crypt.Wave} {crypt.Remaining} hp {player.Health.Current} gold {player.Build.Gold}");
             }
             Talk("Merchant");
+            Click("Auras");
+            if (!Find("LearnIronWard").TooltipText.Contains("25%")) throw new Exception("Missing reservation");
+            Click("Buy");
             if (player.Build.UseBank) throw new Exception("Bank must start disabled");
             Click("UseBank");
             if (!player.Build.UseBank) throw new Exception("Bank toggle failed");
@@ -563,6 +612,21 @@ public partial class MenuTest : Node
             await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
             await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
             if (player.Position != start) throw new Exception("NPC click moved player");
+            foreach (var service in new[] { "Merchant", "Chest" })
+            {
+                int index = player.Build.Items.Count;
+                player.Build.Store(new Gear("Orb test", GearSlot.Belt, new Bonus()));
+                player.Build.CollectOrb(Orb.Transmutation);
+                Talk(service);
+                Click("Deposit" + (index + 1), MouseButton.Right);
+                Click("Deposit" + index);
+                if (player.Build.Items[index].Quality != Quality.Magic || player.Build.Count(Orb.Transmutation) != 0)
+                    throw new Exception("Backpack orb targeting failed at " + service);
+                Click("Leave");
+                int startingGoldForOrb = player.Build.Gold;
+                player.Build.Sell(player.Build.Items[index]);
+                player.Build.ChangeCurrency(Currency.Gold, startingGoldForOrb - player.Build.Gold);
+            }
             while (!player.Build.BagFull)
                 player.Build.Store(new Gear("Spare", GearSlot.Charm, new Bonus(Guard: 1)));
             var weapon = player.Build.Worn(GearSlot.Weapon)!;
@@ -634,7 +698,7 @@ public partial class MenuTest : Node
             foreach (var spare in player.Build.Items.TakeLast(3).ToArray()) player.Build.Transfer(spare, true);
             Talk("Merchant");
             Click("Skills");
-            foreach (var skill in Enum.GetValues<Skill>())
+            foreach (var skill in Enum.GetValues<Skill>().Where(s => !SkillBook.IsAura(s)))
             {
                 var icon = Find("Learn" + skill);
                 var info = SkillBook.Info(skill);
@@ -675,16 +739,19 @@ public partial class MenuTest : Node
             var chestArmor = new Gear("Test plate", GearSlot.Armor, new());
             if (!player.Build.Store(chestArmor) || !player.Build.Toggle(chestArmor)) throw new Exception("Equip body armor");
             Press(Key.G);
-            Click("GemFrost");
-            Click("SocketArmor0");
+            var rows = SkillBook.SortedSkills.Select(skill => Find("Gem" + skill).GetGlobalRect()).ToArray();
+            if (rows.Zip(rows.Skip(1)).Any(pair => pair.First.Intersects(pair.Second)) ||
+                rows.Any(row => row.End.X > Find("GemFrost").GlobalPosition.X + 150))
+                throw new Exception("Linked gem rows overlap");
+            Drag("GemFrost", "SocketArmor0");
+            if (chestArmor.Sockets[0]?.Active != Skill.Frost) throw new Exception("Linked gem drag failed");
             Click("GemLance");
             Click("SocketArmor1");
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
             Click("SupportThrift");
             Click("SocketArmor2");
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
-            Click("SupportRime");
-            Click("SocketArmor5");
+            Drag("SupportRime", "SocketArmor5");
             if (player.Build.Skills.Linked(Skill.Frost) != Support.Thrift ||
                 player.Build.Skills.Linked(Skill.Lance) != (Support.Thrift | Support.Rime))
                 throw new Exception("Support compatibility failed");
@@ -696,6 +763,11 @@ public partial class MenuTest : Node
             foreach (bool pressed in new[] { true, false })
                 SendInput(new InputEventMouseButton { Position = pointOnGem, ButtonIndex = MouseButton.Right, Pressed = pressed }, true);
             if (chestArmor.Sockets[0] != null) throw new Exception("Right click equipped gem removal");
+            int loose = Enumerable.Range(0, CharacterBuild.Capacity).Single(i => player.Build.GemAt(i)?.Active == Skill.Frost);
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            Drag("Gear" + loose, "WornArmor", pointOnGem);
+            if (chestArmor.Sockets[0]?.Active != Skill.Frost) throw new Exception("Backpack gem drag failed");
+            player.Build.Skills.Remove(chestArmor, 0);
             Press(Key.G);
             Click("SocketArmor1");
             Click("SocketArmor2");
@@ -1110,12 +1182,16 @@ public partial class MenuTest : Node
                     throw new Exception($"Combat or wave timer stopped during {(shop ? "trade" : "inventory")}");
                 if (!shop) Escape();
             }
+            player.Build.CollectGold(CharacterBuild.BlessingCost);
+            if (!player.Build.BuyBuff(WorldBuff.Might)) throw new Exception("World buff purchase");
             player.Health.SetCurrent(0);
             await Retry();
+            if (player.Build.Buffs != 0) throw new Exception("World buff survived death");
             if (hud.GetNode<ProgressBar>("Bar/Experience").Value != 0) throw new Exception("XP bar did not reset");
             player.Position = new(80, 96);
             Escape();
-            if (GetTree().Paused || !player.CanProcess()) throw new Exception("Game menu paused combat");
+            if (!GetTree().Paused || player.CanProcess() || main.GetNode<Crypt>("Crypt").GetChildren().OfType<Hollow>().Any(m => m.CanProcess()))
+                throw new Exception("Game menu failed to pause combat");
             Click("Controls");
             Click("BindUp");
             SendInput(new InputEventKey { Keycode = Key.K, PhysicalKeycode = Key.K, Pressed = true }, true);
@@ -1172,7 +1248,7 @@ public partial class MenuTest : Node
             if (player.GetNode<Camera2D>("Camera2D").Zoom.X != 1.25f)
                 throw new Exception("Zoom failed");
             Escape();
-            if (GetTree().Paused) throw new Exception("Leaving settings did not restore combat");
+            if (!GetTree().Paused) throw new Exception("Leaving settings resumed combat");
             Click("Resume");
             await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
             await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
@@ -1224,7 +1300,12 @@ public partial class MenuTest : Node
             Click("NextRun");
             if (!resume.Text.Contains("Ash") || resume.GetGlobalRect().GetCenter() != center)
                 throw new Exception("Save selector shifted");
-            System.IO.File.Delete(duplicate);
+            Click("PreviousRun");
+            Click("DeleteRun");
+            if (!System.IO.File.Exists(duplicate)) throw new Exception("Deleted without confirmation");
+            Click("DeleteRun");
+            if (System.IO.File.Exists(duplicate) || !resume.Text.Contains("Ash") || resume.TooltipText.Length != 0)
+                throw new Exception("Character deletion failed");
             Click("Continue");
             var restored = main.GetNode<Crypt>("Crypt");
             player = restored.GetNode<Player>("Player");

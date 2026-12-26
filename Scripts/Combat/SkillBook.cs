@@ -34,12 +34,17 @@ public sealed class Gem(Skill? active, Support modifier = Support.None)
     public string Name => Active is Skill skill ? SkillBook.Info(skill).Name : SkillBook.SupportName(Modifier);
 }
 // Shared chests serialize numeric IDs. Inherit the two retired gems' progress.
-public enum Skill { Frost = 0, Lance = 1, Frostbolt = 2, Rain = 3, Inferno = 4, Cleave = 5, Stab = 6 }
+public enum Skill { Frost = 0, Lance = 1, Frostbolt = 2, Rain = 3, Inferno = 4, Cleave = 5, Stab = 6, IronWard, Windstep, Mindfire }
 
 public sealed record SkillInfo(string Name, string Description, int Price, int Mana, double Cooldown, string Color);
 
 public sealed class SkillBook(IReadOnlyDictionary<GearSlot, Gear> equipment, IEnumerable<Gear> inactive)
 {
+    internal event Action? AuraChanged;
+    public static bool IsAura(Skill skill) => skill is Skill.IronWard or Skill.Windstep or Skill.Mindfire;
+    public int AuraLevel(Skill skill) => Source(skill) == null ? 0 : ActiveGem(skill)!.Level;
+    public int Reservation => 25 * All.Count(s => IsAura(s) && Source(s) != null);
+
     public static bool IsSpell(Skill skill) => skill is Skill.Frost or Skill.Frostbolt or Skill.Inferno;
     public int AttackRate { get; private set; } = 100;
     public int CastRate { get; private set; } = 100;
@@ -55,6 +60,9 @@ public sealed class SkillBook(IReadOnlyDictionary<GearSlot, Gear> equipment, IEn
     public const string Keys = "QERF";
     public static SkillInfo Info(Skill skill) => skill switch
     {
+        Skill.IronWard => new("Iron Ward", "+3 armor, +1 per extra level.", 30, 0, 0, "ff9966"),
+        Skill.Windstep => new("Windstep", "+15% move speed, +1% per extra level.", 30, 0, 0, "aedf71"),
+        Skill.Mindfire => new("Mindfire", "+4 spell damage, +1 per extra level.", 30, 0, 0, "83dfff"),
         Skill.Frost => new("Frost Nova", "Chill nearby foes for 2s.", 5, 12, 2, "83dfff"),
         Skill.Lance => new("Storm Lance", "Pierce foes in a line.", 6, 9, .8, "ffd468"),
         Skill.Frostbolt => new("Frostbolt", "Pierce and chill for 2s.", 8, 8, .7, "67baff"),
@@ -167,10 +175,11 @@ public sealed class SkillBook(IReadOnlyDictionary<GearSlot, Gear> equipment, IEn
                 if (gem.Level > previous) leveled++;
             }
         Revision++;
+        if (leveled > 0 && Reservation > 0) AuraChanged?.Invoke();
         return leveled;
     }
 
-    public static bool Compatible(Skill skill, Support support) => support switch
+    public static bool Compatible(Skill skill, Support support) => !IsAura(skill) && support switch
     {
         Support.MeleePhysical => skill is Skill.Cleave or Skill.Stab,
         Support.FasterAttacks or Support.IronGrip => !IsSpell(skill),
@@ -194,19 +203,29 @@ public sealed class SkillBook(IReadOnlyDictionary<GearSlot, Gear> equipment, IEn
         return links;
     }
 
-    public bool Socket(Gear item, int index, Gem gem)
+    public bool CanSocket(Gear item, int index, Gem gem)
     {
         if (!_owned.Contains(gem) || Socketed(gem) || !equipment.Values.Contains(item) ||
             (uint)index >= item.SocketCount || item.Sockets[index] != null) return false;
         if (gem.Active is Skill skill)
         {
             if (!Known(skill) || gem.Modifier != Support.None || Source(skill) != null) return false;
-            int free = Array.IndexOf(_slots, null);
-            if (free >= 0) _slots[free] = skill;
         }
         else if (gem.Modifier == Support.None || !Enum.IsDefined(gem.Modifier) ||
                  item.Sockets.Any(g => g?.Modifier == gem.Modifier)) return false;
+        return true;
+    }
+
+    public bool Socket(Gear item, int index, Gem gem)
+    {
+        if (!CanSocket(item, index, gem)) return false;
         item.Sockets[index] = gem;
+        if (gem.Active is Skill skill)
+        {
+            int free = Array.IndexOf(_slots, null);
+            if (IsAura(skill)) AuraChanged?.Invoke();
+            else if (free >= 0) _slots[free] = skill;
+        }
         Revision++;
         return true;
     }
@@ -218,7 +237,9 @@ public sealed class SkillBook(IReadOnlyDictionary<GearSlot, Gear> equipment, IEn
             int key = SlotOf(skill);
             if (key >= 0) _slots[key] = null;
         }
+        var removed = item.Sockets[index]?.Active;
         item.Sockets[index] = null;
+        if (removed.HasValue && IsAura(removed.Value)) AuraChanged?.Invoke();
         Revision++;
     }
 
@@ -229,7 +250,7 @@ public sealed class SkillBook(IReadOnlyDictionary<GearSlot, Gear> equipment, IEn
         foreach (var gear in equipment.Values)
         foreach (var gem in gear.Sockets)
         {
-            if (gem?.Active is not Skill active || SlotOf(active) >= 0) continue;
+            if (gem?.Active is not Skill active || IsAura(active) || SlotOf(active) >= 0) continue;
             int free = Array.IndexOf(_slots, null);
             if (free < 0) break;
             _slots[free] = active;
@@ -269,8 +290,8 @@ public sealed class SkillBook(IReadOnlyDictionary<GearSlot, Gear> equipment, IEn
 
     public static GearAttribute AttributeOf(Skill skill) => skill switch
     {
-        Skill.Cleave => GearAttribute.Str,
-        Skill.Lance or Skill.Rain or Skill.Stab => GearAttribute.Dex,
+        Skill.IronWard or Skill.Cleave => GearAttribute.Str,
+        Skill.Windstep or Skill.Lance or Skill.Rain or Skill.Stab => GearAttribute.Dex,
         _ => GearAttribute.Int
     };
 
@@ -317,6 +338,7 @@ public sealed class SkillBook(IReadOnlyDictionary<GearSlot, Gear> equipment, IEn
 
     public string Preview(Skill skill, Attributes stats, int damage)
     {
+        if (IsAura(skill)) return "Aura · Reserves 25% mana while equipped";
         return $"{Scaling(skill)}  ·  {Power(skill, stats, damage)} {(IsSpell(skill) ? "spell" : "physical")} damage";
     }
 
@@ -330,7 +352,7 @@ public sealed class SkillBook(IReadOnlyDictionary<GearSlot, Gear> equipment, IEn
 
     public void Equip(Skill skill, int slot)
     {
-        if (Source(skill) == null) return;
+        if (IsAura(skill) || Source(skill) == null) return;
         int old = SlotOf(skill);
         if (old >= 0) _slots[old] = _slots[slot];
         _slots[slot] = skill;
@@ -344,7 +366,7 @@ public sealed class SkillBook(IReadOnlyDictionary<GearSlot, Gear> equipment, IEn
 
     public bool TrySpend(Skill skill, ResourcePool mana)
     {
-        if (SlotOf(skill) < 0 || Remaining(skill) > 1e-9) return false;
+        if (IsAura(skill) || SlotOf(skill) < 0 || Remaining(skill) > 1e-9) return false;
         var info = Effective(skill);
         if (mana.Current < info.Mana) return false;
         _timers[skill] = info.Cooldown;

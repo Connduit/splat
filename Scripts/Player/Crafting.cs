@@ -35,7 +35,8 @@ public static class Crafting
     public static GearSlot Base(GearSlot slot) => slot switch
     {
         GearSlot.Ring2 => GearSlot.Ring,
-        >= GearSlot.Flask2 => GearSlot.Flask,
+        >= GearSlot.Flask2 and <= GearSlot.Flask5 => GearSlot.Flask,
+        GearSlot.Trinket2 => GearSlot.Trinket,
         _ => slot
     };
 
@@ -58,6 +59,12 @@ public static class Crafting
         GearSlot.Boots => "Wind boots",
         GearSlot.Belt => "Hide belt",
         GearSlot.Ring => "Rune ring",
+        GearSlot.Trinket => attribute switch
+        {
+            GearAttribute.Str => "Bloodstone Idol",
+            GearAttribute.Dex => "Falcon Feather",
+            _ => "Star Prism"
+        },
         GearSlot.Flask => "Random flask",
         _ => throw new ArgumentOutOfRangeException(nameof(slot))
     };
@@ -193,6 +200,17 @@ public static class Crafting
             var stat = attribute ?? (GearAttribute)random.Next(3);
             if (!rolls.Any(r => r.Stat == GearStat.Armor))
                 Add(GearStat.Armor, 1, 2);
+            if (kind == GearSlot.Trinket)
+            {
+                var effect = stat switch
+                {
+                    GearAttribute.Str => GearStat.LifeOnKill,
+                    GearAttribute.Dex => GearStat.ManaOnKill,
+                    _ => GearStat.ShieldOnKill
+                };
+                Add(effect, 1, 2);
+                rolls[^1] = rolls[^1] with { Kind = Affix.Implicit };
+            }
             Specialize(stat == GearAttribute.Int);
             return Gear.FromRolls(Name(slot, stat), slot, quality, level, rolls, attribute: stat);
         }

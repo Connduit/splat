@@ -59,6 +59,8 @@ public partial class InventoryView : Panel
         Wear(GearSlot.Ring2, 362, 151, 44, 44);
         Wear(GearSlot.Gloves, 153, 220, 60, 56);
         Wear(GearSlot.Boots, 383, 220, 60, 56);
+        Wear(GearSlot.Trinket, 71, 252, 42, 42);
+        Wear(GearSlot.Trinket2, 465, 252, 42, 42);
         var flasks = CharacterBuild.FlaskSlots;
         for (int i = 0; i < flasks.Length; i++) Wear(flasks[i], 164 + i * 52, 300, 46, 46);
         var flaskLabel = TextLine(this, "FLASKS", 314, 12);
@@ -133,7 +135,7 @@ public partial class InventoryView : Panel
         AddChild(socket);
         socket.Pressed += () =>
         {
-            if (_deposit != null && socket.Placeholder == null)
+            if (_selectedOrb == null && _deposit != null && socket.Placeholder == null)
             {
                 _deposit(Array.IndexOf(_bag, socket));
                 return;
@@ -152,7 +154,7 @@ public partial class InventoryView : Panel
                 else
                 {
                     _selectedOrb = null;
-                    Refresh();
+                    RefreshEquipment();
                     Inspect(socket);
                 }
                 return;
@@ -167,7 +169,7 @@ public partial class InventoryView : Panel
             {
                 if (Build.Identify(item))
                 {
-                    Refresh();
+                    RefreshEquipment();
                     Inspect(socket);
                 }
                 else _space.Text = "Craft a scroll for 2 iron or buy one from Mara for 2 gold.";
@@ -182,6 +184,13 @@ public partial class InventoryView : Panel
         socket.MouseExited += () => Dismiss(socket);
         socket.FocusExited += () => Dismiss(socket);
         return socket;
+    }
+
+    internal bool CanSocket(Gear item, int index, Gem gem) => CanDrag && Build.Skills.CanSocket(item, index, gem);
+
+    internal void SocketGem(Gear item, int index, Gem gem)
+    {
+        if (Build.Skills.Socket(item, index, gem)) RefreshEquipment();
     }
 
     internal bool CanDrag => _selectedOrb == null && !_ranges.ButtonPressed;
@@ -203,7 +212,7 @@ public partial class InventoryView : Panel
 
     private void Inspect(ItemSocket socket)
     {
-        if (_deposit == null && socket.StackOrb is Orb orb)
+        if (socket.StackOrb is Orb orb)
         {
             _inspected = socket;
             _title.Text = socket.AccessibilityName;
@@ -343,10 +352,10 @@ public partial class InventoryView : Panel
             if (gem != null) slot.DisplayGem(gem);
             if (_deposit != null)
             {
-                slot.Disabled = !canDeposit || (item == null && gem == null && Build.StackAt(i) == null);
+                slot.Disabled = (_selectedOrb == null && !canDeposit) || (item == null && gem == null && Build.StackAt(i) == null);
                 slot.MouseDefaultCursorShape = slot.Disabled ? CursorShape.Arrow : CursorShape.PointingHand;
             }
-            else if (slot.StackOrb is Orb orb)
+            if (slot.StackOrb is Orb orb)
             {
                 slot.Disabled = false;
                 slot.TooltipText += $"\n{Crafting.OrbEffect(orb)}\nRight-click, then left-click unequipped {Crafting.Requires(orb)} gear.";
@@ -359,8 +368,10 @@ public partial class InventoryView : Panel
         if (_inspected != null) Inspect(_inspected);
     }
 
+    internal Vector2 Pointer { get; private set; }
     public override void _Input(InputEvent input)
     {
+        if (input is InputEventMouse mouse) Pointer = mouse.Position;
         if (!IsVisibleInTree() || input.IsEcho() || Keybinds.Resolve(input) != Command.Ranges) return;
         _shift = input.IsPressed();
         if (_inspected != null) Inspect(_inspected);

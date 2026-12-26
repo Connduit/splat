@@ -22,7 +22,7 @@ public partial class SkillSlot : Control
         var menu = new PopupMenu();
         AddChild(menu);
         foreach (var skill in SkillBook.SortedSkills)
-            if (book.Source(skill) != null) menu.AddItem(SkillBook.Info(skill).Name, (int)skill);
+            if (!SkillBook.IsAura(skill) && book.Source(skill) != null) menu.AddItem(SkillBook.Info(skill).Name, (int)skill);
         if (menu.ItemCount == 0)
         {
             menu.AddItem("Socket a skill gem first");
@@ -84,6 +84,11 @@ public partial class SkillSlot : Control
     {
         switch (skill)
         {
+            case Skill.IronWard or Skill.Windstep or Skill.Mindfire:
+                canvas.DrawCircle(Vector2.Zero, 15, tint, false, 2, true);
+                canvas.DrawCircle(Vector2.Zero, 10, tint, false, 1, true);
+                canvas.DrawColoredPolygon([new(0,-8), new(5,0), new(0,8), new(-5,0)], tint);
+                break;
             case Skill.Frost:
                 for (int i = 0; i < 6; i++)
                 {

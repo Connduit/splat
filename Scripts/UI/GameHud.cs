@@ -219,10 +219,15 @@ public partial class GameHud : Control
     {
         var orb = new Control { Name = name, Position = new(x, 0), Size = new(124, 124) };
         bar.AddChild(orb);
-        AddText(orb, name.ToUpperInvariant(), shieldOwner == null ? 39 : 27, 12);
+        var heading = AddText(orb, name.ToUpperInvariant(), shieldOwner == null ? 39 : 27, 12);
         var value = AddText(orb, "", shieldOwner == null ? 60 : 46, 17);
         void Refresh()
         {
+            if (shieldOwner != null)
+            {
+                int reserved = shieldOwner.Build.Skills.Reservation;
+                heading.Text = reserved == 0 ? "MANA" : $"{reserved}% reserved";
+            }
             value.Text = $"{pool.Current} / {pool.Maximum}";
             orb.QueueRedraw();
         }

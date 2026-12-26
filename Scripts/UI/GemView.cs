@@ -20,7 +20,7 @@ public partial class GemView : Panel
         SetAnchorsAndOffsetsPreset(LayoutPreset.Center, LayoutPresetMode.KeepSize);
         AddThemeStyleboxOverride("panel", Frame("15121c", "bd9058"));
         LabelAt(this, "LINKED GEMS", 32, 26, 24);
-        LabelAt(this, "Select a gem, then an empty socket. Right-click a gem to remove it.", 240, 34);
+        LabelAt(this, "Drag or select a gem to socket it. Right-click to remove.", 240, 34);
         ActionButton(this, "Close", 980, 15, 110, close);
         _hint = LabelAt(this, "", 32, 600);
         Refresh();
@@ -37,10 +37,49 @@ public partial class GemView : Panel
     private Button Choice(string id, string title, int x, int y, int width, Action action, bool active = false)
     {
         var button = ActionButton(_page, id, x, y, width, action, active);
+        button.ClipText = true;
         button.Text = title;
-        button.Size = new(width,52);
         button.AddThemeFontSizeOverride("font_size", 14);
+        button.Size = new(width,52);
         return button;
+    }
+
+    private static void Bound(Label label, int width)
+    {
+        label.ClipText = true;
+        label.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        label.Size = new(width, label.Size.Y);
+        label.TooltipText = label.Text;
+    }
+
+    private static void Drag(Button button, Gem gem)
+    {
+        button.SetDragForwarding(Callable.From<Vector2, Variant>(_ =>
+        {
+            var preview = new ItemSocket { Size = new(58,58), Flat = true, Preview = true };
+            preview.DisplayGem(gem);
+            button.SetDragPreview(preview);
+            return button;
+        }), default, default);
+    }
+
+    private readonly System.Collections.Generic.Dictionary<Button, Gem> _loose = new();
+    private void Offer(Button button, Gem gem)
+    {
+        _loose.Add(button, gem);
+        Drag(button, gem);
+    }
+
+    private void Accept(Button button, Gear gear, int index)
+    {
+        Gem? Dragged(Variant data) => data.VariantType == Variant.Type.Object &&
+            data.AsGodotObject() is Button source && _loose.TryGetValue(source, out var gem) ? gem : null;
+        button.SetDragForwarding(default,
+            Callable.From<Vector2, Variant, bool>((_, data) => Dragged(data) is Gem gem && Book.CanSocket(gear, index, gem)),
+            Callable.From<Vector2, Variant>((_, data) =>
+            {
+                if (Dragged(data) is Gem gem && Book.Socket(gear, index, gem)) Refresh();
+            }));
     }
 
     public void Refresh()
@@ -58,6 +97,7 @@ public partial class GemView : Panel
 
     private void Render(string message)
     {
+        _loose.Clear();
         if (_page != null)
         {
             RemoveChild(_page);
@@ -66,6 +106,7 @@ public partial class GemView : Panel
         _page = new Control { Position = new(0,76), Size = new(1120,510), MouseFilter = MouseFilterEnum.Ignore };
         AddChild(_page);
         _hint.Text = message;
+        Bound(_hint, 1056);
         var slots = Enum.GetValues<GearSlot>().Where(slot => _player.Build.Worn(slot)?.SocketCount > 0).ToArray();
         const int rows = 3;
         int pages = Math.Max(1, (slots.Length + rows - 1) / rows);
@@ -82,7 +123,7 @@ public partial class GemView : Panel
         {
             int y = gearRow++ * 73;
             var gear = _player.Build.Worn(slot)!;
-            LabelAt(_page, $"{Crafting.Label(slot)}\n{gear.Name}", 32, y + 3);
+            Bound(LabelAt(_page, $"{Crafting.Label(slot)}\n{gear.Name}", 32, y + 3), 176);
             for (int i = 0; i < gear.SocketCount; i++)
             {
                 int index = i;
@@ -109,12 +150,13 @@ public partial class GemView : Panel
                     button.ButtonMask = MouseButtonMask.Left | MouseButtonMask.Right;
                     button.Modulate = SupportGrid.Tint(gem.Attribute);
                 }
+                else Accept(button, gear, index);
                 button.AddThemeFontSizeOverride("font_size", 11);
-                if (gem?.Active is Skill skill) button.TooltipText = $"Supports · {Book.Linked(skill)}";
+                if (gem?.Active is Skill skill) button.TooltipText = $"{gem.Name} · {gem.Progress}\n" + (SkillBook.IsAura(skill) ? "Active · 25% mana reserved" : $"Supports · {Book.Linked(skill)}");
                 else if (gem != null)
                 {
                     bool linked = gear.Sockets.Any(g => g?.Active is Skill s && SkillBook.Compatible(s, gem.Modifier));
-                    button.TooltipText = SkillBook.Description(gem.Modifier, gem.Level) + (linked ? "" : "\nNo compatible active gem in this row.");
+                    button.TooltipText = $"{gem.Name} · {gem.Progress}\n" + SkillBook.Description(gem.Modifier, gem.Level) + (linked ? "" : "\nNo compatible active gem in this row.");
                 }
             }
         }
@@ -122,28 +164,29 @@ public partial class GemView : Panel
         int row = 0;
         foreach (var skill in SkillBook.SortedSkills)
         {
-            int y = 248 + row++ * 38;
+            int y = 245 + row++ * 27;
             var info = Book.Effective(skill);
             var gem = Book.ActiveGem(skill);
             var source = Book.Source(skill);
             var pick = Choice("Gem" + skill, gem == null ? info.Name : $"{info.Name} · {gem.Level}", 32, y, 142, () => Select(gem!), gem != null && _selected == gem);
             pick.Modulate = SupportGrid.Tint(SkillBook.AttributeOf(skill));
-            pick.Size = new(142,36);
-            pick.TooltipText = $"{info.Description} {Book.Preview(skill, _player.Stats, _player.Build.DamageFor(skill))}";
             pick.AddThemeFontSizeOverride("font_size", 12);
+            pick.Size = new(142,25);
+            pick.TooltipText = $"{info.Description} {Book.Preview(skill, _player.Stats, _player.Build.DamageFor(skill))}";
             pick.Disabled = gem == null || Book.Socketed(gem);
-            LabelAt(_page, !Book.Known(skill) ? $"Mara   ·   {info.Price} gold" : source == null ? (Book.Socketed(gem!) ? "In unequipped gear" : gem!.Progress) :
-                $"{_player.Build.Target(source)}   ·   {info.Mana} MP   ·   {info.Cooldown:0.##}s\n{Book.Preview(skill, _player.Stats, _player.Build.DamageFor(skill))}", 187, y, 12);
-            if (source == null) continue;
+            if (!pick.Disabled) Offer(pick, gem!);
+            Bound(LabelAt(_page, !Book.Known(skill) ? $"Mara   ·   {info.Price} gold" : source == null ? (Book.Socketed(gem!) ? "In unequipped gear" : gem!.Progress) :
+                SkillBook.IsAura(skill) ? "Active · 25% reserved" :
+                $"{_player.Build.Target(source)} · {info.Mana} MP · {info.Cooldown:0.##}s", 187, y + 3, 12), 178);
+            if (source == null || SkillBook.IsAura(skill)) continue;
             for (int i = 0; i < SkillBook.Keys.Length; i++)
             {
                 int key = i;
                 var bind = Choice($"Bind{skill}{i}", Keybinds.Label(Command.Skill1 + i), 370 + i*49, y, 44,
                     () => { Book.Equip(skill, key); Refresh(); }, Book[i] == skill);
-                bind.ClipText = true;
                 bind.TooltipText = bind.Text;
-                if (bind.Text.Length > 2) bind.AddThemeFontSizeOverride("font_size", 10);
-                bind.Size = new(44,36);
+                bind.AddThemeFontSizeOverride("font_size", bind.Text.Length > 2 ? 10 : 12);
+                bind.Size = new(44,25);
             }
         }
         LabelAt(_page, "SUPPORTS   /   Red STR   ·   Green DEX   ·   Blue INT", 600, 217);
@@ -154,6 +197,7 @@ public partial class GemView : Panel
             var shown = gem ?? Book.Copies(support).FirstOrDefault();
             var pick = SupportGrid.Icon(row, "Support", support, count, () => Select(gem!), shown, gem != null && _selected == gem);
             pick.Disabled = gem == null;
+            if (gem != null) Offer(pick, gem);
         });
     }
 }

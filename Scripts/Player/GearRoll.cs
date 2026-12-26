@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-public enum GearStat { PhysicalDamage, Armor, MoveSpeed, Fire, Lightning, Cold, Chaos, Evasion, Shield, SpellDamage, AttackSpeed, CastSpeed }
+public enum GearStat { PhysicalDamage, Armor, MoveSpeed, Fire, Lightning, Cold, Chaos, Evasion, Shield, SpellDamage, AttackSpeed, CastSpeed, LifeOnKill, ManaOnKill, ShieldOnKill }
 
 public enum Affix { Auto, Implicit, Prefix, Suffix }
 
@@ -22,6 +22,9 @@ public readonly record struct GearRoll(GearStat Stat, int Value, int Minimum, in
         GearStat.AttackSpeed => "Attack speed",
         GearStat.CastSpeed => "Cast speed",
         GearStat.Shield => "Energy shield",
+        GearStat.LifeOnKill => "Life on kill",
+        GearStat.ManaOnKill => "Mana on kill",
+        GearStat.ShieldOnKill => "Energy shield on kill",
         >= GearStat.Fire and <= GearStat.Chaos => $"{stat} resistance",
         _ => stat.ToString()
     };
@@ -51,7 +54,8 @@ public readonly record struct GearRoll(GearStat Stat, int Value, int Minimum, in
 
     public static GearRoll[] FromBonus(Bonus b)
     {
-        int[] values = [b.PhysicalDamage, b.Guard, b.MoveSpeed, b.Fire, b.Lightning, b.Cold, b.Chaos, b.Evasion, b.Shield, b.SpellDamage, b.AttackSpeed, b.CastSpeed];
+        int[] values = [b.PhysicalDamage, b.Guard, b.MoveSpeed, b.Fire, b.Lightning, b.Cold, b.Chaos, b.Evasion, b.Shield, b.SpellDamage, b.AttackSpeed, b.CastSpeed,
+            b.LifeOnKill, b.ManaOnKill, b.ShieldOnKill];
         return Enum.GetValues<GearStat>().Where(s => values[(int)s] > 0)
             .Select(s => Existing(s, values[(int)s])).ToArray();
     }
@@ -61,7 +65,8 @@ public readonly record struct GearRoll(GearStat Stat, int Value, int Minimum, in
         int Sum(GearStat stat) => rolls.Where(r => r.Stat == stat).Sum(r => r.Value);
         return new(Sum(GearStat.PhysicalDamage), Sum(GearStat.Armor), Sum(GearStat.MoveSpeed),
             Sum(GearStat.Fire), Sum(GearStat.Lightning), Sum(GearStat.Cold), Sum(GearStat.Chaos), Sum(GearStat.Evasion), Sum(GearStat.Shield),
-            Sum(GearStat.SpellDamage), Sum(GearStat.AttackSpeed), Sum(GearStat.CastSpeed));
+            Sum(GearStat.SpellDamage), Sum(GearStat.AttackSpeed), Sum(GearStat.CastSpeed),
+            Sum(GearStat.LifeOnKill), Sum(GearStat.ManaOnKill), Sum(GearStat.ShieldOnKill));
     }
 
     // Convert old armor rolls, including their tier bounds, once when constructing the item.

@@ -7,7 +7,16 @@ using System.Text.Json;
 // Save only the vault, never the transient run or its equipment references.
 public sealed class SharedChest
 {
-    private sealed record Save(SavedGear[] Items, SavedGem[] Gems, Dictionary<Currency,int> Funds, SavedGem?[][]? Sockets = null);
+    private sealed record Save(SavedGear[] Items, SavedGem[] Gems, Dictionary<Currency,int> Funds, SavedGem?[][]? Sockets = null, GearSlot[]? Recipes = null);
+    private readonly HashSet<GearSlot> _recipes = new();
+    public bool Unlocked(GearSlot slot) => _recipes.Contains(slot);
+    internal bool Unlock(GearSlot slot)
+    {
+        if (!Available) return false;
+        if (!_recipes.Add(slot) || Commit()) return true;
+        _recipes.Remove(slot);
+        return false;
+    }
     private readonly string _path;
     private readonly Crypt _crypt;
     private readonly CharacterBuild _build;
@@ -31,6 +40,7 @@ public sealed class SharedChest
         {
             var data = JsonSerializer.Deserialize<Save>(File.ReadAllText(path));
             if (data?.Items == null || data.Gems == null || data.Funds == null) throw new InvalidDataException();
+            _recipes.UnionWith(data.Recipes ?? []);
             static Gem RestoreGem(SavedGem row)
             {
                 if (row == null || row.Level is < 1 or > Gem.MaxLevel || row.Experience < 0 || row.Experience >= 100 * row.Level ||
@@ -65,7 +75,7 @@ public sealed class SharedChest
     {
         var data = new Save(_items.Select(SavedGear.From).ToArray(),
             _gems.Select(SavedGem.From).ToArray(), _funds,
-            _items.Select(item => item.Sockets.Select(g => g == null ? null : SavedGem.From(g)).ToArray()).ToArray());
+            _items.Select(item => item.Sockets.Select(g => g == null ? null : SavedGem.From(g)).ToArray()).ToArray(), _recipes.ToArray());
         try
         {
             File.WriteAllText(_path + ".tmp", JsonSerializer.Serialize(data));

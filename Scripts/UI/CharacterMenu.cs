@@ -12,6 +12,8 @@ public partial class CharacterMenu : CenterContainer
     internal string RunDirectory { get; set; } = ProjectSettings.GlobalizePath("user://runs");
     private readonly List<(string Path, string Label)> _saves = new();
     private int _index;
+    private string? _pendingDeletion;
+    private Button _delete = null!;
     private Button _continue = null!, _previous = null!, _next = null!;
     private Label _notice = null!;
     private readonly Nightfall _canvas = new() { CustomMinimumSize = new(1280,720) };
@@ -43,9 +45,31 @@ public partial class CharacterMenu : CenterContainer
         _next = ActionButton(_title, "NextRun", 1182, 322, 48, () => SelectRun(1));
         _next.Text = "›";
         _previous.Size = _next.Size = new(48, 52);
-        _notice = Caption(_title, "", 770, 524);
+        _delete = ActionButton(_title, "DeleteRun", 770, 522, 400, () =>
+        {
+            string path = _saves[_index].Path;
+            if (_pendingDeletion != path)
+            {
+                _pendingDeletion = path;
+                _delete.Text = "Confirm permanent deletion";
+                return;
+            }
+            try
+            {
+                File.Delete(path);
+                ShowTitle();
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                ShowError("Could not delete character.");
+                SelectRun(0);
+            }
+        });
+        _notice = Caption(_title, "", 770, 588);
         _newGame = ActionButton(_title, "New Character", 770, 390, 400, () =>
         {
+            _pendingDeletion = null;
+            _delete.Text = "Delete character";
             _title.Hide();
             _creator.Show();
             _name.GrabFocus();
@@ -83,7 +107,7 @@ public partial class CharacterMenu : CenterContainer
         {
             ShowError("Saved characters are unavailable.");
         }
-        _continue.Visible = _saves.Count > 0;
+        _delete.Visible = _continue.Visible = _saves.Count > 0;
         _next.Visible = _previous.Visible = _saves.Count > 1;
         _index = 0;
         if (_continue.Visible) SelectRun(0);
@@ -102,7 +126,8 @@ public partial class CharacterMenu : CenterContainer
         _continue.AddThemeFontSizeOverride("font_size", size);
         _continue.Text = (_saves.Count > 1 ? $"Continue   ·   {_index+1} / {_saves.Count}" : "Continue") + "\n" + label;
         _continue.Size = new(400, 52);
-        _continue.TooltipText = label;
+        _pendingDeletion = null;
+        _delete.Text = "Delete character";
         _continue.GrabFocus();
     }
 

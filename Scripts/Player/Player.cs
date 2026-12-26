@@ -18,7 +18,7 @@ public partial class Player : CharacterBody2D
         Build.StatsChanged += () =>
         {
             Health.Resize(Build.Effects.MaxHealth(Stats));
-            Mana.Resize(Build.Effects.MaxMana(Stats));
+            Mana.Resize(Build.UsableMana);
             Shield.Resize(Build.ShieldTenths);
         };
     }
@@ -206,11 +206,14 @@ public partial class Player : CharacterBody2D
             if (basic) Mana.SetCurrent(Mana.Current + effects[Trait.ManaOnHit]);
             _rechargeDelay = 2;
             if (!mob.TakeHit(hit)) continue;
-            Shield.SetCurrent(Shield.Current + 10 * effects[Trait.ShieldOnKill]);
-            Health.SetCurrent(Health.Current + effects[Trait.HealthOnKill]);
-            Mana.SetCurrent(Mana.Current + effects[Trait.ManaOnKill]);
+            Shield.SetCurrent(Shield.Current + 10 * Build.ShieldOnKill);
+            Health.SetCurrent(Health.Current + Build.LifeOnKill);
+            Mana.SetCurrent(Mana.Current + Build.ManaOnKill);
             if (Build.RewardKill(mob.Tier, mob.Rank, mob.Guardian != null) is Orb overflow)
                 GetParent().AddChild(new LootDrop { Position = mob.Position + new Vector2(0, 24), DroppedOrb = overflow });
+            if (mob.Guardian != null)
+                GetParent().AddChild(new LootDrop { Position = mob.Position + new Vector2(26, 0),
+                    Contents = new Loot(0, Build.GuardianDrop(mob.Level)) });
             var loot = Loot.Roll(mob.Tier, System.Random.Shared, mob.Level, Build.ActiveAtlas, mob.Guardian != null);
             if (loot.Item != null || loot.Gold > 0)
                 GetParent().AddChild(new LootDrop { Position = mob.Position, Contents = loot });

@@ -5,10 +5,10 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 
-internal sealed record SavedGear(string Name, GearSlot Slot, Quality Quality, int Level, bool Identified, GearRoll[] Rolls, FlaskKind Flask, int Charges, bool TwoHanded = false, GearAttribute? Attribute = null, WeaponType? Weapon = null, bool TypedDamage = false, int[]? SocketIndices = null, bool BestTierFirst = false)
+internal sealed record SavedGear(string Name, GearSlot Slot, Quality Quality, int Level, bool Identified, GearRoll[] Rolls, FlaskKind Flask, int Charges, bool TwoHanded = false, GearAttribute? Attribute = null, WeaponType? Weapon = null, bool TypedDamage = false, int[]? SocketIndices = null, bool BestTierFirst = false, bool Dawnforged = false)
 {
     public static SavedGear From(Gear g) => new(g.Name, g.Slot, g.Quality, g.RequiredLevel, g.Identified,
-        g.Rolls.ToArray(), g.Flask, g.Charges, g.TwoHanded, g.Attribute, g.Weapon, true, BestTierFirst: true);
+        g.Rolls.ToArray(), g.Flask, g.Charges, g.TwoHanded, g.Attribute, g.Weapon, true, BestTierFirst: true, Dawnforged: g.Dawnforged);
 
     public Gear Restore()
     {
@@ -28,6 +28,7 @@ internal sealed record SavedGear(string Name, GearSlot Slot, Quality Quality, in
             rolls = rolls.Select(r => r.Stat == GearStat.PhysicalDamage ? r with { Stat = GearStat.SpellDamage } : r).ToArray();
         var gear = Gear.FromRolls(row.Name == "Vault plate" ? Crafting.Name(row.Slot, row.Attribute ?? GearAttribute.Str) : row.Name, row.Slot, row.Quality, row.Level, rolls, row.TwoHanded, row.Attribute ?? GearAttribute.Str,
             row.Weapon ?? (row.Name == "Iron cleaver" ? WeaponType.Axe : null));
+        gear.Dawnforged = row.Dawnforged;
         gear.Identified = row.Identified;
         gear.Flask = row.Flask;
         gear.Charges = Math.Clamp(row.Charges, 0, Gear.MaxCharges);
@@ -52,7 +53,7 @@ internal sealed record BuildSave(int Level, int Experience, int[] Passives, Save
     Dictionary<GearSlot,WornSave> Equipped, Dictionary<GearSlot,SavedGear> Reserve, bool SecondSet,
     Dictionary<Currency,int> Funds, Dictionary<Currency,int> Stored,
     SavedGem[] Gems, Skill?[] Bar, Dictionary<Skill,double> Timers, SavedGem[]? StoredGems = null,
-    Atlas PlannedAtlas = 0, Atlas ActiveAtlas = 0, string[]? SoldBases = null);
+    Atlas PlannedAtlas = 0, Atlas ActiveAtlas = 0, string[]? SoldBases = null, WorldBuff Buffs = 0);
 
 public sealed partial class CharacterBuild
 {
@@ -70,13 +71,14 @@ public sealed partial class CharacterBuild
             Enum.GetValues<Currency>().ToDictionary(c => c, c => Amount(c)), _stored,
             gems.Select(SavedGem.From).ToArray(), Enumerable.Range(0, SkillBook.Keys.Length).Select(i => Skills[i]).ToArray(),
             Enum.GetValues<Skill>().Where(Skills.Known).ToDictionary(s => s, Skills.Remaining),
-            _storedGems.Select(SavedGem.From).ToArray(), PlannedAtlas, ActiveAtlas, _sold.ToArray());
+            _storedGems.Select(SavedGem.From).ToArray(), PlannedAtlas, ActiveAtlas, _sold.ToArray(), Buffs);
     }
 
     // Called once on a freshly configured player before the HUD is bound.
     internal void Restore(BuildSave state, int clearedWaves = 0)
     {
         UpdateWaveProgress(clearedWaves, announce: false);
+        Buffs = state.Buffs;
         PlannedAtlas = state.PlannedAtlas;
         ActiveAtlas = state.ActiveAtlas;
         Level = Math.Clamp(state.Level, 1, MaxLevel);

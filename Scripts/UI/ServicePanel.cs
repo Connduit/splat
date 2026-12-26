@@ -13,7 +13,7 @@ public partial class ServicePanel : ColorRect
     private readonly Label _message = new() { Position = new(35,488) };
     private Control _page = new();
     private Service _role;
-    private enum Mode { Buy, Sell, Skills, Supports, Recycle, Craft, Orbs, Gear, Gems }
+    private enum Mode { Buy, Sell, Skills, Supports, Recycle, Craft, Orbs, Gear, Gems, Sets, Auras }
     private Mode _mode;
     private TradeGroup _group;
     private int _shopLevel;
@@ -104,7 +104,7 @@ public partial class ServicePanel : ColorRect
     private void Refresh(string message = "")
     {
         bool trading = _mode is Mode.Sell or Mode.Recycle;
-        _bag.Visible = _role is Service.Chest or Service.Smith || trading;
+        _bag.Visible = true;
         _frame.Scale = _bag.Visible ? Vector2.One * .85f : Vector2.One;
         _frame.Position = (Size - _frame.Size * _frame.Scale) / 2;
         if (_bag.Visible) _frame.Position = new(15, _frame.Position.Y);
@@ -141,6 +141,25 @@ public partial class ServicePanel : ColorRect
                 Text = $"{_crypt.Location}\n\n{goal}\n\n" +
                     (guardian == null ? "Every fifth wave brings a guardian and a −20% resistance penalty." : $"Next guardian   ·   {guardian}")
             });
+            _page.AddChild(new Label { Position = new(40,263), Text = $"World buffs   ·   {CharacterBuild.BlessingCost} gold each   ·   Last until death" });
+            int column = 0;
+            foreach (var buff in Enum.GetValues<WorldBuff>())
+            {
+                bool active = Build.Buffs.HasFlag(buff);
+                string effect = buff switch
+                {
+                    WorldBuff.Might => "+8 physical & spell damage",
+                    WorldBuff.Shelter => "+5 armor",
+                    _ => "+20% move speed"
+                };
+                var buy = ActionButton(_page, buff.ToString(), 40 + 248 * column++, 296, 240, () =>
+                {
+                    if (Build.BuyBuff(buff)) Refresh($"{buff} active until death.");
+                }, active);
+                buy.Text = $"{buff}{(active ? " · Active" : "")}\n{effect}";
+                buy.AddThemeFontSizeOverride("font_size", 14);
+                buy.Disabled = active || Build.Funds < CharacterBuild.BlessingCost;
+            }
             var start = ActionButton(_page, "StartWave", 100, 365, 335, () =>
             {
                 if (_crypt.StartNextWave()) Close();
@@ -167,13 +186,13 @@ public partial class ServicePanel : ColorRect
         if (_role == Service.Merchant)
         {
             Heading("Mara   /   Trade");
-            Tabs(Mode.Buy, Mode.Sell, Mode.Skills, Mode.Supports);
+            Tabs(Mode.Buy, Mode.Sell, Mode.Skills, Mode.Supports, Mode.Auras);
             if (_mode == Mode.Supports)
             {
                 SupportShop();
                 return;
             }
-            if (_mode == Mode.Skills)
+            if (_mode is Mode.Skills or Mode.Auras)
             {
                 SkillShop();
                 return;
@@ -187,7 +206,7 @@ public partial class ServicePanel : ColorRect
         else
         {
             Heading("Bram   /   Forge");
-            Tabs(Mode.Orbs, Mode.Craft, Mode.Recycle, Mode.Sell);
+            Tabs(Mode.Orbs, Mode.Craft, Mode.Recycle, Mode.Sell, Mode.Sets);
             var identify = ActionButton(_page, "Identify All", 685, 15, 110, () =>
             {
                 int count = Build.IdentifyAllAtForge();
@@ -195,6 +214,29 @@ public partial class ServicePanel : ColorRect
             });
             identify.AddThemeFontSizeOverride("font_size", 14);
             identify.Disabled = !Build.Items.Any(item => !item.Identified);
+            if (_mode == Mode.Sets)
+            {
+                _page.AddChild(new Label { Position = new(35,110),
+                    Text = $"Guardians unlock recipes on drop. Each piece costs {CharacterBuild.SetCost}.\n{Gear.SetText}   ·   Equipped {Build.SetCount}/3" });
+                int row = 0;
+                foreach (var slot in CharacterBuild.SetSlots)
+                {
+                    int y = 210 + row++ * 75;
+                    _page.AddChild(new Label { Position = new(35,y + 12), Text = Crafting.Label(slot) });
+                    foreach (var stat in Enum.GetValues<GearAttribute>())
+                    {
+                        var button = ActionButton(_page, $"Forge{slot}{stat}", 175 + 202 * (int)stat, y, 192, () =>
+                        {
+                            if (Build.CraftSet(slot, stat)) Refresh("Dawnforged piece crafted.");
+                        });
+                        button.Text = _vault.Unlocked(slot) ? $"{stat.ToString().ToUpperInvariant()} · {Crafting.Name(slot, stat)}" : "Locked";
+                        button.AddThemeFontSizeOverride("font_size", 14);
+                        button.Modulate = SupportGrid.Tint(stat);
+                        button.Disabled = !_vault.Unlocked(slot) || Build.BagFull || !Build.Supplies.Covers(CharacterBuild.SetCost);
+                    }
+                }
+                return;
+            }
             if (_mode == Mode.Orbs)
             {
                 Orbs();
@@ -214,10 +256,10 @@ public partial class ServicePanel : ColorRect
         _shopLevel = Build.Level;
         foreach (var group in Enum.GetValues<TradeGroup>())
         {
-            var tab = ActionButton(_page, "Shop" + group, 35 + 189 * (int)group, 106, 183,
+            var tab = ActionButton(_page, "Shop" + group, 35 + 151 * (int)group, 106, 146,
                 () => { _group = group; Refresh(); }, _group == group);
-            tab.Text = group == TradeGroup.Accessories ? "Accessories & shields" : group.ToString();
-            tab.Size = new(183,34);
+            tab.Text = group == TradeGroup.Accessories ? "Accessories" : group.ToString();
+            tab.Size = new(146,34);
             tab.AddThemeFontSizeOverride("font_size", 14);
         }
         var catalog = Trade.Catalog[_group];
@@ -292,6 +334,7 @@ public partial class ServicePanel : ColorRect
         int skillIndex = 0;
         foreach (var skill in SkillBook.SortedSkills)
         {
+            if (SkillBook.IsAura(skill) != (_mode == Mode.Auras)) continue;
             int x = 35 + skillIndex % 4 * 190;
             int y = 150 + skillIndex++ / 4 * 155;
             var info = book.Effective(skill);
@@ -307,7 +350,7 @@ public partial class ServicePanel : ColorRect
             icon.Disabled = owned || Build.BagFull || Build.Funds < info.Price;
             icon.AccessibilityName = info.Name;
             icon.TooltipText = $"{info.Name}   ·   {info.Price} gold   ·   {book.ActiveGem(skill)?.Progress ?? "Lv 1"}\n" +
-                $"{info.Description}\n{book.Preview(skill, _player.Stats, Build.DamageFor(skill))}   ·   {info.Mana} mana   ·   {info.Cooldown:0.##}s";
+                $"{info.Description}\n{book.Preview(skill, _player.Stats, Build.DamageFor(skill))}" + (SkillBook.IsAura(skill) ? "" : $"   ·   {info.Mana} mana   ·   {info.Cooldown:0.##}s");
             icon.Draw += () =>
             {
                 icon.DrawSetTransform(new(29,29));
@@ -332,6 +375,7 @@ public partial class ServicePanel : ColorRect
                 _page.AddChild(label);
             }
             Caption(info.Name, y + 62, tint);
+            if (socketed && SkillBook.IsAura(skill)) { Caption("Active · 25% reserved", y + 88, tint); continue; }
             if (!socketed)
             {
                 Caption(owned ? (book.Socketed(book.ActiveGem(skill)!) ? "In unequipped gear" : "In backpack") : $"{info.Price} gold", y + 88,
@@ -618,15 +662,16 @@ public partial class ServicePanel : ColorRect
         _page.AddChild(selector);
         bool heavy = _weaponIndex >= Weapons.OneHand.Length;
         var weapon = Weapons.For(heavy)[heavy ? _weaponIndex - Weapons.OneHand.Length : _weaponIndex];
-        foreach (var slot in Crafting.Bases) Recipe(slot, (int)slot + 1);
-        var scroll = ActionButton(_page, "CraftScroll", 545, 398, 240, () =>
+        for (int i = 0; i < Crafting.Bases.Length; i++) Recipe(Crafting.Bases[i], i + 1);
+        var scroll = ActionButton(_page, "CraftScroll", 35, 454, 330, () =>
         {
             if (Build.MakeScroll()) Refresh($"Identification scrolls   ×{Build.Scrolls}");
         });
-        scroll.Text = $"Identification scroll\n2 iron   ·   ×{Build.Scrolls}";
+        scroll.Size = new(330,32);
+        scroll.Text = $"Identification scroll · 2 iron · ×{Build.Scrolls}";
         scroll.AddThemeFontSizeOverride("font_size", 14);
         scroll.Disabled = !Build.CanCarry(Currency.Scroll) || !Build.Supplies.Covers(CharacterBuild.ScrollCost);
-        CurrencyIcon(scroll, Currency.Scroll, 6, 6);
+        CurrencyIcon(scroll, Currency.Scroll, 6, 2).Scale = Vector2.One * .65f;
 
         void Recipe(GearSlot slot, int index)
         {
@@ -639,7 +684,7 @@ public partial class ServicePanel : ColorRect
             });
             var preview = slot is GearSlot.Weapon or GearSlot.Offhand
                 ? new Gear(Crafting.Name(slot, _attribute), slot, new Bonus(), _quality, Build.Level, twoHanded, _attribute, weapon) : null;
-            AddIcon(button, slot, preview);
+            AddIcon(button, slot, preview ?? new Stock(slot, _attribute).Preview(Build.Level));
             button.Text = preview != null ? $"{preview.TypeLabel}\n{preview.Requirements}" :
                 $"{Crafting.Name(slot, _attribute)}\n{Crafting.Label(slot)}";
             if (preview == null && Gear.Scales(slot)) button.Text += $" · {_attribute.ToString().ToUpperInvariant()}";
@@ -754,6 +799,11 @@ public partial class ServicePanel : ColorRect
     public override void _Input(InputEvent input)
     {
         if (!Visible) return;
+        if (_bag.HandleTargeting(input))
+        {
+            GetViewport().SetInputAsHandled();
+            return;
+        }
         if (Keybinds.Resolve(input) == Command.Ranges)
         {
             _shift = input.IsPressed();

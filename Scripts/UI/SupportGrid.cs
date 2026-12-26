@@ -64,7 +64,7 @@ internal static class SupportGrid
         button.Text = "";
         button.Size = new(58,58);
         var compatible = Enum.GetValues<Skill>().Where(s => SkillBook.Compatible(s, support)).ToArray();
-        string skills = compatible.Length == Enum.GetValues<Skill>().Length ? "all active skills" :
+        string skills = compatible.Length == SkillBook.SortedSkills.Count(s => !SkillBook.IsAura(s)) ? "all non-aura skills" :
             string.Join(", ", compatible.Select(s => SkillBook.Info(s).Name));
         string progress = shown == null ? "Lv 1" : shown.Progress;
         button.AccessibilityName = SkillBook.SupportName(support);

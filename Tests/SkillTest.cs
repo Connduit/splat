@@ -53,12 +53,12 @@ public partial class SkillTest : Node
                     build.Store(weapon);
                     build.Toggle(weapon);
                     build.CollectGold(51);
-                    foreach (var skill in Enum.GetValues<Skill>())
+                    foreach (var skill in Enum.GetValues<Skill>().Where(s => !SkillBook.IsAura(s)))
                         if (!build.BuySkill(skill)) throw new Exception("Purchase failed");
                     if (book[0] != null || book.TrySpend(Skill.Frost, player.Mana) ||
                         build.BuySupport(Support.Haste) || book.Socket(build.Worn(GearSlot.Armor)!, 0, new Gem(null, Support.Haste)))
                         throw new Exception("Unowned support or unsocketed skill");
-                    foreach (var skill in Enum.GetValues<Skill>())
+                    foreach (var skill in Enum.GetValues<Skill>().Where(s => !SkillBook.IsAura(s)))
                     {
                         var item = build.Worn((int)skill < 3 || skill == Skill.Stab ? GearSlot.Armor : GearSlot.Weapon)!;
                         if (!book.Socket(item, skill == Skill.Stab ? 3 : (int)skill % 3, book.ActiveGem(skill)!)) throw new Exception("Active socket");

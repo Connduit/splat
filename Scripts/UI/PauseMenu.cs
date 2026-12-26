@@ -188,9 +188,10 @@ public partial class PauseMenu : ColorRect
             int y = 115 + (int)quality * 56;
             _loot.AddChild(new Label { Text = quality.ToString(), Position = new(18,y+12),
                 Modulate = LootDrop.Tint(quality) });
-            foreach (var slot in Crafting.Bases)
+            for (int i = 0; i < Crafting.Bases.Length; i++)
             {
-                var button = ActionButton(groups[(int)slot / 3], $"{quality}{slot}", 100 + (int)slot % 3 * 108, y, 104,
+                var slot = Crafting.Bases[i];
+                var button = ActionButton(groups[i / 3], $"{quality}{slot}", 100 + i % 3 * 108, y, 104,
                     () => Filter.Toggle(quality, slot));
                 button.Size = new(104,46);
                 button.AddThemeFontSizeOverride("font_size", 14);
@@ -228,7 +229,7 @@ public partial class PauseMenu : ColorRect
 
     private void Home()
     {
-        GetTree().Paused = false;
+        GetTree().Paused = true;
         Display(_home);
     }
 

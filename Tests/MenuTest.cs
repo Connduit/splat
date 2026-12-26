@@ -134,6 +134,8 @@ public partial class MenuTest : Node
                 build.Buy(Stock.Blade) || bank.Count(Currency.Gold) != 22)
                 throw new Exception("Gold order or bank opt-in");
             build.RecycleAll();
+            // Keep the bank deficit deterministic even when Mara rolls a rare charm.
+            build.ChangeCurrency(Currency.Dust, 1 - build.Materials.Dust);
             build.TransferSupplies(true);
             build.ChangeCurrency(Currency.Iron, 1);
             if (build.Craft(GearSlot.Armor, Quality.Rare) != null || build.Materials.Iron != 1)
@@ -177,7 +179,7 @@ public partial class MenuTest : Node
             if (TouchControls.Enabled) CheckTouch(main, player);
             if (player.Attack != BasicAttack.Burst) throw new Exception("Mage default attack missing");
             if (main.GetNode<Hollow>("Crypt/North").MaxHealth != 66 ||
-                main.GetNode<Hollow>("Crypt/East").Damage != 11)
+                main.GetNode<Hollow>("Crypt/East").Damage != 14)
                 throw new Exception("Difficulty or rank scaling failed");
             var drop = new LootDrop { Position = player.Position,
                 Contents = new Loot(9, new Gear("Test wand", GearSlot.Weapon, new(SpellDamage: 8), Quality.Rare, weapon: WeaponType.Wand)) };
@@ -501,7 +503,7 @@ public partial class MenuTest : Node
                 else Click("StartWave");
                 if (GetTree().Paused || crypt.Wave != wave || crypt.Remaining != Math.Min(25, 2 * wave + 1) + 2 + wave / 2 ||
                     crypt.GetNode<Hollow>("North").MaxHealth != 66 + 3 * (wave - 1) ||
-                    crypt.GetNode<Hollow>("East").Damage != 11 + (wave - 1) / 2 || player.Build.Gold != 9 ||
+                    crypt.GetNode<Hollow>("East").Damage != 14 + (wave - 1) / 2 || player.Build.Gold != 9 ||
                     player.Build.Damage != 10 + swiftBonus || player.Health.Current != 82)
                     throw new Exception($"Wave restart failed {wave} {crypt.Wave} {crypt.Remaining} hp {player.Health.Current} gold {player.Build.Gold}");
             }
@@ -876,6 +878,8 @@ public partial class MenuTest : Node
                     if (mob.Guardian != null)
                     {
                         mob.SetPhysicsProcess(false);
+                        player.Health.SetCurrent(player.Health.Maximum);
+                        player.Shield.SetCurrent(player.Shield.Maximum);
                         mob.Position = new(0, -96);
                         player.Position = new(0, -176);
                         int before = player.Health.Current * 10 + player.Shield.Current;
@@ -1037,7 +1041,7 @@ public partial class MenuTest : Node
             player.Build.RewardKill(0);
             if (xp.Value != 30 || xp.MaxValue != 100) throw new Exception("XP bar did not advance");
             player.Build.RewardKill(4);
-            if (xp.Value != 0 || xp.MaxValue != 150) throw new Exception("XP bar lost level overflow");
+            if (xp.Value != 0 || xp.MaxValue != 151) throw new Exception("XP bar lost level overflow");
             while (player.Build.Level < 5) player.Build.RewardKill(4);
             Press(Key.P);
             Click("ClassTree");

@@ -68,7 +68,7 @@ public partial class StatsView : Panel
         _bonuses[1].Text = $"+{stats.ActionSpeed}% attack/cast speed\n+{stats.EvasionPercent}% evasion";
         _bonuses[2].Text = $"+{stats.BonusMana} mana\n+{stats.ShieldPercent}% energy shield";
         _resists.Text = $"Fire {build.Resistance(IncomingDamage.Fire)}%    Lightning {build.Resistance(IncomingDamage.Lightning)}%    Cold {build.Resistance(IncomingDamage.Cold)}%    Chaos {build.Resistance(IncomingDamage.Chaos)}%";
-        _progress.Text = $"Level {build.Level}     ·     {build.Experience} / {build.NextLevel} XP     ·     {player.Character.Difficulty}";
+        _progress.Text = $"{build.Progress}     ·     {player.Character.Difficulty}";
         _values.Text = $"{player.Health.Current} / {player.Health.Maximum}\n{player.Mana.Current} / {player.Mana.Maximum}\n" +
             $"{player.ShieldText}\n{stats.Accuracy}   ·   {100 * (1 - stats.MissChance):0.00}% hit\n{build.Evasion}   ·   {100 * build.EvadeChance:0.00}% evade\n{build.PhysicalDamage} / {build.SpellDamage}\n{build.AttackRate}% / {build.CastRate}%\n{build.Armor}\n{player.MovementSpeed:0}\n{build.Points} skill · {build.ClassPoints} class";
     }

@@ -28,7 +28,7 @@ public readonly record struct Loot(int Gold, Gear? Item)
         Quality quality = bounty || roll < 5 + 8 * tier + atlas.Bonus(Atlas.Relics, 5) + atlas.Bonus(Atlas.Vault, 20) ? Quality.Rare :
             roll < 30 + 15 * tier ? Quality.Magic : Quality.Common;
         var slot = Crafting.Bases[random.Next(Crafting.Bases.Length)];
-        int requirement = Math.Max(1, level);
+        int requirement = Math.Clamp(level, 1, CharacterBuild.MaxLevel);
         var item = Crafting.Roll(slot, quality, random, requirement, slot == GearSlot.Weapon && random.Next(2) == 1);
         item.Identified = quality == Quality.Common;
         return new(gold, item);

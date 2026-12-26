@@ -313,7 +313,7 @@ public partial class InventoryView : Panel
         _swap.Disabled = Build.BlockedReserve != null || !Build.CanReturnHandGems;
         if (!Build.CanReturnHandGems) _swap.TooltipText += "\nFree backpack space for hand gems.";
         if (Build.BlockedReserve is Gear blocked) _swap.TooltipText += $"\n{blocked.Name} requires {blocked.Requirements}";
-        _level.Text = $"{hero.Name}   ·   {hero.Class}   ·   Level {Build.Level}   ·   {Build.Experience}/{Build.NextLevel} XP";
+        _level.Text = $"{hero.Name}   ·   {hero.Class}   ·   {Build.Progress}";
         _stats.Text = $"Phys dmg {Build.PhysicalDamage} · Spell dmg {Build.SpellDamage} · Armor {Build.Armor} · Move speed {_player.MovementSpeed:0} · HP {_player.Health.Current}/{_player.Health.Maximum}";
         _space.Text = $"B A C K P A C K     {Build.UsedSlots} / {_bag.Length}    ·    {Build.Gold} gold    ·    {Build.Materials}";
         if (_selectedOrb is Orb selected)

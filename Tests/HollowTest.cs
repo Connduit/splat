@@ -558,6 +558,34 @@ public partial class HollowTest : Node
 
     private static void CheckProgression()
     {
+        int previous = 0;
+        for (int level = 1; level < CharacterBuild.MaxLevel; level++)
+        {
+            int required = CharacterBuild.RequiredXP(level);
+            if (required <= previous) throw new Exception("Non-increasing level cost");
+            previous = required;
+        }
+        var veteran = new CharacterBuild();
+        veteran.Restore(new CharacterBuild().Capture() with { Level = CharacterBuild.MaxLevel - 1, Experience = previous - 1 });
+        veteran.CollectGold(20);
+        var armor = veteran.Items[2];
+        veteran.Toggle(armor);
+        veteran.BuySkill(Skill.Frost);
+        var gem = veteran.Skills.ActiveGem(Skill.Frost)!;
+        veteran.Skills.Socket(armor, 0, gem);
+        int points = veteran.Points, levels = 0;
+        veteran.LeveledUp += () => levels++;
+        veteran.RewardKill(0);
+        veteran.RewardKill(0);
+        if (!veteran.AtMaxLevel || veteran.Level != CharacterBuild.MaxLevel || veteran.Experience != 0 ||
+            veteran.Points != points + 1 || levels != 1 || gem.Experience != 60 || !veteran.Progress.Contains("MAX"))
+            throw new Exception("Character cap or ongoing gem XP");
+        var capped = new CharacterBuild();
+        capped.Restore(veteran.Capture());
+        if (!capped.AtMaxLevel || capped.Experience != 0 ||
+            Loot.Roll(2, new Random(1), 150, Atlas.Regicide, true).Item?.RequiredLevel != CharacterBuild.MaxLevel)
+            throw new Exception("Cap persistence or endless loot requirements");
+
         var build = new CharacterBuild();
         if (build.RefreshStock() || build.Gold != 0) throw new Exception("Free refresh");
         build.Learn(0);
@@ -654,11 +682,11 @@ public partial class HollowTest : Node
                     player.Position = new(250,60);
                     break;
                 case 108:
-                    if (!east.WindingUp || player.Health.Current != 87 || player.Shield.Current != 160)
+                    if (!east.WindingUp || player.Health.Current != 87 || player.Shield.Current != 150)
                         throw new Exception($"Expected chase and windup at {east.Position}");
                     break;
                 case 140:
-                    if (player.Health.Current != 87 || player.Shield.Current != 80) throw new Exception("Expected melee strike and windup damage");
+                    if (player.Health.Current != 87 || player.Shield.Current != 50) throw new Exception("Expected melee strike and windup damage");
                     Sweep();
                     break;
                 case 141:

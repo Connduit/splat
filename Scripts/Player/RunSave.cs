@@ -72,8 +72,8 @@ public sealed partial class CharacterBuild
         UpdateWaveProgress(clearedWaves, announce: false);
         PlannedAtlas = state.PlannedAtlas;
         ActiveAtlas = state.ActiveAtlas;
-        Level = state.Level;
-        Experience = state.Experience;
+        Level = Math.Clamp(state.Level, 1, MaxLevel);
+        Experience = AtMaxLevel ? 0 : state.Experience;
         _learned.UnionWith(state.Passives);
         // Let legacy characters choose again if their allocation no longer fits.
         bool resetPaths = ClassPoints < 0 || _learned.Any(PathLocked);

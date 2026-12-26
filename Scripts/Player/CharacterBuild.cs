@@ -191,7 +191,11 @@ public sealed partial class CharacterBuild
     private readonly HashSet<int> _learned = new();
     public int Level { get; private set; } = 1;
     public int Experience { get; private set; }
-    public int NextLevel => 100 + 50 * (Level - 1);
+    public const int MaxLevel = 100;
+    public bool AtMaxLevel => Level >= MaxLevel;
+    internal static int RequiredXP(int level) => 100 + 50 * (level - 1) + (level - 1) * (level - 1);
+    public int NextLevel => AtMaxLevel ? 0 : RequiredXP(Level);
+    public string Progress => AtMaxLevel ? $"Level {Level} · MAX" : $"Level {Level}   ·   {Experience} / {NextLevel} XP";
     public int Gold { get; private set; }
     public int Points => Level + 2 - _learned.Count(i => i < Tree.Count);
     public int ClearedMilestones { get; private set; }
@@ -406,12 +410,13 @@ public sealed partial class CharacterBuild
         int leveled = Skills.AwardExperience(xp);
         if (leveled > 0) Rewarded?.Invoke(leveled == 1 ? "Gem leveled up" : $"{leveled} gems leveled up");
         int previous = Level;
-        Experience += xp;
-        while (Experience >= NextLevel)
+        if (!AtMaxLevel) Experience += xp;
+        while (!AtMaxLevel && Experience >= NextLevel)
         {
             Experience -= NextLevel;
             Level++;
         }
+        if (AtMaxLevel) Experience = 0;
         if (Level > previous)
         {
             _sold.Clear();
@@ -426,6 +431,7 @@ public sealed partial class CharacterBuild
             var orb = (Orb)System.Random.Shared.Next(_orbs.Length);
             if (!CollectOrb(orb)) overflow = orb;
         }
+        if (previous == MaxLevel) return overflow;
         string reward = $"+{xp} XP";
         if (Level > previous) reward += $"   Level {Level}  +1 Skill Tree point";
         Rewarded?.Invoke(reward);

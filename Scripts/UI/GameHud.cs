@@ -77,9 +77,9 @@ public partial class GameHud : Control
         experience.AddThemeStyleboxOverride("fill", new StyleBoxFlat { BgColor = Gold });
         void UpdateProgress()
         {
-            experience.MaxValue = build.NextLevel;
-            experience.Value = build.Experience;
-            progress.Text = $"{hero.Difficulty}     Level {build.Level}     {build.Experience} / {build.NextLevel} XP     {build.Gold} gold";
+            experience.MaxValue = build.AtMaxLevel ? 1 : build.NextLevel;
+            experience.Value = build.AtMaxLevel ? 1 : build.Experience;
+            progress.Text = $"{hero.Difficulty}     {build.Progress}     {build.Gold} gold";
         }
         var rewards = new VBoxContainer { Position = new(24, 101), MouseFilter = MouseFilterEnum.Ignore };
         AddChild(rewards);

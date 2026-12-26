@@ -45,7 +45,7 @@ public partial class Hollow : CharacterBody2D
     public int Level => GetParent<Crypt>().Wave + Tier;
     public int Tier { get; private set; }
     [Export] public int MaxHealth { get; set; } = 30;
-    [Export] public int Damage { get; set; } = 8;
+    [Export] public int Damage { get; set; } = 10;
     [Export] public float Speed { get; set; } = 90;
     [Export] public float Sight { get; set; } = 240;
     public ResourcePool Health { get; private set; } = null!;
@@ -73,7 +73,7 @@ public partial class Hollow : CharacterBody2D
         Tier = Loot.Tier(crypt.Difficulty, Rank);
         int endless = Mathf.Max(0, crypt.Wave - Crypt.EndlessThreshold);
         MaxHealth += Tier * 12 + cleared * 3 + endless * 6;
-        Damage += Tier * 3 + cleared / 2 + endless;
+        Damage += Tier * 4 + cleared / 2 + endless;
         var atlas = crypt.GetNode<Player>("Player").Build.ActiveAtlas;
         int life = atlas.Bonus(Atlas.Ransom, 25) + atlas.Bonus(Atlas.Oath, 35);
         if (Guardian != null) life += atlas.Bonus(Atlas.Regicide, 50);

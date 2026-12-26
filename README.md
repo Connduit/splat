@@ -132,11 +132,11 @@ Diamonds mark keystones. The six outer keystones share the one-keystone limit wi
 
 Click a learned node to refund it if every dependent node still has a path to your class marker. **Refund All** resets both trees for one gold per allocated node. Changing maximum HP or mana never refills a pool. Removing capacity caps the current value at the new maximum.
 
-Each kill grants XP and flask charges. The gold bar below your skills tracks progress toward the next level. Each character level-up restores health and mana to full and grants one Skill Tree point. Level 2 takes 100 XP and each following level requires 50 more than the previous one. Excess XP carries forward. Armor reduces physical hits to a minimum of one damage. Move speed changes how fast you travel. Attack speed and cast speed shorten the cooldowns of physical attacks and spells respectively. Combat continues in all three panels. Esc closes them. Gear and gems stay with you across waves. Store valuables in the bank before ending the run. C, I and P are reserved for these panels.
+Each kill grants XP and flask charges. The gold bar below your skills tracks progress toward the next level. Each character level-up restores health and mana to full and grants one Skill Tree point. Level 2 takes 100 XP. With n levels gained, the next level costs 100 + 50n + n² XP. Excess XP carries forward until level 100. At the cap, socketed gems still earn XP and enemies still drop loot. Gear level requirements cap at 100. Armor reduces physical hits to a minimum of one damage. Move speed changes how fast you travel. Attack speed and cast speed shorten the cooldowns of physical attacks and spells respectively. Combat continues in all three panels. Esc closes them. Gear and gems stay with you across waves. Store valuables in the bank before ending the run. C, I and P are reserved for these panels.
 
 ## Difficulty and loot
 
-Click Difficulty during character creation to cycle Normal, Hard and Nightmare. Ordinary common Hollows have no label. Specialists carry a name and a colored crest. Elite and Rare Hollows have blue and gold labels. Each step in difficulty or rank adds one tier. Each tier adds 12 health, 3 attack damage and 10 XP to the base 30 XP.
+Click Difficulty during character creation to cycle Normal, Hard and Nightmare. Ordinary common Hollows have no label. Specialists carry a name and a colored crest. Elite and Rare Hollows have blue and gold labels. Each step in difficulty or rank adds one tier. Each tier adds 12 health, 4 attack damage and 10 XP to the base 30 XP.
 
 | Tier | Gold chance | Gold per drop | Gear chance | Magic or better given gear | Rare given gear |
 | --- | --- | --- | --- | --- | --- |
@@ -269,7 +269,7 @@ Specialists join the opening group and timed reinforcements. They take about one
 
 Rare non-guardians enrage at half health. They gain 30% movement speed and strike every 0.85 seconds until healed above half. Heavy attack warnings use red for physical, blue for cold and purple for chaos.
 
-The first wave opens with three skeletal Hollows. Within 36 pixels, enemies immediately strike for half their damage before armor, once per 1.25 seconds. A short gold slash marks the hit. A colored circle warns of a separate heavy strike. Leave the circle within 0.45 seconds to avoid taking 8 base damage. Common Hollows on Normal have 30 health. Tap or hold right-click to use your class attack. Each deals 10 base damage, costs no mana and respects pillar cover. Aim at enemies' feet for ranged attacks.
+The first wave opens with three skeletal Hollows. Within 36 pixels, enemies immediately strike for half their damage before armor, once per 1.25 seconds. A short gold slash marks the hit. A colored circle warns of a separate heavy strike. Leave the circle within 0.45 seconds to avoid taking 10 base damage. Common Hollows on Normal have 30 health. Tap or hold right-click to use your class attack. Each deals 10 base damage, costs no mana and respects pillar cover. Aim at enemies' feet for ranged attacks.
 
 | Class | Default attack | Targeting | Cooldown |
 | --- | --- | --- | --- |

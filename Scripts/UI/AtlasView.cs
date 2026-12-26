@@ -34,7 +34,7 @@ public partial class AtlasView : Panel
         Caption(76, 16).Text = $"Earn 1 point per wave cleared   ·   {AtlasTree.Limit} per run   ·   Changes apply next wave   ·   Click an allocated end node to refund for 1 gold";
         _detail = Caption(585, 16);
         Caption(626, 15).Text = "★  Allocated     ·     +  Adding next wave     ·     −  Removing next wave     ·     Chance bonuses add percentage points";
-        Vector2[] offsets = [new(112,65), new(306,65), new(112,174), new(500,65), new(306,174)];
+        Vector2[] offsets = [new(112,65), new(306,65), new(306,174), new(500,65), new(500,174), new(112,174)];
         for (int i = 0; i < AtlasTree.Nodes.Length; i++)
         {
             var node = AtlasTree.Nodes[i];
@@ -47,10 +47,10 @@ public partial class AtlasView : Panel
                 Refresh();
             });
             button.Size = new(170,68);
-            button.AddThemeFontSizeOverride("font_size", 14);
+            button.AddThemeFontSizeOverride("font_size", node.Risk == "" ? 14 : 13);
             button.MouseEntered += () => { _hover = node; Describe(); };
             button.MouseExited += () => { _hover = null; Describe(); };
-            button.TooltipText = node.Detail;
+            button.TooltipText = node.Risk == "" ? node.Detail : $"{node.Effect} · {node.Risk}";
             _buttons.Add(node.Id, button);
         }
         Refresh();
@@ -67,7 +67,7 @@ public partial class AtlasView : Panel
         if (_hover is not { } node) return;
         string status = _build.AtlasLock(node);
         if (status == "") status = _build.PlannedAtlas.Has(node.Id) ? "Refund for 1 gold" : "Spend 1 point";
-        _detail.Text = $"{node.Name}   ·   {node.Effect}   {node.Detail}    ·    {status}";
+        _detail.Text = $"{node.Name}   ·   {node.Effect}   {node.Risk}   {node.Detail}    ·    {status}";
     }
 
     private void Refresh()
@@ -82,8 +82,9 @@ public partial class AtlasView : Panel
             bool selected = plan.Has(node.Id);
             bool active = _build.ActiveAtlas.Has(node.Id);
             string mark = selected ? active ? "★ " : "+ " : active ? "− " : "";
-            string accent = ColorsByBranch[i / 5];
+            string accent = ColorsByBranch[i / 6];
             button.Text = $"{mark}{node.Name}\n{node.Effect}";
+            if (node.Risk != "") button.Text += $"\n{node.Risk}";
             button.AddThemeStyleboxOverride("normal", Frame(selected ? "453442" : "211d27", selected ? accent : "665468"));
             button.Modulate = selected || plan.Has(node.Parent) || active ? new Color(accent) : new Color("99929f");
         }

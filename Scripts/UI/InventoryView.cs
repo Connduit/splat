@@ -175,7 +175,7 @@ public partial class InventoryView : Panel
             }
             bool changed = Build.Toggle(item);
             RefreshEquipment();
-            if (!changed) _space.Text = item.Slot == GearSlot.Offhand && Build.HandsFull ? "Remove the two-handed weapon first." : !Build.MeetsRequirements(item) ? $"Requires {item.Requirements}" : "Free backpack space for returning gear and gems.";
+            if (!changed) _space.Text = item.Slot == GearSlot.Offhand && Build.HandsFull ? "Remove the two-handed weapon first." : !Build.MeetsRequirements(item) ? $"Requires {item.Requirements}" : "Free backpack space for returning gear.";
         };
         socket.MouseEntered += () => Inspect(socket);
         socket.FocusEntered += () => Inspect(socket);
@@ -266,7 +266,7 @@ public partial class InventoryView : Panel
         {
             if (_selectedOrb == null)
             {
-                foreach (var rack in _rack)
+                foreach (var rack in _rack.Concat(_bag))
                 {
                     if (rack.Item is not Gear item || !rack.GetGlobalRect().HasPoint(click.Position)) continue;
                     for (int i = 0; i < item.SocketCount; i++)
@@ -309,9 +309,8 @@ public partial class InventoryView : Panel
     {
         var hero = _player.GetNode<Adventurer>("Adventurer").Appearance;
         _swap.Text = Build.SecondSet ? "Set II  →  Swap I" : "Set I  →  Swap II";
-        _swap.TooltipText = $"Reserve: {Build.Reserve(GearSlot.Weapon)?.Name ?? "empty"} / {Build.Reserve(GearSlot.Offhand)?.Name ?? "empty"}\nSwapping returns hand gems to the backpack.";
-        _swap.Disabled = Build.BlockedReserve != null || !Build.CanReturnHandGems;
-        if (!Build.CanReturnHandGems) _swap.TooltipText += "\nFree backpack space for hand gems.";
+        _swap.TooltipText = $"Reserve: {Build.Reserve(GearSlot.Weapon)?.Name ?? "empty"} / {Build.Reserve(GearSlot.Offhand)?.Name ?? "empty"}\nGems stay in their weapons.";
+        _swap.Disabled = Build.BlockedReserve != null;
         if (Build.BlockedReserve is Gear blocked) _swap.TooltipText += $"\n{blocked.Name} requires {blocked.Requirements}";
         _level.Text = $"{hero.Name}   ·   {hero.Class}   ·   {Build.Progress}";
         _stats.Text = $"Phys dmg {Build.PhysicalDamage} · Spell dmg {Build.SpellDamage} · Armor {Build.Armor} · Move speed {_player.MovementSpeed:0} · HP {_player.Health.Current}/{_player.Health.Maximum}";
@@ -336,6 +335,8 @@ public partial class InventoryView : Panel
         {
             var item = Build.Items.ElementAtOrDefault(i);
             _bag[i].Display(item, false);
+            _bag[i].TooltipText = item?.HasGems == true ? string.Join("\n", item.Sockets.OfType<Gem>()
+                .Select(g => $"{g.Name} · {g.Progress}")) : "";
             if (Build.StackAt(i) is Currency stack) _bag[i].DisplayStack(stack, Build.Amount(stack));
             var slot = _bag[i];
             var gem = Build.GemAt(i);

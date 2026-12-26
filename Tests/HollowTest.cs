@@ -8,6 +8,15 @@ public partial class HollowTest : Node
 
     private static void CheckPassives()
     {
+        var utility = new CharacterBuild();
+        var flask = new Gear("Flask", GearSlot.Flask, new()) { Charges = 0 };
+        utility.Pickup(flask);
+        utility.UpdateWaveProgress(2);
+        utility.ToggleAtlas(Atlas.Lore);
+        utility.ToggleAtlas(Atlas.Wellspring);
+        if (flask.Charges != 0) throw new Exception("Premature refill");
+        utility.BeginWave();
+        if (flask.Charges != Gear.MaxCharges) throw new Exception("Missing Wellspring refill");
         var atlas = new CharacterBuild();
         atlas.UpdateWaveProgress(3);
         atlas.CollectGold(5);
@@ -186,11 +195,22 @@ public partial class HollowTest : Node
         if (b.Toggle(sword) || b.Skills.Source(Skill.Frost) != off || !b.Equipped(main))
             throw new Exception("Full bag disrupted both hands");
         b.Sell(b.Items[^1]);
-        if (b.Toggle(sword)) throw new Exception("Must reserve space for the loose gem");
-        b.Sell(b.Items[^1]);
         if (!b.Toggle(sword) || !b.HandsFull || b.Worn(GearSlot.Offhand) != null || b.Damage != 10 + sword.Bonus.PhysicalDamage ||
             b.Skills.Source(Skill.Frost) != null || !b.Items.Contains(off) || !b.Items.Contains(main) || b.Toggle(shield))
             throw new Exception("Two-handed replacement failed");
+        if (!b.BagFull || off.Sockets[0]?.Active != Skill.Frost || b.LooseGems.Any() || b.Sell(off) || b.Recycle(off))
+            throw new Exception("Socketed gear should occupy just one protected slot");
+        var restored = new CharacterBuild();
+        restored.Restore(b.Capture());
+        var packed = restored.Items.Single(item => item.HasGems);
+        if (packed.Sockets[0] != restored.Skills.ActiveGem(Skill.Frost) || restored.LooseGems.Any() ||
+            !restored.Transfer(packed, true) || !restored.Transfer(packed, false) ||
+            !restored.Toggle(packed) || restored.Skills.Source(Skill.Frost) != packed)
+            throw new Exception("Packed socket lost on reload or re-equip");
+        restored.SwapHands();
+        if (restored.Skills.Source(Skill.Frost) != null || restored.LooseGems.Any()) throw new Exception("Reserve skill active");
+        restored.SwapHands();
+        if (restored.Skills.Source(Skill.Frost) != packed) throw new Exception("Reserve lost skill");
         b.SwapHands();
         if (b.HandsFull) throw new Exception("Reserve blocked offhand");
         b.SwapHands();
@@ -439,7 +459,7 @@ public partial class HollowTest : Node
     {
         static void Check(Gear item)
         {
-            if (item.Rolls.Any(r => r.Tier < 1 || r.Minimum >= r.Maximum || r.Value < r.Minimum || r.Value > r.Maximum) ||
+            if (item.Rolls.Any(r => r.Tier < 1 || r.Tier > GearRoll.TierAt(item.RequiredLevel) || r.Minimum >= r.Maximum || r.Value < r.Minimum || r.Value > r.Maximum) ||
                 item.Details.Contains(item.Quality.ToString()) || item.Ranges.Contains("Fixed") ||
                 !SavedGear.From(item).Restore().Rolls.SequenceEqual(item.Rolls))
                 throw new Exception($"Invalid gear ranges or display for {item.Name}");
@@ -451,7 +471,16 @@ public partial class HollowTest : Node
             foreach (var item in hero.Items) Check(item);
         }
         var random = new Random(38);
-        foreach (int level in new[] { 1, 5, 13 })
+        foreach (int level in new[] { 1, 4, 5, 8, 9, 12, 13, 100 })
+        {
+            int highest = level >= 13 ? 4 : level >= 9 ? 3 : level >= 5 ? 2 : 1;
+            var tiers = Enumerable.Range(0, 100).SelectMany(_ => Crafting.Roll(GearSlot.Weapon, Quality.Rare,
+                random, level, weapon: WeaponType.Sword).Rolls).GroupBy(r => r.Stat);
+            foreach (var group in tiers.Where(g => g.Key is GearStat.PhysicalDamage or GearStat.AttackSpeed))
+                if (!group.Select(r => r.Tier).ToHashSet().SetEquals(Enumerable.Range(1, highest)))
+                    throw new Exception($"Incorrect tier pool at level {level}");
+        }
+        foreach (int level in new[] { 1, 5, 9, 13, 100 })
         foreach (var slot in Crafting.Bases)
         foreach (var stat in Enum.GetValues<GearAttribute>())
         foreach (var quality in Enum.GetValues<Quality>())

@@ -143,6 +143,7 @@ public sealed class Gear(string name, GearSlot slot, Bonus bonus, Quality qualit
         _ => 4
     }];
     public int SocketCount => Sockets.Length;
+    public bool HasGems => Sockets.Any(g => g != null);
 }
 
 
@@ -261,7 +262,7 @@ public sealed partial class CharacterBuild
 
     public bool MeetsRequirements(Gear item) => Level >= item.RequiredLevel && item.MeetsAttribute(Stats);
 
-    private static int ReturnSlots(Gear? gear) => gear == null ? 0 : 1 + gear.Sockets.Count(g => g != null);
+    private static int ReturnSlots(Gear? gear) => gear == null ? 0 : 1;
 
     public bool CanEquip(Gear item, GearSlot slot)
     {
@@ -298,12 +299,11 @@ public sealed partial class CharacterBuild
             if (displaced != null)
             {
                 _equipped.Remove(GearSlot.Offhand);
-                Skills.Release(displaced);
                 _items.Add(displaced);
             }
             _equipped[slot] = item;
         }
-        if (previous != null) Skills.Release(previous);
+        Skills.EquipmentChanged();
         Recalculate();
         return true;
     }
@@ -450,7 +450,12 @@ public sealed partial class CharacterBuild
     public bool Pickup(Gear item)
     {
         if (Equipped(item) || _items.Contains(item) || _stash.Contains(item)) return false;
-        if (!AutoFlask(item)) return Store(item);
+        if (!AutoFlask(item))
+        {
+            if (!Store(item)) return false;
+            if (ActiveAtlas.Has(Atlas.Insight)) item.Identified = true;
+            return true;
+        }
         item.Identified = true;
         item.Slot = Target(item);
         _equipped.Add(item.Slot, item);
@@ -470,7 +475,7 @@ public sealed partial class CharacterBuild
     public SkillBook Skills { get; }
     public CharacterBuild()
     {
-        Skills = new SkillBook(_equipped);
+        Skills = new SkillBook(_equipped, _items.Concat(_reserve.Values).Concat(_stash));
         Recalculate();
     }
     public Gear? Worn(GearSlot slot) => _equipped.GetValueOrDefault(slot);
@@ -530,21 +535,22 @@ public sealed partial class CharacterBuild
 
     public (int Count, int Gold) SalePreview()
     {
-        return (_items.Count, _items.Sum(Trade.Value));
+        var eligible = _items.Where(item => !item.HasGems);
+        return (eligible.Count(), eligible.Sum(Trade.Value));
     }
 
     public int SellAll()
     {
         var sale = SalePreview();
         if (sale.Count == 0) return 0;
-        _items.Clear();
+        _items.RemoveAll(item => !item.HasGems);
         CollectGold(sale.Gold);
         return sale.Gold;
     }
 
     public bool Sell(Gear item)
     {
-        if (Equipped(item) || !_items.Remove(item)) return false;
+        if (item.HasGems || Equipped(item) || !_items.Remove(item)) return false;
         CollectGold(Trade.Value(item));
         return true;
     }
@@ -589,20 +595,20 @@ public sealed partial class CharacterBuild
 
     public Materials Materials { get; private set; }
 
-    public Materials RecyclePreview() => _items.Aggregate(default(Materials),
+    public Materials RecyclePreview() => _items.Where(item => !item.HasGems).Aggregate(default(Materials),
         (total, item) => total + Crafting.Salvage(item.Quality));
 
     public Materials RecycleAll()
     {
         var recovered = RecyclePreview();
         Materials += recovered;
-        _items.Clear();
+        _items.RemoveAll(item => !item.HasGems);
         return recovered;
     }
 
     public bool Recycle(Gear item)
     {
-        if (Equipped(item) || !_items.Remove(item)) return false;
+        if (item.HasGems || Equipped(item) || !_items.Remove(item)) return false;
         Materials += Crafting.Salvage(item.Quality);
         return true;
     }
@@ -620,13 +626,10 @@ public sealed partial class CharacterBuild
     {
         improved.Flask = item.Flask;
         improved.Charges = item.Charges;
+        item.Sockets.CopyTo(improved.Sockets, 0);
+        System.Array.Clear(item.Sockets);
         if (index >= 0) _items[index] = improved;
-        else
-        {
-            item.Sockets.CopyTo(improved.Sockets, 0);
-            System.Array.Clear(item.Sockets);
-            _equipped[Target(item)] = improved;
-        }
+        else _equipped[Target(item)] = improved;
         Recalculate();
     }
 

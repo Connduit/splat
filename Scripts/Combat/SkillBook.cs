@@ -38,7 +38,7 @@ public enum Skill { Frost = 0, Lance = 1, Frostbolt = 2, Rain = 3, Inferno = 4, 
 
 public sealed record SkillInfo(string Name, string Description, int Price, int Mana, double Cooldown, string Color);
 
-public sealed class SkillBook(IReadOnlyDictionary<GearSlot, Gear> equipment)
+public sealed class SkillBook(IReadOnlyDictionary<GearSlot, Gear> equipment, IEnumerable<Gear> inactive)
 {
     public static bool IsSpell(Skill skill) => skill is Skill.Frost or Skill.Frostbolt or Skill.Inferno;
     public int AttackRate { get; private set; } = 100;
@@ -98,7 +98,7 @@ public sealed class SkillBook(IReadOnlyDictionary<GearSlot, Gear> equipment)
     public int Revision { get; private set; }
     public Gem? ActiveGem(Skill skill) => _owned.FirstOrDefault(g => g.Active == skill);
     public IEnumerable<Gem> Copies(Support support) => _owned.Where(g => g.Modifier == support && g.Active == null);
-    public bool Socketed(Gem gem) => equipment.Values.Any(item => item.Sockets.Contains(gem));
+    public bool Socketed(Gem gem) => equipment.Values.Concat(inactive).Any(item => item.Sockets.Contains(gem));
     public Gem? Stored(Support support) => Copies(support).Where(g => !Socketed(g))
         .OrderByDescending(g => g.Level).ThenByDescending(g => g.Experience).FirstOrDefault();
 
@@ -222,9 +222,19 @@ public sealed class SkillBook(IReadOnlyDictionary<GearSlot, Gear> equipment)
         Revision++;
     }
 
-    internal void Release(Gear item)
+    internal void EquipmentChanged()
     {
-        for (int i = 0; i < item.SocketCount; i++) Remove(item, i);
+        for (int i = 0; i < _slots.Length; i++)
+            if (_slots[i] is Skill skill && Source(skill) == null) _slots[i] = null;
+        foreach (var gear in equipment.Values)
+        foreach (var gem in gear.Sockets)
+        {
+            if (gem?.Active is not Skill active || SlotOf(active) >= 0) continue;
+            int free = Array.IndexOf(_slots, null);
+            if (free < 0) break;
+            _slots[free] = active;
+        }
+        Revision++;
     }
 
     public SkillInfo Effective(Skill skill)

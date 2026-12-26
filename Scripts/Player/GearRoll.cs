@@ -26,7 +26,9 @@ public readonly record struct GearRoll(GearStat Stat, int Value, int Minimum, in
         _ => stat.ToString()
     };
 
-    public static int TierAt(int level) => 1 + (level - 1) / 4;
+    public static int TierAt(int level) => Math.Clamp(1 + (level - 1) / 4, 1, 4);
+
+    public static int RollTier(Random random, int level) => random.Next(1, TierAt(level) + 1);
 
     public static GearRoll Roll(Random random, GearStat stat, int min, int max, int tier = 1) =>
         new(stat, random.Next(min, max + 1), min, max, tier);
@@ -34,7 +36,7 @@ public readonly record struct GearRoll(GearStat Stat, int Value, int Minimum, in
     // Preserve an existing value when importing old items or converting a bonus.
     private GearRoll WithRange(int level)
     {
-        int tier = Tier > 0 ? Tier : TierAt(level);
+        int tier = Tier > 0 ? Math.Min(Tier, TierAt(level)) : TierAt(level);
         if (Minimum < Maximum) return this with { Tier = tier };
         int step = Stat switch
         {

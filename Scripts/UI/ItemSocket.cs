@@ -205,7 +205,7 @@ public partial class ItemSocket : Button
             DrawString(ThemeDB.FallbackFont, center + new Vector2(-radius, fontSize * .36f),
                 "?", HorizontalAlignment.Center, radius * 2, fontSize, Colors.White);
         }
-        if (!Preview && Placeholder != null && Item != null)
+        if (!Preview && Item != null)
         {
             for (int i = 0; i < Item.SocketCount; i++)
             {

@@ -173,8 +173,11 @@ public partial class SkillTest : Node
                         book.SlotOf(Skill.Lance) >= 0 || book.TrySpend(Skill.Lance, player.Mana))
                         throw new Exception("Unequipped skill");
                     build.Toggle(improved);
-                    if (!book.Socket(improved, 0, book.ActiveGem(Skill.Lance)!) || book.Remaining(Skill.Lance) <= 0)
-                        throw new Exception("Resocket reset cooldown");
+                    if (improved.Sockets[0] != haste || improved.Sockets[1] != lance || book.Source(Skill.Lance) != improved ||
+                        book.Remaining(Skill.Lance) <= 0 || book.SlotOf(Skill.Lance) < 0)
+                        throw new Exception("Reequip lost sockets or reset cooldown");
+                    for (int i = 0; i < improved.SocketCount; i++) book.Remove(improved, i);
+                    if (!book.Socket(improved, 0, lance)) throw new Exception("Resocket failed");
                     for (int i = 0; i < 300; i++) build.RewardKill(4);
                     if (lance.Level != Gem.MaxLevel || lance.Experience != 0 || haste.Level != 2)
                         throw new Exception("Gem cap or persistent XP");

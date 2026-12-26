@@ -78,6 +78,7 @@ public partial class Hollow : CharacterBody2D
         int life = atlas.Bonus(Atlas.Ransom, 25) + atlas.Bonus(Atlas.Oath, 35);
         if (Guardian != null) life += atlas.Bonus(Atlas.Regicide, 50);
         MaxHealth += MaxHealth * life / 100;
+        if (atlas.Has(Atlas.Crown)) Speed *= 1.15f;
         Damage += atlas.Bonus(Atlas.Crucible, 2) + atlas.Bonus(Atlas.Siege, 1);
         Health = new(MaxHealth);
         _agent = GetNode<NavigationAgent2D>("Navigation");

@@ -41,13 +41,15 @@ public partial class LootDrop : Node2D
             _full = full;
             QueueRedraw();
         }
-        if (GlobalPosition.DistanceTo(_player.GlobalPosition) > 54) return;
+        bool nearby = GlobalPosition.DistanceTo(_player.GlobalPosition) <= (build.ActiveAtlas.Has(Atlas.Reach) ? 108 : 54);
+        if (!nearby && !build.ActiveAtlas.Has(Atlas.Collector)) return;
         if (!_goldCollected && Contents.Gold > 0)
         {
             _goldCollected = true;
             build.CollectGold(Contents.Gold);
             RefreshVisibility();
         }
+        if (!nearby && (Contents.Item != null || DroppedOrb != null)) return;
         if (_full || (Contents.Item != null && _filter.SkipExcluded && !Included)) return;
         if (DroppedOrb is Orb drop ? build.CollectOrb(drop) : Contents.Item == null || build.Pickup(Contents.Item)) QueueFree();
     }

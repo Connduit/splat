@@ -334,7 +334,7 @@ public partial class ServicePanel : ColorRect
             Caption(info.Name, y + 62, tint);
             if (!socketed)
             {
-                Caption(owned ? "In backpack" : $"{info.Price} gold", y + 88,
+                Caption(owned ? (book.Socketed(book.ActiveGem(skill)!) ? "In unequipped gear" : "In backpack") : $"{info.Price} gold", y + 88,
                     !owned && icon.Disabled ? new Color("ee9282") : new Color("edc68e"));
                 continue;
             }
@@ -358,6 +358,11 @@ public partial class ServicePanel : ColorRect
     private bool _single;
     private void MoveGear(Gear item, bool deposit)
     {
+        if (_shared && !deposit && item.Sockets.Any(g => g?.Active is Skill skill && Build.Skills.Known(skill)))
+        {
+            _message.Text = "Store your duplicate active gem before withdrawing this gear.";
+            return;
+        }
         if (_shared ? _vault.MoveGear(item, deposit) : Build.Transfer(item, deposit)) Refresh($"{item.Name} moved.");
         else _message.Text = _shared && _vault.Error != "" ? _vault.Error : deposit ? "Chest full." : "Backpack full.";
     }
@@ -662,6 +667,11 @@ public partial class ServicePanel : ColorRect
     private void Stage(Gear item)
     {
         if (!Build.Items.Contains(item)) return;
+        if (item.HasGems)
+        {
+            _message.Text = "Remove socketed gems before selling or recycling.";
+            return;
+        }
         if (_quick)
         {
             if (_mode == Mode.Sell) Build.Sell(item);
@@ -698,11 +708,11 @@ public partial class ServicePanel : ColorRect
         var all = ActionButton(_page, _mode + "All", 600, 392, 185, () =>
         {
             _staged.Clear();
-            _staged.AddRange(Build.Items);
+            _staged.AddRange(Build.Items.Where(item => !item.HasGems));
             Refresh();
         });
         all.Text = $"{_mode} All";
-        all.Disabled = Build.Items.Count == 0;
+        all.Disabled = !Build.Items.Any(item => !item.HasGems);
         var confirm = ActionButton(_page, "ConfirmTrade", 35, 392, 550, () =>
         {
             foreach (var item in _staged)

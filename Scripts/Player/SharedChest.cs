@@ -7,7 +7,7 @@ using System.Text.Json;
 // Save only the vault, never the transient run or its equipment references.
 public sealed class SharedChest
 {
-    private sealed record Save(SavedGear[] Items, SavedGem[] Gems, Dictionary<Currency,int> Funds);
+    private sealed record Save(SavedGear[] Items, SavedGem[] Gems, Dictionary<Currency,int> Funds, SavedGem?[][]? Sockets = null);
     private readonly string _path;
     private readonly Crypt _crypt;
     private readonly CharacterBuild _build;
@@ -31,17 +31,26 @@ public sealed class SharedChest
         {
             var data = JsonSerializer.Deserialize<Save>(File.ReadAllText(path));
             if (data?.Items == null || data.Gems == null || data.Funds == null) throw new InvalidDataException();
-            foreach (var row in data.Items)
-            {
-                _items.Add((row ?? throw new InvalidDataException()).Restore());
-            }
-            foreach (var row in data.Gems)
+            static Gem RestoreGem(SavedGem row)
             {
                 if (row == null || row.Level is < 1 or > Gem.MaxLevel || row.Experience < 0 || row.Experience >= 100 * row.Level ||
                     (row.Active is Skill skill ? !Enum.IsDefined(skill) || row.Modifier != Support.None :
                         !Enum.IsDefined(row.Modifier) || row.Modifier == Support.None)) throw new InvalidDataException();
-                _gems.Add(Gem.Restore(row.Active, row.Modifier, row.Level, row.Experience));
+                return Gem.Restore(row.Active, row.Modifier, row.Level, row.Experience);
             }
+            if (data.Sockets != null && data.Sockets.Length != data.Items.Length) throw new InvalidDataException();
+            foreach (var row in data.Items)
+            {
+                var item = (row ?? throw new InvalidDataException()).Restore();
+                if (data.Sockets?[_items.Count] is { } sockets)
+                {
+                    if (sockets.Length > item.SocketCount) throw new InvalidDataException();
+                    for (int i = 0; i < sockets.Length; i++)
+                        if (sockets[i] is { } gem) item.Sockets[i] = RestoreGem(gem);
+                }
+                _items.Add(item);
+            }
+            _gems.AddRange(data.Gems.Select(RestoreGem));
             _funds = data.Funds;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or InvalidDataException)
@@ -55,7 +64,8 @@ public sealed class SharedChest
     private bool Commit()
     {
         var data = new Save(_items.Select(SavedGear.From).ToArray(),
-            _gems.Select(SavedGem.From).ToArray(), _funds);
+            _gems.Select(SavedGem.From).ToArray(), _funds,
+            _items.Select(item => item.Sockets.Select(g => g == null ? null : SavedGem.From(g)).ToArray()).ToArray());
         try
         {
             File.WriteAllText(_path + ".tmp", JsonSerializer.Serialize(data));
@@ -94,7 +104,9 @@ public sealed class SharedChest
     {
         if (deposit ? !_build.Items.Contains(item) || _items.Count >= CharacterBuild.StashCapacity :
             _build.BagFull) return false;
+        if (!deposit && item.Sockets.Any(g => g?.Active is Skill skill && _build.Skills.Known(skill))) return false;
         if (!Transfer(_items, item, deposit)) return false;
+        foreach (var gem in item.Sockets.OfType<Gem>()) _build.Skills.TransferSharedGem(gem, deposit);
         _build.TransferSharedGear(item, deposit);
         return true;
     }

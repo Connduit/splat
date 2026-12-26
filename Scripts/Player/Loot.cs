@@ -17,11 +17,10 @@ public readonly record struct Loot(int Gold, Gear? Item)
         {
             gold += atlas.Bonus(Atlas.Toll, 2);
             if (atlas.Has(Atlas.Ransom)) gold *= 2;
-            if (atlas.Has(Atlas.Crown)) gold /= 2;
         }
         bool bounty = guardian && atlas.Has(Atlas.Regicide);
         int chance = 35 + 13 * tier + atlas.Bonus(Atlas.Cache, 5) + atlas.Bonus(Atlas.Forge, 8)
-            + atlas.Bonus(Atlas.Crucible, 20) - atlas.Bonus(Atlas.Vault, 10);
+            + atlas.Bonus(Atlas.Crucible, 20);
         if (!bounty && random.Next(100) >= chance) return new(gold, null);
 
         int roll = random.Next(100);

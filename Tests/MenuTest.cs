@@ -147,6 +147,17 @@ public partial class MenuTest : Node
                 build.Amount(Currency.Iron, true) != iron - 4 || bank.Count(Currency.Iron) != 6 ||
                 new SharedChest(crypt, build, path).Count(Currency.Dust) != 1)
                 throw new Exception("Mixed payment did not persist the exact deficit");
+            var armor = build.Items.Single(g => g.Slot == GearSlot.Armor);
+            build.CollectGold(20);
+            if (!build.Toggle(armor) || !build.BuySkill(Skill.Frost) ||
+                !build.Skills.Socket(armor, 3, build.Skills.ActiveGem(Skill.Frost)!) ||
+                !build.Toggle(armor) || !bank.MoveGear(armor, true) || build.Skills.Known(Skill.Frost))
+                throw new Exception("Socketed bank deposit");
+            var reopened = new SharedChest(crypt, build, path);
+            var returned = reopened.Items.Single();
+            if (!reopened.MoveGear(returned, false) || returned.Sockets[3]?.Active != Skill.Frost ||
+                !build.Toggle(returned) || build.Skills.Source(Skill.Frost) != returned)
+                throw new Exception("Socketed bank withdrawal");
         }
         finally { System.IO.File.Delete(path); }
     }
@@ -820,13 +831,15 @@ public partial class MenuTest : Node
             void Shift(bool pressed) => SendInput(new InputEventKey
                 { Keycode = Key.Shift, PhysicalKeycode = Key.Shift, Pressed = pressed }, true);
             Shift(true);
-            if (!details.Text.Contains("6–8") || !details.Text.Contains("T2") || !details.Text.Contains("Compared with"))
+            var roll = hidden.Rolls[0];
+            string bounds = $"{roll.Minimum}–{roll.Maximum}";
+            if (!details.Text.Contains(bounds) || !details.Text.Contains($"T{roll.Tier}") || !details.Text.Contains("Compared with"))
                 throw new Exception("Missing tier ranges " + details.Text);
             Shift(false);
-            if (details.Text.Contains("6–8")) throw new Exception("Shift stuck");
+            if (details.Text.Contains(bounds)) throw new Exception("Shift stuck");
             Click("Ranges");
             Click("Gear1");
-            if (!details.Text.Contains("6–8")) throw new Exception("Touch ranges failed");
+            if (!details.Text.Contains(bounds)) throw new Exception("Touch ranges failed");
             Click("CloseBag");
             player.Build.CollectGold(2);
             Talk("Merchant");
@@ -933,14 +946,33 @@ public partial class MenuTest : Node
                         Click("AtlasCovenant");
                         if (player.Build.AtlasPoints != 7 || crypt.NextWaveSize != baseline + 2 ||
                             player.Build.ActiveAtlas != Atlas.None) throw new Exception("Atlas wave preview");
+                        Click("AtlasReach");
+                        Click("AtlasToll");
+                        Click("AtlasCollector");
+                        Click("AtlasCache");
+                        Click("AtlasInsight");
+                        Click("AtlasRelics");
+                        Click("AtlasVault");
+                        if (crypt.NextWaveSize != baseline + 6) throw new Exception("Vault wave cost");
                         Click("Backtopassives");
                         Escape();
                         Talk("Caller");
                         Click("StartWave");
-                        if (crypt.Remaining != baseline + 2 || player.Build.ActiveAtlas.ArrivalRank(0) != MonsterRank.Rare)
+                        if (crypt.Remaining != baseline + 6 || player.Build.ActiveAtlas.ArrivalRank(0) != MonsterRank.Rare)
                             throw new Exception("Atlas wave activation");
                         if (!crypt.Endless || crypt.Wave != 16 || player.Build.ResistancePenalty != 60 ||
                             Crypt.GuardianName(20) == null) throw new Exception("Endless transition");
+                        var unknown = new Gear("Unknown", GearSlot.Ring, new(), Quality.Magic) { Identified = false };
+                        int coins = player.Build.Gold;
+                        var atlasDrop = new LootDrop { Position = player.Position + new Vector2(300, 0), Contents = new Loot(5, unknown) };
+                        crypt.AddChild(atlasDrop);
+                        atlasDrop._PhysicsProcess(.4);
+                        if (player.Build.Gold != coins + 5 || atlasDrop.IsQueuedForDeletion() || unknown.Identified)
+                            throw new Exception("Collector should leave distant gear alone");
+                        atlasDrop.Position = player.Position + new Vector2(90, 0);
+                        atlasDrop._PhysicsProcess(.1);
+                        if (!unknown.Identified || !player.Build.Items.Contains(unknown) || player.Build.Gold != coins + 5)
+                            throw new Exception("Atlas pickup radius or identification");
                         CheckSpecialists(crypt, player);
                         player.Health.SetCurrent(0);
                         break;

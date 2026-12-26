@@ -14,23 +14,21 @@ public sealed partial class CharacterBuild
 
     public void SwapHands()
     {
-        if (BlockedReserve != null || !CanReturnHandGems) return;
+        if (BlockedReserve != null) return;
         foreach (var hand in new[] { GearSlot.Weapon, GearSlot.Offhand })
         {
             _reserve.Remove(hand, out var next);
             if (_equipped.Remove(hand, out var current))
             {
-                Skills.Release(current);
                 _reserve[hand] = current;
             }
             if (next != null) _equipped[hand] = next;
         }
+        Skills.EquipmentChanged();
         SecondSet = !SecondSet;
         Recalculate();
     }
 
-    public bool CanReturnHandGems => UsedSlots + new[] { GearSlot.Weapon, GearSlot.Offhand }
-        .Sum(hand => Worn(hand)?.Sockets.Count(g => g != null) ?? 0) <= Capacity;
 
     public int ResistancePenalty => ClearedMilestones * 20;
     public bool HandsFull => Worn(GearSlot.Weapon)?.TwoHanded == true;

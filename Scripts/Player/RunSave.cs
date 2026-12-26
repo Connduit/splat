@@ -5,7 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 
-internal sealed record SavedGear(string Name, GearSlot Slot, Quality Quality, int Level, bool Identified, GearRoll[] Rolls, FlaskKind Flask, int Charges, bool TwoHanded = false, GearAttribute? Attribute = null, WeaponType? Weapon = null, bool TypedDamage = false)
+internal sealed record SavedGear(string Name, GearSlot Slot, Quality Quality, int Level, bool Identified, GearRoll[] Rolls, FlaskKind Flask, int Charges, bool TwoHanded = false, GearAttribute? Attribute = null, WeaponType? Weapon = null, bool TypedDamage = false, int[]? SocketIndices = null)
 {
     public static SavedGear From(Gear g) => new(g.Name, g.Slot, g.Quality, g.RequiredLevel, g.Identified,
         g.Rolls.ToArray(), g.Flask, g.Charges, g.TwoHanded, g.Attribute, g.Weapon, true);
@@ -56,10 +56,14 @@ public sealed partial class CharacterBuild
     internal BuildSave Capture()
     {
         var gems = Skills.Owned.ToArray();
-        return new(Level, Experience, _learned.ToArray(), _items.Select(SavedGear.From).ToArray(),
-            _stash.Select(SavedGear.From).ToArray(), _equipped.ToDictionary(p => p.Key, p =>
+        SavedGear Pack(Gear gear) => SavedGear.From(gear) with
+        {
+            SocketIndices = gear.HasGems ? gear.Sockets.Select(g => Array.IndexOf(gems, g)).ToArray() : null
+        };
+        return new(Level, Experience, _learned.ToArray(), _items.Select(Pack).ToArray(),
+            _stash.Select(Pack).ToArray(), _equipped.ToDictionary(p => p.Key, p =>
                 new WornSave(SavedGear.From(p.Value), p.Value.Sockets.Select(g => Array.IndexOf(gems, g)).ToArray())),
-            _reserve.ToDictionary(p => p.Key, p => SavedGear.From(p.Value)), SecondSet,
+            _reserve.ToDictionary(p => p.Key, p => Pack(p.Value)), SecondSet,
             Enum.GetValues<Currency>().ToDictionary(c => c, c => Amount(c)), _stored,
             gems.Select(SavedGem.From).ToArray(), Enumerable.Range(0, SkillBook.Keys.Length).Select(i => Skills[i]).ToArray(),
             Enum.GetValues<Skill>().Where(Skills.Known).ToDictionary(s => s, Skills.Remaining),
@@ -79,9 +83,6 @@ public sealed partial class CharacterBuild
         bool resetPaths = ClassPoints < 0 || _learned.Any(PathLocked);
         if (resetPaths) _learned.RemoveWhere(i => i >= Tree.Count);
         _items.Clear();
-        _items.AddRange(state.Bag.Select(g => g.Restore()));
-        _stash.AddRange(state.Stash.Select(g => g.Restore()));
-        foreach (var (slot, gear) in state.Reserve) _reserve.Add(slot, gear.Restore());
         SecondSet = state.SecondSet;
         foreach (var (kind, count) in state.Funds) ChangeCurrency(kind, count);
         foreach (var (kind, count) in state.Stored) _stored[kind] = count;
@@ -89,6 +90,23 @@ public sealed partial class CharacterBuild
         foreach (var g in state.StoredGems ?? []) _storedGems.Add(Gem.Restore(g.Active, g.Modifier, g.Level, g.Experience));
         foreach (var gem in state.Gems)
             Skills.TransferSharedGem(Gem.Restore(gem.Active, gem.Modifier, gem.Level, gem.Experience), false);
+        Gear Unpack(SavedGear saved)
+        {
+            var gear = saved.Restore();
+            if (saved.SocketIndices is not { } indices) return gear;
+            for (int i = 0; i < Math.Min(indices.Length, gear.SocketCount); i++)
+            {
+                int index = indices[i];
+                if (index == -1) continue;
+                if ((uint)index >= Skills.Owned.Count || Skills.Socketed(Skills.Owned[index]) ||
+                    gear.Sockets.Contains(Skills.Owned[index])) throw new InvalidDataException("Invalid stored gem");
+                gear.Sockets[i] = Skills.Owned[index];
+            }
+            return gear;
+        }
+        foreach (var gear in state.Bag) _items.Add(Unpack(gear));
+        foreach (var gear in state.Stash) _stash.Add(Unpack(gear));
+        foreach (var (slot, gear) in state.Reserve) _reserve.Add(slot, Unpack(gear));
         foreach (var (slot, entry) in state.Equipped)
         {
             var item = entry.Gear.Restore();
@@ -106,7 +124,6 @@ public sealed partial class CharacterBuild
             foreach (var (slot, item) in _equipped.ToArray())
             {
                 if (item.MeetsAttribute(stats)) continue;
-                Skills.Release(item);
                 _equipped.Remove(slot);
                 if (BagFull && _stash.Count < StashCapacity) _stash.Add(item);
                 else _items.Add(item);

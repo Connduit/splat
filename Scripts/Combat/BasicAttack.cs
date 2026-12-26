@@ -6,6 +6,7 @@ public sealed record BasicAttack(DamageType Type, string Name, string Descriptio
 {
     public static readonly BasicAttack Sweep = new(DamageType.MeleePhysical, "Sweep", "Melee physical · nearby foes.", .4, 0, 78);
     public static readonly BasicAttack Pierce = new(DamageType.RangedPhysical, "Piercing Shot", "Bow · physical piercing arrow.", .45, 560, 23);
+    public static readonly BasicAttack Bolt = new(DamageType.Spell, "Arcane Bolt", "Wand · hits the first enemy in its path.", .65, 420, 18);
     public static readonly BasicAttack Burst = new(DamageType.Spell, "Arcane Burst", "Wand · magic blast at cursor.", .65, 420, 85);
 
     public static readonly BasicAttack Frostbolt = Pierce with { Name = "Frostbolt", Type = DamageType.Spell, Radius = 16 };
@@ -13,13 +14,13 @@ public sealed record BasicAttack(DamageType Type, string Name, string Descriptio
     public static readonly BasicAttack Cleave = Sweep with { Name = "Cleave", Range = 108, Radius = 108 };
     public static readonly BasicAttack Stab = Sweep with { Name = "Stab", Range = 88, Radius = 16 };
     public const float HalfArc = Mathf.Pi / 3;
-    public bool Line => this == Pierce || this == Frostbolt || this == Stab;
+    public bool Line => this == Bolt || this == Pierce || this == Frostbolt || this == Stab;
 
     public static BasicAttack For(Archetype role) => role switch
     {
         Archetype.Warrior => Sweep,
         Archetype.Ranger => Pierce,
-        Archetype.Mage => Burst,
+        Archetype.Mage => Bolt,
         _ => throw new System.ArgumentOutOfRangeException(nameof(role))
     };
 
@@ -41,7 +42,7 @@ public sealed record BasicAttack(DamageType Type, string Name, string Descriptio
         var point = mob.GlobalPosition;
         var origin = this == Burst || this == Rain ? end : player.GlobalPosition;
         if (this == Cleave && Mathf.Abs((end - origin).AngleTo(point - origin)) > HalfArc) return false;
-        if (this == Stab && (point - origin).Dot(end - origin) < 0) return false;
+        if ((this == Stab || this == Bolt) && (point - origin).Dot(end - origin) < 0) return false;
         var closest = Line
             ? Geometry2D.GetClosestPointToSegment(point, origin, end)
             : origin;

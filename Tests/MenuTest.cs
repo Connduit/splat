@@ -241,7 +241,7 @@ public partial class MenuTest : Node
                 { Keycode = Key.Escape, PhysicalKeycode = Key.Escape, Pressed = true }, true);
             var player = avatar.GetParent<Player>();
             if (TouchControls.Enabled) CheckTouch(main, player);
-            if (player.Attack != BasicAttack.Burst) throw new Exception("Mage default attack missing");
+            if (player.Attack != BasicAttack.Bolt) throw new Exception("Mage default attack missing");
             if (main.GetNode<Hollow>("Crypt/North").MaxHealth != 66 ||
                 main.GetNode<Hollow>("Crypt/East").Damage != 14)
                 throw new Exception("Difficulty or rank scaling failed");

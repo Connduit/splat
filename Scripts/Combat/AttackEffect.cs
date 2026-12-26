@@ -15,7 +15,7 @@ public partial class AttackEffect : Node2D
         if (_age >= 1) QueueFree();
         else
         {
-            Modulate = new Color(1,1,1,IsArrow ? Mathf.Min(1, (1-_age)*6) : 1-_age);
+            Modulate = new Color(1,1,1,IsArrow || Attack == BasicAttack.Bolt ? Mathf.Min(1, (1-_age)*6) : 1-_age);
             QueueRedraw();
         }
     }
@@ -43,6 +43,17 @@ public partial class AttackEffect : Node2D
 
     public override void _Draw()
     {
+        if (Attack == BasicAttack.Bolt)
+        {
+            float travel = Mathf.Min(1, _age * 1.14f);
+            var tip = Offset * travel + Vector2.Up * 18;
+            var tail = tip - Offset.LimitLength(32) * travel;
+            DrawLine(tail, tip, new Color("915aff90"), 8, true);
+            DrawLine(tail, tip, new Color("a6dfff"), 3, true);
+            DrawCircle(tip, 9, new Color("876aff66"), antialiased: true);
+            DrawCircle(tip, 4, Colors.White, antialiased: true);
+            return;
+        }
         if (Attack == BasicAttack.Rain)
         {
             DrawCircle(Offset, Attack.Radius, EffectColor("aedf71", .14f));

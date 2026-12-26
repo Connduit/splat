@@ -151,6 +151,7 @@ public partial class Player : CharacterBody2D
             _cooldown = Attack.Cooldown * 100 / (rate + Build.Effects.BasicSpeedBonus);
             if (Build.Effects[Trait.Volley] > 0) _cooldown *= .5;
             var end = Attack.EndPoint(this, _input.AimFor(-1));
+            end = Strike(Attack, end, Build.Damage, basic: true);
             if (Attack == BasicAttack.Sweep) SweepTime = .2;
             else
             {
@@ -160,7 +161,6 @@ public partial class Player : CharacterBody2D
                     Position = Position, Offset = end - GlobalPosition, Attack = Attack, ZIndex = 1
                 });
             }
-            Strike(Attack, end, Build.Damage, basic: true);
         }
 
         Build.TickTrinkets(delta);
@@ -179,12 +179,19 @@ public partial class Player : CharacterBody2D
         Move(_input.ReadDirection(MovementSpeed * (float)delta));
     }
 
-    private void Strike(BasicAttack attack, Vector2 end, int damage, bool basic = false, Skill? skill = null)
+    private Vector2 Strike(BasicAttack attack, Vector2 end, int damage, bool basic = false, Skill? skill = null)
     {
         var targets = GetParent().GetChildren().OfType<Hollow>().Where(mob =>
             !mob.IsQueuedForDeletion() && mob.Health.Current > 0 && attack.Hits(this, end, mob));
-        if (skill == Skill.Stab) targets = targets.OrderBy(mob => GlobalPosition.DistanceSquaredTo(mob.GlobalPosition)).Take(1);
+        if (attack == BasicAttack.Bolt || attack == BasicAttack.Stab)
+        {
+            var first = targets.MinBy(mob => GlobalPosition.DistanceSquaredTo(mob.GlobalPosition));
+            if (first == null) return end;
+            end = first.GlobalPosition;
+            targets = [first];
+        }
         DamageTargets(targets, attack, damage, basic, skill);
+        return end;
     }
 
     private void DamageTargets(IEnumerable<Hollow> targets, BasicAttack attack, int damage, bool basic, Skill? skill)

@@ -69,7 +69,7 @@ Press **C** to see attributes, combat stats and level progress. All heroes start
 - Every 5 DEX adds 1% evasion rating. Every 10 DEX adds 2% attack and cast speed.
 - Every 2 INT adds 1 mana and every 10 INT adds 1% maximum energy shield.
 
-Sweep and Piercing Shot use accuracy. Arcane Burst and active gems bypass accuracy. Normal enemy attacks can be evaded. Guardian and specialist spells require dodging or cover. Hit chance is accuracy / (accuracy + 10) and evade chance is evasion / (evasion + 1000). Fractional chances accumulate across hits. After armor, shield absorbs damage before life. Shield regenerates at 20% of maximum per second only while no enemy is pursuing or attacking you and at least two seconds have passed since you dealt or took damage.
+Sweep and Piercing Shot use accuracy. Arcane Bolt and active gems bypass accuracy. Normal enemy attacks can be evaded. Guardian and specialist spells require dodging or cover. Hit chance is accuracy / (accuracy + 10) and evade chance is evasion / (evasion + 1000). Fractional chances accumulate across hits. After armor, shield absorbs damage before life. Shield regenerates at 20% of maximum per second only while no enemy is pursuing or attacking you and at least two seconds have passed since you dealt or took damage.
 
 Press **I** to equip a main hand, offhand, helmet, body armor, gloves, boots, belt, amulet, two rings and five flasks. Equip two **1H** weapons to dual wield, or pair one with a shield. Both weapons contribute their full bonuses and have independent gem links. A **2H** weapon uses both hands and doubles the base damage range. Equipping it returns displaced gear to the backpack with its gems intact. A full backpack blocks the swap if both hands hold gear. All weapon types can drop, appear in Mara’s refreshed stock or be crafted at Bram. Rings and flasks fill empty slots first. The **Swap** button switches both hands between two sets, keeping their gems socketed. Only the active set grants bonuses.
 
@@ -170,7 +170,7 @@ Open the **Chest** between Mara and Bram. The 32-slot chest opens on the left an
 
 Every class starts with four empty slots and its basic right-click attack. Visit **Mara → Skills** to buy active skills with gold. Buy support gems under **Mara → Supports**. Search supports by name in the shop or the Gems panel. Hover a square icon for price, effect and compatible skills. Click to buy at Mara or select a stored copy in Gems. Each loose gem occupies a backpack slot. When loading older saves, excess loose gems and gems displaced by the smaller shield layout go to the chest if the backpack is full. Click one to select it for socketing. Open **G** and socket them in equipped gear. An active gem fills a free hotbar slot when socketed. Click a HUD slot (including an empty **+**) or use the key buttons in the shop to move or swap skills, or replace one when all four slots are filled. A replaced skill stays learned for this run. Reassignment keeps cooldowns intact.
 
-Base attack and cast rates start at 80% before Dexterity, gear and passive bonuses. Tap or hold **Q, E, R, F** to cast. Aim with the mouse. The HUD shows cooldowns and insufficient mana. Mana regenerates at 5 per second during play. Physical damage scales Sweep, Piercing Shot, Storm Lance, Rain of Arrows, Cleave and Stab. Spell damage scales Arcane Burst, Frost Nova, Frostbolt and Inferno. Wands, sceptres and staves roll spell damage and can roll cast speed. Other weapons roll physical damage and can roll attack speed. Existing move speed rolls keep their effect.
+Base attack and cast rates start at 80% before Dexterity, gear and passive bonuses. Tap or hold **Q, E, R, F** to cast. Aim with the mouse. The HUD shows cooldowns and insufficient mana. Mana regenerates at 5 per second during play. Physical damage scales Sweep, Piercing Shot, Storm Lance, Rain of Arrows, Cleave and Stab. Spell damage scales Arcane Bolt, Frost Nova, Frostbolt and Inferno. Wands, sceptres and staves roll spell damage and can roll cast speed. Other weapons roll physical damage and can roll attack speed. Existing move speed rolls keep their effect.
 
 | Skill | Gold | Mana | Cooldown | Effect |
 | --- | ---: | ---: | ---: | --- |
@@ -277,7 +277,7 @@ The first wave opens with three skeletal Hollows. Within 36 pixels, enemies imme
 | --- | --- | --- | --- |
 | Warrior | Sweep (melee physical) | All enemies within 78 pixels | 0.4 s |
 | Ranger | Piercing Shot (physical bow) | A line toward the cursor, up to 560 pixels | 0.45 s |
-| Mage | Arcane Burst (wand spell) | An 85-pixel radius at the cursor, up to 420 pixels away | 0.65 s |
+| Mage | Arcane Bolt (wand spell) | First enemy along the aim line, up to 420 pixels away | 0.65 s |
 
 At zero health the run ends. Use your Life or Hybrid flask before health reaches zero.
 

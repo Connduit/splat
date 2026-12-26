@@ -99,12 +99,13 @@ public partial class AttackTest : Node
                     player.Configure(Hero.Default with { Class = Archetype.Mage });
                     break;
                 case 74:
+                    near.Position = new(360,96);
                     Aim(player, far!.Position);
                     Aim(player, far!.Position, false);
                     break;
                 case 77:
-                    if (far != null || near.Health.Current != 10 || side.Health.Current != side.MaxHealth - 10 ||
-                        player.Build.Experience != 30) throw new Exception("Burst area or kill reward failed");
+                    if (far != null || near.Health.Current != 10 || side.Health.Current != side.MaxHealth ||
+                        player.Build.Experience != 30) throw new Exception("Single-target bolt or kill reward failed");
                     near.Position = new(0,-65);
                     break;
                 case 126:
@@ -117,7 +118,7 @@ public partial class AttackTest : Node
                     break;
                 case 180:
                     if (near.Health.Current != 10) throw new Exception("Attack crossed pillar");
-                    GD.Print("PASS piercing, repeat, burst, kill reward and pillar cover");
+                    GD.Print("PASS piercing, repeat, single-target bolt, kill reward and pillar cover");
                     GetTree().Quit();
                     break;
             }

@@ -575,8 +575,9 @@ public partial class MenuTest : Node
                     throw new Exception($"Wave restart failed {wave} {crypt.Wave} {crypt.Remaining} hp {player.Health.Current} gold {player.Build.Gold}");
             }
             Talk("Merchant");
-            Click("Auras");
-            if (!Find("LearnIronWard").TooltipText.Contains("25%")) throw new Exception("Missing reservation");
+            Click("Gems");
+            if (!Find("LearnFrost").IsVisibleInTree() || !Find("BuyThrift").IsVisibleInTree() ||
+                !Find("LearnIronWard").TooltipText.Contains("25%")) throw new Exception("Missing reservation");
             Click("Buy");
             if (player.Build.UseBank) throw new Exception("Bank must start disabled");
             Click("UseBank");
@@ -697,7 +698,7 @@ public partial class MenuTest : Node
             Click("Leave");
             foreach (var spare in player.Build.Items.TakeLast(3).ToArray()) player.Build.Transfer(spare, true);
             Talk("Merchant");
-            Click("Skills");
+            Click("Gems");
             foreach (var skill in Enum.GetValues<Skill>().Where(s => !SkillBook.IsAura(s)))
             {
                 var icon = Find("Learn" + skill);
@@ -718,7 +719,7 @@ public partial class MenuTest : Node
             if (!Find("SupportThrift").Disabled) throw new Exception("Support available for free");
             Press(Key.G);
             Talk("Merchant");
-            Click("Supports");
+            Click("Gems");
             var supportButton = Find("BuyThrift");
             if (supportButton.Size != new Vector2(58,58) || !supportButton.TooltipText.Contains("4 gold") ||
                 !supportButton.TooltipText.Contains(SkillBook.Description(Support.Thrift)))
@@ -789,7 +790,7 @@ public partial class MenuTest : Node
             if (player.Build.Skills[2] != Skill.Frost) throw new Exception("HUD assignment failed");
             player.Build.Skills.Equip(Skill.Frost, 0);
             Talk("Merchant");
-            Click("Skills");
+            Click("Gems");
             Click("LanceQ");
             if (player.Build.Skills.Effective(Skill.Lance).Mana != 5)
                 throw new Exception("Support lost during assignment");

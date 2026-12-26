@@ -109,7 +109,7 @@ public static class Crafting
                 [.. item.Rolls, resistance], item.TwoHanded, item.Attribute ?? GearAttribute.Str, item.Weapon);
         }
         Gear rolled;
-        do rolled = Roll(item.Slot, quality, random, item.RequiredLevel, item.TwoHanded, item.Attribute ?? GearAttribute.Str, item.Weapon);
+        do rolled = Roll(item.Slot, quality, random, item.RequiredLevel, item.TwoHanded, item.Attribute ?? GearAttribute.Str, item.Weapon, activeTrinket: item.ActiveTrinket);
         while (rolled.Bonus == item.Bonus);
         return Gear.FromRolls(item.Name, item.Slot, quality, item.RequiredLevel, rolled.Rolls, item.TwoHanded, item.Attribute ?? GearAttribute.Str, item.Weapon);
     }
@@ -125,7 +125,14 @@ public static class Crafting
         _ => $"Ember {type.ToString().ToLowerInvariant()}"
     };
 
-    public static Gear Roll(GearSlot slot, Quality quality, Random random, int level = 1, bool twoHanded = false, GearAttribute? attribute = null, WeaponType? weapon = null, FlaskKind? flaskKind = null)
+    public static string RelicName(GearAttribute stat) => stat switch
+    {
+        GearAttribute.Str => "Granite Heart",
+        GearAttribute.Dex => "Hawkeye Fang",
+        _ => "Astral Lens"
+    };
+
+    public static Gear Roll(GearSlot slot, Quality quality, Random random, int level = 1, bool twoHanded = false, GearAttribute? attribute = null, WeaponType? weapon = null, FlaskKind? flaskKind = null, bool activeTrinket = false)
     {
         int rarity = (int)quality;
         var kind = Base(slot);
@@ -202,6 +209,19 @@ public static class Crafting
                 Add(GearStat.Armor, 1, 2);
             if (kind == GearSlot.Trinket)
             {
+                if (activeTrinket)
+                {
+                    if (stat == GearAttribute.Str)
+                    {
+                        rolls.RemoveAll(r => r.Stat == GearStat.Armor);
+                        Add(GearStat.Armor, 3, 5);
+                    }
+                    else Add(stat == GearAttribute.Int ? GearStat.SpellDamage : GearStat.PhysicalDamage, 4, 7);
+                    rolls[^1] = rolls[^1] with { Kind = Affix.Implicit };
+                    var relic = Gear.FromRolls(RelicName(stat), slot, quality, level, rolls, attribute: stat);
+                    relic.ActiveTrinket = true;
+                    return relic;
+                }
                 var effect = stat switch
                 {
                     GearAttribute.Str => GearStat.LifeOnKill,

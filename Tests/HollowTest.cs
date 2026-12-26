@@ -48,6 +48,10 @@ public partial class HollowTest : Node
             hero.Learn(first);
             if (!hero.Learned(first) || hero.Points != 3 || hero.ClassPoints != 0 || hero.Available(first + 1))
                 throw new Exception("Class path wave gate or point cost");
+            if (role == Archetype.Warrior && hero.Armor != hero.Stats.Strength / 5 ||
+                role == Archetype.Mage && hero.SpellDamage != 10 + hero.UsableMana / 8 ||
+                role == Archetype.Ranger && hero.SpeedPercent != 100 + hero.Stats.Dexterity)
+                throw new Exception("Class scaling failed");
             hero.UpdateWaveProgress(9);
             if (hero.ClassPoints != 0) throw new Exception("Early second point");
             hero.UpdateWaveProgress(10);
@@ -554,8 +558,29 @@ public partial class HollowTest : Node
     private static void CheckShopAndSupports()
     {
         var random = new Random(53);
+        foreach (var stat in Enum.GetValues<GearAttribute>())
+        {
+            var wearer = new CharacterBuild();
+            var relic = new Stock(GearSlot.Trinket, stat, Active: true).Roll(1, random);
+            if (!wearer.Store(relic) || !wearer.Toggle(relic)) throw new Exception("Active trinket setup");
+            int phys = wearer.PhysicalDamage, spell = wearer.SpellDamage;
+            if (!wearer.UseTrinket(0) || wearer.UseTrinket(0) ||
+                stat == GearAttribute.Str && (wearer.Armor < 3 || wearer.Mitigate(100, IncomingDamage.Fire) != 60) ||
+                stat == GearAttribute.Dex && (phys <= 10 || wearer.PhysicalDamage != phys + 18) ||
+                stat == GearAttribute.Int && (spell <= 10 || wearer.SpellDamage != spell + 18))
+                throw new Exception("Trinket use or cooldown");
+            var loaded = new CharacterBuild();
+            loaded.Restore(wearer.Capture());
+            if (loaded.TrinketTime(stat) != 30 || loaded.Worn(GearSlot.Trinket)?.ActiveTrinket != true)
+                throw new Exception("Trinket save");
+            loaded.TickTrinkets(6);
+            if (loaded.PhysicalDamage != phys || loaded.SpellDamage != spell || loaded.UseTrinket(0) ||
+                loaded.Mitigate(100, IncomingDamage.Fire) != 100) throw new Exception("Active trinket expiry");
+            loaded.TickTrinkets(24);
+            if (!loaded.UseTrinket(0)) throw new Exception("Trinket cooldown did not end");
+        }
         var bases = Trade.Catalog.Values.SelectMany(group => group).ToArray();
-        if (bases.Select(stock => stock.Id).Distinct().Count() != 42 ||
+        if (bases.Select(stock => stock.Id).Distinct().Count() != 45 ||
             !Crafting.Bases.All(slot => bases.Any(stock => stock.Slot == slot)))
             throw new Exception("Merchant catalog incomplete");
         foreach (var stock in bases)

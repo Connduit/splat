@@ -22,14 +22,14 @@ public partial class PauseMenu : ColorRect
     private readonly Button[] _bindings = new Button[(int)Command.None];
     private readonly Button _category = new();
     private int _group;
-    private static readonly string[] Groups = ["Movement", "Skills & waves", "Flasks & utility", "Character", "Alternate keys"];
-    private static readonly int[] Starts = [0, 7, 14, 21, 25, 30];
+    private static readonly string[] Groups = ["Movement", "Skills & waves", "Flasks & utility", "Character", "Alternate keys & trinkets"];
+    private static readonly int[] Starts = [0, 7, 14, 21, 25, 32];
     private static readonly string[] Labels =
     [
         "Move up", "Move down", "Move left", "Move right", "Move to cursor", "Basic attack", "Interact",
         "Skill 1", "Skill 2", "Skill 3", "Skill 4", "Next wave", "Show / hide loot", "Loot filter",
         "Flask 1", "Flask 2", "Flask 3", "Flask 4", "Flask 5", "Inspect rolls", "Menu (also Esc)",
-        "Inventory", "Skill Tree", "Character stats", "Gems", "Move up", "Move down", "Move left", "Move right", "Next wave"
+        "Inventory", "Skill Tree", "Character stats", "Gems", "Move up", "Move down", "Move left", "Move right", "Next wave", "Trinket 1", "Trinket 2"
     ];
     private int _capture = -1;
     private bool _quit;

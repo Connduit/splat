@@ -62,8 +62,14 @@ public sealed partial class CharacterBuild
         }));
     }
 
-    public int Mitigate(int amount, IncomingDamage type) => Math.Max(1, type == IncomingDamage.Physical
-        ? amount - Armor : (amount * (100 - Resistance(type)) + 50) / 100);
+    public int Mitigate(int amount, IncomingDamage type)
+    {
+        int result = type == IncomingDamage.Physical ? amount - Armor : (amount * (100 - Resistance(type)) + 50) / 100;
+        if (type is IncomingDamage.Fire or IncomingDamage.Cold or IncomingDamage.Lightning && Effects[Trait.IronWall] > 0)
+            result -= Armor / 2;
+        if (Active(GearAttribute.Str)) result = result * 60 / 100;
+        return Math.Max(1, result);
+    }
 
     public const int StashCapacity = 32;
     private readonly List<Gear> _stash = new();

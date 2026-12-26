@@ -96,11 +96,19 @@ public partial class Player : CharacterBody2D
         if (damage <= 0 || Health.Current == 0) return;
         if (evadable && Avoid(ref _evadeCredit, Build.EvadeChance))
         {
+            if (Build.Effects[Trait.Sidestep] > 0)
+            {
+                Health.SetCurrent(Health.Current + Health.Maximum / 10);
+                Mana.SetCurrent(Mana.Current + 10);
+            }
             Mana.SetCurrent(Mana.Current + Build.Effects[Trait.EvadeMana]);
             return;
         }
         _rechargeDelay = 2;
-        int incoming = Build.Mitigate(damage, type) * 10;
+        int reduced = Build.Mitigate(damage, type);
+        if (Build.Effects[Trait.LastStand] > 0 && Health.Current * 2 <= Health.Maximum) reduced = reduced * 60 / 100;
+        if (Build.Effects[Trait.Spellguard] > 0 && Shield.Current > 0) reduced = reduced * 75 / 100;
+        int incoming = System.Math.Max(1, reduced) * 10;
         int absorbed = Mathf.Min(Shield.Current, incoming);
         Shield.SetCurrent(Shield.Current - absorbed);
         _shieldRemainder += absorbed;
@@ -114,8 +122,9 @@ public partial class Player : CharacterBody2D
         _rechargeDelay -= waiting;
         delta -= waiting;
         if (delta <= 0 || Shield.Current == Shield.Maximum) return;
-        foreach (var child in GetParent().GetChildren())
-            if (child is Hollow { Engaged: true }) return;
+        if (Build.Effects[Trait.Wardsmith] == 0)
+            foreach (var child in GetParent().GetChildren())
+                if (child is Hollow { Engaged: true }) return;
         _shieldCredit += delta * Shield.Maximum / 5;
         int amount = (int)_shieldCredit;
         Shield.SetCurrent(Shield.Current + amount);
@@ -140,6 +149,7 @@ public partial class Player : CharacterBody2D
         {
             int rate = Attack.Type == DamageType.Spell ? Build.CastRate : Build.AttackRate;
             _cooldown = Attack.Cooldown * 100 / (rate + Build.Effects.BasicSpeedBonus);
+            if (Build.Effects[Trait.Volley] > 0) _cooldown *= .5;
             var end = Attack.EndPoint(this, _input.AimFor(-1));
             if (Attack == BasicAttack.Sweep) SweepTime = .2;
             else
@@ -153,6 +163,7 @@ public partial class Player : CharacterBody2D
             Strike(Attack, end, Build.Damage, basic: true);
         }
 
+        Build.TickTrinkets(delta);
         Build.Skills.Tick(delta);
         _manaCredit += delta * (5 + Build.Effects[Trait.ManaRegen]);
         if (_manaCredit >= 1)
@@ -184,9 +195,18 @@ public partial class Player : CharacterBody2D
         int slayer = Level(Support.Slayer), siphon = Level(Support.Siphon);
         foreach (var mob in targets)
         {
-            if (basic && attack.Type != DamageType.Spell && Avoid(ref _missCredit, Stats.MissChance)) continue;
+            if (basic && Build.Effects[Trait.Marksman] == 0 && attack.Type != DamageType.Spell && Avoid(ref _missCredit, Stats.MissChance)) continue;
             var effects = Build.Effects;
             int hit = effects.Hit(damage, mob.Guardian != null, mob.Chilled, mob.Health.Current * 2 < mob.Health.Maximum);
+            if (effects[Trait.Rage] > 0) hit += hit * (Health.Maximum - Health.Current) / Health.Maximum;
+            if (effects[Trait.Kingslayer] > 0 && mob.Guardian != null && mob.Health.Current * 2 < mob.Health.Maximum) hit *= 2;
+            if (effects[Trait.Marksman] > 0 && basic) hit = hit * 130 / 100;
+            if (effects[Trait.Deadeye] > 0 && attack.Type != DamageType.MeleePhysical &&
+                GlobalPosition.DistanceSquaredTo(mob.GlobalPosition) > 200 * 200) hit = hit * 160 / 100;
+            if (effects[Trait.Skirmisher] > 0 && !GetRealVelocity().IsZeroApprox()) hit = hit * 140 / 100;
+            if (effects[Trait.Ambuscade] > 0 && mob.Health.Current == mob.Health.Maximum) hit *= 2;
+            if (effects[Trait.Surge] > 0 && attack.Type == DamageType.Spell && Mana.Current * 2 > Mana.Maximum) hit = hit * 160 / 100;
+            if (effects[Trait.Glacier] > 0 && mob.Chilled) Shield.SetCurrent(Shield.Current + 40);
             if (attack.Type == DamageType.MeleePhysical)
             {
                 if (effects[Trait.MeleeLeech] > 0) Health.SetCurrent(Health.Current + effects[Trait.MeleeLeech]);
@@ -201,11 +221,18 @@ public partial class Player : CharacterBody2D
             if (cull > 0 && mob.Health.Current * 2 < mob.Health.Maximum) hit = hit * (147 + 3 * cull) / 100;
             if (drain > 0) Health.SetCurrent(Health.Current + 2 + (drain - 1) / 3);
             if (basic && effects[Trait.Pact] > 0) Health.SetCurrent(Health.Current + 2);
+            if (effects[Trait.BloodPrice] > 0 && attack.Type == DamageType.MeleePhysical)
+                Health.SetCurrent(Health.Current + System.Math.Max(1, System.Math.Min(hit, mob.Health.Current) / 10));
+            if (basic && effects[Trait.SecondWind] > 0) Build.Skills.Tick(.25);
             if (rime > 0) mob.Chill(1.9 + .1 * rime);
-            else if (skill is Skill.Frost or Skill.Frostbolt || (basic && effects[Trait.Whiteout] > 0)) mob.Chill();
+            else if (effects[Trait.Frostbinder] > 0 || skill is Skill.Frost or Skill.Frostbolt || (basic && effects[Trait.Whiteout] > 0)) mob.Chill();
             if (basic) Mana.SetCurrent(Mana.Current + effects[Trait.ManaOnHit]);
-            _rechargeDelay = 2;
+            if (effects[Trait.Wardsmith] == 0) _rechargeDelay = 2;
+            if (effects[Trait.Execution] > 0 && attack.Type == DamageType.MeleePhysical && mob.Health.Current - hit <= mob.Health.Maximum / 5 ||
+                effects[Trait.DeepFreeze] > 0 && mob.Chilled && mob.Health.Current - hit <= mob.Health.Maximum / 4)
+                hit = mob.Health.Current;
             if (!mob.TakeHit(hit)) continue;
+            if (effects[Trait.Rhythm] > 0) Build.Skills.Tick(.4);
             Shield.SetCurrent(Shield.Current + 10 * Build.ShieldOnKill);
             Health.SetCurrent(Health.Current + Build.LifeOnKill);
             Mana.SetCurrent(Mana.Current + Build.ManaOnKill);
@@ -223,6 +250,7 @@ public partial class Player : CharacterBody2D
     internal void Cast(Skill skill, Vector2 aim)
     {
         if (!Build.Skills.TrySpend(skill, Mana)) return;
+        if (Build.Effects[Trait.SoulWard] > 0) Shield.SetCurrent(Shield.Current + Shield.Maximum / 10);
         int power = Build.Skills.Power(skill, Stats, Build.DamageFor(skill));
 
         var shape = skill switch

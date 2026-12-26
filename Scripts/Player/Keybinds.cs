@@ -7,7 +7,7 @@ public enum Command
     Up, Down, Left, Right, Move, Attack, Interact,
     Skill1, Skill2, Skill3, Skill4, Wave, Loot, Filter,
     Flask1, Flask2, Flask3, Flask4, Flask5, Ranges, Pause,
-    Inventory, Passives, Stats, Gems, AltUp, AltDown, AltLeft, AltRight, AltWave,
+    Inventory, Passives, Stats, Gems, AltUp, AltDown, AltLeft, AltRight, AltWave, Trinket1, Trinket2,
     None
 }
 
@@ -19,7 +19,7 @@ public static class Keybinds
         (long)Key.W, (long)Key.S, (long)Key.A, (long)Key.D, -(long)MouseButton.Left, -(long)MouseButton.Right, (long)Key.Space,
         (long)Key.Q, (long)Key.E, (long)Key.R, (long)Key.F, (long)Key.Enter, (long)Key.Z, (long)Key.L,
         (long)Key.Key1, (long)Key.Key2, (long)Key.Key3, (long)Key.Key4, (long)Key.Key5, (long)Key.Shift, (long)Key.Pause,
-        (long)Key.I, (long)Key.P, (long)Key.C, (long)Key.G, (long)Key.Up, (long)Key.Down, (long)Key.Left, (long)Key.Right, (long)Key.KpEnter
+        (long)Key.I, (long)Key.P, (long)Key.C, (long)Key.G, (long)Key.Up, (long)Key.Down, (long)Key.Left, (long)Key.Right, (long)Key.KpEnter, (long)Key.Key6, (long)Key.Key7
     ];
     private static long[] _codes = Defaults;
     public static long Code(InputEvent input) => input switch

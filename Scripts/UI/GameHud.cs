@@ -60,6 +60,22 @@ public partial class GameHud : Control
         TreeExiting += () => crypt.Filter.Changed -= UpdateLootHint;
         UpdateLootHint();
         var build = player.Build;
+        var relics = new Label { Position = new(24,102), Modulate = Gold, MouseFilter = MouseFilterEnum.Ignore };
+        relics.AddThemeConstantOverride("outline_size", 4);
+        AddChild(relics);
+        void UpdateTrinkets()
+        {
+            relics.Text = "";
+            for (int i = 0; i < 2; i++)
+            {
+                if (build.Worn(GearSlot.Trinket + i) is not { ActiveTrinket: true, Attribute: GearAttribute stat } item) continue;
+                double time = build.TrinketTime(stat);
+                string status = time > 24 ? $"Active {Mathf.CeilToInt(time - 24)}s" : time > 0 ? $"{Mathf.CeilToInt(time)}s" : "Ready";
+                relics.Text += $"[{Keybinds.Label(Command.Trinket1 + i)}] {item.Name} · {status}     ";
+            }
+        }
+        timer.Timeout += UpdateTrinkets;
+        UpdateTrinkets();
         if (TouchControls.Enabled)
         {
             identity.Hide();

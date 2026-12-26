@@ -226,6 +226,8 @@ public partial class Main : Node
             var player = _crypt.GetNode<Player>("Player");
             player.Build.UseFlask(action - Command.Flask1, player.Health, player.Mana);
         }
+        else if (action is Command.Trinket1 or Command.Trinket2)
+            _crypt.GetNode<Player>("Player").Build.UseTrinket(action - Command.Trinket1);
         else if (action == Command.Loot) _crypt.Filter.ToggleVisibility();
         else if (action == Command.Filter) _pause.OpenFilter();
         else if (action == Command.Pause) _pause.Open();

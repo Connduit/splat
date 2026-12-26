@@ -13,7 +13,7 @@ public partial class ServicePanel : ColorRect
     private readonly Label _message = new() { Position = new(35,488) };
     private Control _page = new();
     private Service _role;
-    private enum Mode { Buy, Sell, Skills, Supports, Recycle, Craft, Orbs, Gear, Gems, Sets, Auras }
+    private enum Mode { Buy, Sell, Recycle, Craft, Orbs, Gear, Gems, Sets }
     private Mode _mode;
     private TradeGroup _group;
     private int _shopLevel;
@@ -186,15 +186,11 @@ public partial class ServicePanel : ColorRect
         if (_role == Service.Merchant)
         {
             Heading("Mara   /   Trade");
-            Tabs(Mode.Buy, Mode.Sell, Mode.Skills, Mode.Supports, Mode.Auras);
-            if (_mode == Mode.Supports)
-            {
-                SupportShop();
-                return;
-            }
-            if (_mode is Mode.Skills or Mode.Auras)
+            Tabs(Mode.Buy, Mode.Sell, Mode.Gems);
+            if (_mode == Mode.Gems)
             {
                 SkillShop();
+                SupportShop();
                 return;
             }
             if (_mode == Mode.Buy)
@@ -275,11 +271,11 @@ public partial class ServicePanel : ColorRect
                 else _message.Text = Build.Funds < stock.Price ? "Not enough gold." : "Backpack full.";
             });
             AddIcon(buy, item.Slot, item);
-            string title = item.Slot == GearSlot.Flask ? item.Name : item.TypeLabel;
+            string title = item.Slot is GearSlot.Flask or GearSlot.Trinket ? item.Name : item.TypeLabel;
             if (item.Slot == GearSlot.Armor) title += " · " + item.Name.Split(' ')[^1];
             buy.Text = $"{title}\n{item.Requirements} · {stock.Price} gold";
             buy.AddThemeFontSizeOverride("font_size", 13);
-            buy.TooltipText = $"{item.Name} · {item.TypeLabel}\n{item.Requirements} · {stock.Price} gold\nRarity and modifiers revealed on purchase.";
+            buy.TooltipText = (item.ActiveTrinket ? "Activatable trinket\n" : "") + $"{item.Name} · {item.TypeLabel}\n{item.Requirements} · {stock.Price} gold\nRarity and modifiers revealed on purchase.";
         }
         var refill = ActionButton(_page, "BuyRefill", 35, 390, 220, () =>
         {
@@ -315,8 +311,8 @@ public partial class ServicePanel : ColorRect
 
     private void SupportShop()
     {
-        _page.AddChild(new Label { Position = new(35,102), Text = "Hover for price and effects. Click to buy. The number shows copies owned." });
-        SupportGrid.Populate(_page, new(35,132), 750, 325, _supportQuery, value => _supportQuery = value, (parent, support) =>
+        _page.AddChild(new Label { Position = new(35,260), Text = "SUPPORTS    ·    Hover for effects and price. Numbers show copies owned." });
+        SupportGrid.Populate(_page, new(35,288), 750, 175, _supportQuery, value => _supportQuery = value, (parent, support) =>
         {
             int cost = SkillBook.Price(support);
             var buy = SupportGrid.Icon(parent, "Buy", support, Build.Skills.Copies(support).Count(), () =>
@@ -330,18 +326,18 @@ public partial class ServicePanel : ColorRect
     private void SkillShop()
     {
         var book = Build.Skills;
-        _page.AddChild(new Label { Position = new(35,105), Text = "Click a gem to buy it. Open Gems to socket it in equipped gear." });
+        _page.AddChild(new Label { Position = new(35,105), Text = "SKILLS     ·     Hover for details and click to buy." });
+        _page.AddChild(new Label { Position = new(575,105), Text = "AURAS" });
         int skillIndex = 0;
-        foreach (var skill in SkillBook.SortedSkills)
+        foreach (var skill in SkillBook.SortedSkills.OrderBy(SkillBook.IsAura))
         {
-            if (SkillBook.IsAura(skill) != (_mode == Mode.Auras)) continue;
-            int x = 35 + skillIndex % 4 * 190;
-            int y = 150 + skillIndex++ / 4 * 155;
+            int x = 35 + skillIndex++ * 74 + (SkillBook.IsAura(skill) ? 16 : 0);
+            const int y = 134;
             var info = book.Effective(skill);
             var tint = SupportGrid.Tint(SkillBook.AttributeOf(skill));
             bool owned = book.Known(skill);
             bool socketed = book.Source(skill) != null;
-            var icon = ActionButton(_page, "Learn" + skill, x + 60, y, 58, () =>
+            var icon = ActionButton(_page, "Learn" + skill, x + 7, y, 58, () =>
             {
                 if (Build.BuySkill(skill)) Refresh($"{info.Name} added to backpack. Open Gems to socket it.");
             });
@@ -369,16 +365,15 @@ public partial class ServicePanel : ColorRect
             };
             void Caption(string text, int top, Color color)
             {
-                var label = new Label { Text = text, Position = new(x,top), Size = new(178,22),
+                var label = new Label { Text = text, Position = new(x,top), Size = new(72,20),
                     HorizontalAlignment = HorizontalAlignment.Center, Modulate = color };
-                label.AddThemeFontSizeOverride("font_size", 15);
+                label.AddThemeFontSizeOverride("font_size", 12);
                 _page.AddChild(label);
             }
-            Caption(info.Name, y + 62, tint);
-            if (socketed && SkillBook.IsAura(skill)) { Caption("Active · 25% reserved", y + 88, tint); continue; }
+            if (socketed && SkillBook.IsAura(skill)) { Caption("Active", y + 63, tint); continue; }
             if (!socketed)
             {
-                Caption(owned ? (book.Socketed(book.ActiveGem(skill)!) ? "In unequipped gear" : "In backpack") : $"{info.Price} gold", y + 88,
+                Caption(owned ? (book.Socketed(book.ActiveGem(skill)!) ? "In gear" : "In bag") : $"{info.Price} gold", y + 63,
                     !owned && icon.Disabled ? new Color("ee9282") : new Color("edc68e"));
                 continue;
             }
@@ -386,15 +381,15 @@ public partial class ServicePanel : ColorRect
             {
                 int index = i;
                 string key = Keybinds.Label(Command.Skill1 + i);
-                var button = ActionButton(_page, skill.ToString() + SkillBook.Keys[i], x + i*45, y + 89, 42, () =>
+                var button = ActionButton(_page, skill.ToString() + SkillBook.Keys[i], x + i%2*36, y + 62 + i/2*28, 34, () =>
                 {
                     book.Equip(skill, index);
                     Refresh($"{info.Name} assigned to {key}.");
                 }, book[index] == skill);
                 button.ClipText = true;
                 button.Text = button.TooltipText = key;
-                if (key.Length > 3) button.AddThemeFontSizeOverride("font_size", 10);
-                button.Size = new(42,34);
+                button.AddThemeFontSizeOverride("font_size", 11);
+                button.Size = new(34,26);
             }
         }
     }

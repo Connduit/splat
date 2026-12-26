@@ -284,7 +284,9 @@ public sealed class SkillBook(IReadOnlyDictionary<GearSlot, Gear> equipment, IEn
         if (links.HasFlag(Support.GreaterMultipleProjectiles)) mana += 4;
         if (links.HasFlag(Support.Focus)) cooldown *= 1.35;
         if (Effects[Trait.Starwell] > 0) mana = (mana * 5 + 3) / 4;
-        return info with { Mana = mana + 5 * Effects[Trait.Conduit],
+        mana += 5 * Effects[Trait.Conduit];
+        if (IsSpell(skill) && Effects[Trait.Weaver] > 0) mana = (mana + 1) / 2;
+        return info with { Mana = mana,
             Cooldown = cooldown * Effects.Cooldown / (IsSpell(skill) ? CastRate : AttackRate) };
     }
 

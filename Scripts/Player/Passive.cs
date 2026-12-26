@@ -7,7 +7,10 @@ public enum Trait
     HealthOnKill, ManaOnKill, ManaOnHit, SkillPower, Recovery, BossDamage,
     Bastion, Conduit, Pursuit, AllAttributes,
     Health, Mana, Shield, Fire, Cold, Lightning, Chaos, ChillDamage,
-    Pact, Starwell, Whiteout, Frenzy, Nightfall, Overrun, MeleeLeech, EvadeMana, ShieldOnKill, Evasion, SpellDamage, CastRate
+    Pact, Starwell, Whiteout, Frenzy, Nightfall, Overrun, MeleeLeech, EvadeMana, ShieldOnKill, Evasion, SpellDamage, CastRate,
+    Juggernaut, IronWall, LastStand, Rage, Execution, BloodPrice, Warlord, Kingslayer, Rhythm,
+    Scout, Sidestep, Windrunner, Marksman, Volley, Deadeye, Skirmisher, SecondWind, Ambuscade,
+    Arcanist, Surge, Weaver, Frostbinder, Glacier, DeepFreeze, Wardsmith, SoulWard, Spellguard
 }
 
 public sealed record Passive(string Name, string Summary, Trait Effect, int Value, string Detail = "")
@@ -331,65 +334,65 @@ public static class ClassPassives
 
     private static readonly Passive[] Warrior =
     [
-        new("Juggernaut", "+5 STR", Trait.Strength, 5),
-        new("Steel Skin", "+2 armor", Trait.Armor, 2),
-        new("Endurance", "+10 life", Trait.Health, 10),
-        new("Iron Wall", "+4 armor", Trait.Armor, 4),
-        new("Last Stand", "+25 life", Trait.Health, 25),
+        new("Juggernaut", "STR grants armor", Trait.Juggernaut, 1, "+5 STR. Gain 1 armor per 5 STR."),
+        new("Steel Skin", "+5 armor", Trait.Armor, 5),
+        new("Endurance", "+30 life", Trait.Health, 30),
+        new("Iron Wall", "Armor vs elements", Trait.IronWall, 1, "Half your armor also blocks fire, cold and lightning damage after resistances."),
+        new("Last Stand", "Low life protection", Trait.LastStand, 1, "Take 40% less damage while at or below half life."),
 
-        new("Berserker", "+2 phys dmg", Trait.Damage, 2),
-        new("Frenzied Blows", "+12% attack speed", Trait.AttackRate, 12),
-        new("Bloodlust", "+3 life per kill", Trait.HealthOnKill, 3),
-        new("Skullsplitter", "+5 phys dmg", Trait.Damage, 5),
-        new("Blood Price", "+1 life per melee hit", Trait.MeleeLeech, 1),
+        new("Berserker", "Rage from lost life", Trait.Rage, 1, "Deal 1% more hit damage per 1% missing life."),
+        new("Frenzied Blows", "+30% attack speed", Trait.AttackRate, 30),
+        new("Bloodlust", "+6 life per kill", Trait.HealthOnKill, 6),
+        new("Skullsplitter", "Execute at 20%", Trait.Execution, 1, "Melee hits kill enemies left at 20% life or less, including guardians."),
+        new("Blood Price", "Melee life steal", Trait.BloodPrice, 1, "Recover 10% of melee damage dealt as life, minimum 1 per hit."),
 
-        new("Warlord", "+6% skill power", Trait.SkillPower, 6),
-        new("Siege", "+15% boss damage", Trait.BossDamage, 15),
-        new("War Cry", "+3 mana per kill", Trait.ManaOnKill, 3),
-        new("Kingslayer", "+30% boss damage", Trait.BossDamage, 30),
-        new("Battle Rhythm", "−15% cooldown", Trait.Recovery, 15)
+        new("Warlord", "Armor fuels attacks", Trait.Warlord, 1, "Gain physical damage equal to your armor."),
+        new("Siege", "+40% boss damage", Trait.BossDamage, 40),
+        new("War Cry", "+8 mana per kill", Trait.ManaOnKill, 8),
+        new("Kingslayer", "Boss execution", Trait.Kingslayer, 1, "Double damage to guardians below half life."),
+        new("Battle Rhythm", "Kills hasten skills", Trait.Rhythm, 1, "Each kill removes 0.4 seconds from all skill cooldowns.")
     ];
 
     private static readonly Passive[] Ranger =
     [
-        new("Scout", "+5 DEX", Trait.Dexterity, 5),
-        new("Footwork", "+40 evasion", Trait.Evasion, 40),
-        new("Trailblazer", "+10% move speed", Trait.Speed, 10),
-        new("Sidestep", "+8 mana per evade", Trait.EvadeMana, 8),
-        new("Windrunner", "+100 evasion", Trait.Evasion, 100),
+        new("Scout", "DEX grants speed", Trait.Scout, 1, "+5 DEX. Gain 1% move speed per point of DEX."),
+        new("Footwork", "+250 evasion", Trait.Evasion, 250),
+        new("Trailblazer", "+25% move speed", Trait.Speed, 25),
+        new("Sidestep", "Heal on evade", Trait.Sidestep, 1, "Evading restores 10% of maximum life and 10 mana."),
+        new("Windrunner", "Speed to evasion", Trait.Windrunner, 1, "Gain 8 evasion per 1% move speed above base."),
 
-        new("Marksman", "+2 phys dmg", Trait.Damage, 2),
-        new("Quick Draw", "+15% attack speed", Trait.AttackRate, 15),
-        new("Quarry", "+15% boss damage", Trait.BossDamage, 15),
-        new("Volley", "+25% attack speed", Trait.AttackRate, 25),
-        new("Deadeye", "+35% boss damage", Trait.BossDamage, 35),
+        new("Marksman", "Perfect accuracy", Trait.Marksman, 1, "Basic attacks cannot miss and deal 30% more damage."),
+        new("Quick Draw", "+30% attack speed", Trait.AttackRate, 30),
+        new("Quarry", "+40% boss damage", Trait.BossDamage, 40),
+        new("Volley", "Rapid basics", Trait.Volley, 1, "Halve basic attack cooldown."),
+        new("Deadeye", "Long range shots", Trait.Deadeye, 1, "Ranged hits deal 60% more damage beyond 200 units."),
 
-        new("Skirmisher", "+8% skill power", Trait.SkillPower, 8),
-        new("Momentum", "+2 mana per hit", Trait.ManaOnHit, 2),
-        new("Quickstep", "−8% cooldown", Trait.Recovery, 8),
-        new("Second Wind", "+5 life per kill", Trait.HealthOnKill, 5),
-        new("Ambuscade", "+18% skill power", Trait.SkillPower, 18)
+        new("Skirmisher", "Mobile assault", Trait.Skirmisher, 1, "Deal 40% more damage while moving."),
+        new("Momentum", "+5 mana per basic hit", Trait.ManaOnHit, 5),
+        new("Quickstep", "−20% cooldown", Trait.Recovery, 20),
+        new("Second Wind", "Hit to recover", Trait.SecondWind, 1, "Basic hits remove 0.25 seconds from every skill cooldown."),
+        new("Ambuscade", "Double opening hit", Trait.Ambuscade, 1, "Double damage against enemies at full life.")
     ];
 
     private static readonly Passive[] Mage =
     [
-        new("Arcanist", "+5 INT", Trait.Intelligence, 5),
-        new("Deep Well", "+12 mana", Trait.Mana, 12),
-        new("Meditation", "+2 mana per sec", Trait.ManaRegen, 2),
-        new("Arcane Surge", "+20% skill power", Trait.SkillPower, 20),
-        new("Spellweaver", "−15% cooldown", Trait.Recovery, 15),
+        new("Arcanist", "Mana fuels spells", Trait.Arcanist, 1, "+5 INT. Gain 1 spell damage per 8 maximum mana before reservation."),
+        new("Deep Well", "+35 mana", Trait.Mana, 35),
+        new("Meditation", "+8 mana per sec", Trait.ManaRegen, 8),
+        new("Arcane Surge", "High mana burst", Trait.Surge, 1, "Spells deal 60% more damage above half usable mana after casting."),
+        new("Spellweaver", "Half spell costs", Trait.Weaver, 1, "Spells cost half mana, rounded up after supports."),
 
-        new("Frostbinder", "+10% vs chilled", Trait.ChillDamage, 10),
-        new("Ice Mantle", "+15% cold res", Trait.Cold, 15),
-        new("Brittle", "+15% vs chilled", Trait.ChillDamage, 15),
-        new("Glacier", "+20 shield", Trait.Shield, 20),
-        new("Deep Freeze", "+30% vs chilled", Trait.ChillDamage, 30),
+        new("Frostbinder", "All hits chill", Trait.Frostbinder, 1, "All hits chill enemies for 2 seconds."),
+        new("Ice Mantle", "+35% cold resistance", Trait.Cold, 35),
+        new("Brittle", "+35% vs chilled", Trait.ChillDamage, 35),
+        new("Glacier", "Chill to shield", Trait.Glacier, 1, "Hits against chilled enemies restore 4 energy shield."),
+        new("Deep Freeze", "Cull chilled foes", Trait.DeepFreeze, 1, "Kill chilled enemies left at 25% life or less after a hit."),
 
-        new("Wardsmith", "+8 shield", Trait.Shield, 8),
-        new("Runic Shell", "+12 shield", Trait.Shield, 12),
-        new("Null Field", "+12% chaos res", Trait.Chaos, 12),
-        new("Soul Ward", "+4 shield per kill", Trait.ShieldOnKill, 4),
-        new("Spellguard", "+25% chaos res", Trait.Chaos, 25)
+        new("Wardsmith", "Combat recharge", Trait.Wardsmith, 1, "Shield recharges during combat after 2 seconds without taking damage."),
+        new("Runic Shell", "+30 shield", Trait.Shield, 30),
+        new("Null Field", "+30% chaos resistance", Trait.Chaos, 30),
+        new("Soul Ward", "Shield on cast", Trait.SoulWard, 1, "Casting a skill restores 10% of maximum energy shield."),
+        new("Spellguard", "Shielded defense", Trait.Spellguard, 1, "Take 25% less damage while energy shield remains.")
     ];
 }
 
@@ -411,8 +414,8 @@ public sealed class PassiveEffects
     public Attributes Apply(Attributes stats)
     {
         int all = this[Trait.AllAttributes];
-        return new(stats.Strength + this[Trait.Strength] + 10 * this[Trait.Bastion] + all,
-            stats.Dexterity + this[Trait.Dexterity] + all, stats.Intelligence + this[Trait.Intelligence] + all);
+        return new(stats.Strength + 5 * this[Trait.Juggernaut] + this[Trait.Strength] + 10 * this[Trait.Bastion] + all,
+            stats.Dexterity + 5 * this[Trait.Scout] + this[Trait.Dexterity] + all, stats.Intelligence + 5 * this[Trait.Arcanist] + this[Trait.Intelligence] + all);
     }
 
     public int MaxHealth(Attributes stats) => stats.MaxHealth + this[Trait.Health];

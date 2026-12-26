@@ -82,10 +82,18 @@ public sealed class Gear(string name, GearSlot slot, Bonus bonus, Quality qualit
             var lines = group.Select(roll => showRanges ? roll.ToString() : roll.Description);
             sections.Add($"── {heading} ──\n" + string.Join("\n", lines));
         }
+        if (ActiveTrinket) sections.Insert(0, UseText);
         if (Dawnforged) sections.Insert(0, SetText);
         return string.Join("\n\n", sections);
     }
 
+    public bool ActiveTrinket { get; internal set; }
+    public string UseText => "Use · " + (Attribute switch
+    {
+        GearAttribute.Str => "40% less damage taken",
+        GearAttribute.Dex => "+18 physical damage",
+        _ => "+18 spell damage"
+    }) + " for 6s (30s cooldown)";
     public bool Dawnforged { get; internal set; }
     public const string SetText = "Dawnforged · 2 pieces: +5 armor\n3 pieces: +10 physical and spell damage";
     public string Ranges => Modifiers(showRanges: true);
@@ -196,7 +204,7 @@ public sealed partial class CharacterBuild
     public PassiveEffects Effects => Skills.Effects;
     public event System.Action? StatsChanged;
     public event System.Action? LeveledUp;
-    public bool HasKeystone => _learned.Any(i => Node(i).Keystone);
+    public bool HasKeystone => _learned.Any(i => i < Tree.Count && Node(i).Keystone);
 
     private readonly Dictionary<GearSlot, Gear> _equipped = new();
     private readonly HashSet<int> _learned = new();
@@ -297,6 +305,34 @@ public sealed partial class CharacterBuild
 
     public int UsableMana => Effects.MaxMana(Stats) * (100 - Skills.Reservation) / 100;
 
+    // Cooldowns follow the effect so swapping copies cannot reset them.
+    private readonly double[] _trinketTimers = new double[3];
+    public double TrinketTime(GearAttribute stat) => _trinketTimers[(int)stat];
+    private bool Active(GearAttribute stat) => TrinketTime(stat) > 24 &&
+        _equipped.Values.Any(g => g.ActiveTrinket && g.Attribute == stat);
+
+    public bool UseTrinket(int index)
+    {
+        if ((uint)index >= 2 || Worn(GearSlot.Trinket + index) is not { ActiveTrinket: true, Attribute: GearAttribute stat }
+            || TrinketTime(stat) > 0) return false;
+        _trinketTimers[(int)stat] = 30;
+        Recalculate();
+        return true;
+    }
+
+    internal void TickTrinkets(double delta)
+    {
+        bool expired = false;
+        for (int i = 0; i < _trinketTimers.Length; i++)
+        {
+            double before = _trinketTimers[i];
+            if (before <= 0) continue;
+            _trinketTimers[i] = System.Math.Max(0, before - delta);
+            expired |= before > 24 && _trinketTimers[i] <= 24;
+        }
+        if (expired) Recalculate();
+    }
+
     private void Recalculate()
     {
         FlasksChanged?.Invoke();
@@ -313,14 +349,18 @@ public sealed partial class CharacterBuild
             return level > 0 ? amount + level - 1 : 0;
         }
         int power = (Buffs.HasFlag(WorldBuff.Might) ? 8 : 0) + (SetCount >= 3 ? 10 : 0);
-        SpellDamage = 10 + power + Aura(Skill.Mindfire, 4) + Effects[Trait.SpellDamage] + bonuses.Sum(b => b.SpellDamage);
-        PhysicalDamage = 10 + power + bonuses.Sum(b => b.PhysicalDamage) + Effects[Trait.Damage];
+        SpellDamage = 10 + (Active(GearAttribute.Int) ? 18 : 0) + power + Aura(Skill.Mindfire, 4) + Effects[Trait.SpellDamage] + bonuses.Sum(b => b.SpellDamage);
+        PhysicalDamage = 10 + (Active(GearAttribute.Dex) ? 18 : 0) + power + bonuses.Sum(b => b.PhysicalDamage) + Effects[Trait.Damage];
         Armor = Aura(Skill.IronWard, 3) + (Buffs.HasFlag(WorldBuff.Shelter) ? 5 : 0) + (SetCount >= 2 ? 5 : 0)
             + bonuses.Sum(b => b.Guard) + Effects[Trait.Armor] + 5 * Effects[Trait.Bastion];
+        Armor += Effects[Trait.Juggernaut] * (stats.Strength / 5);
         if (Effects[Trait.Nightfall] > 0) Armor = 0;
-        SpeedPercent = 100 + Aura(Skill.Windstep, 15) + (Buffs.HasFlag(WorldBuff.Swiftness) ? 20 : 0)
+        PhysicalDamage += Effects[Trait.Warlord] * Armor;
+        SpellDamage += Effects[Trait.Arcanist] * (Effects.MaxMana(stats) / 8);
+        SpeedPercent = 100 + Effects[Trait.Scout] * stats.Dexterity + Aura(Skill.Windstep, 15) + (Buffs.HasFlag(WorldBuff.Swiftness) ? 20 : 0)
             + bonuses.Sum(b => b.MoveSpeed) + Effects[Trait.Speed] - 25 * Effects[Trait.Bastion];
-        Evasion = stats.Evasion(bonuses.Sum(b => b.Evasion) + Effects[Trait.Evasion]);
+        Evasion = stats.Evasion(bonuses.Sum(b => b.Evasion) + Effects[Trait.Evasion]
+            + Effects[Trait.Windrunner] * 8 * System.Math.Max(0, SpeedPercent - 100));
         ShieldTenths = Effects.ShieldTenths(stats, bonuses.Sum(b => b.Shield));
         StatsChanged?.Invoke();
     }
@@ -415,7 +455,7 @@ public sealed partial class CharacterBuild
             }
             foreach (int next in ClassPassives.Neighbors(node))
             {
-                if (Node(next).Keystone && !Learned(next)) continue;
+                if (next < Tree.Count && Node(next).Keystone && !Learned(next)) continue;
                 if (towardTarget.TryAdd(next, node)) pending.Enqueue(next);
             }
         }
@@ -700,6 +740,7 @@ public sealed partial class CharacterBuild
 
     private void Replace(Gear item, Gear improved, int index)
     {
+        improved.ActiveTrinket = item.ActiveTrinket;
         improved.Dawnforged = item.Dawnforged;
         improved.Flask = item.Flask;
         improved.Charges = item.Charges;

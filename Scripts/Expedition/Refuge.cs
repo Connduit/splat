@@ -281,9 +281,11 @@ public partial class Refuge : Node
         _active = true;
         var b = _battle!;
         var r = b.Run;
-        Box(22, 20, 257, 68, "100e1ada");
+        Box(22, 20, 325, 68, "100e1ada");
         string title = r.Route switch { Route.Vigil => "The Vigil", Route.Vault => "Ash Vault", _ => "Eclipse" };
         Text($"{title}   ·   {r.Room + 1} / {r.Rooms}", 39, 28, 18, Gold);
+        var mobs = Text($"Mob level {b.MobLevel}", 220, 30, 15, Ice);
+        mobs.Name = "MobLevel";
         _status = Text("", 39, 55, 15);
 
         PlayerHud();
@@ -350,7 +352,7 @@ public partial class Refuge : Node
     {
         _xp.MaxValue = required;
         _xp.Value = current;
-        _xpText.Text = $"{(_battle == null ? "Character" : "Run")} XP   {current} / {required}";
+        _xpText.Text = $"Player level {_hero.Level}    ·    {(_battle == null ? "Character" : "Run")} XP   {current} / {required}";
     }
 
     private void UpdateHud()

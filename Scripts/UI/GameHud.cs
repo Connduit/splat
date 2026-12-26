@@ -246,22 +246,29 @@ public partial class GameHud : Control
         bar.AddChild(orb);
         var heading = AddText(orb, name.ToUpperInvariant(), shieldOwner == null ? 39 : 27, 12);
         var value = AddText(orb, "", shieldOwner == null ? 60 : 46, 17);
+        int total = pool.Maximum;
         void Refresh()
         {
+            total = shieldOwner?.Build.TotalMana ?? pool.Maximum;
             if (shieldOwner != null)
             {
                 int reserved = shieldOwner.Build.Skills.Reservation;
-                heading.Text = reserved == 0 ? "MANA" : $"{reserved}% reserved";
+                heading.Text = reserved == 0 ? "MANA" : $"{total - pool.Maximum} reserved";
+                orb.TooltipText = reserved == 0 ? "" :
+                    $"Mana   {pool.Current} / {total}\nReserved   {total - pool.Maximum} ({reserved}%)\nUsable maximum   {pool.Maximum}";
             }
-            value.Text = $"{pool.Current} / {pool.Maximum}";
+            value.Text = $"{pool.Current} / {total}";
             orb.QueueRedraw();
         }
         pool.Changed += Refresh;
         orb.TreeExiting += () => pool.Changed -= Refresh;
         Refresh();
-        orb.Draw += () => DrawOrb(orb, tint, (float)pool.Current / pool.Maximum);
+        orb.Draw += () => DrawOrb(orb, tint, (float)pool.Current / total, (float)pool.Maximum / total);
         if (shieldOwner == null) return;
 
+        // The total can change even when rounding leaves the usable maximum unchanged.
+        shieldOwner.Build.StatsChanged += Refresh;
+        orb.TreeExiting += () => shieldOwner.Build.StatsChanged -= Refresh;
         var shield = shieldOwner.Shield;
         var label = AddText(orb, "", 71, 12);
         label.Name = "EnergyShield";
@@ -298,13 +305,21 @@ public partial class GameHud : Control
         orb.DrawArc(center, radius, angle, Mathf.Pi / 2, 64, new Color("e2ffff"), 2, true);
     }
 
-    private static void DrawOrb(Control orb, Color tint, float fraction)
+    private static void DrawOrb(Control orb, Color tint, float fraction, float usable)
     {
         Vector2 center = new(62,62);
         orb.DrawCircle(center, 60, Ink);
         orb.DrawArc(center, 57, 0, Mathf.Tau, 96, Bronze, 3, true);
         orb.DrawArc(center, 52, 0, Mathf.Tau, 96, Gold, 1, true);
         const int radius = 49;
+        // The sealed cap stays fixed while the spendable liquid drains below it.
+        int boundary = radius - Mathf.RoundToInt(2 * radius * usable);
+        for (int y = -radius; y < boundary; y++)
+        {
+            float width = Mathf.Sqrt(radius * radius - y * y);
+            var slate = new Color("666372").Darkened(.35f * (boundary - y) / (2 * radius));
+            orb.DrawRect(new Rect2(62 - width, 62 + y, 2 * width, 1), y == boundary - 1 ? Gold : slate);
+        }
         int surface = radius - Mathf.RoundToInt(2 * radius * fraction);
         for (int y = surface; y < radius; y++)
         {

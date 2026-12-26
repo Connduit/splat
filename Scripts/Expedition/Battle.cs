@@ -57,12 +57,14 @@ public sealed partial class Battle
         Life.Resize(Hero.Health + (_build == null ? 0 : _build.Effects.MaxHealth(_build.Stats) - (_build.ExpeditionStats ?? Attributes.For(_build.Origin)).MaxHealth));
     }
 
+    public int MobLevel { get; }
     public bool Hard => Run.Route == Route.Eclipse;
     public event Action<string>? Cue;
     public Battle(Journey run, Profile hero, ResourcePool? life = null, CharacterBuild? build = null)
     {
         Run = run;
         Hero = hero;
+        MobLevel = hero.Level + run.Room;
         _build = build;
         _loot = new Random(run.Seed ^ (run.Room + 539));
         Life = life ?? new(hero.Health);
@@ -301,7 +303,7 @@ public sealed partial class Battle
         Run.Gold += Plan.Has(Atlas.Ransom) ? 2 * gold : gold;
         bool boss = hit.Kind == Kind.Warden;
         if (boss || _rng.Next(8) == 0)
-            Run.Loot.Add(Relic.Make(_rng, Hero.Level + Run.Room, boss && _rng.Next(3) == 0));
+            Run.Loot.Add(Relic.Make(_rng, MobLevel, boss && _rng.Next(3) == 0));
         if (_build == null) return;
         if (hit.Kind != Kind.Shade) Run.ExperienceBonus += 4 * Plan.Bonus(Atlas.Hunt, 20);
         if (_loot.Next(100) < Plan.Bonus(Atlas.Mint, 15)) Run.Gold++;

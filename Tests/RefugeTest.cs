@@ -51,6 +51,10 @@ public partial class RefugeTest : Node
                 if (_stage == 0 && (xp.Value != 22 || xp.MaxValue != 30) ||
                     _stage == 1 && (xp.Value != 0 || xp.MaxValue != 24))
                     throw new InvalidOperationException("Incorrect HUD XP");
+                if (!xp.GetChild<Label>(0).Text.StartsWith($"Player level {(_stage == 5 ? 2 : 1)} "))
+                    throw new InvalidOperationException("Incorrect permanent level on XP bar");
+                if (_stage == 1 && _game.FindChild("MobLevel", true, false) is not Label { Text: "Mob level 1" })
+                    throw new InvalidOperationException("Missing chamber level");
                 var bar = xp.GetParent<Control>();
                 var mana = bar.GetNode<Control>("Mana");
                 if (xp.Size.X != bar.Size.X || xp.Position.Y < mana.Position.Y + mana.Size.Y ||
@@ -183,6 +187,28 @@ public partial class RefugeTest : Node
                     _stage++;
                     break;
                 case 19:
+                    var owner = Find<Player>()!;
+                    var gear = owner.Build.Items[2];
+                    var book = owner.Build.Skills;
+                    book.Learn(Skill.IronWard);
+                    if (!owner.Build.Toggle(gear) || !book.Socket(gear, 0, book.ActiveGem(Skill.IronWard)!))
+                        throw new InvalidOperationException("Aura setup");
+                    var globe = _game.FindChildren("ActionBar", owned: false).OfType<Control>()
+                        .Single(b => b.IsVisibleInTree()).GetNode<Control>("Mana");
+                    int total = owner.Build.TotalMana;
+                    if (owner.Mana.Maximum != total * 75 / 100 || !globe.TooltipText.Contains("25%") ||
+                        globe.GetChild<Label>(0).Text != $"{total - owner.Mana.Maximum} reserved" ||
+                        globe.GetChild<Label>(1).Text != $"{owner.Mana.Current} / {total}")
+                        throw new InvalidOperationException("Missing mana reservation");
+                    _stage++;
+                    break;
+                case 20:
+                    var hero = Find<Player>()!;
+                    hero.Build.Skills.Remove(hero.Build.Worn(GearSlot.Armor)!, 0);
+                    if (hero.Mana.Maximum != hero.Build.TotalMana) throw new InvalidOperationException("Mana still reserved");
+                    _stage++;
+                    break;
+                case 21:
                     // Let the portal sound finish before shutting down the audio server.
                     if (Find<Feedback>()!.GetChildren().OfType<AudioStreamPlayer>().Any(p => p.Playing)) return;
                     File.Delete(_save);

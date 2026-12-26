@@ -306,7 +306,8 @@ public sealed partial class CharacterBuild
         return true;
     }
 
-    public int UsableMana => Effects.MaxMana(Stats) * (100 - Skills.Reservation) / 100;
+    public int TotalMana => Effects.MaxMana(Stats);
+    public int UsableMana => TotalMana * (100 - Skills.Reservation) / 100;
 
     // Cooldowns follow the effect so swapping copies cannot reset them.
     private readonly double[] _trinketTimers = new double[3];

@@ -186,15 +186,14 @@ public partial class ServicePanel : ColorRect
                     });
                     if (item != null)
                     {
-                        TrackGear(button, item);
                         AddIcon(button, item.Slot, item);
+                        button.TooltipText = "Modifiers are revealed in your backpack after purchase.";
                         button.AddThemeColorOverride("font_color", LootDrop.Tint(item.Quality));
                     }
                     if (item == null) button.Disabled = !Build.CanRefill;
                     var description = item == null ? "Refill all equipped flasks" :
                         $"{item.Name} · {item.Requirements} · {item.Quality} {item.TypeLabel}";
                     button.Text = $"{description}      /      {Trade.Price(stock)} gold";
-                    if (item != null) button.Text += $"\n{item.EffectiveBonus(_player.Stats).Description}";
                     button.AddThemeFontSizeOverride("font_size", 15);
                 }
                 var refresh = ActionButton(_page, "RefreshStock", 35, 392, 320, () =>
@@ -618,6 +617,8 @@ public partial class ServicePanel : ColorRect
             Placeholder = slot, Preview = true, MouseFilter = MouseFilterEnum.Ignore, FocusMode = FocusModeEnum.None
         };
         icon.Display(item, false);
+        // The parent button already announces the offer. Decorative icons must not reveal rolls.
+        icon.AccessibilityName = item?.Name ?? Crafting.Label(slot);
         button.AddChild(icon);
         button.ClipText = true;
         foreach (string state in new[] { "normal", "hover", "pressed", "hover_pressed" })

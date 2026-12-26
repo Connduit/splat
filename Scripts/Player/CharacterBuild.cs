@@ -480,7 +480,15 @@ public sealed partial class CharacterBuild
             foreach (var flask in Flasks) flask.Charges = Gear.MaxCharges;
             FlasksChanged?.Invoke();
         }
-        else _items.Add(Gear.FromRolls(item.Name, item.Slot, item.Quality, item.RequiredLevel, item.Rolls, item.TwoHanded, item.Attribute ?? GearAttribute.Str, item.Weapon));
+        else
+        {
+            _items.Add(item);
+            // Keep the advertised base and price, but roll the next copy independently.
+            var next = Crafting.Roll(item.Slot, item.Quality, System.Random.Shared, item.RequiredLevel,
+                item.TwoHanded, item.Attribute, item.Weapon);
+            _offers[stock] = Gear.FromRolls(item.Name, item.Slot, item.Quality, item.RequiredLevel,
+                next.Rolls, item.TwoHanded, item.Attribute ?? GearAttribute.Str, item.Weapon);
+        }
         Rewarded?.Invoke($"Bought {item?.Name ?? "flask refill"}  −{cost} gold");
         return true;
     }

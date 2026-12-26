@@ -705,15 +705,32 @@ public partial class MenuTest : Node
                 throw new Exception("Bulk sale failed");
             Click("Leave");
             Talk("Merchant");
+            void CheckHiddenOffers()
+            {
+                foreach (var stock in Enum.GetValues<Stock>())
+                {
+                    if (player.Build.Offer(stock) is not Gear offer) continue;
+                    var buy = Find("Buy" + stock);
+                    var icon = buy.GetNode<ItemSocket>("Icon");
+                    if (buy.Text.Contains('+') || buy.TooltipText.Contains('+') || icon.AccessibilityName != offer.Name ||
+                        !buy.Text.Contains(offer.Requirements) || !buy.Text.Contains($"{Trade.Price(stock)} gold"))
+                        throw new Exception("Vendor offer leaked stats or hid purchase details");
+                }
+            }
+            CheckHiddenOffers();
             var oldBlade = player.Build.Offer(Stock.Blade)!;
             int wallet = player.Build.Gold;
             Click("RefreshStock");
+            CheckHiddenOffers();
             var blade = player.Build.Offer(Stock.Blade)!;
             if (Find("BuyBlade").GetNode<ItemSocket>("Icon").Item != blade)
                 throw new Exception("Stale vendor icon");
             if (oldBlade.Bonus == blade.Bonus || player.Build.Gold != wallet - 5)
                 throw new Exception("Vendor refresh failed");
             Click("BuyBlade");
+            CheckHiddenOffers();
+            if (!player.Build.Items.Single().Identified || player.Build.Offer(Stock.Blade) == blade)
+                throw new Exception("Purchase did not reveal gear and restock the offer");
             if (player.Build.Items.Single().Weapon != blade.Weapon || player.Build.Items.Single().Bonus != blade.Bonus) throw new Exception("Wrong stock");
             Click("Leave");
             player.Build.Store(new Gear("Spare", GearSlot.Charm, new Bonus(Guard: 1)));

@@ -17,6 +17,7 @@ public partial class Refuge : Node
     private Battle? _battle;
     private Label _status = null!, _goal = null!;
     private ProgressBar _xp = null!;
+    private Label _xpText = null!;
     private Hideout? _home;
     private bool _visiting;
     private Relic? _stock;
@@ -287,7 +288,7 @@ public partial class Refuge : Node
     {
         var run = _battle?.Run;
         bool evolved = run?.Evolved == true;
-        var bar = new Control { Name = "ActionBar", Position = new(304, 579), Size = new(672, 124) };
+        var bar = new Control { Name = "ActionBar", Position = new(304, 563), Size = new(672, 150) };
         _panel.AddChild(bar);
         bar.Draw += () =>
         {
@@ -295,7 +296,10 @@ public partial class Refuge : Node
             bar.DrawRect(new(62, 16, 548, 104), new Color("906843"), false, 2);
             DrawSkill(bar, new(172, 58), new Color("ffa947"), evolved ? 3 : 1);
         };
-        _xp = GameHud.ExperienceBar(672);
+        _xp = GameHud.ExperienceBar((int)bar.Size.X);
+        _xp.Size = new(bar.Size.X, 22);
+        _xp.FillMode = (int)ProgressBar.FillModeEnum.BeginToEnd;
+        _xpText = GameHud.AddText(_xp, "", 0, 13);
         bar.AddChild(_xp);
         SetExperience(run?.XP ?? _hero.XP % Profile.LevelXP, run?.Threshold ?? Profile.LevelXP);
         GameHud.AddOrb(bar, "Life", _battle?.Life ?? _sheet.Health, 0, new Color("d32842"));
@@ -312,12 +316,12 @@ public partial class Refuge : Node
             bar.AddChild(slot);
             _skillKeys[i] = GameHud.AddText(slot, "", 39, 15);
         }
-        _attackKey = Text("", 441, 664, 13);
+        _attackKey = Text("", 441, 648, 13);
         _attackKey.Size = new(70, 22);
         _attackKey.HorizontalAlignment = HorizontalAlignment.Center;
         _attackKey.TooltipText = evolved ? "Triad" : "Bolt";
-        Box(604, 564, 72, 28, "100e16f7", "906843");
-        var level = Text($"LV  {run?.Level ?? _hero.Level}", 604, 568, 14, Gold);
+        Box(604, 548, 72, 28, "100e16f7", "906843");
+        var level = Text($"LV  {run?.Level ?? _hero.Level}", 604, 552, 14, Gold);
         level.Size = new(72, 20);
         level.HorizontalAlignment = HorizontalAlignment.Center;
         _goal = Text("", 400, 514, 17, Ice);
@@ -342,8 +346,7 @@ public partial class Refuge : Node
     {
         _xp.MaxValue = required;
         _xp.Value = current;
-        _xp.MouseFilter = Control.MouseFilterEnum.Pass;
-        _xp.TooltipText = $"{(_battle == null ? "Character" : "Run")} XP   {current} / {required}";
+        _xpText.Text = $"{(_battle == null ? "Character" : "Run")} XP   {current} / {required}";
     }
 
     private void UpdateHud()

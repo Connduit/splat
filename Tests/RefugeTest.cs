@@ -51,6 +51,12 @@ public partial class RefugeTest : Node
                 if (_stage == 0 && (xp.Value != 22 || xp.MaxValue != 30) ||
                     _stage == 1 && (xp.Value != 0 || xp.MaxValue != 24))
                     throw new InvalidOperationException("Incorrect HUD XP");
+                var bar = xp.GetParent<Control>();
+                var mana = bar.GetNode<Control>("Mana");
+                if (xp.Size.X != bar.Size.X || xp.Position.Y < mana.Position.Y + mana.Size.Y ||
+                    mana.Position.X < bar.Size.X / 2 || !mana.IsVisibleInTree() ||
+                    !xp.GetChild<Label>(0).Text.Contains($"{xp.Value} / {xp.MaxValue}"))
+                    throw new InvalidOperationException("Expected labeled XP across HUD below right mana orb");
                 var slots = _game.FindChildren("*", owned: false).OfType<SkillSlot>();
                 int offset = _stage == 1 ? SkillBook.Keys.Length : 0;
                 if (!slots.Where(s => s.IsVisibleInTree()).Select(s => s.Index)

@@ -97,6 +97,7 @@ public partial class Refuge : Node
         _battle = null;
         SyncProfile();
         _sheet.Mana.SetCurrent(_sheet.Mana.Maximum);
+        _sheet.Shield.SetCurrent(_sheet.Shield.Maximum);
         _home = new Hideout { Maps = _hero.Maps };
         _world = _home;
         AddChild(_home);
@@ -247,14 +248,20 @@ public partial class Refuge : Node
     private void Start(Route route)
     {
         Build.BeginWave();
+        _sheet.Health.SetCurrent(_sheet.Health.Maximum);
+        _sheet.Shield.SetCurrent(_sheet.Shield.Maximum);
         _sheet.Mana.SetCurrent(_sheet.Mana.Maximum);
         Enter(new(Random.Shared.Next(), route));
     }
 
-    private void Enter(Journey run, ResourcePool? life = null)
+    private void Enter(Journey run)
     {
         _world?.QueueFree();
-        _battle = new(run, _hero, life, Build) { Filter = _pause.Filter };
+        _battle = new(run, _hero, _sheet.Health, Build)
+        {
+            Filter = _pause.Filter,
+            ReceiveHit = (amount, type) => _sheet.TakeDamage(amount, type == IncomingDamage.Physical, type)
+        };
         _battle.Cue += _sound.Play;
         _world = new Node2D { YSortEnabled = true };
         AddChild(_world);
@@ -292,8 +299,8 @@ public partial class Refuge : Node
         _panel.AddChild(bar);
         bar.Draw += () =>
         {
-            bar.DrawRect(new(62, 16, 548, 104), new Color("100e16f2"));
-            bar.DrawRect(new(62, 16, 548, 104), new Color("906843"), false, 2);
+            bar.DrawRect(new(62, 0, 548, 124), new Color("100e16f2"));
+            bar.DrawRect(new(62, 0, 548, 124), new Color("906843"), false, 2);
             DrawSkill(bar, new(172, 58), new Color("ffa947"), evolved ? 3 : 1);
         };
         _xp = GameHud.ExperienceBar((int)bar.Size.X);
@@ -302,13 +309,14 @@ public partial class Refuge : Node
         _xpText = GameHud.AddText(_xp, "", 0, 13);
         bar.AddChild(_xp);
         SetExperience(run?.XP ?? _hero.XP % Profile.LevelXP, run?.Threshold ?? Profile.LevelXP);
-        GameHud.AddOrb(bar, "Life", _battle?.Life ?? _sheet.Health, 0, new Color("d32842"));
-        GameHud.AddOrb(bar, "Mana", _sheet.Mana, 548, new Color("237dea"));
+        GameHud.AddOrb(bar, "Life", _sheet.Health, 0, new Color("d32842"));
+        GameHud.AddOrb(bar, "Mana", _sheet.Mana, 548, new Color("237dea"), _sheet);
+        _refreshFlasks = GameHud.BindFlasks(bar, _sheet, 230);
         for (int i = 0; i < SkillBook.Keys.Length; i++)
         {
             var slot = new SkillSlot
             {
-                Name = $"Skill{i + 1}", Position = new(222 + i * 80, 35),
+                Name = $"Skill{i + 1}", Position = new(222 + i * 80, 58),
                 Size = new(62, 61), Player = _sheet, Index = i,
                 Assigned = () => { if (_home != null) Commit(Snapshot(_hero), () => { }); }
             };
@@ -320,10 +328,6 @@ public partial class Refuge : Node
         _attackKey.Size = new(70, 22);
         _attackKey.HorizontalAlignment = HorizontalAlignment.Center;
         _attackKey.TooltipText = evolved ? "Triad" : "Bolt";
-        Box(604, 548, 72, 28, "100e16f7", "906843");
-        var level = Text($"LV  {run?.Level ?? _hero.Level}", 604, 552, 14, Gold);
-        level.Size = new(72, 20);
-        level.HorizontalAlignment = HorizontalAlignment.Center;
         _goal = Text("", 400, 514, 17, Ice);
         _goal.Size = new(480, 26);
         _goal.HorizontalAlignment = HorizontalAlignment.Center;
@@ -379,6 +383,7 @@ public partial class Refuge : Node
         var r = b.Run;
         _walker.Speed = _sheet.MovementSpeed;
         b.Tick((float)delta, _walker.Position, _walker.AimDirection, Keybinds.Held(Command.Attack));
+        if (!r.Dead) _sheet.RechargeShield(delta, b.Enemies.Count > 0);
         if (!r.Dead && r.Choices == 0) TickSkills(b, delta);
         if (r.Dead)
         {
@@ -439,7 +444,7 @@ public partial class Refuge : Node
         var r = b.Run;
         if (!b.EnterGate(_walker.Position)) return;
         _sound.Play("gate");
-        if (!r.Secured) { Enter(r, b.Life); return; }
+        if (!r.Secured) { Enter(r); return; }
         var next = _hero.Extract(r);
         foreach (var gear in r.Gear) if (!Build.Pickup(gear)) break;
         foreach (var orb in r.Orbs) Build.CollectOrb(orb);

@@ -57,6 +57,11 @@ public partial class RefugeTest : Node
                     mana.Position.X < bar.Size.X / 2 || !mana.IsVisibleInTree() ||
                     !xp.GetChild<Label>(0).Text.Contains($"{xp.Value} / {xp.MaxValue}"))
                     throw new InvalidOperationException("Expected labeled XP across HUD below right mana orb");
+                if (!mana.GetNode<Label>("EnergyShield").IsVisibleInTree())
+                    throw new InvalidOperationException("Missing shield overlay");
+                for (int i = 0; i < 5; i++)
+                    if (!bar.GetNode<Button>($"Flask{i+1}").Text.StartsWith(Keybinds.Label(Command.Flask1 + i)))
+                        throw new InvalidOperationException("Missing flask binding");
                 var slots = _game.FindChildren("*", owned: false).OfType<SkillSlot>();
                 int offset = _stage == 1 ? SkillBook.Keys.Length : 0;
                 if (!slots.Where(s => s.IsVisibleInTree()).Select(s => s.Index)
@@ -84,6 +89,23 @@ public partial class RefugeTest : Node
                 case 3:
                     // Fast-forward the fight only. ExpeditionTest exercises the real combat loop.
                     var fight = Find<FieldView>()!.Fight;
+                    var sheet = Find<Player>()!;
+                    int life = fight.Life.Current;
+                    int shield = sheet.Shield.Current;
+                    fight.Hurt(5, IncomingDamage.Fire);
+                    if (sheet.Shield.Current >= shield || fight.Life.Current != life)
+                        throw new InvalidOperationException("Energy shield absorption");
+                    int damaged = sheet.Shield.Current;
+                    sheet.RechargeShield(4, true);
+                    if (sheet.Shield.Current != damaged) throw new InvalidOperationException("Recharge during combat");
+                    sheet.RechargeShield(4, false);
+                    if (sheet.Shield.Current <= damaged) throw new InvalidOperationException("Out of combat recharge");
+                    var flask = new Gear("Life flask", GearSlot.Flask, new()) { Flask = FlaskKind.Life };
+                    sheet.Build.Pickup(flask);
+                    fight.Life.SetCurrent(life - 10);
+                    _game._UnhandledKeyInput(new InputEventKey { Keycode = Key.Key1, Pressed = true });
+                    if (fight.Life.Current != life || flask.Charges != Gear.MaxCharges - Gear.ChargeCost)
+                        throw new InvalidOperationException("Flask hotkey");
                     fight.Enemies.Clear();
                     fight.Tick(4, Vector2.Zero, Vector2.Up, false);
                     fight.Enemies.Clear();
@@ -158,6 +180,11 @@ public partial class RefugeTest : Node
                     Interact("Eclipse");
                     if (Find<FieldView>()?.Fight.Run.Route != Route.Eclipse)
                         throw new InvalidOperationException("Map entry failed");
+                    _stage++;
+                    break;
+                case 19:
+                    // Let the portal sound finish before shutting down the audio server.
+                    if (Find<Feedback>()!.GetChildren().OfType<AudioStreamPlayer>().Any(p => p.Playing)) return;
                     File.Delete(_save);
                     File.Delete(_save + ".keys.display");
                     GD.Print("PASS hideout, portals, trade, recycling, pause, gate, extraction, passive, equip, socket, bank and reload");

@@ -15,6 +15,7 @@ public partial class Refuge
     private SharedChest _bank = null!;
     private bool _editing;
     private bool _closing;
+    private Action? _refreshFlasks;
     private Label? _attackKey;
     private int _skillOffset;
     private readonly SkillSlot[] _skillSlots = new SkillSlot[SkillBook.Keys.Length];
@@ -61,9 +62,9 @@ public partial class Refuge
     private void SyncProfile()
     {
         Build.ChangeCurrency(Currency.Gold, _hero.Gold - Build.Gold, false);
+        _sheet.ExtraLife = 7 * _hero.Vitality;
         Build.SyncExpedition(_hero.Level, _hero.XP, _hero.Mastery, _hero.Maps, _hero.Stats);
-        _sheet.Health.Resize(Build.Effects.MaxHealth(Build.Stats) + 7 * _hero.Vitality);
-        _sheet.Health.SetCurrent(_battle?.Life.Current ?? _sheet.Health.Maximum);
+        if (_battle == null) _sheet.Health.SetCurrent(_sheet.Health.Maximum);
     }
 
     private Profile Snapshot(Profile hero) => hero with
@@ -79,6 +80,7 @@ public partial class Refuge
         if (_active) _panel.Visible = _pause.ShowHud;
         if (_active && GodotObject.IsInstanceValid(_attackKey))
         {
+            _refreshFlasks?.Invoke();
             _attackKey!.Text = Keybinds.Label(Command.Attack);
             SelectSkillBar(Input.IsKeyPressed(Key.Ctrl), true);
         }
@@ -101,7 +103,6 @@ public partial class Refuge
 
     private void Edit(Action open)
     {
-        _sheet.Health.SetCurrent(_battle?.Life.Current ?? _sheet.Health.Maximum);
         _active = _visiting = false;
         _world!.ProcessMode = ProcessModeEnum.Disabled;
         _editing = true;

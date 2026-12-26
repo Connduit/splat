@@ -34,10 +34,13 @@ public partial class FieldView : Node2D
         foreach (var e in Fight.Enemies)
         {
             if (e.Windup <= 0) continue;
-            float t = e.Windup / (e.Kind == Kind.Shade ? .32f : .92f);
-            DrawCircle(e.Mark, e.Radius, new Color("ec33453f"));
-            DrawArc(e.Mark, e.Radius, 0, Mathf.Tau, 48, new Color("fc7c57"), 2, true);
-            DrawArc(e.Mark, e.Radius * t, 0, Mathf.Tau, 48, new Color("ffdaa2"), 2, true);
+            var color = e.Casting == EnemyAbility.MendPack ? new Color("77f599") :
+                HollowView.Tint(HollowPacks.DamageType(e.Casting));
+            DrawSetTransform(e.Point);
+            float charge = 1 - e.Windup / e.Duration;
+            HollowView.DrawWarnings(this, e.Warnings, color, new Color(color, .12f + charge * .28f));
+            DrawLine(new(-20,-59), new(-20 + 40 * charge,-59), color, 3);
+            DrawSetTransform(Vector2.Zero);
         }
         foreach (var drop in Fight.Drops)
         {

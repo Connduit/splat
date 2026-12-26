@@ -5,6 +5,15 @@ public enum EnemyAbility { Bell, Surge, Pyre, Mortar, Bolt, IceRing, Miasma, Men
 
 public static class HollowPacks
 {
+    public static IncomingDamage DamageType(EnemyAbility? attack) => attack switch
+    {
+        EnemyAbility.Bell or EnemyAbility.IceRing => IncomingDamage.Cold,
+        EnemyAbility.Surge or EnemyAbility.Bolt => IncomingDamage.Lightning,
+        EnemyAbility.Pyre or EnemyAbility.Mortar => IncomingDamage.Fire,
+        EnemyAbility.Miasma => IncomingDamage.Chaos,
+        _ => IncomingDamage.Physical
+    };
+
     private static readonly EnemyAbility[] Roles =
         [EnemyAbility.Mortar, EnemyAbility.Bolt, EnemyAbility.IceRing, EnemyAbility.Miasma, EnemyAbility.MendPack];
 

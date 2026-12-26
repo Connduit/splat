@@ -540,8 +540,7 @@ public sealed partial class CharacterBuild
             _sold.Clear();
             LeveledUp?.Invoke();
         }
-        foreach (var flask in Flasks) flask.Charges = System.Math.Min(Gear.MaxCharges, flask.Charges + 1);
-        FlasksChanged?.Invoke();
+        ChargeFlasks();
         Orb? overflow = null;
         int chance = 15 + 7 * tier + atlas.Bonus(Atlas.Tribute, 5) + atlas.Bonus(Atlas.Crown, 15);
         if ((guardian && atlas.Has(Atlas.Regicide)) || System.Random.Shared.Next(100) < chance)
@@ -754,6 +753,12 @@ public sealed partial class CharacterBuild
         Recalculate();
     }
 
+    internal void ChargeFlasks()
+    {
+        foreach (var flask in Flasks) flask.Charges = System.Math.Min(Gear.MaxCharges, flask.Charges + 1);
+        FlasksChanged?.Invoke();
+    }
+
     public bool UseFlask(int index, ResourcePool health, ResourcePool mana)
     {
         if ((uint)index >= FlaskSlots.Length || health.Current == 0 ||
@@ -774,6 +779,7 @@ public sealed partial class CharacterBuild
     private bool _expeditionBuffs;
     internal void SyncExpedition(int level, int xp, int mastery, bool maps, Attributes stats)
     {
+        Skills.UseSecondaryBar = true;
         ExpeditionStats = stats;
         Recalculate();
         _expeditionBuffs = maps;

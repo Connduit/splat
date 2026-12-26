@@ -183,8 +183,15 @@ public partial class GemView : Panel
             {
                 int key = i;
                 var bind = Choice($"Bind{skill}{i}", Keybinds.Label(Command.Skill1 + i), 370 + i*49, y, 44,
-                    () => { Book.Equip(skill, key); Refresh(); }, Book[i] == skill);
-                bind.TooltipText = bind.Text;
+                    () =>
+                    {
+                        int offset = Book.UseSecondaryBar && Input.IsKeyPressed(Key.Ctrl) ? SkillBook.Keys.Length : 0;
+                        Book.Equip(skill, key + offset);
+                        Refresh();
+                    }, Book[i] == skill);
+                if (Book.UseSecondaryBar && Book[i + SkillBook.Keys.Length] == skill)
+                    bind.Text = "Ctrl+" + bind.Text;
+                bind.TooltipText = Book.UseSecondaryBar ? "Click to assign or Ctrl-click for the second bar." : bind.Text;
                 bind.AddThemeFontSizeOverride("font_size", bind.Text.Length > 2 ? 10 : 12);
                 bind.Size = new(44,25);
             }

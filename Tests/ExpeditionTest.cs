@@ -18,6 +18,8 @@ public partial class ExpeditionTest : Node
             Movement();
             Combat();
             Automation();
+            LinkedSkills();
+            EnemySpells();
             Rewards();
             Campaign();
             GD.Print("PASS seeded rooms, pursuit, separation, projectiles, evolution, death, rewards, saves, crafting and campaign");
@@ -62,6 +64,63 @@ public partial class ExpeditionTest : Node
         }
         Check(grid.Enemies.All(e => e.Point.Length() < 48), "Pillar detour");
         Check(grid.Enemies[0].Point.DistanceTo(grid.Enemies[1].Point) > 15, "Separation");
+    }
+
+    private static void LinkedSkills()
+    {
+        var build = new CharacterBuild();
+        build.SyncExpedition(1, 0, 0, false, new(15, 15, 15));
+        build.CollectGold(100);
+        var armor = build.Items[2];
+        var book = build.Skills;
+        Check(build.Toggle(armor), "Equip body armor");
+        Skill[] skills = [Skill.Frost, Skill.Lance, Skill.Cleave, Skill.Stab, Skill.Inferno];
+        for (int i = 0; i < skills.Length; i++)
+            Check(build.BuySkill(skills[i]) && book.Socket(armor, i, book.ActiveGem(skills[i])!) &&
+                book[i] == skills[i], "Automatic bar assignment");
+        Check(build.BuySupport(Support.Haste) && book.Socket(armor, 5, book.Stored(Support.Haste)!), "Shared link");
+        var mana = new ResourcePool(200);
+        foreach (var skill in skills)
+            Check(book.Linked(skill).HasFlag(Support.Haste) && book.TrySpend(skill, mana), "Independent linked cast");
+        var weapon = build.Items[0];
+        Check(build.Toggle(weapon), "Equip one-hand weapon");
+        book.Remove(armor, 1);
+        book.Remove(armor, 2);
+        Check(book.Socket(weapon, 0, book.ActiveGem(Skill.Lance)!) &&
+            book.Socket(weapon, 1, book.ActiveGem(Skill.Cleave)!), "Two attacks in one weapon");
+        book.Tick(5);
+        Check(book.TrySpend(Skill.Lance, mana) && book.TrySpend(Skill.Cleave, mana), "Weapon casts");
+        book.Remove(armor, 0);
+        Check(book[0] == null && book[4] == Skill.Inferno && book.Linked(Skill.Stab) == Support.Haste,
+            "Removing one skill must preserve others");
+    }
+
+    private static void EnemySpells()
+    {
+        foreach (var ability in Enum.GetValues<EnemyAbility>())
+        {
+            var battle = new Battle(new(31, Route.Vigil), new());
+            battle.Enemies.Clear();
+            var caster = ability switch
+            {
+                EnemyAbility.Pyre => new Foe(Vector2.Zero, Kind.Warden, 50),
+                EnemyAbility.Surge => new Foe(Vector2.Zero, Kind.Warden, 50) { Phase = 1 },
+                EnemyAbility.Bell => new Foe(Vector2.Zero, Kind.Warden, 50) { Phase = 2 },
+                _ => new Foe(Vector2.Zero, Kind.Hexer, 50) { Special = ability }
+            };
+            caster.Cooldown = 0;
+            battle.Enemies.Add(caster);
+            var ally = new Foe(new(60, 0), Kind.Shade, 40) { HP = 10, Cooldown = 10 };
+            battle.Enemies.Add(ally);
+            var player = new Vector2(100, 0);
+            int life = battle.Life.Current;
+            battle.Tick(.01f, player, Vector2.Up, false);
+            Check(caster.Casting == ability && caster.Warnings.Length > 0 && battle.Life.Current == life,
+                $"Telegraph {ability}");
+            for (int tick = 0; tick < 90; tick++) battle.Tick(1f / 60, player, Vector2.Up, false);
+            Check(ability == EnemyAbility.MendPack ? ally.HP > 10 && battle.Life.Current == life :
+                battle.Life.Current < life, $"Resolve {ability}");
+        }
     }
 
     private static void Automation()

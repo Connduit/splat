@@ -8,6 +8,7 @@ public partial class Player : CharacterBody2D
     public Hero Character { get; private set; } = Hero.Default;
     public CharacterBuild Build { get; } = new();
     public Attributes Stats => Build.Stats;
+    internal int ExtraLife { get; set; }
     public Player()
     {
         Build.LeveledUp += () =>
@@ -17,7 +18,7 @@ public partial class Player : CharacterBody2D
         };
         Build.StatsChanged += () =>
         {
-            Health.Resize(Build.Effects.MaxHealth(Stats));
+            Health.Resize(Build.Effects.MaxHealth(Stats) + ExtraLife);
             Mana.Resize(Build.UsableMana);
             Shield.Resize(Build.ShieldTenths);
         };
@@ -116,15 +117,19 @@ public partial class Player : CharacterBody2D
         _shieldRemainder %= 10;
     }
 
-    private void RechargeShield(double delta)
+    internal void RechargeShield(double delta, bool? engaged = null)
     {
         double waiting = System.Math.Min(delta, _rechargeDelay);
         _rechargeDelay -= waiting;
         delta -= waiting;
         if (delta <= 0 || Shield.Current == Shield.Maximum) return;
         if (Build.Effects[Trait.Wardsmith] == 0)
-            foreach (var child in GetParent().GetChildren())
-                if (child is Hollow { Engaged: true }) return;
+        {
+            if (engaged == true) return;
+            if (engaged == null)
+                foreach (var child in GetParent().GetChildren())
+                    if (child is Hollow { Engaged: true }) return;
+        }
         _shieldCredit += delta * Shield.Maximum / 5;
         int amount = (int)_shieldCredit;
         Shield.SetCurrent(Shield.Current + amount);

@@ -7,14 +7,18 @@ namespace Expedition;
 public enum Kind { Shade, Hexer, Warden }
 public sealed class Foe(Vector2 point, Kind kind, int health)
 {
-    public Vector2 Point = point, Next, Mark;
+    public Vector2 Point = point, Next;
+    public EnemyAbility? Special;
+    public EnemyAbility? Casting;
+    public WarningZone[] Warnings = [];
+    public float Duration, Recovery;
+    public int Phase, Pulses;
     public readonly Kind Kind = kind;
     public readonly int Maximum = health;
     public int HP = health;
     public float Chill;
     public float Cooldown = .4f, Windup, Flash;
     public bool Enraged => Kind == Kind.Warden && HP <= Maximum / 2;
-    public float Radius => Kind switch { Kind.Warden => 94, Kind.Hexer => 52, _ => 37 };
 }
 public sealed class Missile(Vector2 point, Vector2 direction, int damage)
 {
@@ -44,6 +48,7 @@ public sealed partial class Battle
     private readonly CharacterBuild? _build;
     private readonly Random _loot;
     private Atlas Plan => _build?.ActiveAtlas ?? Atlas.None;
+    public Action<int, IncomingDamage>? ReceiveHit { get; init; }
     public LootFilter? Filter { get; init; }
     public void RefreshStats()
     {
@@ -69,6 +74,10 @@ public sealed partial class Battle
         Spawn(Vector2.Zero);
     }
 
+    private static readonly EnemyAbility[] Specialists =
+        [EnemyAbility.Mortar, EnemyAbility.Bolt, EnemyAbility.IceRing, EnemyAbility.Miasma, EnemyAbility.MendPack];
+    private int _specialist;
+
     private void Spawn(Vector2 player)
     {
         _arrival = 3.5f;
@@ -90,7 +99,10 @@ public sealed partial class Battle
                 health += Hard ? 12 : 0;
                 health = health * (100 + (int)Hero.Difficulty * 20 + Plan.Bonus(Atlas.Ransom, 25)
                     + Plan.Bonus(Atlas.Oath, 35) + (kind == Kind.Warden ? Plan.Bonus(Atlas.Regicide, 50) : 0)) / 100;
-                Enemies.Add(new(p, kind, health));
+                var foe = new Foe(p, kind, health);
+                if (kind == Kind.Hexer)
+                    foe.Special = Specialists[(int)(((uint)Run.Seed + Run.Room + _specialist++) % Specialists.Length)];
+                Enemies.Add(foe);
                 _incoming--;
                 break;
             }
@@ -116,19 +128,7 @@ public sealed partial class Battle
             if (Run.Dead) return;
             e.Flash -= dt;
             e.Chill -= dt;
-            if (e.Windup > 0)
-            {
-                e.Windup -= dt;
-                if (e.Windup <= 0 && player.DistanceTo(e.Mark) <= e.Radius && Map.Visible(e.Point, player))
-                    Hurt(e.Kind == Kind.Warden ? 25 : 10);
-            }
-            else if ((e.Cooldown -= dt) <= 0 && e.Point.DistanceTo(player) < (e.Kind == Kind.Shade ? 30 : 320)
-                     && Map.Visible(e.Point, player))
-            {
-                e.Mark = e.Kind == Kind.Shade ? e.Point : player;
-                e.Windup = e.Kind == Kind.Shade ? .32f : .92f;
-                e.Cooldown = e.Enraged ? .3f : e.Kind == Kind.Shade ? .75f : 1.6f;
-            }
+            Attack(e, player, dt);
         }
         if (Run.Dead) return;
         for (int i = GroundGear.Count - 1; i >= 0; i--)
@@ -170,13 +170,85 @@ public sealed partial class Battle
         return true;
     }
 
-    public void Hurt(int amount)
+    private bool CanHeal(Foe caster, Foe ally) => caster != ally && ally.HP < ally.Maximum &&
+        caster.Point.DistanceSquaredTo(ally.Point) <= 170 * 170 && Map.Visible(caster.Point, ally.Point);
+
+    private void Attack(Foe e, Vector2 player, float dt)
+    {
+        e.Recovery -= dt;
+        if (e.Windup > 0)
+        {
+            e.Windup -= dt;
+            if (e.Windup > 0) return;
+            if (e.Casting == EnemyAbility.MendPack)
+            {
+                foreach (var ally in Enemies)
+                    if (CanHeal(e, ally)) ally.HP = Math.Min(ally.Maximum, ally.HP + ally.Maximum / 4);
+            }
+            else if (Map.Visible(e.Point, player))
+            {
+                foreach (var zone in e.Warnings)
+                {
+                    if (!zone.Contains(player - e.Point)) continue;
+                    int damage = e.Kind == Kind.Warden ? 25 : e.Casting == EnemyAbility.Miasma ? 5 : 10;
+                    Hurt(damage, HollowPacks.DamageType(e.Casting));
+                    break;
+                }
+            }
+            if (e.Pulses > 0)
+            {
+                e.Pulses--;
+                e.Duration = e.Windup = .65f;
+            }
+            else e.Warnings = [];
+            return;
+        }
+        if ((e.Cooldown -= dt) > 0) return;
+        var delta = player - e.Point;
+        float distance = delta.Length();
+        EnemyAbility? attack = null;
+        if (e.Recovery <= 0 && e.Kind == Kind.Warden && distance <= 320 && Map.Visible(e.Point, player))
+        {
+            attack = (e.Phase++ % 3) switch
+            {
+                0 => EnemyAbility.Pyre,
+                1 => EnemyAbility.Surge,
+                _ => distance < 142 ? EnemyAbility.Bell : EnemyAbility.Pyre
+            };
+        }
+        else if (e.Recovery <= 0 && e.Special is EnemyAbility special)
+        {
+            if (special == EnemyAbility.MendPack)
+            {
+                foreach (var ally in Enemies)
+                    if (CanHeal(e, ally)) { attack = special; break; }
+            }
+            else if (distance <= (special == EnemyAbility.IceRing ? 168 : 320) &&
+                (special != EnemyAbility.IceRing || distance >= 62) && Map.Visible(e.Point, player))
+                attack = special;
+        }
+        if (attack == null && (distance > 32 || !Map.Visible(e.Point, player))) return;
+        e.Casting = attack;
+        e.Warnings = attack.HasValue ? WarningZone.Pattern(attack.Value, delta) :
+            [new WarningZone(Vector2.Zero, Vector2.Zero, 37)];
+        e.Duration = e.Windup = attack switch
+        {
+            null => .32f, EnemyAbility.MendPack => 1.4f, EnemyAbility.Bolt => .8f, _ => 1f
+        };
+        e.Pulses = attack == EnemyAbility.Miasma ? 2 : 0;
+        e.Cooldown = e.Enraged ? .3f : .75f;
+        if (attack != null) e.Recovery = e.Kind == Kind.Warden ? (e.Enraged ? 1.3f : 2.6f) :
+            attack == EnemyAbility.MendPack ? 6 : 4;
+    }
+
+    public void Hurt(int amount, IncomingDamage type = IncomingDamage.Physical)
     {
         if (Run.Dead || Run.Secured || _grace > 0) return;
         _grace = .45f;
         int hit = Math.Max(1, amount * (Hard ? 150 : 100) / 100 - 2 * Run.Rank(Gift.Ward));
         hit += (int)Hero.Difficulty * 2 + Plan.Bonus(Atlas.Crucible, 2) + Plan.Bonus(Atlas.Siege, 1);
-        Life.SetCurrent(Life.Current - (_build?.Mitigate(hit, IncomingDamage.Physical) ?? hit));
+        if (ReceiveHit != null) ReceiveHit(hit, type);
+        else Life.SetCurrent(Life.Current - (_build?.Mitigate(hit, type) ?? hit));
         if (Life.Current == 0) Run.Die();
         Cue?.Invoke("hurt");
     }
@@ -235,6 +307,7 @@ public sealed partial class Battle
         if (_loot.Next(100) < Plan.Bonus(Atlas.Mint, 15)) Run.Gold++;
         if (boss || _loot.Next(100) < 10 + Plan.Bonus(Atlas.Tribute, 5) + Plan.Bonus(Atlas.Crown, 15))
             Run.Orbs.Add((Orb)_loot.Next(Enum.GetValues<Orb>().Length));
+        _build.ChargeFlasks();
         Life.SetCurrent(Life.Current + _build.LifeOnKill);
         var gear = Loot.Roll((int)Hero.Difficulty, _loot, Hero.Level, Plan, boss).Item;
         if (gear != null) GroundGear.Add((hit.Point, gear, .35f));
@@ -268,6 +341,9 @@ public sealed partial class Battle
         foreach (var e in Enemies)
         {
             var dir = player.DistanceTo(e.Point) < 23 ? Vector2.Zero : Map.Direction(e.Point, player);
+            if (e.Special is EnemyAbility.Mortar or EnemyAbility.Bolt or EnemyAbility.Miasma or EnemyAbility.IceRing &&
+                player.DistanceTo(e.Point) < (e.Special == EnemyAbility.IceRing ? 130 : 235) && Map.Visible(e.Point, player))
+                dir = Vector2.Zero;
             var repel = Vector2.Zero;
             if (UseGrid)
             {

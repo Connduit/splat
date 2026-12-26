@@ -17,14 +17,7 @@ public partial class Hollow : CharacterBody2D
         MonsterRank.Rare => IncomingDamage.Chaos,
         _ => IncomingDamage.Physical
     };
-    public IncomingDamage SpecialType => Special switch
-    {
-        EnemyAbility.Bell or EnemyAbility.IceRing => IncomingDamage.Cold,
-        EnemyAbility.Surge or EnemyAbility.Bolt => IncomingDamage.Lightning,
-        EnemyAbility.Pyre or EnemyAbility.Mortar => IncomingDamage.Fire,
-        EnemyAbility.Miasma => IncomingDamage.Chaos,
-        _ => IncomingDamage.Physical
-    };
+    public IncomingDamage SpecialType => HollowPacks.DamageType(Special);
     public string? Title => Guardian ?? Special switch
     {
         EnemyAbility.Mortar => "Cinder lobber",

@@ -142,7 +142,7 @@ public partial class GameHud : Control
         AddOrb(bar, "Health", player.Health, 0, new Color("d32842"));
         AddOrb(bar, "Mana", player.Mana, 436, new Color("237dea"), player);
 
-        BindFlasks(bar, player);
+        BindingsChanged += BindFlasks(bar, player, 137);
         const string keys = SkillBook.Keys;
         for (int i = 0; i < keys.Length; i++)
         {
@@ -163,14 +163,16 @@ public partial class GameHud : Control
         }
     }
 
-    private void BindFlasks(Control bar, Player player)
+    internal static System.Action BindFlasks(Control bar, Player player, int left)
     {
         var buttons = new Button[CharacterBuild.FlaskSlots.Length];
         for (int i = 0; i < buttons.Length; i++)
         {
             int index = i;
-            var button = MenuStyle.ActionButton(bar, $"Flask{i+1}", 137 + 58*i, 5, 54,
+            var button = MenuStyle.ActionButton(bar, $"Flask{i+1}", left + 58*i, 5, 54,
                 () => player.Build.UseFlask(index, player.Health, player.Mana));
+            button.AddThemeStyleboxOverride("disabled", MenuStyle.Frame("191620", "534233"));
+            button.AddThemeColorOverride("font_disabled_color", new Color("c6b8a5"));
             button.ClipText = true;
             button.Size = new(54,48);
             button.FocusMode = FocusModeEnum.None;
@@ -205,6 +207,7 @@ public partial class GameHud : Control
                 var flask = player.Build.Worn(CharacterBuild.FlaskSlots[i]);
                 var button = buttons[i];
                 button.QueueRedraw();
+                button.Alignment = flask == null ? HorizontalAlignment.Center : HorizontalAlignment.Right;
                 button.Disabled = flask == null || flask.Charges < Gear.ChargeCost;
                 string hotkey = Keybinds.Label(Command.Flask1 + i);
                 button.AddThemeFontSizeOverride("font_size", hotkey.Length > 3 ? 8 : 11);
@@ -216,10 +219,10 @@ public partial class GameHud : Control
                 }));
             }
         }
-        BindingsChanged += Update;
         player.Build.FlasksChanged += Update;
-        TreeExiting += () => player.Build.FlasksChanged -= Update;
+        bar.TreeExiting += () => player.Build.FlasksChanged -= Update;
         Update();
+        return Update;
     }
 
     internal static Label AddText(Control parent, string text, int y, int size)

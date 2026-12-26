@@ -41,10 +41,15 @@ public partial class ShadeView : Node2D
             if (boss || Enemy.Kind == Kind.Hexer)
                 DrawPolyline([new(-12, -39), new(-9, -28), new(0, -36), new(9, -28), new(12, -39)], color, 3, true);
         }
+        if (Enemy.Special is EnemyAbility ability)
+        {
+            var tint = ability == EnemyAbility.MendPack ? new Color("77f599") : HollowView.Tint(HollowPacks.DamageType(ability));
+            HollowView.DrawCrest(this, ability, tint);
+        }
         if (Enemy.HP < Enemy.Maximum || boss)
         {
-            DrawRect(new(-14, -45, 28, 3), Colors.Black);
-            DrawRect(new(-14, -45, 28f * Enemy.HP / Enemy.Maximum, 3), color);
+            DrawRect(new(-14, -56, 28, 3), Colors.Black);
+            DrawRect(new(-14, -56, 28f * Enemy.HP / Enemy.Maximum, 3), color);
         }
     }
 }

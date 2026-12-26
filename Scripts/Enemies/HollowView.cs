@@ -13,7 +13,7 @@ public partial class HollowView : Node2D
         QueueRedraw();
     }
 
-    private static Color Tint(IncomingDamage type) => type switch
+    internal static Color Tint(IncomingDamage type) => type switch
     {
         IncomingDamage.Fire => new("ff793d"),
         IncomingDamage.Cold => new("66dfff"),
@@ -22,54 +22,59 @@ public partial class HollowView : Node2D
         _ => new("ff493b")
     };
 
-    private void DrawCrest(Color color)
+    internal static void DrawCrest(CanvasItem canvas, EnemyAbility? special, Color color)
     {
-        DrawSetTransform(new(0,-43));
-        switch (_mob.Special)
+        canvas.DrawSetTransform(new(0,-43));
+        switch (special)
         {
             case EnemyAbility.Mortar:
-                DrawColoredPolygon([new(-7,3),new(-5,-8),new(-1,-4),new(3,-13),new(7,1),new(0,6)],color);
+                canvas.DrawColoredPolygon([new(-7,3),new(-5,-8),new(-1,-4),new(3,-13),new(7,1),new(0,6)],color);
                 break;
             case EnemyAbility.Bolt:
-                DrawColoredPolygon([new(2,-11),new(-8,0),new(-1,0),new(-3,8),new(8,-4),new(2,-4)],color);
+                canvas.DrawColoredPolygon([new(2,-11),new(-8,0),new(-1,0),new(-3,8),new(8,-4),new(2,-4)],color);
                 break;
             case EnemyAbility.IceRing:
-                DrawPolyline([new(-14,5),new(-13,-6),new(-6,0),new(0,-10),new(6,0),new(13,-6),new(14,5)],color,3,true);
+                canvas.DrawPolyline([new(-14,5),new(-13,-6),new(-6,0),new(0,-10),new(6,0),new(13,-6),new(14,5)],color,3,true);
                 break;
             case EnemyAbility.Miasma:
-                for (int i = -1; i <= 1; i++) DrawCircle(new(i*9,i == 0 ? -5 : 1),4,color);
+                for (int i = -1; i <= 1; i++) canvas.DrawCircle(new(i*9,i == 0 ? -5 : 1),4,color);
                 break;
             case EnemyAbility.MendPack:
-                DrawLine(new(-8,-1), new(8,-1), color, 5);
-                DrawLine(new(0,-9), new(0,7), color, 5);
+                canvas.DrawLine(new(-8,-1), new(8,-1), color, 5);
+                canvas.DrawLine(new(0,-9), new(0,7), color, 5);
                 break;
         }
-        DrawSetTransform(Vector2.Zero);
+        canvas.DrawSetTransform(Vector2.Zero);
+    }
+
+    internal static void DrawWarnings(CanvasItem canvas, WarningZone[] zones, Color warning, Color fill)
+    {
+        foreach (var zone in zones)
+        {
+            if (zone.InnerRadius > 0)
+            {
+                canvas.DrawArc(zone.Start, (zone.InnerRadius + zone.Radius) / 2, 0, Mathf.Tau, 96, fill,
+                    zone.Radius - zone.InnerRadius, true);
+                canvas.DrawArc(zone.Start, zone.InnerRadius, 0, Mathf.Tau, 64, warning, 2, true);
+            }
+            else if (zone.Start != zone.End)
+            {
+                canvas.DrawLine(zone.Start, zone.End, fill, zone.Radius * 2);
+                var edge = (zone.End - zone.Start).Normalized().Orthogonal() * zone.Radius;
+                canvas.DrawLine(zone.Start + edge, zone.End + edge, warning, 2);
+                canvas.DrawLine(zone.Start - edge, zone.End - edge, warning, 2);
+            }
+            if (zone.InnerRadius == 0) canvas.DrawCircle(zone.Start, zone.Radius, fill);
+            canvas.DrawArc(zone.Start, zone.Radius, 0, Mathf.Tau, 64, warning, 2, true);
+            if (zone.Start != zone.End) canvas.DrawCircle(zone.End, zone.Radius, fill);
+        }
     }
 
     public override void _Draw()
     {
         var warning = _mob.Special == EnemyAbility.MendPack ? new Color("77f599") : Tint(_mob.SpecialType);
         var fill = new Color(warning, _mob.Pulsing ? .44f : .08f + .19f * _mob.Charge);
-        foreach (var zone in _mob.Warnings)
-        {
-            if (zone.InnerRadius > 0)
-            {
-                DrawArc(zone.Start, (zone.InnerRadius + zone.Radius) / 2, 0, Mathf.Tau, 96, fill,
-                    zone.Radius - zone.InnerRadius, true);
-                DrawArc(zone.Start, zone.InnerRadius, 0, Mathf.Tau, 64, warning, 2, true);
-            }
-            else if (zone.Start != zone.End)
-            {
-                DrawLine(zone.Start, zone.End, fill, zone.Radius * 2);
-                var edge = (zone.End - zone.Start).Normalized().Orthogonal() * zone.Radius;
-                DrawLine(zone.Start + edge, zone.End + edge, warning, 2);
-                DrawLine(zone.Start - edge, zone.End - edge, warning, 2);
-            }
-            if (zone.InnerRadius == 0) DrawCircle(zone.Start, zone.Radius, fill);
-            DrawArc(zone.Start, zone.Radius, 0, Mathf.Tau, 64, warning, 2, true);
-            if (zone.Start != zone.End) DrawCircle(zone.End, zone.Radius, fill);
-        }
+        DrawWarnings(this, _mob.Warnings, warning, fill);
         if (_mob.Striking)
             DrawArc(new(0,-14), 32, _mob.StrikeAngle - .75f, _mob.StrikeAngle + .75f,
                 20, new Color("ffc487"), 3, true);
@@ -104,7 +109,7 @@ public partial class HollowView : Node2D
             DrawCircle(eye, 2, ember);
             DrawLine(new(13*side,-24),new(20*side,_mob.WindingUp ? -40 : -11), bone, 4);
         }
-        DrawCrest(warning);
+        DrawCrest(this, _mob.Special, warning);
         if (_mob.Enraged) DrawArc(new(0,-22), 24, 0, Mathf.Tau, 32, ember, 2, true);
         if (_mob.Warnings.Length > 0)
             DrawLine(new(-20,-48), new(-20+40*_mob.Charge,-48), warning, 3);

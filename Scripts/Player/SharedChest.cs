@@ -100,6 +100,34 @@ public sealed class SharedChest
         return false;
     }
 
+    public bool CanBankChest => CanDeposit && ((_items.Count < CharacterBuild.StashCapacity && _build.Stash.Count > 0)
+        || _build.StoredGems.Count > 0 || Enum.GetValues<Currency>().Any(c => _build.Amount(c, true) > 0));
+
+    public bool BankChest()
+    {
+        if (!CanBankChest) return false;
+        int gearCount = Math.Min(_build.Stash.Count, CharacterBuild.StashCapacity - _items.Count);
+        int gemCount = _build.StoredGems.Count;
+        var deposits = Enum.GetValues<Currency>().ToDictionary(c => c, c => _build.Amount(c, true));
+        if (deposits.Any(p => p.Value > int.MaxValue - Count(p.Key)))
+        {
+            Error = "Bank currency limit reached. Nothing moved.";
+            return false;
+        }
+        _items.AddRange(_build.Stash.Take(gearCount));
+        _gems.AddRange(_build.StoredGems);
+        foreach (var (kind, amount) in deposits) _funds[kind] = Count(kind) + amount;
+        if (!Commit())
+        {
+            _items.RemoveRange(_items.Count - gearCount, gearCount);
+            _gems.RemoveRange(_gems.Count - gemCount, gemCount);
+            foreach (var (kind, amount) in deposits) _funds[kind] -= amount;
+            return false;
+        }
+        _build.FinishBankTransfer(gearCount);
+        return true;
+    }
+
     public bool MoveGear(Gear item, bool deposit)
     {
         if (deposit ? !_build.Items.Contains(item) || _items.Count >= CharacterBuild.StashCapacity :

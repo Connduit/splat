@@ -97,7 +97,7 @@ public static class Crafting
         if (orb == Orb.Regal)
         {
             int tier = GearRoll.RollTier(random, item.RequiredLevel);
-            var resistance = GearRoll.Roll(random, Resistance(random), 14 + tier, 20 + tier, tier);
+            var resistance = GearRoll.Roll(random, Resistance(random), 19 - tier, 25 - tier, tier);
             return Gear.FromRolls(item.Name, item.Slot, quality, item.RequiredLevel,
                 [.. item.Rolls, resistance], item.TwoHanded, item.Attribute ?? GearAttribute.Str, item.Weapon);
         }
@@ -126,7 +126,7 @@ public static class Crafting
         void Add(GearStat stat, int min, int max, int multiplier = 1)
         {
             int tier = GearRoll.RollTier(random, level);
-            int bonus = tier - 1;
+            int bonus = 4 - tier;
             rolls.Add(GearRoll.Roll(random, stat, (min + bonus) * multiplier, (max + bonus) * multiplier, tier));
         }
 

@@ -459,7 +459,7 @@ public partial class HollowTest : Node
     {
         static void Check(Gear item)
         {
-            if (item.Rolls.Any(r => r.Tier < 1 || r.Tier > GearRoll.TierAt(item.RequiredLevel) || r.Minimum >= r.Maximum || r.Value < r.Minimum || r.Value > r.Maximum) ||
+            if (item.Rolls.Any(r => r.Tier < GearRoll.BestTier(item.RequiredLevel) || r.Tier > 4 || r.Minimum >= r.Maximum || r.Value < r.Minimum || r.Value > r.Maximum) ||
                 item.Details.Contains(item.Quality.ToString()) || item.Ranges.Contains("Fixed") ||
                 !SavedGear.From(item).Restore().Rolls.SequenceEqual(item.Rolls))
                 throw new Exception($"Invalid gear ranges or display for {item.Name}");
@@ -477,7 +477,7 @@ public partial class HollowTest : Node
             var tiers = Enumerable.Range(0, 100).SelectMany(_ => Crafting.Roll(GearSlot.Weapon, Quality.Rare,
                 random, level, weapon: WeaponType.Sword).Rolls).GroupBy(r => r.Stat);
             foreach (var group in tiers.Where(g => g.Key is GearStat.PhysicalDamage or GearStat.AttackSpeed))
-                if (!group.Select(r => r.Tier).ToHashSet().SetEquals(Enumerable.Range(1, highest)))
+                if (!group.Select(r => r.Tier).ToHashSet().SetEquals(Enumerable.Range(5 - highest, highest)))
                     throw new Exception($"Incorrect tier pool at level {level}");
         }
         foreach (int level in new[] { 1, 5, 9, 13, 100 })
@@ -489,10 +489,15 @@ public partial class HollowTest : Node
             Check(item);
             if (Crafting.CanApply(item, Orb.Regal)) Check(Crafting.Reforge(item, Orb.Regal, random));
         }
+        var legacy = SavedGear.From(Gear.FromRolls("Legacy", GearSlot.Weapon, Quality.Common, 13,
+            [new(GearStat.PhysicalDamage, 7, 6, 8, 4)])) with { BestTierFirst = false };
+        var migrated = legacy.Restore();
+        if (migrated.Rolls.Single() is not { Value: 7, Tier: 1, Minimum: 6, Maximum: 8 } ||
+            SavedGear.From(migrated).Restore().Rolls.Single().Tier != 1) throw new Exception("Reversed legacy tier twice");
         var old = Gear.FromRolls("Old boots", GearSlot.Boots, Quality.Common, 9,
             [new(GearStat.Armor, 2, 2, 2, 0, Affix.Implicit)]);
         Check(old);
-        if (old.Rolls.Single() is not { Value: 2, Tier: 3 }) throw new Exception("Old roll migration failed");
+        if (old.Rolls.Single() is not { Value: 2, Tier: 2 }) throw new Exception("Old roll migration failed");
     }
 
     private static void CheckIdentification()

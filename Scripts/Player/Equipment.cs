@@ -182,6 +182,16 @@ public sealed partial class CharacterBuild
         ChangeCurrency(currency, change);
     }
 
+    internal void FinishBankTransfer(int gearCount)
+    {
+        foreach (var item in _stash.Take(gearCount))
+            foreach (var gem in item.Sockets.OfType<Gem>()) Skills.TransferSharedGem(gem, true);
+        _stash.RemoveRange(0, gearCount);
+        _storedGems.Clear();
+        _stored.Clear();
+        FundsChanged?.Invoke();
+    }
+
     internal void TransferSharedGear(Gear item, bool deposit)
     {
         if (deposit) _items.Remove(item);

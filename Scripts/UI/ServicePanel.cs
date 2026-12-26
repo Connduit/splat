@@ -488,6 +488,17 @@ public partial class ServicePanel : ColorRect
             if (!_vault.Available) return;
         }
         Tabs(Mode.Gear, Mode.Gems);
+        var bankChest = ActionButton(_page, "BankChest", 412, 15, 174, () =>
+        {
+            if (_vault.BankChest())
+                Refresh(Build.Stash.Count == 0 ? "Chest contents moved to bank." :
+                    $"Bank full. {Build.Stash.Count} gear items left in chest.");
+            else Refresh(_vault.Error);
+        });
+        bankChest.Text = "Chest → Bank";
+        bankChest.Disabled = !_vault.CanBankChest;
+        bankChest.TooltipText = !_vault.CanDeposit ? "Unlock after clearing a boss wave." :
+            "Move all chest currency, materials, gems and as much gear as fits directly to the bank.";
         if (_mode == Mode.Gems) { GemStorage(); return; }
         CurrencyStrip();
         var items = _shared ? _vault.Items : Build.Stash;

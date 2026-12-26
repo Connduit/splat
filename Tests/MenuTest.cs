@@ -151,9 +151,14 @@ public partial class MenuTest : Node
             build.CollectGold(20);
             if (!build.Toggle(armor) || !build.BuySkill(Skill.Frost) ||
                 !build.Skills.Socket(armor, 3, build.Skills.ActiveGem(Skill.Frost)!) ||
-                !build.Toggle(armor) || !bank.MoveGear(armor, true) || build.Skills.Known(Skill.Frost))
+                !build.Toggle(armor) || !build.Transfer(armor, true) || !build.BuySupport(Support.Thrift) ||
+                !build.MoveGem(build.Skills.Stored(Support.Thrift)!, true) || !bank.BankChest() ||
+                build.Skills.Known(Skill.Frost) || build.Stash.Count != 0 || build.StoredGems.Count != 0 ||
+                build.Amount(Currency.Iron, true) != 0 || bank.BankChest())
                 throw new Exception("Socketed bank deposit");
             var reopened = new SharedChest(crypt, build, path);
+            if (reopened.Count(Currency.Iron) != 6 + iron - 4 || reopened.Gems.Single().Modifier != Support.Thrift)
+                throw new Exception("Bank chest lost supplies or gems");
             var returned = reopened.Items.Single();
             if (!reopened.MoveGear(returned, false) || returned.Sockets[3]?.Active != Skill.Frost ||
                 !build.Toggle(returned) || build.Skills.Source(Skill.Frost) != returned)
@@ -791,7 +796,7 @@ public partial class MenuTest : Node
             if (((ItemSocket)Find("Withdraw0")).Item == null || ((ItemSocket)Find("Deposit0")).Item != null)
                 throw new Exception("Transfer did not refresh both panels");
             Click("Depositsupplies");
-            if (player.Build.Materials != default || player.Build.Stash.Count != 1)
+            if (!Find("BankChest").Disabled || player.Build.Materials != default || player.Build.Stash.Count != 1)
                 throw new Exception("Deposit failed");
             foreach (var currency in Enum.GetValues<Currency>())
                 if (FindChild(currency + "Icon", true, false) is not Control icon || !icon.IsVisibleInTree())
@@ -927,9 +932,14 @@ public partial class MenuTest : Node
                         CheckSpending(crypt, main.VaultPath + ".payments");
                         player.Build.Skills.Stored(Support.Rime)!.Gain(125);
                         Talk("Chest");
+                        Click("ChestScope");
                         Click("Deposit1");
-                        if (player.Build.Items.Contains(hidden)) throw new Exception("Gear deposit failed");
                         Click("DepositGold");
+                        Click("BankChest");
+                        if (player.Build.Stash.Count != 0 || player.Build.Amount(Currency.Gold, true) != 0 ||
+                            !Find("BankChest").Disabled) throw new Exception("Quick bank transfer failed");
+                        Click("ChestScope");
+                        if (player.Build.Items.Contains(hidden)) throw new Exception("Gear deposit failed");
                         Click("Gems");
                         Click("Deposit" + (player.Build.UsedSlots - 1));
                         Click("Leave");

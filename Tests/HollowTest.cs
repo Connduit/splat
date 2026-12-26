@@ -135,7 +135,7 @@ public partial class HollowTest : Node
             if (build.CanRefund(first) || !build.Available(other) || build.Effects[Trait.AllAttributes] != 1)
                 throw new Exception("Travel path or refund protection failed");
             for (int i = other; i < other + Passive.BranchSize; i++) build.Learn(i);
-            if (build.Learned(other + 8) || !build.Learned(other + 7)) throw new Exception("Hybrid path failed");
+            if (!build.Learned(other + 8) || !build.Learned(other + 7)) throw new Exception("Hybrid path failed");
             build.Refund(root + 8);
             build.Learn(other + 8);
             if (!build.Learned(other + 8)) throw new Exception("Keystone replacement failed");
@@ -151,6 +151,16 @@ public partial class HollowTest : Node
             throw new Exception($"Missing trait {effect}");
         }
         PassiveEffects Effect(Trait trait) => new([Find(trait)]);
+        var migrated = new CharacterBuild();
+        migrated.Restore(new CharacterBuild().Capture() with { Level = 8, Passives = [0,1,3,5,117] });
+        if (!migrated.Learned(5) || migrated.Learned(117) || migrated.Points != 6)
+            throw new Exception("Disconnected old route was not refunded");
+        var caster = new CharacterBuild { Origin = Archetype.Mage };
+        caster.Restore(new CharacterBuild().Capture() with { Level = 30 });
+        foreach (var effect in new[] { Trait.CastRate, Trait.SpellDamage })
+            foreach (int step in caster.RouteTo(Find(effect))) caster.Learn(step);
+        if (caster.CastRate <= 100 || caster.SpellDamage <= 10 || caster.HasKeystone)
+            throw new Exception("Caster specialization requires a keystone or has no effect");
         var stats = Attributes.For(Archetype.Mage);
         var frenzy = Effect(Trait.Frenzy);
         var overrun = Effect(Trait.Overrun);
@@ -167,7 +177,7 @@ public partial class HollowTest : Node
         build.Toggle(build.Items[2]);
         foreach (int step in build.RouteTo(Find(Trait.Nightfall))) build.Learn(step);
         if (build.Armor != 0 || build.Resistance(IncomingDamage.Chaos) < 30 ||
-            build.RouteTo(Find(Trait.Frenzy)).Count > 0) throw new Exception("Nightfall tradeoff failed");
+            build.RouteTo(Find(Trait.Frenzy)).Count == 0) throw new Exception("Nightfall tradeoff failed");
         build.CollectGold(100);
         build.Reset();
         if (build.Armor != build.Worn(GearSlot.Armor)!.Bonus.Guard + 1 || build.Resistance(IncomingDamage.Chaos) != 0) throw new Exception("Reset failed");

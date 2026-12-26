@@ -7,13 +7,28 @@ public enum Trait
     HealthOnKill, ManaOnKill, ManaOnHit, SkillPower, Recovery, BossDamage,
     Bastion, Conduit, Pursuit, AllAttributes,
     Health, Mana, Shield, Fire, Cold, Lightning, Chaos, ChillDamage,
-    Pact, Starwell, Whiteout, Frenzy, Nightfall, Overrun, MeleeLeech, EvadeMana, ShieldOnKill, Evasion
+    Pact, Starwell, Whiteout, Frenzy, Nightfall, Overrun, MeleeLeech, EvadeMana, ShieldOnKill, Evasion, SpellDamage, CastRate
 }
 
 public sealed record Passive(string Name, string Summary, Trait Effect, int Value, string Detail = "")
 {
     public const int BranchSize = 9;
     public static readonly string[] Paths = ["Warrior  ·  STR", "Mage  ·  INT", "Ranger  ·  DEX"];
+    public bool Matches(string query)
+    {
+        string stat = Effect switch
+        {
+            Trait.Damage => "physical damage",
+            Trait.AttackRate => "attack speed",
+            Trait.Speed => "movement speed",
+            Trait.Shield => "energy shield",
+            Trait.Recovery => "cooldown recovery",
+            Trait.Fire or Trait.Cold or Trait.Lightning or Trait.Chaos => $"{Effect} resistance",
+            _ => Effect.ToString()
+        };
+        return $"{Name} {Summary} {Detail} {stat}".Contains(query, System.StringComparison.OrdinalIgnoreCase);
+    }
+
     public bool Keystone => Detail.Length > 0;
 
     // The three origins form a triangle. Each branch forks and rejoins at its keystone.
@@ -59,20 +74,29 @@ public sealed record Passive(string Name, string Summary, Trait Effect, int Valu
             for (int i = 0; i < 8; i++) Link(Ring(c,i), Ring(c,(i+1)%8));
             Link(Ring(c,1), Ring(c,8));
             Link(Ring(c,5), Ring(c,8));
-            int direction = c switch { < 4 => 2, < 6 => 4, < 10 => 6, _ => 0 };
-            Link(Ring(c,direction), Ring((c+1)%Clusters.Length,(direction+4)%8));
+            // The wheel exits follow the tangent of the outer circle.
+            int direction = (int)System.Math.Round(c * 2.0 / 3) + 1;
+            Link(Ring(c, direction % 8), Ring((c+1)%Clusters.Length,(direction+4)%8));
         }
-        Link(15, Ring(1,4));
+
+        // Each class forks into three nearby wheels without requiring a keystone.
+        Link(6, Ring(9,0));
+        Link(6, Ring(10,2));
+        Link(7, Ring(10,1));
+        Link(7, Ring(11,2));
+        Link(15, Ring(1,3));
         Link(15, Ring(2,5));
         Link(16, Ring(2,3));
-        Link(16, Ring(3,4));
+        Link(16, Ring(3,5));
         Link(24, Ring(5,6));
-        Link(25, Ring(5,5));
-        Link(23, Ring(7,0));
+        Link(24, Ring(6,7));
+        Link(25, Ring(6,6));
+        Link(25, Ring(7,0));
+
+        // Shared attribute junctions lead to hybrid defenses and utility.
+        Link(28, Ring(0,3));
+        Link(31, Ring(4,5));
         Link(34, Ring(8,0));
-        Link(5, Ring(9,0));
-        Link(7, Ring(11,3));
-        Link(6, Ring(11,2));
         return graph;
     }
 
@@ -153,7 +177,7 @@ public sealed record Passive(string Name, string Summary, Trait Effect, int Valu
         // Winter
         new("Winter Cold", "+12% cold res", Trait.Cold, 12),
         new("Winter Shield", "+5 shield", Trait.Shield, 5),
-        new("Winter Power", "+6% skill power", Trait.SkillPower, 6),
+        new("Winter Spell Damage", "+2 spell dmg", Trait.SpellDamage, 2),
         new("Winter Shatter", "+12% vs chilled", Trait.ChillDamage, 12),
         new("Winter Intelligence", "+4 INT", Trait.Intelligence, 4),
         new("Winter Mana", "+6 mana", Trait.Mana, 6),
@@ -166,7 +190,7 @@ public sealed record Passive(string Name, string Summary, Trait Effect, int Valu
         new("Astral Intelligence", "+4 INT", Trait.Intelligence, 4),
         new("Astral Flow", "+2 mana/s", Trait.ManaRegen, 2),
         new("Astral Mana on kill", "+3 MP/kill", Trait.ManaOnKill, 3),
-        new("Astral Power", "+6% skill power", Trait.SkillPower, 6),
+        new("Astral Spell Damage", "+3 spell dmg", Trait.SpellDamage, 3),
         new("Astral Shield", "+5 shield", Trait.Shield, 5),
         new("Astral Mana", "+8 mana", Trait.Mana, 8),
         new("Astral Intelligence", "+4 INT", Trait.Intelligence, 4),
@@ -176,10 +200,10 @@ public sealed record Passive(string Name, string Summary, Trait Effect, int Valu
         new("Storm Lightning", "+12% light. res", Trait.Lightning, 12),
         new("Storm Recovery", "−5% cooldown", Trait.Recovery, 5),
         new("Storm Flow", "+2 mana/s", Trait.ManaRegen, 2),
-        new("Storm Power", "+6% skill power", Trait.SkillPower, 6),
+        new("Storm Spell Damage", "+2 spell dmg", Trait.SpellDamage, 2),
         new("Storm Lightning", "+12% light. res", Trait.Lightning, 12),
         new("Storm Dexterity", "+4 DEX", Trait.Dexterity, 4),
-        new("Storm Tempo", "+6% atk speed", Trait.AttackRate, 6),
+        new("Storm Casting", "+8% cast speed", Trait.CastRate, 8),
         new("Storm Mana on hit", "+1 MP/hit", Trait.ManaOnHit, 1),
         new("Thunderhead", "−15% cooldown", Trait.Recovery, 15),
 
@@ -197,7 +221,7 @@ public sealed record Passive(string Name, string Summary, Trait Effect, int Valu
         // Hunter
         new("Hunter Tempo", "+6% atk speed", Trait.AttackRate, 6),
         new("Hunter Dexterity", "+4 DEX", Trait.Dexterity, 4),
-        new("Hunter Speed", "+5% move speed", Trait.Speed, 5),
+        new("Hunter Evasion", "+40 evasion", Trait.Evasion, 40),
         new("Hunter Hunt", "+10% vs boss", Trait.BossDamage, 10),
         new("Hunter Damage", "+2 phys dmg", Trait.Damage, 2),
         new("Hunter Mana on kill", "+3 MP/kill", Trait.ManaOnKill, 3),
@@ -219,11 +243,11 @@ public sealed record Passive(string Name, string Summary, Trait Effect, int Valu
         // Wind
         new("Wind Speed", "+5% move speed", Trait.Speed, 5),
         new("Wind Dexterity", "+4 DEX", Trait.Dexterity, 4),
-        new("Wind Mana", "+6 mana", Trait.Mana, 6),
+        new("Wind Evasion", "+60 evasion", Trait.Evasion, 60),
         new("Wind Recovery", "−5% cooldown", Trait.Recovery, 5),
         new("Wind Speed", "+5% move speed", Trait.Speed, 5),
         new("Wind Lightning", "+12% light. res", Trait.Lightning, 12),
-        new("Wind Health", "+6 HP", Trait.Health, 6),
+        new("Wind Dodge", "+60 evasion", Trait.Evasion, 60),
         new("Wind Dexterity", "+4 DEX", Trait.Dexterity, 4),
         new("Tailwind", "+18% move speed", Trait.Speed, 18),
 

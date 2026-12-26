@@ -245,8 +245,8 @@ public sealed partial class CharacterBuild
         var stats = Stats;
         var bonuses = _equipped.Values.Select(item => item.EffectiveBonus(stats)).ToArray();
         Skills.SetRates(100 + Effects[Trait.AttackRate] + stats.ActionSpeed + bonuses.Sum(b => b.AttackSpeed),
-            100 + stats.ActionSpeed + bonuses.Sum(b => b.CastSpeed));
-        SpellDamage = 10 + bonuses.Sum(b => b.SpellDamage);
+            100 + Effects[Trait.CastRate] + stats.ActionSpeed + bonuses.Sum(b => b.CastSpeed));
+        SpellDamage = 10 + Effects[Trait.SpellDamage] + bonuses.Sum(b => b.SpellDamage);
         PhysicalDamage = 10 + bonuses.Sum(b => b.PhysicalDamage) + Effects[Trait.Damage];
         Armor = bonuses.Sum(b => b.Guard) + Effects[Trait.Armor] + 5 * Effects[Trait.Bastion];
         if (Effects[Trait.Nightfall] > 0) Armor = 0;
@@ -326,12 +326,12 @@ public sealed partial class CharacterBuild
         (index - Tree.Count) % ClassPassives.PathSize == 0;
 
     public bool Available(int index) => !PathLocked(index) && (index < Tree.Count ? Points : ClassPoints) > 0 && !Learned(index) &&
-        (!Node(index).Keystone || !HasKeystone) && (Root(index) || ClassPassives.Neighbors(index).Any(Learned));
+        (Root(index) || ClassPassives.Neighbors(index).Any(Learned));
 
     // Walk back to the nearest allocated node without forcing a keystone choice.
     public IReadOnlyList<int> RouteTo(int target)
     {
-        if (PathLocked(target) || Learned(target) || (HasKeystone && Node(target).Keystone)) return [];
+        if (PathLocked(target) || Learned(target)) return [];
         var pending = new Queue<int>();
         var towardTarget = new Dictionary<int,int> { [target] = -1 };
         pending.Enqueue(target);
@@ -356,6 +356,12 @@ public sealed partial class CharacterBuild
     public bool CanRefund(int index)
     {
         if (Funds < 1 || !Learned(index)) return false;
+        var reached = ConnectedPassives(index);
+        return reached.Count == _learned.Count - 1 && SupportsEquipment(reached);
+    }
+
+    private HashSet<int> ConnectedPassives(int index = -1)
+    {
         var pending = new Queue<int>(_learned.Where(Root));
         var reached = new HashSet<int>();
         while (pending.TryDequeue(out int current))
@@ -364,7 +370,7 @@ public sealed partial class CharacterBuild
             foreach (int next in ClassPassives.Neighbors(current))
                 if (Learned(next)) pending.Enqueue(next);
         }
-        return reached.Count == _learned.Count - 1 && SupportsEquipment(reached);
+        return reached;
     }
 
     public void Learn(int index)

@@ -370,6 +370,8 @@ public partial class MenuTest : Node
                 search.Text = text;
                 search.EmitSignal(LineEdit.SignalName.TextChanged, text);
             }
+            Query("cast speed");
+            if (Find("NextPassive").Text != "1 match") throw new Exception("Missing cast speed stat search");
             Query("oVeR");
             if (Find("NextPassive").Disabled) throw new Exception("Partial name search failed");
             Click("NextPassive");
@@ -381,7 +383,10 @@ public partial class MenuTest : Node
             if (!treeView.GetGlobalRect().HasPoint(Find("Passive8").GetGlobalRect().GetCenter()) ||
                 !Find("Passive8").Disabled || Find("NextPassive").Text != "1 match")
                 throw new Exception("Search missed locked keystone");
-            var anchor = treeView.GetGlobalRect().Position + new Vector2(15,15);
+            var anchor = Enumerable.Range(1, 24)
+                .Select(i => treeView.GetGlobalRect().Position + new Vector2(i * 45, 15))
+                .First(point => !Enumerable.Range(0, nodes.Length)
+                    .Any(i => Find("Passive" + i).GetGlobalRect().Grow(12).HasPoint(point)));
             var oldPosition = Find("Passive8").GlobalPosition;
             SendInput(new InputEventMouseButton { Pressed = true, ButtonIndex = MouseButton.Left,
                 Position = anchor }, true);

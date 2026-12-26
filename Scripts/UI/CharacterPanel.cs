@@ -14,33 +14,21 @@ public partial class CharacterPanel : ColorRect
     private readonly List<Button> _nodes = new();
     private static readonly string[] Accents = ["ff9c81", "8bdcf5", "9bdeb1"];
     private Label _detail = null!;
-    private static readonly Vector2[] Side =
-    [
-        new(490,451), new(365,425), new(300,354), new(300,496), new(177,316),
-        new(177,534), new(76,360), new(76,490), new(165,425)
-    ];
-    private static readonly Vector2[] Top =
-    [
-        new(610,342), new(610,272), new(455,263), new(765,263), new(337,205),
-        new(883,205), new(455,151), new(765,151), new(610,151)
-    ];
-    private static readonly Vector2[] Travel =
-    [
-        new(467,398), new(472,353), new(513,308),
-        new(707,308), new(748,353), new(753,398),
-        new(705,515), new(610,526), new(515,515)
-    ];
+    // Stretch the circle horizontally to leave room for readable stat labels.
+    private static Vector2 Radial(float degrees, float radius) =>
+        Vector2.Right.Rotated(Mathf.DegToRad(degrees)) * new Vector2(1.75f, 1) * radius;
 
-    private static readonly Vector2[] ClusterCenters =
+    private static float OriginAngle(int branch) => 150 + 120 * branch;
+    private static Vector2 Wheel(int c) => Center + Radial(-150 + c * 30, 720);
+    private static readonly (float Offset, float Radius)[] Branch =
     [
-        new(-250,-60), new(180,-60), new(610,-60), new(1040,-60), new(1470,-60),
-        new(1470,350), new(1470,760), new(1040,760), new(610,760), new(180,760),
-        new(-250,760), new(-250,350)
+        (0,114), (0,205), (-17,285), (17,285), (-21,384),
+        (21,384), (-15,495), (15,495), (0,465)
     ];
-    private static readonly Vector2[] RingOffsets =
+    private static readonly string[] Themes =
     [
-        new(0,-112), new(116,-78), new(150,0), new(116,78), new(0,112),
-        new(-116,78), new(-150,0), new(-116,-78), Vector2.Zero
+        "Life & sustain", "Cold spells", "Mana & spells", "Cast speed", "Chill", "Boss damage",
+        "Attack speed", "Evasion & speed", "Resistances", "Armor", "Physical damage", "Life & armor"
     ];
 
     private bool _classView;
@@ -58,15 +46,20 @@ public partial class CharacterPanel : ColorRect
         if (i >= Passive.OuterStart)
         {
             int outer = i - Passive.OuterStart;
-            return ClusterCenters[outer / Passive.ClusterSize] + RingOffsets[outer % Passive.ClusterSize];
+            int step = outer % Passive.ClusterSize;
+            return Wheel(outer / Passive.ClusterSize) + (step == 8 ? Vector2.Zero : Radial(-90 + 45 * step, 108));
         }
-        if (i >= Passive.TravelStart) return Travel[i - Passive.TravelStart];
-        int branch = i / Passive.BranchSize;
-        int node = i % Passive.BranchSize;
-        if (branch == 1) return Top[node];
-        var point = Side[node];
-        return branch == 0 ? point : new Vector2(1220 - point.X, point.Y);
+        if (i >= Passive.TravelStart)
+        {
+            int travel = i - Passive.TravelStart;
+            int step = travel % Passive.TravelLength;
+            return Center + Radial(OriginAngle(travel / Passive.TravelLength) + 30 * (step + 1), step == 1 ? 280 : 172);
+        }
+        var (angle, radius) = Branch[i % Passive.BranchSize];
+        return Center + Radial(OriginAngle(i / Passive.BranchSize) + angle, radius);
     }
+
+    private void FocusOrigin() => SetView(1, _classView ? Center : Center + Radial(OriginAngle(Build.FirstPath), 150));
 
     private Player _player = null!;
     private CharacterBuild Build => _player.Build;
@@ -127,7 +120,7 @@ public partial class CharacterPanel : ColorRect
     };
     private readonly LineEdit _search = new()
     {
-        Name = "PassiveSearch", PlaceholderText = "Find passive by name", ClearButtonEnabled = true,
+        Name = "PassiveSearch", PlaceholderText = "Find a passive or stat", ClearButtonEnabled = true,
         Position = new(32,82), Size = new(265,40)
     };
     private readonly List<int> _matches = new();
@@ -154,12 +147,12 @@ public partial class CharacterPanel : ColorRect
         _next.Disabled = true;
         _search.TextChanged += Search;
         _search.TextSubmitted += _ => NextMatch();
-        Tool("Overview", "Overview", 822, 124, () => SetView(_classView ? 1 : .4f, Center));
+        Tool("Overview", "Overview", 822, 124, () => SetView(_classView ? 1 : .25f, Center));
         Tool("ZoomOut", "−", 970, 48, () => Zoom(-.25f, _view.Size / 2));
-        _fit = Tool("FitTree", "100%", 1026, 106, () => SetView(1, Center));
+        _fit = Tool("FitTree", "100%", 1026, 106, () => FocusOrigin());
         _fit.TooltipText = "Reset zoom and center tree";
         Tool("ZoomIn", "+", 1140, 48, () => Zoom(.25f, _view.Size / 2));
-        SetView(1, Center);
+        FocusOrigin();
         _view.GuiInput += input =>
         {
             if (input is InputEventMouseMotion motion && motion.ButtonMask.HasFlag(MouseButtonMask.Left))
@@ -170,7 +163,7 @@ public partial class CharacterPanel : ColorRect
     private void Pan(Vector2 position)
     {
         var middle = _view.Size / 2 - Center * _skills.Scale;
-        var limit = (new Vector2(1120,565) * _skills.Scale - _view.Size / 2).Max(Vector2.Zero);
+        var limit = (new Vector2(1560,900) * _skills.Scale - _view.Size / 2).Max(Vector2.Zero);
         _skills.Position = position.Clamp(middle - limit, middle + limit);
     }
 
@@ -183,7 +176,7 @@ public partial class CharacterPanel : ColorRect
 
     private void Zoom(float step, Vector2 anchor)
     {
-        var scale = Mathf.Clamp(_skills.Scale.X + step, .4f, 2.5f);
+        var scale = Mathf.Clamp(_skills.Scale.X + step, .25f, 2.5f);
         var point = (anchor - _skills.Position) / _skills.Scale;
         SetView(scale, point + (_view.Size / 2 - anchor) / scale);
     }
@@ -195,14 +188,14 @@ public partial class CharacterPanel : ColorRect
         _route = [];
         for (int i = 0; i < _nodes.Count; i++)
         {
-            bool match = _nodes[i].Visible && query.Length > 0 && Build.Node(i).Name.Contains(query, System.StringComparison.OrdinalIgnoreCase);
+            bool match = _nodes[i].Visible && query.Length > 0 && Build.Node(i).Matches(query);
             if (match) _matches.Add(i);
             _nodes[i].Modulate = match || query.Length == 0 ? Colors.White : new Color("999999");
         }
         _next.Disabled = _matches.Count < 2;
         _next.Text = query.Length == 0 ? "Next" : "No matches";
         _detail.Text = query.Length == 0 ? "Hover a node to inspect its effect. Each node costs one point." :
-            "No passive names match. Try a shorter name.";
+            "No passives match. Try a shorter name.";
         _match = -1;
         NextMatch();
         _skills.QueueRedraw();
@@ -226,14 +219,15 @@ public partial class CharacterPanel : ColorRect
         _points.Size = new(350,28);
         _points.AddThemeFontSizeOverride("font_size", 15);
         _skills.Draw += DrawConnections;
-        for (int c = 0; c < ClusterCenters.Length; c++)
+        for (int c = 0; c < Passive.Clusters.Length; c++)
         {
             var title = new Label
             {
-                Text = Passive.Clusters[c].ToUpperInvariant(), Position = ClusterCenters[c] - new Vector2(105,55),
-                Size = new(210,24), HorizontalAlignment = HorizontalAlignment.Center, Modulate = new Color("edc68e")
+                Text = $"{Passive.Clusters[c].ToUpperInvariant()} · {Themes[c]}", Position = Wheel(c) - new Vector2(115,60),
+                Size = new(230,24), HorizontalAlignment = HorizontalAlignment.Center, Modulate = new Color("edc68e")
             };
-            title.AddThemeFontSizeOverride("font_size", 14);
+            title.MouseFilter = MouseFilterEnum.Ignore;
+            title.AddThemeFontSizeOverride("font_size", 13);
             _sharedLabels.Add(title);
             _skills.AddChild(title);
         }
@@ -242,10 +236,11 @@ public partial class CharacterPanel : ColorRect
             var label = new Label
             {
                 Text = Passive.Paths[row].ToUpperInvariant(),
-                Position = row switch { 0 => new(275, 545), 1 => new(510, 194), _ => new(745, 545) },
+                Position = PositionOf(row * Passive.BranchSize) + new Vector2(-100, row == 1 ? 24 : 27),
                 Size = new(200,32), HorizontalAlignment = HorizontalAlignment.Center,
                 Modulate = new Color(Accents[row])
             };
+            label.MouseFilter = MouseFilterEnum.Ignore;
             _sharedLabels.Add(label);
             _skills.AddChild(label);
         }
@@ -260,7 +255,7 @@ public partial class CharacterPanel : ColorRect
             for (int i = 0; i < _nodes.Count; i++) _nodes[i].Visible = (i >= shared) == _classView;
             _search.Clear();
             Search("");
-            SetView(1, Center);
+            FocusOrigin();
             Refresh();
         };
         for (int i = 0; i < shared + ClassPassives.For(Build.Origin).Count; i++)
@@ -307,7 +302,6 @@ public partial class CharacterPanel : ColorRect
             ? Build.CanRefund(index) ? "Refund · 1 gold" : "Requires 1 gold and no dependencies"
             : Build.PathLocked(index) ? "Refund your current path to switch"
             : Build.ClearedMilestones * ClassPassives.PointInterval < ClassPassives.RequiredWave(index) ? $"Clear wave {ClassPassives.RequiredWave(index)}"
-            : node.Keystone && Build.HasKeystone ? "Refund your keystone first"
             : Build.Available(index) ? "Click to learn" : $"{_route.Count} pts to reach · {(_classView ? Build.ClassPoints : Build.Points)} free";
         _detail.Text = $"{node.Name}   ·   {(node.Keystone ? node.Detail : node.Summary)}   ·   {state}";
     }
@@ -332,7 +326,7 @@ public partial class CharacterPanel : ColorRect
             foreach (int other in ClassPassives.Neighbors(i))
             {
                 if (other <= i) continue;
-                var color = Build.Learned(i) || Build.Learned(other) ? gold : muted;
+                var color = Build.Learned(i) && Build.Learned(other) ? gold : muted;
                 _skills.DrawLine(pos, PositionOf(other), color, 3, true);
             }
         }
@@ -351,9 +345,9 @@ public partial class CharacterPanel : ColorRect
         }
         if (_classView) return;
         var start = PositionOf(Build.FirstPath * Passive.BranchSize);
-        _skills.DrawString(ThemeDB.FallbackFont, new(510,394), Build.Origin.ToString(),
+        _skills.DrawString(ThemeDB.FallbackFont, new(510,356), "ORIGINS",
             HorizontalAlignment.Center, 200, 16, gold);
-        var marker = start + new Vector2(0, Build.FirstPath == 1 ? -29 : 29);
+        var marker = start + new Vector2(0, -30);
         _skills.DrawColoredPolygon([marker + new Vector2(-7,0), marker + new Vector2(0,-7),
             marker + new Vector2(7,0), marker + new Vector2(0,7)], gold);
     }
@@ -373,7 +367,7 @@ public partial class CharacterPanel : ColorRect
         _points.Text = _classView ? $"Class Tree   ·   {Build.ClassPoints} points   ·   Next after wave {(Build.ClearedMilestones + 1) * ClassPassives.PointInterval}" :
             $"Skill Tree   ·   {Build.Points} points   ·   Drag to pan";
         _detail.Text = _classView ? "Choose one path. Gain a point every 5 waves cleared. Refund the entire path to switch." :
-            "Hover for details. Refund All resets both trees for 1 gold per point.";
+            "Follow connected nodes. Stars grant bonuses. Diamonds have tradeoffs and can be combined.";
         _route = [];
         if (_matches.Count > 0) Inspect(_matches[_match]);
         _inventory.Refresh();
@@ -390,12 +384,13 @@ public partial class CharacterPanel : ColorRect
                 Trait.Intelligence => Accents[1],
                 Trait.Dexterity => Accents[2],
                 Trait.Fire or Trait.Health or Trait.Armor => Accents[0],
-                Trait.Mana or Trait.Shield or Trait.Cold or Trait.SkillPower => Accents[1],
-                Trait.Speed or Trait.AttackRate or Trait.Lightning => Accents[2],
+                Trait.Mana or Trait.Shield or Trait.Cold or Trait.SkillPower or Trait.SpellDamage or Trait.CastRate => Accents[1],
+                Trait.Speed or Trait.AttackRate or Trait.Lightning or Trait.Evasion => Accents[2],
                 Trait.Chaos => "da9bff",
                 _ => "e5c28e"
             };
-            button.Text = (learned ? "✓ " : node.Keystone ? "◆ " : notable ? "★ " : "") + node.Summary;
+            button.Text = (learned ? "✓ " : node.Keystone ? "◆ " : notable ? "★ " : "") + (notable ? node.Name : node.Summary);
+            if (i < ClassPassives.Start) button.AddThemeFontSizeOverride("font_size", button.Text.Length > 14 ? 10 : 12);
             if (i >= ClassPassives.Start)
             {
                 accent = Accents[Build.FirstPath];

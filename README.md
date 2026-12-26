@@ -101,7 +101,7 @@ The tree previews the next wave. Changes also wait until the next wave when made
 
 ### Skill Tree and Class Tree
 
-Press **P** to spend your three starting points. Each class starts at the gold marker on its own +3 attribute node. Three travel nodes separate each pair of class starts. Gain +3 to your class attribute, then +1 to all attributes, then +3 to the destination attribute. Reaching the other starting node costs four additional points. Each branch has nine nodes and two routes to its keystone. Only one keystone can be active.
+Press **P** to spend your three starting points. Each class starts at the gold marker on its own +3 attribute node. Three travel nodes separate each pair of class starts. Gain +3 to your class attribute, then +1 to all attributes, then +3 to the destination attribute. Reaching the other starting node costs four additional points. Each branch has nine nodes and two routes to its keystone. Combine keystones freely. Each benefit and drawback applies. If an older save contains nodes disconnected by a changed route, their points are refunded automatically.
 
 Select **Class Tree** from the **Skill Tree** to see your class’s three exclusive paths. Each path splits into two branches. Choose one path. You earn a path point after clearing waves 5, 10, 15 and every fifth wave thereafter. Both branches within your chosen path are available. Refund all nodes in that path to switch. Older saves with multiple paths or excess allocations have their class paths reset for free. Each node costs one point. Click a learned leaf to refund it for one gold. **Refund All** resets both trees.
 
@@ -111,7 +111,7 @@ Select **Class Tree** from the **Skill Tree** to see your class’s three exclus
 | Ranger | Scout restores mana on evasion | Marksman improves basic attacks | Skirmisher improves skill damage and recovery |
 | Mage | Arcanist grants mana and skill power | Frostbinder rewards chilling enemies | Wardsmith restores shield on kills |
 
-Use the mouse wheel or **− / +** to zoom from 40% to 250%. Drag empty space to pan. **Overview** shows all 144 nodes. Hover or search for a distant node to preview a route and its remaining point cost. The preview avoids unallocated keystones so it never assumes a tradeoff. Click the percentage to reset the view. Press **Ctrl+F** or select the search box and type part of a passive name. **Enter** or **Next** cycles through matches, including locked nodes. Clear the field to remove highlights.
+Use the mouse wheel or **− / +** to zoom from 25% to 250%. Drag empty space to pan. **Overview** shows all 144 nodes. Hover or search for a distant node to preview a route and its remaining point cost. The preview avoids unallocated keystones so it never assumes a tradeoff. Click the percentage to reset the view. Press **Ctrl+F** or select the search box and type part of a passive name, effect or stat such as cast speed. **Enter** or **Next** cycles through matches, including locked nodes. Clear the field to remove highlights.
 
 | Branch | Focus | Keystone | Tradeoff |
 | --- | --- | --- | --- |
@@ -119,9 +119,9 @@ Use the mouse wheel or **− / +** to zoom from 40% to 250%. Drag empty space to
 | Mage (INT) | Mana, skill power and cooldowns | Conduit adds 40% skill power and reduces cooldowns by 20% | +5 mana per cast |
 | Ranger (DEX) | Movement, basic attacks and guardian damage | Pursuit adds 60% guardian damage | −15% damage against other enemies |
 
-The outer ring connects twelve clusters. Each has eight smaller passives and a central reward. Stars mark bonuses you can combine freely. Winter rewards damage against chilled targets, Storm reduces cooldowns, Hunter increases guardian damage, Wind improves movement, Forge adds armor and Bulwark adds health.
+The outer ring connects twelve clusters. Mage routes lead to Winter, Astral and Storm. Ranger routes lead to Hunter, Dervish and Wind. Warrior routes lead to Forge, Titan and Bulwark. Each has eight smaller passives and a central reward. Stars mark bonuses you can combine freely. Winter rewards damage against chilled targets, Storm reduces cooldowns, Hunter increases guardian damage, Wind improves movement, Forge adds armor and Bulwark adds health.
 
-Diamonds mark keystones. The six outer keystones share the one-keystone limit with the three class keystones.
+Diamonds mark keystones. The three inner keystones and six outer keystones are optional. The travel junctions provide direct routes to Bloodstone (life and sustain), Rime (chill), and Veil (resistances).
 
 | Cluster | Keystone | Benefit | Tradeoff |
 | --- | --- | --- | --- |

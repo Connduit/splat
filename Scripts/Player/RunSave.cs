@@ -85,6 +85,9 @@ public sealed partial class CharacterBuild
         // Let legacy characters choose again if their allocation no longer fits.
         bool resetPaths = ClassPoints < 0 || _learned.Any(PathLocked);
         if (resetPaths) _learned.RemoveWhere(i => i >= Tree.Count);
+        // When a route changes, refund only disconnected nodes from older saves.
+        var connected = ConnectedPassives();
+        int refunded = _learned.RemoveWhere(i => !connected.Contains(i));
         _items.Clear();
         SecondSet = state.SecondSet;
         foreach (var (kind, count) in state.Funds) ChangeCurrency(kind, count);
@@ -121,7 +124,7 @@ public sealed partial class CharacterBuild
                     throw new InvalidDataException("Invalid gem socket");
             }
         }
-        if (resetPaths)
+        if (resetPaths || refunded > 0)
         {
             var stats = new PassiveEffects(_learned, Origin).Apply(Attributes.For(Origin));
             foreach (var (slot, item) in _equipped.ToArray())

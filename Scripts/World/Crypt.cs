@@ -3,6 +3,7 @@ using Godot;
 public partial class Crypt : Node2D
 {
     private const int Radius = 10;
+    public CryptBounds Bounds { get; } = new(Radius);
     private static Vector2 Tile(int x, int y) => new((x - y) * 64, (x + y) * 32);
 
     public override void _Ready()
@@ -25,6 +26,7 @@ public partial class Crypt : Node2D
 
         void AddBlock(Vector2 position, bool pillar)
         {
+            if (pillar) Bounds.AddPillar(position);
             var block = new Masonry { Position = position, IsPillar = pillar };
             AddChild(block);
         }

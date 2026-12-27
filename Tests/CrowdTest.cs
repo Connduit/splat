@@ -1,0 +1,75 @@
+using Godot;
+using System;
+using System.Collections.Generic;
+
+// Run the real arena at a fixed 60 Hz. Report physics cost separately from rendering.
+public partial class CrowdTest : Node
+{
+    private int _tick;
+    private double _total, _ai;
+    private float _initial;
+    private readonly List<long> _near = new();
+
+    public override void _PhysicsProcess(double delta)
+    {
+        var crypt = GetNode<Crypt>("Crypt");
+        var arena = crypt.GetNode<EnemyArena>("Enemies");
+        var player = crypt.GetNode<Player>("Player").Position;
+        var sim = arena.Simulation;
+        try
+        {
+            float distance = 0;
+            foreach (var enemy in sim.Active)
+            {
+                Check(crypt.Bounds.Contains(enemy.Position), "escaped geometry");
+                distance += enemy.Position.DistanceTo(player);
+            }
+
+            if (_tick == 0)
+            {
+                Check(arena.Spawner.Spawn(arena.Hollow, player, 1000) == 1000, "population");
+                Check(arena.Spawner.Spawn(arena.Hollow, player, 1) == 0, "cap");
+            }
+            if (_tick == 1) _initial = distance;
+            if (_tick > 120)
+            {
+                _total += arena.SimulationMs;
+                _ai += sim.AiMilliseconds;
+            }
+            if (++_tick <= 600) return;
+
+            Check(distance < _initial * .8f, "pursuit");
+            int close = 0;
+            foreach (var enemy in sim.Active)
+            {
+                sim.QueryRadius(enemy.Position, 14, _near);
+                Check(_near.Contains(enemy.Id), "missing self");
+                if (_near.Count > 1) close++;
+            }
+            GD.Print($"1000 enemies, 480 tick mean {_total / 480:F3} ms including AI {_ai / 480:F3} ms, " +
+                $"mean distance {_initial / 1000:F1} -> {distance / 1000:F1}, {close} with neighbor inside 14");
+            Check(close < 100, "crowd compression");
+            var first = sim.Active[0];
+            var last = sim.Active[^1];
+            Check(sim.Despawn(first.Id) && !sim.TryGet(first.Id, out _), "despawn");
+            Check(sim.TryGet(last.Id, out var moved) && moved.Position == last.Position, "stable ID");
+            sim.QueryRadius(new(-64, 96), 160, _near);
+            foreach (var enemy in sim.Active)
+                Check(_near.Contains(enemy.Id) == (enemy.Position.DistanceSquaredTo(new(-64, 96)) <= 160 * 160), "radius");
+            sim.Clear();
+            Check(sim.Count == 0 && !sim.TryGet(last.Id, out _), "clear");
+            GD.Print("PASS crowd");
+            GetTree().Quit();
+        }
+        catch (Exception error)
+        {
+            GD.PushError(error.ToString());
+            GetTree().Quit(1);
+        }
+    }
+
+    private static void Check(bool condition, string name)
+    {
+        if (!condition) throw new InvalidOperationException(name);
+    }
+}

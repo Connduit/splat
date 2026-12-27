@@ -61,5 +61,34 @@ assembly from handcrafted pieces and versioned JSON saves for later milestones.
 
 The universal dodge is movement only (720 units/s for 0.15 seconds).
 There is no damage or invulnerability system. Manual feel and Windows
-compatibility remain to be checked. Next, try a single stationary target
+compatibility remain to be checked. A possible future check is a single stationary target
 to validate aim and wall occlusion before adding enemy simulation.
+
+## Milestone 2 — enemy stress arena
+
+The crypt starts empty. Run the project and press a number to add Hollows.
+Tune the Enemies node in Crypt.tscn before launch. Defaults are 90 speed,
+30 health, 24 spacing, 18 separation strength and a 1,000 active limit.
+
+| Key | Action |
+| --- | --- |
+| 1 / 2 / 3 / 4 / 5 | Add 50 / 100 / 200 / 500 / 1,000 up to the cap |
+| C | Clear and turn continuous spawning off |
+| P | Freeze or resume enemies and their timer while retaining player control |
+| F | Toggle continuous spawning, initially 10 per second when enabled |
+| G | Toggle grid lines |
+
+Try 50, move around a pillar, pause and walk away, then resume. Clear and
+press 5 from the center. Compare frame and tick times before and after
+the crowd gathers. Spawn requests can partially fill in tight spaces.
+The overlay samples frames every quarter second. Sim is the latest physics
+update including AI. Heap measures managed memory only.
+
+Run the additional engine check with the same .NET executable as above.
+
+```sh
+godot --headless --fixed-fps 60 Tests/CrowdTest.tscn
+```
+
+See [design](GAME_DESIGN.md), [architecture](ARCHITECTURE.md),
+[progress and measurements](ROADMAP.md) and [development notes](AGENTS.md).

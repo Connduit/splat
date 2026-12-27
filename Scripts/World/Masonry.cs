@@ -2,13 +2,14 @@ using Godot;
 
 public partial class Masonry : StaticBody2D
 {
+    public const int WallWidth = 64, PillarWidth = 42;
     public bool IsPillar { get; init; }
 
     private static Vector2[] Diamond(float width, float height) =>
         [new(-width, -height), new(0, -height - width / 2),
          new(width, -height), new(0, -height + width / 2)];
 
-    public Vector2[] Footprint => Diamond(IsPillar ? 42 : 64, 0);
+    public Vector2[] Footprint => Diamond(IsPillar ? PillarWidth : WallWidth, 0);
 
     public override void _Ready()
     {

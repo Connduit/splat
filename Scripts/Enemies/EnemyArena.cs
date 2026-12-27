@@ -1,0 +1,123 @@
+using Godot;
+using System.Collections.Generic;
+using System.Diagnostics;
+
+public partial class EnemyArena : Node2D
+{
+    [Export] public int ActiveLimit { get; set; } = 1000;
+    [Export] public float Speed { get; set; } = 90;
+    [Export] public int MaxHealth { get; set; } = 30;
+    [Export] public int SpawnCount { get; set; } = 10;
+    [Export] public float SpawnInterval { get; set; } = 1;
+    [Export] public float Spacing { get; set; } = 24;
+    [Export] public float SeparationStrength { get; set; } = 18;
+
+    public EnemySimulation Simulation { get; private set; } = null!;
+    public EnemySpawner Spawner { get; private set; } = null!;
+    public EnemyDefinition Hollow { get; private set; } = null!;
+    public double SimulationMs { get; private set; }
+    public bool Paused { get; private set; }
+    private Player _player = null!;
+    private readonly List<HollowView> _views = new();
+    private Texture2D _texture = null!;
+    private readonly Label _stats = new();
+    private bool _grid;
+    private double _elapsed;
+    private int _frames;
+    private int _visibleCount;
+
+    public override void _Ready()
+    {
+        var crypt = GetParent<Crypt>();
+        _texture = HollowView.CreateTexture();
+        _player = crypt.GetNode<Player>("Player");
+        Simulation = new(ActiveLimit, crypt.Bounds) { Spacing = Spacing, SeparationStrength = SeparationStrength };
+        Spawner = new(Simulation) { Batch = SpawnCount, Interval = SpawnInterval };
+        Hollow = new("Hollow", Speed, MaxHealth);
+        YSortEnabled = true;
+        var hud = new CanvasLayer();
+        AddChild(hud);
+        var panel = new PanelContainer { Position = new(12, 12) };
+        hud.AddChild(panel);
+        panel.AddChild(_stats);
+        panel.AddThemeStyleboxOverride("panel", new StyleBoxFlat
+        {
+            BgColor = new Color("101321e8"), ContentMarginLeft = 12, ContentMarginRight = 12,
+            ContentMarginTop = 8, ContentMarginBottom = 8
+        });
+    }
+
+    public override void _UnhandledInput(InputEvent input)
+    {
+        if (input is not InputEventKey { Pressed: true, Echo: false } key) return;
+        switch (key.Keycode)
+        {
+            case Key.C:
+                Spawner.Continuous = false;
+                Simulation.Clear();
+                break;
+            case Key.P: Paused = !Paused; break;
+            case Key.F: Spawner.Continuous = !Spawner.Continuous; break;
+            case Key.G:
+                _grid = !_grid;
+                QueueRedraw();
+                break;
+            default:
+                int amount = key.Keycode switch
+                {
+                    Key.Key1 => 50, Key.Key2 => 100, Key.Key3 => 200,
+                    Key.Key4 => 500, Key.Key5 => 1000, _ => 0
+                };
+                if (amount == 0) return;
+                Spawner.Spawn(Hollow, _player.Position, amount);
+                break;
+        }
+        GetViewport().SetInputAsHandled();
+    }
+
+    public override void _PhysicsProcess(double delta)
+    {
+        if (Paused) return;
+        long start = Stopwatch.GetTimestamp();
+        var target = _player.Position;
+        Spawner.Update(Hollow, target, (float)delta);
+        Simulation.Step(target, (float)delta);
+        SimulationMs = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+    }
+
+    public override void _Process(double delta)
+    {
+        int count = Simulation.Count;
+        while (_views.Count < count)
+        {
+            var view = new HollowView { Texture = _texture, Offset = new(0, -10) };
+            _views.Add(view);
+            AddChild(view);
+        }
+        for (int i = count; i < _visibleCount; i++) _views[i].Hide();
+        for (int i = _visibleCount; i < count; i++) _views[i].Show();
+        if (!Paused || count != _visibleCount)
+            for (int i = 0; i < count; i++) _views[i].Position = Simulation.Active[i].Position;
+        _visibleCount = count;
+
+        _frames++;
+        _elapsed += delta;
+        if (_elapsed < .25) return;
+        _stats.Text = $"Enemies  {count} / {ActiveLimit}    {(_frames / _elapsed):F0} FPS    {_elapsed * 1000 / _frames:F1} ms/frame\n" +
+            $"Sim {(Paused ? 0 : SimulationMs):F2} ms    AI {(Paused ? 0 : Simulation.AiMilliseconds):F3} ms    Heap {System.GC.GetTotalMemory(false) / 1048576f:F1} MiB\n" +
+            "1–5   +50 / 100 / 200 / 500 / 1000     C  clear\n" +
+            $"P  {(Paused ? "resume" : "pause")}     F  auto {(Spawner.Continuous ? "ON" : "OFF")}     G  grid";
+        _frames = 0;
+        _elapsed = 0;
+    }
+
+    public override void _Draw()
+    {
+        if (!_grid) return;
+        var color = new Color("6fe8fe55");
+        for (int x = -1280; x <= 1280; x += EnemyGrid.Size)
+            DrawLine(new(x, -640), new(x, 640), color);
+        for (int y = -640; y <= 640; y += EnemyGrid.Size)
+            DrawLine(new(-1280, y), new(1280, y), color);
+    }
+}

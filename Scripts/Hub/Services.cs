@@ -77,7 +77,7 @@ public partial class GameShell
     {
         if (!Save()) { Render(); return; }
         LeaveHub();
-        _overlay.Hide();
+        _panel.Hide();
         GetTree().Paused = false;
         _mode = new SurvivalMode { Game = this, Format = format, Hard = _hard,
             FixedSeed = format == DungeonType.Exploration ? _seed : 0, ProcessMode = ProcessModeEnum.Always };
@@ -203,28 +203,28 @@ public partial class GameShell
         static string Space(Loadout bag) => $"{Enumerable.Range(0,bag.Capacity).Count(i=>bag.At(i)!=null)}/{bag.Capacity}";
         Ui.Surface(_panel,25,80,598,400);
         Ui.Surface(_panel,633,80,618,552);
-        CenterText(324, 100, 580, $"Character pack    •    {Space(pack)}", 22,Ui.Brass);
-        Grid(pack, false, 40, 0);
-        Button(67, 420, 178, "Sort pack", () => { pack.Sort(); Change(true); });
-        Button(255, 420, 326, $"Claim pending reward ({Account.Overflow.Count})",
+        Text(42, 100, $"Character pack    •    {Space(pack)}", 22,Ui.Brass);
+        Grid(pack, false, 42, 0);
+        Button(42, 420, 178, "Sort pack", () => { pack.Sort(); Change(true); });
+        Button(230, 420, 326, $"Claim pending reward ({Account.Overflow.Count})",
             () => Change(Account.Claim()), Account.Overflow.Count > 0);
         if (_page == Key.B)
         {
-            CenterText(942, 100, 600, $"Shared stash    {Space(Account.Stash)}    •    Page {_stashPage + 1}", 22);
-            Grid(Account.Stash, true, 658, _stashPage);
-            Button(734, 420, 200, "Sort stash", () => { Account.Stash.Sort(); Change(true); });
+            Text(644, 100, $"Shared stash    {Space(Account.Stash)}    •    Page {_stashPage + 1}", 22);
+            Grid(Account.Stash, true, 644, _stashPage);
+            Button(644, 420, 200, "Sort stash", () => { Account.Stash.Sort(); Change(true); });
             if (Account.Stash.Capacity > 20)
-                Button(950, 420, 200, "Next page", () =>
+                Button(860, 420, 200, "Next page", () =>
                 {
                     _stashPage = (_stashPage + 1) % ((Account.Stash.Capacity + 19) / 20);
                     Render();
                 });
-            Button(785,490,315,$"Highlight ≥ {_minimum}",()=>{
+            Button(644,490,315,$"Highlight ≥ {_minimum}",()=>{
                 _minimum = (Quality)(((int)_minimum+1)%ItemCatalog.Qualities.Count);
                 Render();
             });
             Text(42,510,"Select an item and then its destination to move or swap.\nStarter weapons stay with you. Gold and iron belong to this hero.");
-            CenterText(942,555,580,"Items below the threshold are dimmed.\nAll spaces remain available for transfers.",16,Ui.Muted);
+            Text(644,555,"Items below the threshold are dimmed.\nAll spaces remain available for transfers.",16,Ui.Muted);
             return;
         }
         var chosen = pack.At(_selected);
@@ -259,19 +259,19 @@ public partial class GameShell
             return;
         }
         var recipe = Commerce.Temper;
-        CenterText(942,104,580,"Temper equipment",22,Ui.Brass);
-        CenterText(942,151,580,$"Each rank costs {recipe.Gold} gold and {recipe.Iron} iron. Affixes stay unchanged.");
-        if (chosen is not { Starter: false }) { CenterText(942,204,580,"Choose a non-starter item in your pack."); return; }
+        Text(658,104,"Temper equipment",22,Ui.Brass);
+        Text(658,151,$"Each rank costs {recipe.Gold} gold and {recipe.Iron} iron. Affixes stay unchanged.");
+        if (chosen is not { Starter: false }) { Text(658,204,"Choose a non-starter item in your pack."); return; }
         string description = InventoryView.Describe(chosen);
-        CenterText(942,193,580,description,14,LootView.Tint(chosen).ToHtml(false));
+        Text(658,193,description,14,LootView.Tint(chosen).ToHtml(false));
         string preview = chosen.Upgrade >= recipe.Limit ? "Maximum rank" :
             $"{chosen.Base}   →   {chosen.Base with { Value = chosen.Base.Value + recipe.Increase }}";
-        CenterText(942,470,580,$"Rank {chosen.Upgrade}/{recipe.Limit}   •   {preview}",16,Ui.Jade);
-        Button(682,520,520,"Temper selected item",()=>Confirm("Confirm tempering",description+"\n"+preview+
+        Text(658,470,$"Rank {chosen.Upgrade}/{recipe.Limit}   •   {preview}",16,Ui.Jade);
+        Button(658,520,520,"Temper selected item",()=>Confirm("Confirm tempering",description+"\n"+preview+
             $"\nCost    {recipe.Gold} gold   {recipe.Iron} iron",()=>Change(pack.UpgradeItem(_selected,chosen))),
             chosen.Upgrade < recipe.Limit && pack.Gold >= recipe.Gold && pack.Iron >= recipe.Iron);
         string salvage = $"Salvage permanently    /    +{ItemCatalog.Qualities[(int)chosen.Quality].Salvage} iron";
-        Button(682,573,520,salvage,()=>Confirm(salvage,description,()=>Change(pack.Salvage(_selected,chosen),"Salvaged")));
+        Button(658,573,520,salvage,()=>Confirm(salvage,description,()=>Change(pack.Salvage(_selected,chosen),"Salvaged")));
     }
 
     private void Grid(Loadout bag, bool stash, int x, int page)

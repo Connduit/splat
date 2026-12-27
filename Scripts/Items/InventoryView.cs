@@ -8,8 +8,7 @@ public partial class InventoryView : CanvasLayer
     public GameShell? Hub { get; init; }
     public Player Player { get; init; } = null!;
     private Loadout Gear => Player.Gear;
-    private readonly ColorRect _overlay = new() { Size = new(1280,720) };
-    private readonly Panel _panel = new() { Theme = Ui.Theme };
+    private readonly ColorRect _panel = new() { Color = new(Ui.Ink), Theme = Ui.Theme, Size = new(1280, 720) };
     private readonly ItemGenerator _generator = new(Random.Shared.Next());
     private static readonly ItemCategory[] Categories = [ItemCategory.Equipment, ItemCategory.Weapon,
         ItemCategory.Armor, ItemCategory.Shield, ItemCategory.Accessory, ItemCategory.Offhand];
@@ -24,10 +23,8 @@ public partial class InventoryView : CanvasLayer
     {
         Layer = 20;
         ProcessMode = ProcessModeEnum.Always;
-        AddChild(_overlay);
-        _overlay.AddChild(_panel);
-        Ui.LayoutDialog(_overlay,_panel,true);
-        _overlay.Hide();
+        AddChild(_panel);
+        _panel.Hide();
     }
 
     public override void _Input(InputEvent input)
@@ -35,9 +32,9 @@ public partial class InventoryView : CanvasLayer
         if (input is not InputEventKey { Pressed: true, Echo: false } key) return;
         bool stats = GameShell.Shortcut(key,"character");
         bool pack = GameShell.Shortcut(key,"inventory");
-        if (!pack && !stats && !(key.Keycode == Key.Escape && _overlay.Visible)) return;
-        if (!_overlay.Visible && (GetTree().Paused || Arena?.Run is { State: not RunState.Active })) return;
-        if (_overlay.Visible && (stats || pack) && stats != _character)
+        if (!pack && !stats && !(key.Keycode == Key.Escape && _panel.Visible)) return;
+        if (!_panel.Visible && (GetTree().Paused || Arena?.Run is { State: not RunState.Active })) return;
+        if (_panel.Visible && (stats || pack) && stats != _character)
         {
             _character = stats;
             Reset();
@@ -52,10 +49,10 @@ public partial class InventoryView : CanvasLayer
 
     private void Toggle()
     {
-        _overlay.Visible = !_overlay.Visible;
-        GetTree().Paused = _overlay.Visible;
+        _panel.Visible = !_panel.Visible;
+        GetTree().Paused = _panel.Visible;
         Reset();
-        if (_overlay.Visible) { Render(); Ui.Reveal(_overlay); }
+        if (_panel.Visible) { Render(); Ui.Reveal(_panel); }
     }
 
     private void Changed()
@@ -96,7 +93,7 @@ public partial class InventoryView : CanvasLayer
         button.Pressed += () =>
         {
             click();
-            if (_overlay.Visible) Render();
+            if (_panel.Visible) Render();
         };
         _panel.AddChild(button);
     }
@@ -145,7 +142,7 @@ public partial class InventoryView : CanvasLayer
         Text(434,22,$"Pack   {occupied}/{Gear.Capacity}     •     {Gear.Gold} gold    {Gear.Iron} iron",19,Colors.Wheat);
         Button(895,16,180,$"{GameShell.Binding("character")}   Character",()=>{ _character=true; Reset(); });
         _panel.AddChild(new TextureRect { Position = new(151,208),Size = new(128,160),
-            Texture = new AtlasTexture { Atlas = Art.Actors, Region = new((Gear.Character?.Class.Portrait ?? 0)*32,0,32,40) } });
+            Texture = new AtlasTexture { Atlas = Art.Actors, Region = new(0,0,32,40) } });
         Text(158,389,Gear.Character?.Class.Name ?? "Training",16,Colors.Wheat);
         (GearSlot Slot,int X,int Y)[] rack =
         [
@@ -166,14 +163,14 @@ public partial class InventoryView : CanvasLayer
                 if (ok) Changed();
             }, item, match,
                 slot switch { GearSlot.Main => 0, GearSlot.Off => 4, GearSlot.Chest => 5, GearSlot.Helmet => 6,
-                    GearSlot.Gloves => 18, GearSlot.Boots => 7, GearSlot.Belt => 17, GearSlot.Amulet => 19, _ => 8 });
+                    GearSlot.Gloves => 18, GearSlot.Boots => 7, _ => 8 });
         }
         for (int n = 0; n < PageSize; n++)
         {
             int index = n + _page * PageSize;
             if (index >= Gear.Capacity) break;
             var item = Gear.At(index);
-            Button(443 + n % 5 * 79, 110 + n / 5 * 57, 72, item == null ? $"{index + 1}" :
+            Button(442 + n % 5 * 79, 110 + n / 5 * 57, 72, item == null ? $"{index + 1}" :
                 Gear.InDungeon && !Gear.Owned(item) ? "!" : "", () =>
                 {
                     if (selected != null)

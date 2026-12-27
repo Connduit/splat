@@ -20,6 +20,7 @@ public partial class ExpeditionTest : Node
             Automation();
             LinkedSkills();
             EnemySpells();
+            Talents();
             Rewards();
             Campaign();
             GD.Print("PASS seeded rooms, pursuit, separation, projectiles, evolution, death, rewards, saves, crafting and campaign");
@@ -284,6 +285,29 @@ public partial class ExpeditionTest : Node
         loss.Finish();
         Check(restored.Extract(loss) == restored, "Death preserves profile");
         File.Delete(path);
+    }
+
+    private static void Talents()
+    {
+        var build = new CharacterBuild();
+        var origin = Attributes.For(Archetype.Warrior);
+        build.SyncExpedition(10, 270, 5, true, origin);
+        build.ChangeCurrency(Currency.Gold, 20);
+        Check(!build.Train(1) && build.Train(0) && build.Train(0) && build.Train(0), "First talent tier");
+        Check(build.Stats.Strength == origin.Strength + 9 && build.Train(1) && !build.Train(8),
+            "Independent talent gates and effects");
+        Check(!build.RefundTalent(0) && build.Gold == 20 && build.RefundTalent(1) && build.Gold == 19,
+            "Protected talent refund");
+        Check(build.Train(0) && build.Train(0) && !build.Train(0), "Talent cap");
+        build.Learn(ClassPassives.Start);
+        Check(build.ResetTalents() && build.Gold == 14 && build.Points == 12 &&
+            build.Learned(ClassPassives.Start), "Independent talent reset");
+        var old = build.Capture() with { Talents = null, Passives = [0, 1, ClassPassives.Start] };
+        var migrated = new CharacterBuild();
+        migrated.SyncExpedition(10, 270, 5, true, origin);
+        migrated.Restore(old, 5);
+        Check(migrated.Points == 12 && !migrated.Learned(0) && migrated.Learned(ClassPassives.Start) &&
+            migrated.Gold == 14, "Legacy shared talent refund");
     }
 
     private static void Campaign()

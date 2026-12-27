@@ -34,7 +34,11 @@ public partial class Refuge
         _bank = new SharedChest(null, Build, "", _hero.Vault);
         if (!_bank.Available) throw new InvalidOperationException(_bank.Error);
         Build.Bank = _bank;
-        if (_hero.Loadout != null) Build.Restore(_hero.Loadout, _hero.Mastery);
+        if (_hero.Loadout != null)
+        {
+            Build.SyncExpedition(_hero.Level, _hero.XP, _hero.Mastery, _hero.Maps, _hero.Stats);
+            Build.Restore(_hero.Loadout, _hero.Mastery);
+        }
         SyncProfile();
 
         var menus = new CanvasLayer { Layer = 8 };

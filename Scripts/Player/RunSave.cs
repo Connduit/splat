@@ -54,7 +54,7 @@ internal sealed record BuildSave(int Level, int Experience, int[] Passives, Save
     Dictionary<GearSlot,WornSave> Equipped, Dictionary<GearSlot,SavedGear> Reserve, bool SecondSet,
     Dictionary<Currency,int> Funds, Dictionary<Currency,int> Stored,
     SavedGem[] Gems, Skill?[] Bar, Dictionary<Skill,double> Timers, SavedGem[]? StoredGems = null,
-    Atlas PlannedAtlas = 0, Atlas ActiveAtlas = 0, string[]? SoldBases = null, WorldBuff Buffs = 0, double[]? TrinketTimers = null, Skill[]? EnabledAuras = null, string[]? KnownBases = null);
+    Atlas PlannedAtlas = 0, Atlas ActiveAtlas = 0, string[]? SoldBases = null, WorldBuff Buffs = 0, double[]? TrinketTimers = null, Skill[]? EnabledAuras = null, string[]? KnownBases = null, int[]? Talents = null);
 
 public sealed partial class CharacterBuild
 {
@@ -73,7 +73,7 @@ public sealed partial class CharacterBuild
             gems.Select(SavedGem.From).ToArray(), Enumerable.Range(0, SkillBook.SlotCount).Select(i => Skills[i]).ToArray(),
             Enum.GetValues<Skill>().Where(Skills.Known).ToDictionary(s => s, Skills.Remaining),
             _storedGems.Select(SavedGem.From).ToArray(), PlannedAtlas, ActiveAtlas, _sold.ToArray(), Buffs, _trinketTimers.ToArray(),
-            SkillBook.SortedSkills.Where(Skills.AuraEnabled).ToArray(), _knownBases.ToArray());
+            SkillBook.SortedSkills.Where(Skills.AuraEnabled).ToArray(), _knownBases.ToArray(), ExpeditionMode ? [.. _ranks] : null);
     }
 
     // Called once on a freshly configured player before the HUD is bound.
@@ -87,6 +87,10 @@ public sealed partial class CharacterBuild
         Level = Math.Clamp(state.Level, 1, MaxLevel);
         Experience = AtMaxLevel ? 0 : state.Experience;
         _learned.UnionWith(state.Passives);
+        if (state.Talents is { } ranks && ValidRanks(ranks) && ranks.Sum() <= Level + 2)
+            _ranks = [.. ranks];
+        // Return old shared points for free while retaining class path purchases.
+        int migrated = ExpeditionMode ? _learned.RemoveWhere(i => i < Tree.Count) : 0;
         // Let legacy characters choose again if their allocation no longer fits.
         bool resetPaths = ClassPoints < 0 || _learned.Any(PathLocked);
         if (resetPaths) _learned.RemoveWhere(i => i >= Tree.Count);
@@ -129,9 +133,9 @@ public sealed partial class CharacterBuild
                     throw new InvalidDataException("Invalid gem socket");
             }
         }
-        if (resetPaths || refunded > 0)
+        if (resetPaths || refunded > 0 || migrated > 0)
         {
-            var stats = new PassiveEffects(_learned, Origin).Apply(Attributes.For(Origin));
+            var stats = new PassiveEffects(_learned, Origin, _ranks).Apply(ExpeditionStats ?? Attributes.For(Origin));
             foreach (var (slot, item) in _equipped.ToArray())
             {
                 if (item.MeetsAttribute(stats)) continue;

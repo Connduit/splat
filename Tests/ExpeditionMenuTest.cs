@@ -85,7 +85,16 @@ public partial class ExpeditionMenuTest : Node
                     Click("Gems"); Click("Leave"); break;
                 case 13: KeyPress(Key.I); break;
                 case 14: KeyPress(Key.P); break;
-                case 15: Click("Atlas Tree"); break;
+                case 15:
+                    Click("Talent0");
+                    Click("Talent0");
+                    Click("Talent0");
+                    if (Find<Player>().Build.Rank(0) != 3 || Find<Player>().Build.Points != 0)
+                        throw new Exception("Talent training");
+                    Click("ClassTree");
+                    Click("ClassTree");
+                    Click("Atlas Tree");
+                    break;
                 case 16: KeyPress(Key.C); break;
                 case 17:
                     if (Keybinds.Resolve(new InputEventKey { Keycode = Key.G }) != Command.None)
@@ -104,7 +113,7 @@ public partial class ExpeditionMenuTest : Node
                 case 22:
                     var restored = Find<Player>().Build;
                     if (Keybinds.Label(Command.Attack) != "B" || !restored.Skills.Known(Skill.Frost) ||
-                        restored.Gold != 0 || restored.Amount(Currency.Gold, true) != 75)
+                        restored.Gold != 0 || restored.Rank(0) != 3 || restored.Amount(Currency.Gold, true) != 75)
                         throw new Exception("Reload");
                     Talk("Chest");
                     Click("WithdrawGold");

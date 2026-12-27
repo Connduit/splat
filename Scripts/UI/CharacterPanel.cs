@@ -103,6 +103,9 @@ public partial class CharacterPanel : ColorRect
         _detail = Caption(panel, "", 590);
         _detail.Modulate = new Color("e9dfde");
         BuildTree();
+        _treePanel.AddChild(_talents);
+        _talents.Hide();
+        if (Build.ExpeditionMode) BuildTalents();
     }
 
     private static Label Caption(Control page, string text, int y)
@@ -131,16 +134,19 @@ public partial class CharacterPanel : ColorRect
     private Button _next = null!, _fit = null!;
     private static readonly Vector2 Center = new(610,350);
 
+    private readonly Control _navigation = new() { MouseFilter = MouseFilterEnum.Ignore };
+
     private void BuildNavigation()
     {
-        _treePanel.AddChild(_view);
+        _treePanel.AddChild(_navigation);
+        _navigation.AddChild(_view);
         _view.AddChild(_skills);
         _skills.Size = new(1220,580);
         _skills.MouseFilter = MouseFilterEnum.Ignore;
-        _treePanel.AddChild(_search);
+        _navigation.AddChild(_search);
         Button Tool(string id, string title, int x, int width, System.Action action)
         {
-            var button = ActionButton(_treePanel, id, x, 82, width, action);
+            var button = ActionButton(_navigation, id, x, 82, width, action);
             button.Text = title;
             button.Size = new(width,40);
             return button;
@@ -285,6 +291,12 @@ public partial class CharacterPanel : ColorRect
         }
         _refund = ActionButton(_treePanel, "Refund All", 918, 24, 134, () =>
         {
+            if (ShowingTalents)
+            {
+                if (Build.ResetTalents()) Refresh();
+                else _detail.Text = "Check gold and equipped gear requirements.";
+                return;
+            }
             if (!Build.CanReset)
             {
                 _detail.Text = "Check gold and equipped gear requirements.";
@@ -373,6 +385,13 @@ public partial class CharacterPanel : ColorRect
         _route = [];
         if (_matches.Count > 0) Inspect(_matches[_match]);
         _inventory.Refresh();
+        _navigation.Visible = !ShowingTalents;
+        _talents.Visible = ShowingTalents;
+        if (ShowingTalents)
+        {
+            RefreshTalents();
+            return;
+        }
         for (int i = 0; i < _nodes.Count; i++)
         {
             var node = Build.Node(i);
@@ -433,7 +452,7 @@ public partial class CharacterPanel : ColorRect
     {
         if (!Visible) return;
         if (!_treePanel.Visible && GetViewport().GuiGetFocusOwner() is LineEdit && !input.IsActionPressed("ui_cancel")) return;
-        if (_treePanel.Visible)
+        if (_treePanel.Visible && !ShowingTalents)
         {
             if (input is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.WheelUp or MouseButton.WheelDown } wheel &&
                 _view.GetGlobalRect().HasPoint(wheel.Position))

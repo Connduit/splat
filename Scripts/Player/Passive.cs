@@ -399,10 +399,16 @@ public static class ClassPassives
 public sealed class PassiveEffects
 {
     private readonly Dictionary<Trait, int> _totals;
-    public PassiveEffects(IEnumerable<int> learned, Archetype role = Archetype.Warrior)
+    public PassiveEffects(IEnumerable<int> learned, Archetype role = Archetype.Warrior, int[]? ranks = null)
     {
         _totals = learned.Select(i => i < ClassPassives.Start ? Passive.Nodes[i] : ClassPassives.For(role)[i - ClassPassives.Start]).GroupBy(p => p.Effect)
             .ToDictionary(group => group.Key, group => group.Sum(p => p.Value));
+        if (ranks == null) return;
+        for (int i = 0; i < ranks.Length; i++)
+        {
+            var talent = Talent.All[i];
+            _totals[talent.Effect] = this[talent.Effect] + talent.Value * ranks[i];
+        }
     }
 
     public int this[Trait effect] => _totals.GetValueOrDefault(effect);

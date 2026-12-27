@@ -8,7 +8,7 @@ Each row is a separate milestone with an observable outcome. The [code audit](CO
 - **3–7** · Battle, Chamber and Journey implement timed formations, shared route guidance, separation, damage, dropped XP, seeded choices, manual bolts, auto seekers and Triad. ExpeditionTest checks baseline and grid parity, cover, damage and run resets.
 - **8 and 16** · [Replay results](HORDE_BENCH.md) compare separation and rendering strategies. The review build adds animated actors, warning rings, hit flashes, projectile trails and synthesized cues. Verify sound and GPU performance locally. The software renderer misses the provisional frame budget.
 - **9–11** · Each profile persists the character, rolled equipment, socketed gems, passives, mastery and bank ownership. ExpeditionMenuTest covers creation, selection, deletion, settings, purchases and reloads. Extraction receipts commit with rewards. RefugeTest drives the town UI, pause, gate, equip and socket actions with a temporary profile and accelerated encounter. ExpeditionTest checks repeated awards, interrupted writes and loadout restoration.
-- **12–15** · The Vigil is one designed arena. Vault and Eclipse generate linear sequences of pillar rooms joined by gates. ExpeditionTest checks reachable layouts across 40 seeds and exercises every route. The Refuge contains the armory, bank, support replacement and forge.
+- **12–15** · The Vigil is one designed arena. Vault and Eclipse generate linear sequences of pillar rooms joined by gates. ExpeditionTest checks reachable layouts across 40 seeds and exercises every route. The Gauntlet gates bank deposits behind three Wardens. RefugeTest checks the victory window and backpack loss on death.
 
 ## Exit checks
 

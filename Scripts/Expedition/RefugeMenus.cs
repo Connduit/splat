@@ -154,9 +154,12 @@ public partial class Refuge
     {
         if (!_editing || _closing || _services.Visible || _character.Visible || !IsInsideTree() || IsQueuedForDeletion()) return;
         _editing = false;
+        bool leavingBank = _bank.GauntletOpen;
+        _bank.CloseGauntlet();
         Commit(Snapshot(_hero with { Gold = Build.Gold }), () =>
         {
-            if (_home != null) Explore();
+            if (leavingBank) Town();
+            else if (_home != null) Explore();
             else
             {
                 _battle!.RefreshStats();

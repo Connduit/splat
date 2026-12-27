@@ -117,6 +117,12 @@ public partial class Refuge : Node
         var target = _home!.Target();
         if (target is Waygate gate)
         {
+            if (gate.Route == Route.Gauntlet)
+            {
+                _goal.Text = $"[{Keybinds.Label(Command.Interact)}] {gate.Hint}";
+                if (interact) ConfirmGauntlet();
+                return;
+            }
             _goal.Text = gate.Locked ? gate.Hint : "";
             if (!gate.Locked && (interact || gate.Position.DistanceTo(_walker.Position) < 28))
             {
@@ -162,6 +168,26 @@ public partial class Refuge : Node
         Button("World buffs", 785, 553, 244, () => Edit(() => _services.Open(Service.Portal))).Disabled = !Build.WorldBuffsUnlocked;
     }
 
+    private void ConfirmGauntlet()
+    {
+        Screen();
+        _visiting = true;
+        Box(242, 145, 796, 418);
+        Text("The Gauntlet", 282, 177, 32, Gold);
+        Text("Three chambers  ·  Three Wardens  ·  50% more incoming damage", 282, 237, 19, Ice);
+        Text("Clear the final gate to deposit carried items into the bank.", 282, 276);
+        Text("Death destroys everything in your backpack at death.", 282, 327, 21, "ff8877");
+        Text("This includes gear, gems, gold, materials, scrolls, orbs and shards.", 282, 363, 17);
+        Text("Equipped and reserve gear, chest and bank contents are safe.", 282, 399, 17);
+        Button("Back to Refuge", 282, 468, 320, Explore);
+        Button("Enter Gauntlet", 674, 468, 320, () =>
+        {
+            _home = null;
+            _sound.Play("gate");
+            Start(Route.Gauntlet);
+        }, true);
+    }
+
     private void Start(Route route)
     {
         Build.BeginWave();
@@ -203,7 +229,7 @@ public partial class Refuge : Node
         var b = _battle!;
         var r = b.Run;
         Box(22, 20, 325, 68, "100e1ada");
-        string title = r.Route switch { Route.Vigil => "The Vigil", Route.Vault => "Ash Vault", _ => "Eclipse" };
+        string title = r.Route switch { Route.Vigil => "The Vigil", Route.Vault => "Ash Vault", Route.Gauntlet => "Gauntlet", _ => "Eclipse" };
         Text($"{title}   ·   {r.Room + 1} / {r.Rooms}", 39, 28, 18, Gold);
         var mobs = Text($"Mob level {b.MobLevel}", 220, 30, 15, Ice);
         mobs.Name = "MobLevel";
@@ -227,11 +253,12 @@ public partial class Refuge : Node
             bar.DrawRect(new(62, 0, 548, 124), new Color("906843"), false, 2);
             DrawSkill(bar, new(172, 58), basic, evolved);
         };
-        _xp = GameHud.ExperienceBar((int)bar.Size.X);
-        _xp.Size = new(bar.Size.X, 22);
+        _xp = GameHud.ExperienceBar(560);
+        _xp.Position = new((bar.Size.X - _xp.Size.X) / 2, 134);
         _xp.FillMode = (int)ProgressBar.FillModeEnum.BeginToEnd;
-        _xpText = GameHud.AddText(_xp, "", 0, 13);
+        _xpText = GameHud.AddText(_xp, "", -7, 12);
         bar.AddChild(_xp);
+        _xp.Size = new(560, 8);
         SetExperience(run);
         GameHud.AddOrb(bar, "Life", _sheet.Health, 0, new Color("d32842"));
         GameHud.AddOrb(bar, "Mana", _sheet.Mana, 548, new Color("237dea"), _sheet);
@@ -332,6 +359,11 @@ public partial class Refuge : Node
             Build.LoseBlessings();
             var next = _hero.OnDeath();
             int lost = _hero.XP - next.XP;
+            if (r.Route == Route.Gauntlet)
+            {
+                Build.LoseBackpack();
+                next = next with { Gold = Build.Gold };
+            }
             Commit(Snapshot(next), () => Defeat(r, lost));
         }
         else if (r.Choices > 0) Draft(r);
@@ -342,9 +374,11 @@ public partial class Refuge : Node
     {
         Screen();
         Box(325, 220, 630, 270);
-        Text("The vigil ends", 365, 252, 33, Gold);
+        bool gauntlet = r.Route == Route.Gauntlet;
+        Text(gauntlet ? "Gauntlet failed" : "The vigil ends", 365, 252, 33, Gold);
+        if (gauntlet) Text("Your backpack and pending loot were lost.", 365, 354, 17, "ff8877");
         Text($"Lost {lost} character XP, {r.Gold} gold and {r.Gear.Count} gear.", 365, 320);
-        Button("Retry", 365, 392, 255, () => Start(r.Route), true);
+        if (!gauntlet) Button("Retry", 365, 392, 255, () => Start(r.Route), true);
         Button("Refuge", 640, 392, 260, Town);
     }
 
@@ -404,7 +438,16 @@ public partial class Refuge : Node
             Text($"+{r.Gold} gold     •     +{gearCount} gear     •     +{earned} XP     •     +1 mastery", 331, 311, 20, Ice);
             Text(r.Route == Route.Vigil ? "Eclipse maps available at the Refuge." : "Your rewards are safe.", 331, 350);
             if (overflow) Text("Excess currency went to your chest.", 331, 378, 16, Ice);
-            Button("Return to refuge", 331, 414, 610, Town, true);
+            if (r.Route == Route.Gauntlet)
+            {
+                Button("Open bank and deposit", 331, 414, 610, () =>
+                {
+                    _bank.OpenGauntlet(r);
+                    Edit(() => _services.Open(Service.Chest));
+                }, true);
+                Button("Skip deposits", 331, 465, 610, Town);
+            }
+            else Button("Return to refuge", 331, 414, 610, Town, true);
         });
     }
 }

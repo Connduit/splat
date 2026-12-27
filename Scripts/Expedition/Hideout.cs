@@ -16,7 +16,7 @@ public partial class Hideout : Node2D
             _places.Add(new Waygate
             {
                 Name = route.ToString(),
-                Position = new(((int)route - 1) * 252, -116),
+                Position = new(((int)route - 1.5f) * 220, -116),
                 Route = route,
                 Locked = route == Route.Eclipse && !Maps
             });

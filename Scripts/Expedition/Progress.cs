@@ -7,7 +7,7 @@ using System.Text.Json.Serialization;
 
 namespace Expedition;
 
-public enum Route { Vigil, Vault, Eclipse }
+public enum Route { Vigil, Vault, Eclipse, Gauntlet }
 public enum Gift { Ember, Echo, Haste, Harvest, Ward }
 
 public sealed class Journey(int seed, Route route)
@@ -15,7 +15,7 @@ public sealed class Journey(int seed, Route route)
     public readonly Guid Id = Guid.NewGuid();
     public readonly int Seed = seed;
     public readonly Route Route = route;
-    public readonly int Rooms = route == Route.Vigil ? 1 : new Random(seed).Next(2, 5);
+    public readonly int Rooms = route switch { Route.Vigil => 1, Route.Gauntlet => 3, _ => new Random(seed).Next(2, 5) };
     public readonly List<Gear> Gear = [];
     public readonly Dictionary<Currency, int> CurrencyDrops = new();
 

@@ -89,7 +89,7 @@ public partial class ServicePanel : ColorRect
         _quick = false;
         _supportQuery = "";
         _group = TradeGroup.Weapons;
-        _shared = _crypt?.BossCleared ?? false;
+        _shared = _crypt?.BossCleared ?? _vault.GauntletOpen;
         _gemPage = 0;
         _single = false;
         _staged.Clear();
@@ -508,7 +508,8 @@ public partial class ServicePanel : ColorRect
         _footer.QueueFree();
         _footer = new Control();
         _bag.AddChild(_footer);
-        _footer.AddChild(new Label { Position = new(22,560), Text = !CanDeposit ? "Bank deposits locked until a boss wave is cleared."
+        string locked = _crypt == null ? "Clear the Gauntlet to deposit at its exit." : "Bank deposits locked until a boss wave is cleared.";
+        _footer.AddChild(new Label { Position = new(22,560), Text = !CanDeposit ? locked
             : _mode == Mode.Gems ? "Loose gems   ·   Click to deposit" : "Click to deposit" });
         _balance.Text = "Stored gems · Click to withdraw";
         Heading(_shared ? "Bank" : "Chest");
@@ -518,13 +519,14 @@ public partial class ServicePanel : ColorRect
             _mode = Mode.Gear;
             Refresh();
         });
+        swap.Visible = !_vault.GauntletOpen;
         swap.Text = _shared ? "View chest" : "View bank";
         if (_shared)
         {
             if (_vault.Error != "") _message.Text = _vault.Error;
             else if (_message.Text == "") _message.Text = _vault.CanDeposit
-                ? "Saved on this device. Withdrawals remove items from the bank."
-                : "Withdraw anytime. Deposit after clearing every fifth wave.";
+                ? (_vault.GauntletOpen ? "Deposit now. Leaving closes bank deposits." : "Saved on this device. Withdrawals remove items from the bank.")
+                : locked;
             if (!_vault.Available) return;
         }
         Tabs(Mode.Gear, Mode.Gems);
@@ -536,6 +538,7 @@ public partial class ServicePanel : ColorRect
             else Refresh(_vault.Error);
         });
         bankChest.Text = "Chest → Bank";
+        bankChest.Visible = _crypt != null;
         bankChest.Disabled = !_vault.CanBankChest;
         bankChest.TooltipText = !_vault.CanDeposit ? "Unlock after clearing a boss wave." :
             "Move all chest currency, materials, gems and as much gear as fits directly to the bank.";

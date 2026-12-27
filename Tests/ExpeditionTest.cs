@@ -293,7 +293,7 @@ public partial class ExpeditionTest : Node
             var run = new Journey(22, route);
             while (!run.Secured)
             {
-                var b = new Battle(run, route == Route.Vigil ? new Profile() : new Profile { Focus = 5 });
+                var b = new Battle(run, route == Route.Gauntlet ? new Profile { XP = 600, Vitality = 10, Focus = 10 } : route == Route.Vigil ? new Profile() : new Profile { Focus = 5 });
                 Check(!b.EnterGate(b.Map.Gate), "Premature gate");
                 for (int tick = 0; tick < 3600 && !b.Cleared; tick++)
                 {

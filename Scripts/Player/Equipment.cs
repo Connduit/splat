@@ -195,6 +195,17 @@ public sealed partial class CharacterBuild
         return true;
     }
 
+    internal void LoseBackpack()
+    {
+        // Removing the bag first makes gems in its sockets loose. Equipped,
+        // reserve and stored sockets still protect their gems.
+        _items.Clear();
+        foreach (var gem in LooseGems.ToArray()) Skills.TransferSharedGem(gem, true);
+        Skills.EquipmentChanged();
+        foreach (var kind in Enum.GetValues<Currency>())
+            ChangeCurrency(kind, -Amount(kind), false);
+    }
+
     internal bool CollectCurrency(Currency kind, int count)
     {
         if (CanCarry(kind, count))

@@ -11,11 +11,13 @@ public partial class Waygate : Node2D
     {
         Route.Vigil => "The Vigil",
         Route.Vault => "Ash Vault",
+        Route.Gauntlet => "Gauntlet",
         _ => "Eclipse"
     };
     public string Hint => Locked ? "Extract from The Vigil to unlock" : Route switch
     {
         Route.Vigil => "Campaign   ·   Defeat the Warden",
+        Route.Gauntlet => "Bank deposits · Backpack at risk",
         Route.Vault => "Dungeon   ·   2–4 chambers",
         _ => "Extra packs   ·   +50% incoming damage   ·   Double gold"
     };
@@ -28,6 +30,7 @@ public partial class Waygate : Node2D
         {
             Route.Vigil => "ffac58",
             Route.Vault => "65e0db",
+            Route.Gauntlet => "ff5045",
             _ => "ce80ff"
         });
         var gold = new Color(Selected ? "ffe6aa" : "ab814f");

@@ -76,8 +76,12 @@ public partial class ExpeditionMenuTest : Node
                 case 10: Click("Craft"); Click("Leave"); break;
                 case 11: Talk("Chest"); Click("View bank"); break;
                 case 12:
+                    var bank = Find<Player>().Build.Bank!;
+                    if (bank.CanDeposit || bank.MoveFunds(Currency.Gold, true, 1))
+                        throw new Exception("Bank accepted a hideout deposit");
+                    Click("View chest");
                     Click("DepositGold");
-                    if (Find<Player>().Build.Gold != 0) throw new Exception("Bank deposit");
+                    if (Find<Player>().Build.Gold != 0) throw new Exception("Chest deposit");
                     Click("Gems"); Click("Leave"); break;
                 case 13: KeyPress(Key.I); break;
                 case 14: KeyPress(Key.P); break;
@@ -100,14 +104,13 @@ public partial class ExpeditionMenuTest : Node
                 case 22:
                     var restored = Find<Player>().Build;
                     if (Keybinds.Label(Command.Attack) != "B" || !restored.Skills.Known(Skill.Frost) ||
-                        restored.Gold != 0 || restored.Bank?.Count(Currency.Gold) != 75)
+                        restored.Gold != 0 || restored.Amount(Currency.Gold, true) != 75)
                         throw new Exception("Reload");
                     Talk("Chest");
-                    Click("View bank");
                     Click("WithdrawGold");
                     Click("Leave");
-                    if (Profile.Load(_title.LegacyPath).Gold != 75 || restored.Bank.Count(Currency.Gold) != 0)
-                        throw new Exception("Bank withdrawal");
+                    if (Profile.Load(_title.LegacyPath).Gold != 75 || restored.Amount(Currency.Gold, true) != 0)
+                        throw new Exception("Chest withdrawal");
                     KeyPress(Key.Escape); break;
                 case 23: Click("Exit to Main Menu"); Click("Confirm"); break;
                 case 24: Click("New Character"); Click("Ranger"); Click("Difficulty"); Click("Enter Refuge"); break;

@@ -60,7 +60,7 @@ public sealed partial class Battle
     }
 
     public int MobLevel { get; }
-    public bool Hard => Run.Route == Route.Eclipse;
+    public bool Hard => Run.Route is Route.Eclipse or Route.Gauntlet;
     public event Action<string>? Cue;
     public Battle(Journey run, Profile hero, ResourcePool? life = null, CharacterBuild? build = null)
     {
@@ -93,7 +93,7 @@ public sealed partial class Battle
                 var p = new Vector2((n % 2 == 0 ? 1 : -1) * _rng.Next(340, 700), _rng.Next(-280, 281));
                 if (!Map.Clear(p, 100) || !Map.Reachable(p) || player.DistanceTo(p) < 240 ||
                     Enemies.Exists(e => e.Point.DistanceTo(p) < 40)) continue;
-                var kind = _incoming == 1 && Run.Room == Run.Rooms - 1 ? Kind.Warden :
+                var kind = _incoming == 1 && (Run.Route == Route.Gauntlet || Run.Room == Run.Rooms - 1) ? Kind.Warden :
                     _incoming % 5 == 0 ? Kind.Hexer : Kind.Shade;
                 int health = kind switch { Kind.Warden => 235, Kind.Hexer => 42, _ => 25 };
                 if (kind != Kind.Warden && Plan.Has(Atlas.Vanguard) && n < 2)

@@ -26,7 +26,13 @@ public sealed class SharedChest
     public IReadOnlyList<Gear> Items => _items;
     public IReadOnlyList<Gem> Gems => _gems;
     public int Count(Currency currency) => _funds.GetValueOrDefault(currency);
-    public bool CanDeposit => (_crypt == null || _crypt.BossCleared) && Available;
+    internal bool GauntletOpen { get; private set; }
+    internal void OpenGauntlet(Expedition.Journey run)
+    {
+        GauntletOpen = run is { Route: Expedition.Route.Gauntlet, Secured: true, Dead: false };
+    }
+    internal void CloseGauntlet() => GauntletOpen = false;
+    public bool CanDeposit => (_crypt?.BossCleared ?? GauntletOpen) && Available;
     public bool Available { get; } = true;
     public string Error { get; private set; } = "";
 
@@ -117,7 +123,7 @@ public sealed class SharedChest
         return false;
     }
 
-    public bool CanBankChest => CanDeposit && ((_items.Count < CharacterBuild.StashCapacity && _build.Stash.Count > 0)
+    public bool CanBankChest => _crypt != null && CanDeposit && ((_items.Count < CharacterBuild.StashCapacity && _build.Stash.Count > 0)
         || _build.StoredGems.Count > 0 || Enum.GetValues<Currency>().Any(c => _build.Amount(c, true) > 0));
 
     public bool BankChest()

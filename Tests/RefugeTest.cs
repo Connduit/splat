@@ -43,7 +43,7 @@ public partial class RefugeTest : Node
     {
         try
         {
-            if (++_ticks > 120) throw new InvalidOperationException($"Timeout at {_stage}");
+            if (++_ticks > 200) throw new InvalidOperationException($"Timeout at {_stage}");
             if (_ticks % 3 != 0) return;
             if (_stage is 0 or 1 or 3 or 5 or 7)
             {
@@ -56,10 +56,10 @@ public partial class RefugeTest : Node
                     throw new InvalidOperationException("Missing chamber level");
                 var bar = xp.GetParent<Control>();
                 var mana = bar.GetNode<Control>("Mana");
-                if (xp.Size.X != bar.Size.X || xp.Position.Y < mana.Position.Y + mana.Size.Y ||
+                if (xp.Size.X >= bar.Size.X || xp.Size.Y > 10 || xp.Position.X * 2 + xp.Size.X != bar.Size.X || xp.Position.Y < mana.Position.Y + mana.Size.Y ||
                     mana.Position.X < bar.Size.X / 2 || !mana.IsVisibleInTree() ||
                     !xp.GetChild<Label>(0).Text.Contains($"{xp.Value} / {xp.MaxValue}"))
-                    throw new InvalidOperationException("Expected labeled XP across HUD below right mana orb");
+                    throw new InvalidOperationException($"XP {xp.Position} {xp.Size} {bar.Size} {mana.Position} {mana.Size}");
                 if (!mana.GetNode<Label>("EnergyShield").IsVisibleInTree())
                     throw new InvalidOperationException("Missing shield overlay");
                 for (int i = 0; i < 5; i++)
@@ -189,11 +189,67 @@ public partial class RefugeTest : Node
                     _stage++;
                     break;
                 case 9:
+                    ClosePanel();
+                    Press("Abandon run");
+                    break;
+                case 10:
+                    Interact("Gauntlet");
+                    Press("Enter Gauntlet");
+                    break;
+                case 11:
+                case 12:
+                case 13:
+                    var challenge = Find<FieldView>()!.Fight;
+                    if (challenge.Run.Room != _stage - 11 || !challenge.Hard || Find<Player>()!.Build.Bank!.CanDeposit)
+                        throw new InvalidOperationException("Invalid Gauntlet room or early banking");
+                    for (int wave = 0; wave < 8 && !challenge.Enemies.Any(e => e.Kind == Kind.Warden); wave++)
+                    {
+                        challenge.Enemies.Clear();
+                        challenge.Tick(4, Vector2.Zero, Vector2.Up, false);
+                    }
+                    if (!challenge.Enemies.Any(e => e.Kind == Kind.Warden)) throw new Exception("Missing Warden");
+                    challenge.Enemies.Clear();
+                    Find<Walker>()!.Position = challenge.Map.Gate;
+                    _game._UnhandledKeyInput(new InputEventKey { Keycode = Key.Space, Pressed = true });
+                    _stage++;
+                    break;
+                case 14: Press("Open bank"); break;
+                case 15:
+                    var build = Find<Player>()!.Build;
+                    var bank = build.Bank!;
+                    if (!bank.CanDeposit || bank.CanBankChest || !bank.MoveFunds(Currency.Gold, true, 10) ||
+                        !bank.MoveGear(build.Items[0], true)) throw new Exception("Victory bank deposit");
+                    Press("Leave");
+                    break;
+                case 16:
+                    var pack = Find<Player>()!.Build;
+                    if (pack.Bank!.CanDeposit || pack.Gold != 30 || pack.Bank.Count(Currency.Gold) != 10)
+                        throw new Exception("Bank did not close");
+                    if (!pack.Transfer(pack.Items[0], true)) throw new Exception("Chest setup");
+                    Interact("Gauntlet");
+                    Press("Enter Gauntlet");
+                    break;
+                case 17:
+                    Find<FieldView>()!.Fight.Run.Die();
+                    _stage++;
+                    break;
+                case 18: Press("Refuge"); break;
+                case 19:
+                    var saved = Profile.Load(_save);
+                    var survivor = Find<Player>()!.Build;
+                    if (saved.Gold != 0 || saved.Loadout!.Bag.Length != 0 || survivor.UsedSlots != 0 ||
+                        survivor.Bank!.Items.Count != 1 || survivor.Bank.Count(Currency.Gold) != 10 ||
+                        survivor.Stash.Count != 1 || survivor.Worn(GearSlot.Armor)?.Sockets[1]?.Active != Skill.Windstep ||
+                        survivor.Skills.Known(Skill.IronWard) || survivor.Bank.CanDeposit)
+                        throw new Exception("Gauntlet loss or protected storage");
+                    _stage++;
+                    break;
+                case 20:
                     // Let the portal sound finish before shutting down the audio server.
                     if (Find<Feedback>()!.GetChildren().OfType<AudioStreamPlayer>().Any(p => p.Playing)) return;
                     File.Delete(_save);
                     File.Delete(_save + ".keys.display");
-                    GD.Print("PASS hideout, portals, pause, gate, extraction, passive, equip, socket and reload");
+                    GD.Print("PASS hideout, portals, pause, gate, extraction, passive, equip, socket, Gauntlet banking, loss and reload");
                     GetTree().Quit();
                     break;
             }

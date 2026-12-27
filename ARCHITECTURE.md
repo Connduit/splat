@@ -170,3 +170,40 @@ items after each successful change. Weapon rolls enter the existing Weapon
 record, typed damage enters Combatant.Attack and skill bonuses use tagged
 SkillModifiers. Existing snapshots keep their original damage. This adapts
 the earlier Equipment and Loot rules without importing CharacterBuild.
+
+## Exploration and extraction
+
+DungeonDefinition describes each format. SurvivalMode provides selection,
+run lifecycle and existing XP choice UI. SurvivalRun supplies temporary
+progression and kills in both modes. EnemyArena steps the original phase
+director in Survival and Exploration in the vault. Both use the same
+simulation, spatial grid, combat events and item generation.
+
+DungeonLayout samples weighted RoomTemplates on a coarse grid with a
+bounded self-avoiding walk, one optional branch and ten attempts before a
+straight fallback. Templates specify half-extents, valid doorway directions,
+obstacles, spawn anchors, cache positions and tags. The footprint doubles
+as the encounter boundary. Centers are 16 by 12 tiles apart. Each 48-unit
+tile belongs to a room or a three-tile-wide connection, minus obstacles.
+A reverse flood verifies all walkable tiles and anchors before use. Invalid
+template sets fail explicitly. DungeonFloor builds physical walls from the
+same occupancy used by CryptBounds for projectile tracing and enemy motion.
+A shared reverse flood updates when the player changes tile. Scheduled AI
+reads a next step without computing individual paths.
+
+Exploration pre-places dormant groups, activates each once, tracks enemy IDs
+through the existing lethal-hit event and spawns pressure-dependent reserves.
+A room stays cleared even if its enemies were defeated in another room.
+Reaching an exit starts no automatic transfer. Enter requests a channel
+and Step checks run state, death, position and objectives before settlement.
+
+The old SharedChest separated retained assets from transient equipment.
+SessionVault follows that boundary without importing CharacterBuild or save
+files. Loadout tracks borrowed instances by reference across slot changes.
+Storage lends up to eight items with the default pack, keeping overflow
+available for rotation. Only fresh pack gear can enter secure storage.
+SessionVault.Finish accepts only the active loadout and closes it once.
+RewardResult identifies the run and separates extracted, protected and
+lost items and stacks. A future save layer can consume that result keyed
+by run ID. Previous holdings return separately and never count as new loot.
+The session vault is in memory. Survival and training remain isolated.

@@ -1,0 +1,152 @@
+using Godot;
+using System;
+using System.Linq;
+using System.Diagnostics;
+
+public partial class DungeonTest : Node
+{
+    private static void Check(bool ok, string message)
+    {
+        if (!ok) throw new InvalidOperationException(message);
+    }
+
+    public override void _Ready()
+    {
+        try
+        {
+            Layouts();
+            Ownership();
+            Play();
+            GD.Print("PASS layouts, navigation, room encounters, exits, vault and loss");
+            GetTree().Quit();
+        }
+        catch (Exception e)
+        {
+            GD.PushError(e.ToString());
+            GetTree().Quit(1);
+        }
+    }
+
+    private static void Layouts()
+    {
+        var config = DungeonDefinition.Create(new("test", 120, 30), DungeonType.Exploration).Layout!;
+        for (int seed = 0; seed < 100; seed++)
+        {
+            var settings = config with { Count = 6 + seed % 19, Branch = seed % 2 == 0 };
+            var a = DungeonLayout.Generate(settings, seed);
+            var b = DungeonLayout.Generate(settings, seed);
+            Check(a.Rooms.SequenceEqual(b.Rooms) && a.Floor.SetEquals(b.Floor) &&
+                a.Rooms.Count == settings.Count && a.Rooms.Select(r => r.Cell).Distinct().Count() == settings.Count,
+                "seed or overlap");
+            Check(a.Rooms[0].Template.Kind == RoomKind.Entrance && a.Rooms[2].Template.Kind == RoomKind.Extraction,
+                "early gate");
+            foreach (var r in a.Rooms.Skip(1))
+                Check(r.Parent < r.Index && r.Cell.DistanceSquaredTo(a.Rooms[r.Parent].Cell) == 1, "connected");
+        }
+        var map = DungeonLayout.Generate(config, 548210083);
+        var bounds = new CryptBounds(10) { Layout = map };
+        Check(map.Trace(default, new(-450,0)) < 1 && !bounds.Contains(new(-324,0)), "wall");
+        var sim = new EnemySimulation(1000, bounds);
+        var start = map.Rooms.Single(r => r.Template.Kind == RoomKind.Final).Center;
+        Check(sim.TrySpawn(new("runner", 140, 20), start, default), "spawn");
+        for (int i = 0; i < 3600 && sim.Active[0].Position.Length() > 45; i++)
+        {
+            sim.Step(default, 1f / 60);
+            Check(bounds.Contains(sim.Active[0].Position), "navigation left floor");
+        }
+        Check(sim.Active[0].Position.Length() < 46, $"failed pursuit {sim.Active[0].Position}");
+        sim.Clear();
+        foreach (var cell in map.Floor)
+            sim.TrySpawn(new("crowd", 100, 30), (Vector2)cell * DungeonLayout.Tile, default);
+        int count = sim.Count;
+        var timer = Stopwatch.StartNew();
+        for (int i = 0; i < 240; i++) sim.Step(default, 1f / 60);
+        GD.Print($"{count} vault enemies, 240 steps mean {timer.Elapsed.TotalMilliseconds / 240:F3} ms");
+        foreach (var enemy in sim.Active) Check(bounds.Contains(enemy.Position), "crowd collision");
+    }
+
+    private static void Ownership()
+    {
+        var vault = new SessionVault();
+        var gear = new Loadout();
+        var generator = new ItemGenerator(17);
+        vault.Begin(gear, 1);
+        for (int i = 0; i < 18; i++) Check(gear.Add(generator.Generate(1, ItemCategory.Shield)!), "pack");
+        var first = gear.At(2)!;
+        Check(gear.Protect(2) && !gear.Protect(3) && gear.Release(0) && gear.At(2) == first, "secure transfer");
+        gear.Collect(10, 20);
+        var id = Guid.NewGuid();
+        Check(vault.Finish(id, gear, ExitReason.Extracted)!.Extracted.Count == 18 &&
+            vault.Finish(id, gear, ExitReason.Extracted) == null && vault.Gold == 10, "one settlement");
+        gear = new();
+        vault.Begin(gear, 1);
+        Check(vault.Count == 10 && vault.Rotate(gear, 2) && gear.At(2) == first &&
+            !gear.Salvage(2, first) && !gear.Protect(2) && gear.Equip(2, GearSlot.Off), "overflow and owned");
+        var risk = generator.Generate(2, ItemCategory.Shield)!;
+        var safe = generator.Generate(2)!;
+        Check(gear.Add(risk) && gear.Equip(2, GearSlot.Off) && gear.At(2) == first && gear.Add(safe) &&
+            gear.Protect(10), "replacement");
+        var scrap = generator.Generate(2)!;
+        Check(gear.Add(scrap) && gear.Salvage(10, scrap), "salvage");
+        gear.Collect(1, 2);
+        var death = vault.Finish(Guid.NewGuid(), gear, ExitReason.Death)!;
+        Check(death.Lost.Single() == risk && death.Protected.Single() == safe && death.LostIron > 2 &&
+            vault.Count == 19 && vault.Iron == 20 && vault.Gold == 10, "loss and retention");
+    }
+
+    private void Play()
+    {
+        var mode = GD.Load<PackedScene>("res://Scenes/Survival.tscn").Instantiate<SurvivalMode>();
+        AddChild(mode);
+        mode.Explore(77);
+        var arena = mode.GetNode<EnemyArena>("Crypt/Enemies");
+        var player = mode.GetNode<Player>("Crypt/Player");
+        var trip = arena.Expedition!;
+        void Move(Room room)
+        {
+            player.Position = room.Center;
+            trip.Step(.1f);
+        }
+        Move(trip.Map.Rooms[2]);
+        trip.Request();
+        trip.Step(3);
+        Check(trip.Result == null, "locked");
+        foreach (var room in trip.Map.Rooms)
+        {
+            Move(room);
+            for (int wave = 0; wave < 3; wave++)
+            {
+                foreach (var enemy in arena.Simulation.Active)
+                    arena.Combat.Strike(enemy, new Damage(0, DamageType.Physical, 9999, 0, 1), default);
+                arena.Combat.Step(new(player.Position, Vector2.Right, false), Weapon.Sword, .01f);
+                trip.Step(6);
+            }
+        }
+        Check(trip.Ready && trip.Pressure > 0 && trip.Cleared.Count == 5, "real kills and all goals");
+        Move(trip.Map.Rooms[2]);
+        trip.Request();
+        trip.Step(.6f);
+        Check(trip.Progress > 0, "channel");
+        Move(trip.Map.Rooms[0]);
+        Check(trip.Progress == 0 && trip.Result == null, "cancel");
+        Move(trip.Map.Rooms.Single(r => r.Template.Kind == RoomKind.Final));
+        Check(arena.Loot.Pickup(player.Position, player.Gear), "boss reward");
+        Check(mode.Run.Upgrades.Apply(Upgrade.Pool.Single(u => u.Id == "life")) && player.Body.Maximum > 300,
+            "temporary health");
+        trip.Request();
+        trip.Step(3);
+        Check(mode.Run.Upgrades.History.Count == 0 && player.Body.Maximum == 300 && arena.Simulation.Count == 0 &&
+            arena.Loot.Drops.IsEmpty && mode.Run.Drops.Active.Count == 0, "terminal cleanup");
+        var result = trip.Result!;
+        Check(result.Reason == ExitReason.Completed && result.Extracted.Count == 1, "completion");
+        trip.Request();
+        trip.Step(3);
+        Check(trip.Result == result, "repeat exit");
+        mode.NewRun(false);
+        mode.Explore(77);
+        var fresh = mode.GetNode<EnemyArena>("Crypt/Enemies").Expedition!;
+        Check(fresh.Done.Count == 0 && fresh.Seen.Count == 0 && mode.Run.Level == 1, "isolation");
+        fresh.Abandon();
+        Check(fresh.Result?.Reason == ExitReason.Abandoned, "abandon");
+    }
+}

@@ -11,6 +11,7 @@ public partial class InventoryView : CanvasLayer
     private readonly ItemGenerator _generator = new(Random.Shared.Next());
     private static readonly ItemCategory[] Categories = [ItemCategory.Equipment, ItemCategory.Weapon,
         ItemCategory.Armor, ItemCategory.Shield, ItemCategory.Accessory, ItemCategory.Offhand];
+    private int _safeIndex;
     private int _selected = -1, _category, _quality, _page;
     private Item? _confirm;
     private bool _clear;
@@ -78,7 +79,7 @@ public partial class InventoryView : CanvasLayer
         _panel.AddChild(button);
     }
 
-    private static string Describe(Item item)
+    private string Describe(Item item)
     {
         var d = item.Definition;
         string text = $"{d.Name}   •   {item.Quality}   Lv {item.Level}\n{d.Description}\nRequires Lv {d.RequiredLevel}   •   {(item.Starter ? "Main" : d.Slots)}";
@@ -88,7 +89,7 @@ public partial class InventoryView : CanvasLayer
         text += $"\nBase   {item.Base}\nImplicit   {d.Implicit}";
         foreach (var r in item.Rolls)
             text += $"\nT{r.Tier} {r.Definition.Name}   {new Bonus(r.Definition.Stat, r.Value)}";
-        return text;
+        return text + (!Gear.InDungeon ? "" : Gear.Owned(item) ? "\nOwned" : Gear.Secure.Contains(item) ? "\nProtected" : "\nAt risk");
     }
 
     private void Render()
@@ -151,13 +152,31 @@ public partial class InventoryView : CanvasLayer
             var comparison = Enum.GetValues<GearSlot>().Where(s => (s & selected.Definition.Slots) != 0)
                 .Select(s => $"{s}   /   {Gear.Worn(s)?.Definition.Name ?? "—"}");
             Text(895, 341, string.Join("\n", comparison));
-            if (!selected.Starter)
+            if (!Gear.Owned(selected))
                 Button(895, 400, 297, _confirm == selected ? "Confirm salvage" :
                     $"Salvage   +{ItemCatalog.Qualities[(int)selected.Quality].Salvage} iron", () =>
                     {
                         if (_confirm == selected) Reset(Gear.Salvage(_selected, selected) ? "Salvaged" : "Item changed");
                         else _confirm = selected;
                     });
+        }
+        if (Gear.InDungeon)
+        {
+            Text(310, 488, $"At risk {Gear.RiskCount} + gold and iron    •    Secure {Gear.Secure.Count}/{Gear.SecureCapacity}", 15);
+            if (selected != null && !Gear.Owned(selected))
+                Button(895, 459, 297, "Protect selected item", () =>
+                    Reset(Gear.Protect(_selected) ? "Protected" : "Secure space full"));
+            if (selected is { Starter: false } && Gear.Owned(selected) && Arena.Expedition is { Stored: > 0 } trip)
+                Button(895, 459, 297, $"Swap with next stored item ({trip.Stored})", () =>
+                    Reset(trip.Rotate(_selected) ? "Vault swap complete" : "Cannot swap"));
+            if (Gear.Secure.Count > 0)
+            {
+                _safeIndex %= Gear.Secure.Count;
+                var safe = Gear.Secure[_safeIndex];
+                Button(310, 515, 310, $"Release   /   {safe.Definition.Name}", () =>
+                    Reset(Gear.Release(_safeIndex) ? "Returned to pack at risk" : "Pack full"), safe);
+                if (Gear.Secure.Count > 1) Button(625, 515, 120, "Next", () => _safeIndex++);
+            }
         }
         Stats();
         if (Arena.Run == null) Training();

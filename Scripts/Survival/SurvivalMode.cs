@@ -45,8 +45,10 @@ public partial class SurvivalMode : Node
         NewRun(false);
     }
 
-    public void NewRun(bool start)
+    public void NewRun(bool start, DungeonType type = DungeonType.Survival, int? seed = null)
     {
+        if (_trip is { Result: null }) return;
+        _teleport = 0;
         if (_crypt != null)
         {
             Run.Complete();
@@ -55,9 +57,18 @@ public partial class SurvivalMode : Node
         }
         _crypt = _scene.Instantiate<Crypt>();
         _crypt.ProcessMode = ProcessModeEnum.Pausable;
+        int actualSeed = seed ?? (FixedSeed == 0 ? Random.Shared.Next() : FixedSeed);
+        var enemies = _crypt.GetNode<EnemyArena>("Enemies");
+        var definition = DungeonDefinition.Create(enemies.BaseEnemy(), type);
+        if (definition.Layout is { } config)
+        {
+            _crypt.Bounds.Layout = DungeonLayout.Generate(config, actualSeed);
+            _crypt.GetNode<Player>("Player").Position = Vector2.Zero;
+        }
         AddChild(_crypt);
-        _arena = _crypt.GetNode<EnemyArena>("Enemies");
-        _arena.PrepareRun(FixedSeed == 0 ? Random.Shared.Next() : FixedSeed);
+        _arena = enemies;
+        _arena.PrepareRun(actualSeed, definition, Vault);
+        _trip = _arena.Expedition;
         Run = _arena.Run!;
         Run.ChoiceCount = Math.Clamp(ChoiceCount, 1, 6);
         Run.BaseXp = Math.Max(1, InitialXp);
@@ -73,6 +84,7 @@ public partial class SurvivalMode : Node
 
     public override void _PhysicsProcess(double delta)
     {
+        if (_trip?.Result != null && _shown == Run.State) return;
         _refresh -= delta;
         if (_shown != Run.State || _refresh <= 0) Refresh();
     }
@@ -96,6 +108,7 @@ public partial class SurvivalMode : Node
             : "Survive";
         _hud.Text = $"{Clock(director.Elapsed)} / {Clock(director.Duration)}    •    {director.Index + 1}  {director.Current.Name}    •    {objective}\n" +
             $"Level {Run.Level}      XP {Run.Experience} / {Run.Required}      Kills {Run.Kills}      Upgrades {Run.Upgrades.History.Count}";
+        if (_trip != null) ExpeditionHud(_trip);
         if (_inspect.GetParent<Control>().Visible)
         {
             var lines = Run.Upgrades.History.Distinct().Select(item =>
@@ -114,11 +127,7 @@ public partial class SurvivalMode : Node
         if (!_shade.Visible) return;
         if (Run.State == RunState.Preparing)
         {
-            Text("SPLAT    /    SURVIVAL", 36);
-            Text("Hold the crypt for ten minutes and defeat the Ash King.\nCollect green orbs to level up. Choose one upgrade per level.", 19);
-            Text("WASD move   •   Space dodge   •   Mouse attack   •   Z Fireball\nQ sword   E bow   R staff   •   Chain Lightning casts automatically", 16);
-            Button("Enter    Start run", Start);
-            Button("Y    Open training sandbox", Sandbox);
+            Selection();
         }
         else if (Run.State == RunState.UpgradeSelection)
         {
@@ -133,11 +142,13 @@ public partial class SurvivalMode : Node
                     () => Select(offer, index));
             }
         }
+        else if (_trip != null) Results(_trip);
         else
         {
             Text(Run.State == RunState.Victory ? "VICTORY" : "DEFEAT", 34);
             Text($"{Clock(director.Elapsed)} survived    •    {Run.Kills} {(Run.Kills == 1 ? "kill" : "kills")}    •    Level {Run.Level}    •    {_arena.Combat.Dealt} damage", 18);
             Text(Summary(), 16);
+            Button("Esc    Dungeon selection", () => NewRun(false));
             Button("Enter    Start another run", () => NewRun(true));
             Button("Y    Open training sandbox", Sandbox);
         }
@@ -181,13 +192,25 @@ public partial class SurvivalMode : Node
     public override void _Input(InputEvent input)
     {
         if (input is not InputEventKey { Pressed: true, Echo: false } key) return;
+        if (Run.State == RunState.Preparing && GetViewport().GuiGetFocusOwner() is LineEdit field)
+        {
+            if (key.Keycode != Key.D) return;
+            field.ReleaseFocus();
+        }
         if (Run.State == RunState.Active && GetTree().Paused) return;
+        if (_trip != null && ExpeditionInput(key, _trip))
+        {
+            GetViewport().SetInputAsHandled();
+            return;
+        }
         if (key.Keycode == Key.N) NewRun(true);
         else if (Run.State == RunState.UpgradeSelection)
             Select(Run.Choices, (int)key.Keycode - (int)Key.Key1);
         else if (Run.State != RunState.Active)
         {
-            if (key.Keycode == Key.Y) Sandbox();
+            if (key.Keycode == Key.D) Explore(_selectedSeed);
+            else if (key.Keycode == Key.Escape) NewRun(false);
+            else if (key.Keycode == Key.Y) Sandbox();
             else if (key.Keycode == Key.Enter)
             {
                 if (Run.State == RunState.Preparing) Start();

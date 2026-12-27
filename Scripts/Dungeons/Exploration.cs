@@ -1,0 +1,221 @@
+using Godot;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+public sealed class Exploration
+{
+    private sealed class Battle(Room room, Encounter encounter)
+    {
+        public readonly Queue<Vector2> Garrison = new();
+        public readonly Room Room = room;
+        public readonly Encounter Wave = encounter;
+        public readonly HashSet<long> Alive = new();
+        public int Pending = encounter.Count;
+        public int Spawned;
+        public float Delay;
+        public bool Reinforced;
+        public long Leader;
+    }
+
+    public DungeonDefinition Definition { get; }
+    public DungeonLayout Map { get; }
+    public readonly HashSet<int> Seen = new();
+    public readonly HashSet<int> Cleared = new();
+    public readonly HashSet<Goal> Done = new();
+    public Room? Current { get; private set; }
+    public RewardResult? Result { get; private set; }
+    public int FinalLevel { get; private set; }
+    public double Elapsed { get; private set; }
+    public float Progress { get; private set; }
+    public int Pressure { get; private set; }
+    public string Notice { get; private set; } = "Explore the passages";
+    public int Remaining => _battles.Sum(b => b.Pending + b.Alive.Count);
+    public bool Revealed { get; set; }
+    public bool Ready => Definition.Goals.All(Done.Contains);
+    public bool Available => Definition.Exit.Early && (_override || Done.Contains(Goal.ClearCombat));
+    private readonly List<Battle> _battles = new();
+    private readonly Dictionary<int, Battle> _waiting = new();
+    private readonly SurvivalRun _run;
+    private readonly Player _player;
+    private readonly EnemyArena _arena;
+    private readonly SessionVault _vault;
+    public int Stored => _vault.Count;
+    public bool Rotate(int index) => _vault.Rotate(_player.Gear, index);
+    private readonly ItemGenerator _items;
+    private readonly Random _random;
+    private bool _override, _channel;
+    private float _notice;
+
+    public Exploration(DungeonLayout map, EnemyArena arena, Player player, SessionVault vault)
+    {
+        Map = map;
+        _arena = arena;
+        _player = player;
+        _vault = vault;
+        _run = arena.Run!;
+        Definition = _run.Definition;
+        _items = new(_run.Seed ^ 773);
+        _random = new(_run.Seed ^ 344);
+        vault.Begin(player.Gear, Definition.Exit.SecureSlots);
+        // Pre-place each garrison without activating AI in distant rooms.
+        foreach (var room in map.Rooms)
+        {
+            if (!Definition.Encounters.TryGetValue(room.Template.Kind, out var wave)) continue;
+            var battle = new Battle(room, wave);
+            var anchors = room.Template.Spawns;
+            for (int i = 0; i < wave.Count; i++)
+            {
+                var anchor = anchors[i % anchors.Count];
+                var offset = new Vector2(0, (i / anchors.Count - 1) * 30);
+                battle.Garrison.Enqueue(room.Center + (Vector2)anchor * DungeonLayout.Tile + offset);
+            }
+            _waiting.Add(room.Index, battle);
+        }
+    }
+
+    private void Notify(string text)
+    {
+        Notice = text;
+        _notice = 3;
+    }
+
+    private void Complete(Goal goal)
+    {
+        if (Done.Add(goal)) Notify($"Complete • {goal}");
+    }
+
+    public void Killed(Enemy enemy)
+    {
+        foreach (var battle in _battles)
+            if (battle.Alive.Remove(enemy.Id) && battle.Leader == enemy.Id && battle.Room.Template.Kind == RoomKind.Elite)
+                Complete(Goal.DefeatElite);
+    }
+
+    private void Treasure(Room room, Quality quality)
+    {
+        var item = _items.Generate(_run.Level + Pressure + 1, quality: quality)!;
+        _arena.Loot.Place(item, room.Cache);
+    }
+
+    private void Discover(Room room)
+    {
+        if (!Seen.Add(room.Index)) return;
+        var kind = room.Template.Kind;
+        Notify(room.Template.Tag);
+        if (kind == RoomKind.Extraction) Complete(Goal.ReachGate);
+        if (kind == RoomKind.Treasure) Treasure(room, Quality.Rare);
+        if (_waiting.Remove(room.Index, out var battle)) _battles.Add(battle);
+    }
+
+    private bool Advance(Battle battle, float delta)
+    {
+        var room = battle.Room;
+        var wave = battle.Wave;
+        if ((battle.Delay -= delta) > 0) return false;
+        var spawns = room.Template.Spawns;
+        for (int attempts = 0; attempts < 48 && battle.Pending > 0; attempts++)
+        {
+            var anchor = spawns[_random.Next(spawns.Count)];
+            if (!battle.Garrison.TryDequeue(out var p))
+                p = room.Center + (Vector2)anchor * DungeonLayout.Tile +
+                new Vector2(_random.Next(-42,43), _random.Next(-42,43));
+            if (!room.Inside(p) || p.DistanceSquaredTo(_player.Position) < 10000) continue;
+            bool leader = battle.Spawned == 0;
+            var rank = leader ? wave.Leader : battle.Spawned <= wave.Runners ||
+                (battle.Reinforced && Pressure >= 2) ? EnemyRank.Runner : EnemyRank.Common;
+            var type = Definition.Pool[rank];
+            if (Definition.Difficulty != 1) type = type with { Damage = (int)(type.Damage * Definition.Difficulty) };
+            if (!_arena.Simulation.TrySpawn(type, p, _player.Position)) continue;
+            long id = _arena.Simulation.Active[^1].Id;
+            battle.Alive.Add(id);
+            if (leader) battle.Leader = id;
+            battle.Pending--;
+            battle.Spawned++;
+        }
+        if (battle.Pending > 0) return false;
+        if (!battle.Reinforced)
+        {
+            battle.Reinforced = true;
+            battle.Pending = wave.Reinforcements + Pressure;
+            battle.Delay = Math.Max(1, 5 - Pressure);
+            return false;
+        }
+        if (battle.Alive.Count != 0) return false;
+        Cleared.Add(room.Index);
+        if (room.Template.Kind == RoomKind.Combat) Complete(Goal.ClearCombat);
+        if (room.Template.Kind == RoomKind.Final) Complete(Goal.ClearFinal);
+        if (wave.Reward) Treasure(room, room.Template.Kind == RoomKind.Final ? Quality.Legendary : Quality.Uncommon);
+        return true;
+    }
+
+    private bool Near(RoomKind kind) => Current?.Template.Kind == kind &&
+        Current.Center.DistanceSquaredTo(_player.Position) <= 76 * 76;
+
+    private bool CanExit => (Near(RoomKind.Extraction) && Available) ||
+        (Near(RoomKind.Final) && Definition.Exit.Completion && Ready);
+
+    public string Prompt => CanExit ? $"Enter • End run and retain all loot   {Progress:0.0}/{Definition.Exit.Seconds}s" :
+        Near(RoomKind.Extraction) ? "Clear a combat room first" :
+        Near(RoomKind.Final) ? "Complete all objectives, then return here" :
+        Current?.Template.Kind == RoomKind.Treasure && !Done.Contains(Goal.CollectSeal) ? "Touch the central seal" :
+        _notice > 0 ? Notice : $"Gate {(Available ? "open" : "locked")}   •   Mapped {Seen.Count}/{Map.Rooms.Count}";
+
+    public void Request()
+    {
+        if (_run.State == RunState.Active && Result == null && CanExit && !_player.Body.Dead) _channel = true;
+    }
+
+    public void Step(float delta)
+    {
+        if (_run.State != RunState.Active || Result != null) return;
+        if (_player.Body.Dead) { End(ExitReason.Death); return; }
+        Elapsed += delta;
+        _notice -= delta;
+        Current = Map.Rooms.Find(r => r.Inside(_player.Position));
+        if (Current != null) Discover(Current);
+        if (Near(RoomKind.Treasure)) Complete(Goal.CollectSeal);
+        var rules = Definition.Pressure;
+        Pressure = Math.Min(rules.Cap, (int)Elapsed / rules.Seconds + Seen.Count / rules.Rooms);
+        for (int i = _battles.Count - 1; i >= 0; i--)
+            if (Advance(_battles[i], delta)) _battles.RemoveAt(i);
+        if (!_channel) return;
+        if (!CanExit) { _channel = false; Progress = 0; return; }
+        Progress += delta;
+        if (Progress >= Definition.Exit.Seconds)
+            End(Near(RoomKind.Final) ? ExitReason.Completed : ExitReason.Extracted);
+    }
+
+    public void ClearEnemies()
+    {
+        // The clear tool removes debug spawns without orphaning objective enemies.
+        var simulation = _arena.Simulation;
+        var tracked = _battles.SelectMany(b => b.Alive).ToHashSet();
+        for (int i = simulation.Count - 1; i >= 0; i--)
+        {
+            long id = simulation.Active[i].Id;
+            if (!tracked.Contains(id)) simulation.Despawn(id);
+        }
+    }
+
+    public void DebugGoals() => Done.UnionWith(Definition.Goals);
+    public void DebugGate() => _override = true;
+
+    public void Abandon() => End(_player.Body.Dead ? ExitReason.Death : ExitReason.Abandoned);
+
+    private void End(ExitReason reason)
+    {
+        if (Result != null || _run.State != RunState.Active) return;
+        Result = _vault.Finish(_run.Id, _player.Gear, reason);
+        FinalLevel = _run.Level;
+        _run.Finish(reason is ExitReason.Extracted or ExitReason.Completed);
+        _battles.Clear();
+        _waiting.Clear();
+        _arena.Simulation.Clear();
+        _arena.Combat.Clear();
+        _arena.Skills.Clear();
+        _arena.Skills.RunBonuses = default;
+        _arena.Loot.Clear();
+        _run.ResetProgress();
+    }
+}

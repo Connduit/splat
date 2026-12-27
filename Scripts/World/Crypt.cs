@@ -8,6 +8,11 @@ public partial class Crypt : Node2D
 
     public override void _Ready()
     {
+        if (Bounds.Layout is { } layout)
+        {
+            AddChild(new DungeonFloor { Layout = layout, ZIndex = -1 });
+            return;
+        }
         // Y-sort actors and masonry only. Ground must stay below negative-Y positions too.
         var floor = new Node2D { Name = "Floor", ZIndex = -1 };
         floor.Draw += () => DrawFloor(floor);

@@ -10,7 +10,7 @@ Start single-player and leave room for future cooperation.
 Long-term character building includes permanent progression, temporary run
 upgrades, flexible classes and specializations, main-hand and offhand gear,
 randomized items, skill customization and crafting. Extraction protects loot.
-Extraction and death penalties remain future work.
+The exploration prototype applies these rules within the current session.
 
 ## Current prototype
 
@@ -25,7 +25,7 @@ Mouse-directed basic attacks repeat while held. The sword cleaves, the bow
 fires single-target physical shots and the staff bursts on enemy contact.
 Two-handed weapons reserve the offhand.
 Health reaching zero disables movement and new attacks until debug revival.
-Loot lasts for the current run. Dodge currently grants no immunity.
+Survival loot lasts for the current run. Dodge currently grants no immunity.
 
 Strength, Dexterity, Intelligence, Vitality, Wisdom and Willpower are planned
 primary attributes. No conversion to secondary stats is decided. The current
@@ -100,5 +100,29 @@ All ten slots contribute to a single character. Increasing maximum HP or Mana
 leaves the current amount unchanged. Reducing either maximum clamps the current
 amount. The separate life upgrade still grants its own heal. Primary attributes
 are displayed without derived effects. Salvaging a pack item awards iron.
-Everything resets on restart. The prototype has no permanent inventory,
-extraction rules, consumable effects or crafting recipes.
+Survival resets on restart. The prototype has no permanent inventory,
+consumable effects or crafting recipes.
+
+## Sunken Vault
+
+The eight-room prototype offers an early Waygate after one combat clear.
+The optional branch offers another fight. Continuing through the Reliquary,
+Warden and Keeper earns stronger drops. The final room awards a legendary
+item after its last reinforcement dies. The seal is a run objective token,
+collected by entering the central circle. It occupies no equipment slot.
+Full completion requires reaching the Waygate, clearing a combat encounter,
+taking the seal, defeating the Warden and clearing the final encounter.
+
+Every 45 seconds and every three discovered rooms add one pressure level,
+up to five. Pressure shortens reinforcement delays, adds enemies, brings
+faster scouts and raises room reward levels. There is no exploration deadline.
+Both exits require two seconds inside the ring. Movement outside cancels
+the attempt and lethal damage takes priority. Combat continues during exit.
+
+Previously owned gear survives every outcome. Fresh equipment remains at
+risk even when worn. The secure slot accepts one fresh equipment item from
+the pack. Secured items grant no bonuses. Gold, iron and salvage proceeds
+are at risk until extraction. Owned and secured items cannot be salvaged.
+Death or abandonment loses unprotected finds and stacks. Extraction and
+completion keep all carried finds. Run levels, upgrades and skills reset.
+Session ownership does not cross into Survival or training.

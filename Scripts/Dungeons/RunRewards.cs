@@ -1,0 +1,130 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+public enum ExitReason { Extracted, Completed, Death, Abandoned }
+public sealed record RewardResult(Guid RunId, ExitReason Reason, IReadOnlyList<Item> Extracted,
+    IReadOnlyList<Item> Protected, IReadOnlyList<Item> Lost, int Gold, int Iron, int LostGold, int LostIron);
+
+// Session storage. Only one exploration loadout may borrow from it at a time.
+public sealed class SessionVault
+{
+    private readonly List<Item> _items = new();
+    private Loadout? _active;
+    public int Count => _items.Count;
+    public int Gold { get; private set; }
+    public int Iron { get; private set; }
+
+    public bool Rotate(Loadout gear, int index)
+    {
+        if (gear != _active || _items.Count == 0) return false;
+        var incoming = _items[0];
+        if (gear.Exchange(index, incoming, this) is not { } outgoing) return false;
+        _items.RemoveAt(0);
+        _items.Add(outgoing);
+        return true;
+    }
+
+    public void Begin(Loadout gear, int slots)
+    {
+        if (_active != null || gear.InDungeon) throw new InvalidOperationException("Active expedition");
+        gear.Begin(slots);
+        _active = gear;
+        // Keep room for finds. Never truncate overflow.
+        while (_items.Count > 0 && gear.Free >= 0 && gear.Free < gear.Capacity / 2)
+        {
+            var item = _items[^1];
+            _items.RemoveAt(_items.Count - 1);
+            gear.Borrow(item, this);
+        }
+    }
+
+    public RewardResult? Finish(Guid id, Loadout gear, ExitReason reason)
+    {
+        if (gear != _active) return null;
+        _active = null;
+        var result = gear.Settle(id, reason, this, _items);
+        Gold += result.Gold;
+        Iron += result.Iron;
+        return result;
+    }
+}
+
+public sealed partial class Loadout
+{
+    private readonly HashSet<Item> _owned = new();
+    private readonly List<Item> _secure = new();
+    private bool _closed;
+    public int SecureCapacity { get; private set; }
+    public bool InDungeon { get; private set; }
+    public IReadOnlyList<Item> Secure => _secure.AsReadOnly();
+    public bool Owned(Item item) => item.Starter || _owned.Contains(item);
+    public int RiskCount => Carried().Count(i => !Owned(i));
+    private IEnumerable<Item> Carried() => _bag.OfType<Item>().Concat(_worn.Values);
+
+    internal void Begin(int slots)
+    {
+        SecureCapacity = Math.Max(0, slots);
+        InDungeon = true;
+        _owned.UnionWith(Carried());
+    }
+
+    internal void Borrow(Item item, SessionVault vault)
+    {
+        if (item.Owner != vault || Free < 0) throw new InvalidOperationException();
+        item.Owner = this;
+        _owned.Add(item);
+        _bag[Free] = item;
+    }
+
+    internal Item? Exchange(int index, Item incoming, SessionVault vault)
+    {
+        if (incoming.Owner != vault || At(index) is not { Starter: false } item || !_owned.Remove(item))
+            return null;
+        item.Owner = vault;
+        incoming.Owner = this;
+        _owned.Add(incoming);
+        _bag[index] = incoming;
+        return item;
+    }
+
+    public bool Protect(int index)
+    {
+        if (_secure.Count >= SecureCapacity || At(index) is not { } item || Owned(item) ||
+            (item.Definition.Category & ItemCategory.Equipment) == 0) return false;
+        _bag[index] = null;
+        _secure.Add(item);
+        return true;
+    }
+
+    public bool Release(int index)
+    {
+        if ((uint)index >= _secure.Count || Free < 0) return false;
+        _bag[Free] = _secure[index];
+        _secure.RemoveAt(index);
+        return true;
+    }
+
+    internal RewardResult Settle(Guid id, ExitReason reason, SessionVault vault, List<Item> storage)
+    {
+        bool success = reason is ExitReason.Completed or ExitReason.Extracted;
+        var risk = Carried().Where(i => !Owned(i)).ToArray();
+        var safe = _secure.ToArray();
+        foreach (var item in Carried().Concat(safe))
+        {
+            if (item.Starter || !(success || Owned(item) || _secure.Contains(item))) continue;
+            item.Owner = vault;
+            storage.Add(item);
+        }
+        var result = new RewardResult(id, reason, success ? risk : [], safe, success ? [] : risk,
+            success ? Gold : 0, success ? Iron : 0, success ? 0 : Gold, success ? 0 : Iron);
+        _closed = true;
+        Array.Clear(_bag);
+        _owned.Clear();
+        _worn.Clear();
+        _secure.Clear();
+        Gold = Iron = 0;
+        Refresh();
+        return result;
+    }
+}

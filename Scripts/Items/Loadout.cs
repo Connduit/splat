@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-public sealed class Loadout
+public sealed partial class Loadout
 {
     private readonly Item?[] _bag;
     private readonly Dictionary<GearSlot, Item> _worn = new();
@@ -38,7 +38,7 @@ public sealed class Loadout
     internal bool Store(Item item, WorldLoot? source)
     {
         int index = Free;
-        if (index < 0 || item.Owner != source || item.Salvaged) return false;
+        if (_closed || index < 0 || item.Owner != source || item.Salvaged) return false;
         item.Owner = this;
         _bag[index] = item;
         return true;
@@ -58,7 +58,7 @@ public sealed class Loadout
 
     public bool Salvage(int index, Item expected)
     {
-        if (At(index) is not { Starter: false } item || item != expected) return false;
+        if (At(index) is not { Starter: false } item || Owned(item) || item != expected) return false;
         _bag[index] = null;
         item.Salvaged = true;
         item.Owner = null;

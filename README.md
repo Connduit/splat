@@ -11,6 +11,7 @@ godot --headless --fixed-fps 60 Tests/MovementTest.tscn
 godot --headless --fixed-fps 60 Tests/CombatTest.tscn
 godot --headless --fixed-fps 60 Tests/SurvivalTest.tscn
 godot --headless --fixed-fps 60 Tests/ItemTest.tscn
+godot --headless --fixed-fps 60 Tests/DungeonTest.tscn
 godot
 ```
 
@@ -20,7 +21,7 @@ NuGet packages. These tools live outside the checkout.
 
 ## Play Survival
 
-Press **Enter** or click Start run. Survive ten minutes and kill the red
+Press **Enter** or click Survival. Survive ten minutes and kill the red
 Ash King, who arrives at nine minutes. If time runs out first, finish the
 fight against the remaining enemies. Use WASD, Space to dodge, the mouse
 to aim, and hold left click to attack. Q/E/R switch sword, bow and staff.
@@ -194,3 +195,46 @@ on the ground. **I** pauses play and opens the inventory. I or Esc resumes.
   and rarity, then use Add or Drop. Equipment and Random allow any category
   and weighted rarity. Clear pack requires confirmation and salvages all
   non-starter pack items. Training uses level 20. Survival uses the run level.
+
+## Explore the Sunken Vault
+
+Choose **D** or click Sunken Vault. Set a positive seed in the menu for
+repeatable rooms or use zero for a random layout. Tab shows the running seed.
+Follow the corridors. The gold ring on the minimap tracks you.
+
+| Map | Action |
+| --- | --- |
+| A | Start at the Landing |
+| C | Defeat one combat group including reinforcements to unlock early exit |
+| X | Stand in the Waygate circle and press Enter to extract |
+| S | Touch the center of the Reliquary for the seal and pick up the rare cache with F |
+| E | Defeat the Warden |
+| F | Clear the Sanctum, collect the rewards and press Enter in the circle with all objectives met |
+
+Both exits end the run after two seconds. Step outside to cancel. Collect
+anything you want before leaving. The game keeps only carried items and stacks.
+
+In **I**, select a fresh pack item and choose Protect. One item can be secured.
+Release returns it to the pack at risk. Hover to distinguish owned gear from
+fresh finds. The next vault run brings up to eight retained items into the
+pack. If more remain, select an owned non-starter pack item and use Swap with
+next stored item to cycle through them. Quitting the game clears session storage.
+
+### Vault controls for development
+
+| Key | Effect |
+| --- | --- |
+| Comma | Toggle full minimap connections |
+| [ / ] | Cycle room centers in generation order |
+| Backslash | Mark all goals complete |
+| Semicolon | Unlock the early gate |
+| End | Inflict lethal damage |
+| Shift+N | Abandon with the same loss rules as death |
+| C | Clear injected enemies and attacks, preserving encounter enemies |
+| N on results | Replay the same seed |
+| Enter / Esc on results | Random new vault / dungeon selection |
+
+Use I to inspect ownership and secure contents. Results list retained,
+protected and lost items plus gold and iron. Existing spawn, grid, skill
+and performance tools remain available. Debug actions can affect session
+rewards. Avoid using shortcuts for balance measurements.

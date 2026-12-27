@@ -10,6 +10,8 @@ public sealed class ExperienceDrops
     public float Radius { get; set; } = 40;
     public float Attraction { get; set; } = 130;
 
+    internal void Clear() => _drops.Clear();
+
     public void Add(Vector2 point, int value)
     {
         if (value <= 0) return;

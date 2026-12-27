@@ -133,13 +133,14 @@ public sealed class EnemySimulation(int capacity, CryptBounds bounds)
     public void Step(Vector2 player, float delta)
     {
         long start = Stopwatch.GetTimestamp();
+        bounds.Layout?.Route(player);
         for (int i = _phase; i < Count; i += 6)
         {
             ref var enemy = ref _enemies[i];
             var offset = player - enemy.Position;
             float stop = Mathf.Min(36, enemy.Type.AttackRange);
             enemy.State = offset.LengthSquared() < stop * stop ? EnemyState.Holding : EnemyState.Pursuing;
-            enemy.Heading = enemy.State == EnemyState.Holding ? Vector2.Zero : offset.Normalized();
+            enemy.Heading = enemy.State == EnemyState.Holding ? Vector2.Zero : enemy.Position.DirectionTo(bounds.Layout?.Aim(enemy.Position, player) ?? player);
         }
         _phase = (_phase + 1) % 6;
         AiMilliseconds = Stopwatch.GetElapsedTime(start).TotalMilliseconds;

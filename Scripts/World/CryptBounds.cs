@@ -4,6 +4,7 @@ using System.Collections.Generic;
 // In tile coordinates the wall ring and pillar footprints are axis-aligned squares.
 public sealed class CryptBounds(int radius)
 {
+    public DungeonLayout? Layout { get; set; }
     private const float Clearance = 9 * 2.236068f; // Foot radius times length of (1, 2).
     private readonly float _limit = (2 * radius - 1) * Masonry.WallWidth - Clearance;
     private readonly List<Vector2> _pillars = new();
@@ -15,6 +16,7 @@ public sealed class CryptBounds(int radius)
     // Return the first blocking fraction along a projectile or line of sight.
     public float Trace(Vector2 start, Vector2 end)
     {
+        if (Layout != null) return Layout.Trace(start, end);
         var a = ToTile(start);
         var b = ToTile(end);
         var d = b - a;
@@ -46,6 +48,7 @@ public sealed class CryptBounds(int radius)
 
     public Vector2 Resolve(Vector2 point)
     {
+        if (Layout != null) return Layout.Resolve(point);
         var tile = ToTile(point).Clamp(-Vector2.One * _limit, Vector2.One * _limit);
         const float edge = Masonry.PillarWidth + Clearance;
         foreach (var center in _pillars)

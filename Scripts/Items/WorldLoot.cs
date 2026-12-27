@@ -34,6 +34,8 @@ public sealed class WorldLoot(int seed)
         if (gold + iron > 0) _drops.Add(new(position, null, gold, iron));
     }
 
+    internal void Clear() => _drops.Clear();
+
     public bool Place(Item item, Vector2 position)
     {
         if (item.Owner != null || item.Salvaged) return false;

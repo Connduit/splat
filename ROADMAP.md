@@ -9,6 +9,7 @@
 | 4 | Implemented and playtested | Manual and automatic skills, Mana, statuses, modifiers and triggers |
 | 5 | Implemented and playtested | Survival, encounter phases, XP pickups, run upgrades and results |
 | 6 | Implemented and playtested | Run equipment, weighted affixes, drops, inventory and salvage |
+| 7 | Implemented and playtested | Sunken Vault, connected rooms, pressure, extraction, secure gear and session rewards |
 
 ## Milestone 2 evidence
 
@@ -104,8 +105,31 @@ All six regression scenes passed. ItemTest checks 3,000 seeded pairs,
 eligibility, capacity, ownership, salvage, repeated swaps, skill area and
 cooldown stacking. SurvivalTest also checks pickup, pause and restart isolation.
 
+## Milestone 7 evidence
+
+Linux cloud desktop, Godot 4.5.1 .NET debug. Walked into a solid wall,
+then along the corridor on seed 548210083. Cleared the first group and
+reinforcements, selected Iron heart and extracted an Ash Bow and four
+gold at the Waygate. Replayed the same layout with starting HP restored.
+Used room teleports and simulated death to verify a secured rare Signet
+survived. Replacing that owned ring with another fresh Signet and dying
+lost one ring and preserved the vault balance. The final exit retained a
+Signet using the objective shortcut. Returned to Survival and observed
+waves and Fireball. An uninterrupted full clear remains unverified.
+
+Observed 24 FPS and 1.46 ms simulation with 921 injected and encounter
+enemies, then 27 FPS and 1.72 ms with 923 crowding two corridors. A
+headless 985-enemy sample averaged 2.169 ms per step over 240 ticks.
+These are short samples and exclude sustained hardware profiling.
+
+DungeonTest checks 100 seed and configuration pairs, connectivity, enemy
+pursuit, ownership, overflow, channel cancellation, repeated settlement,
+restart and temporary cleanup. It teleports between rooms and deals lethal
+combat hits to verify all five goals without the objective shortcut.
+All seven regression scenes passed. Windows and disk persistence are untested.
+
 ## Proposed next step
 
-Add one telegraphed enemy attack with a visible windup and recovery so the
-player can dodge deliberately. Keep the existing pipeline and measure dense
-encounters before changing rendering or adding more attack types.
+Build a small hub and versioned character stash. Start with an atomic
+save and reload of retained equipment, gold and iron, including duplicate
+run-result protection and recovery from an interrupted write.

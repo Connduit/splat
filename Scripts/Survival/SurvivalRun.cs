@@ -6,13 +6,14 @@ public enum RunState { Preparing, Active, UpgradeSelection, Victory, Defeat, Com
 
 public sealed class SurvivalRun
 {
+    public DungeonDefinition Definition { get; }
     public Guid Id { get; } = Guid.NewGuid();
     public int Seed { get; }
     public RunState State { get; private set; } = RunState.Preparing;
     public RunState? Outcome { get; private set; }
     public EncounterDirector Director { get; }
     public ExperienceDrops Drops { get; } = new();
-    public RunUpgrades Upgrades { get; }
+    public RunUpgrades Upgrades { get; private set; }
     public int Level { get; private set; } = 1;
     public int Experience { get; private set; }
     public int Pending { get; private set; }
@@ -23,12 +24,20 @@ public sealed class SurvivalRun
     public int Required => Math.Max(1, BaseXp + (Level - 1) * Growth);
     public IReadOnlyList<Upgrade> Choices { get; private set; } = Array.Empty<Upgrade>();
     private readonly Combatant _body;
+    private readonly CharacterStats _initial;
+    private readonly SkillLoadout _slots;
+    private readonly SkillDefinition?[] _initialSkills;
     private float _healing;
 
-    public SurvivalRun(int seed, Combatant body, SkillLoadout slots, EnemyDefinition common)
+    public SurvivalRun(int seed, Combatant body, SkillLoadout slots, EnemyDefinition common, DungeonDefinition? definition = null)
     {
         Seed = seed;
+        Definition = definition ?? DungeonDefinition.Create(common, DungeonType.Survival);
         _body = body;
+        _initial = body.BaseStats;
+        _slots = slots;
+        _initialSkills = new SkillDefinition?[slots.Count];
+        for (int i = 0; i < slots.Count; i++) _initialSkills[i] = slots[i]?.Definition;
         Director = new(seed, common);
         Upgrades = new(seed, body, slots, Drops);
     }
@@ -94,6 +103,16 @@ public sealed class SurvivalRun
         if (State != RunState.Active) return;
         State = victory ? RunState.Victory : RunState.Defeat;
         Outcome = State;
+    }
+
+    internal void ResetProgress()
+    {
+        _body.UpdateStats(_initial);
+        Drops.Clear();
+        for (int i = 0; i < _slots.Count; i++) _slots.Equip(i, _initialSkills[i]);
+        Upgrades = new(Seed, _body, _slots, Drops);
+        Pending = Experience = 0;
+        Level = 1;
     }
 
     public void Complete() => State = RunState.Completed;

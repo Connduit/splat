@@ -21,7 +21,8 @@ public partial class EnemyArena : Node2D
     private Weapon? _original, _enhanced;
     private int _upgradeCount = -1;
 
-    public void PrepareRun(int seed)
+    public Exploration? Expedition { get; private set; }
+    public void PrepareRun(int seed, DungeonDefinition? definition = null, SessionVault? vault = null)
     {
         Spawner.Seed(seed);
         Loot = new(seed ^ 0x2849);
@@ -31,7 +32,15 @@ public partial class EnemyArena : Node2D
         for (int i = 0; i < slots.Count; i++)
             if (slots[i]?.Definition != SkillCatalog.Fireball && slots[i]?.Definition != SkillCatalog.Lightning)
                 slots.Equip(i, null);
-        Run = new(seed, _player.Body, slots, Hollow);
+        Run = new(seed, _player.Body, slots, Hollow, definition);
+        Loot.Tables[EnemyRank.Common] = Run.Definition.Rewards;
+        if (GetParent<Crypt>().Bounds.Layout is { } map)
+        {
+            Expedition = new(map, this, _player, vault!);
+            var layer = new CanvasLayer();
+            AddChild(layer);
+            layer.AddChild(new DungeonMap { Run = Expedition, Player = _player, Position = new(1130, 593) });
+        }
         AddChild(new PickupView { Drops = Run.Drops, ZIndex = 1 });
     }
 
@@ -72,6 +81,8 @@ public partial class EnemyArena : Node2D
     private int _frames;
     private int _visibleCount;
 
+    public EnemyDefinition BaseEnemy() => new("Hollow", Speed, MaxHealth, AttackDamage, AttackRange, AttackRate);
+
     public override void _Ready()
     {
         var crypt = GetParent<Crypt>();
@@ -79,7 +90,7 @@ public partial class EnemyArena : Node2D
         _player = crypt.GetNode<Player>("Player");
         Simulation = new(ActiveLimit, crypt.Bounds) { Spacing = Spacing, SeparationStrength = SeparationStrength };
         Spawner = new(Simulation) { Batch = SpawnCount, Interval = SpawnInterval };
-        Hollow = new("Hollow", Speed, MaxHealth, AttackDamage, AttackRange, AttackRate);
+        Hollow = BaseEnemy();
         Combat = new(Simulation, crypt.Bounds, _player.Body);
         var feedback = new CombatView { Duration = FeedbackSeconds };
         feedback.Bind(Combat);
@@ -98,6 +109,7 @@ public partial class EnemyArena : Node2D
         {
             if (!hit.Killed || !Simulation.TryGet(hit.Target, out var enemy)) return;
             Run?.Kill(enemy);
+            Expedition?.Killed(enemy);
             Loot.Reward(enemy.Type.Rank, enemy.Position, Run?.Level ?? 20);
         };
         var hint = new Label { Position = new(20, 645) };
@@ -134,7 +146,8 @@ public partial class EnemyArena : Node2D
                 Skills.Clear();
                 Combat.Clear(Run == null);
                 Spawner.Continuous = false;
-                Simulation.Clear();
+                if (Expedition != null) Expedition.ClearEnemies();
+                else Simulation.Clear();
                 break;
             case Key.P: Paused = !Paused; break;
             case Key.F when !key.ShiftPressed: Loot.Pickup(_player.Position, _player.Gear); break;
@@ -163,17 +176,18 @@ public partial class EnemyArena : Node2D
         var target = _player.Position;
         if (!Paused)
         {
-            if (Run != null) Run.Director.Step((float)delta, Simulation, Spawner, target);
-            else Spawner.Update(Hollow, target, (float)delta);
+            if (Run == null) Spawner.Update(Hollow, target, (float)delta);
+            else if (Expedition == null) Run.Director.Step((float)delta, Simulation, Spawner, target);
             Simulation.Step(target, (float)delta);
         }
         if (Run != null) Skills.RunBonuses = Run.Upgrades.Bonuses;
         Skills.Step(target, _player.Facing, _player.SkillRequests, (float)delta);
         Combat.Step(new(target, _player.Facing, _player.Attacking), Equipped(), (float)delta, !Paused);
         Skills.Triggers.Flush((float)delta);
+        Loot.Sweep(target, _player.Gear);
+        Expedition?.Step((float)delta);
         Run?.AfterCombat(target, (float)delta);
         _player.Gear.Level = Run?.Level ?? 20;
-        Loot.Sweep(target, _player.Gear);
         SimulationMs = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
     }
 

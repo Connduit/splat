@@ -11,7 +11,8 @@ public partial class GameShell : Node
     private readonly Sound _sound = new();
     private readonly ConfigFile _preferences = new();
     private readonly CanvasLayer _ui = new() { Layer = 15 };
-    private readonly ColorRect _panel = new() { Size = new(1280,720), Color = new Color("101728fa") };
+    private readonly ColorRect _overlay = new() { Size = new(1280,720) };
+    private readonly Panel _panel = new();
     private readonly Label _hint = new() { Position = new(32, 23) };
     private Haven? _haven;
     private SurvivalMode? _mode;
@@ -37,8 +38,8 @@ public partial class GameShell : Node
         AddChild(_ui);
         _ui.AddChild(_hint);
         _panel.Theme = Ui.Theme;
-        _panel.Color = new(Ui.Ink);
-        _ui.AddChild(_panel);
+        _ui.AddChild(_overlay);
+        _overlay.AddChild(_panel);
         _hint.AddThemeStyleboxOverride("normal", new StyleBoxFlat
         {
             BgColor = new Color("101628e8"), ContentMarginLeft = 10, ContentMarginRight = 10,
@@ -62,11 +63,12 @@ public partial class GameShell : Node
             _panel.RemoveChild(child);
             child.QueueFree();
         }
+        Ui.LayoutDialog(_overlay,_panel,_haven != null || _mode != null);
         _mapOpen = false;
         _main = false;
         _back = null;
-        if (!_panel.Visible) Ui.Reveal(_panel);
-        _panel.Show();
+        if (!_overlay.Visible) Ui.Reveal(_overlay);
+        _overlay.Show();
         GetTree().Paused = true;
     }
 
@@ -74,6 +76,14 @@ public partial class GameShell : Node
     {
         var label = new Label { Position = new(x,y), Text = value, Modulate = new Color(tint) };
         label.AddThemeFontSizeOverride("font_size", size);
+        _panel.AddChild(label);
+    }
+
+    private void CenterText(int center, int y, int width, string value, int size = 17, string tint = Ui.Paper)
+    {
+        var label = new Label { Text = value, Position = new(center-width/2,y), Size = new(width,0),
+            HorizontalAlignment = HorizontalAlignment.Center, Modulate = new Color(tint) };
+        label.AddThemeFontSizeOverride("font_size",size);
         _panel.AddChild(label);
     }
 
@@ -236,7 +246,7 @@ public partial class GameShell : Node
 
     private void Resume()
     {
-        _panel.Hide();
+        _overlay.Hide();
         _hint.Show();
         GetTree().Paused = false;
         _page = Key.None;
@@ -252,7 +262,7 @@ public partial class GameShell : Node
 
     public override void _Process(double delta)
     {
-        if (_haven == null || _panel.Visible) return;
+        if (_haven == null || _overlay.Visible) return;
         var h = Account.Hero;
         var key = _haven.Nearest();
         string hints = (bool)_preferences.GetValue("game","hints", true)
@@ -266,7 +276,7 @@ public partial class GameShell : Node
     {
         if (_capture != null && input is InputEventKey { Pressed: true, Echo: false } pressed) { Capture(pressed); return; }
         if (input is not InputEventKey { Pressed:true, Echo:false } key) return;
-        if (_panel.Visible)
+        if (_overlay.Visible)
         {
             if (_main && OS.IsDebugBuild() && key.CtrlPressed && key.Keycode == Key.P)
             {

@@ -329,3 +329,7 @@ atlas sources are optional and live under tools/art.
 
 Development runs load the four art sheets directly from PNGs after dotnet build.
 Exported games use Godot’s imported textures.
+
+### Leaving an expedition
+
+From Pause, **Return to title** asks for confirmation and discards the entire expedition, including protected finds. Continue reloads your last Haven save. Choose **Abandon run** instead to settle the run under the normal loss and protection rules.

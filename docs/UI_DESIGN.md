@@ -18,3 +18,9 @@ Use the stone arch, circular wards and warm metalwork of Haven as the visual ref
 ## Follow-up
 
 Test long names, full packs, many simultaneous upgrades and comparison tooltips near screen edges. Check keyboard focus, rebinding and reduced motion across every modal. Sample natural time between upgrades in both modes before changing the curve again.
+
+## In-world dialogs
+
+Ui.LayoutDialog centers the 1280 × 720 content panel at 92.5% scale over a full-size input blocker. Title screens keep their full size. Place controls inside the clipped panel and use the overlay for visibility and input checks. Inventory keeps five columns and a dedicated comparison panel. A four-column grid centers the pack and stash inside their respective service panels.
+
+Escape from a map opened through Pause returns to Pause. A map opened directly returns to play. Confirming Return to title during an expedition discards all run rewards and leaves the last Haven save intact. Abandon run follows the separate settlement flow.

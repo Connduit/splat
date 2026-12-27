@@ -317,10 +317,14 @@ public partial class Refuge : Node
             _panel.MouseFilter = Control.MouseFilterEnum.Ignore;
             _input = _walker.GetNode<WalkerInput>("WalkerInput");
             _mobile = _sheet.GetNode<MovementInput>("MovementInput");
-            _input.Touch = _mobile;
+            bar.PivotOffset = new(bar.Size.X / 2, bar.Size.Y);
+            bar.Scale = Vector2.One * 1.12f;
+            _goal.Position -= new Vector2(0, 14);
+            _attackKey.Hide();
+            foreach (var label in _skillKeys) label.Hide();
             _controls = new TouchControls();
             _panel.AddChild(_controls);
-            _controls.BindExpedition(_mobile, _skillSlots, command => HandleCommand(command, false, Secondary),
+            _controls.BindExpedition(_input, _mobile, _skillSlots, command => HandleCommand(command, false, Secondary),
                 () => { _secondary = !_secondary; SelectSkillBar(Secondary); });
         }
     }

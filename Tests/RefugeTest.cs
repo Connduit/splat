@@ -9,6 +9,7 @@ public partial class RefugeTest : Node
     private readonly string _save = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".json");
     private Refuge _game = null!;
     private int _stage, _ticks;
+    private Vector2 _beforeStick;
 
     public override void _Ready()
     {
@@ -95,18 +96,46 @@ public partial class RefugeTest : Node
                         Finger(0, new(700, 310), true);
                         Finger(0, new(700, 310), false);
                         if (input.Destination == null) throw new InvalidOperationException("Ground tap");
-                        Finger(0, new(228, 556), true);
+                        var center = pad.GetNode<Control>("Stick").GetGlobalRect().GetCenter();
+                        _beforeStick = Find<Walker>()!.Position;
+                        Finger(0, center, true);
+                        GetViewport().PushInput(new InputEventScreenDrag { Index = 0, Position = center + new Vector2(90, 0) }, true);
                         Finger(1, new(1120, 556), true);
                         GetViewport().PushInput(new InputEventScreenDrag { Index = 1, Position = new(1120, 476) }, true);
-                        if (input.Movement.X < .99f || input.Touch?.ConsumeAttack() != true ||
-                            input.Touch.TouchOffset(-1).Y != -80) throw new InvalidOperationException("Touch movement and aim");
-                        pad.GetNode<Button>("Interact").EmitSignal(Button.SignalName.Pressed);
-                        if (input.Touch.ConsumeAttack() || !input.Touch.Stick.IsZeroApprox())
-                            throw new InvalidOperationException("Touch leaked through portal");
+                        _stage = -2;
+                        break;
                     }
-                    else Interact("Vigil");
+                    Interact("Vigil");
                     _stage = 1;
                     break;
+                case -2:
+                    var walker = Find<Walker>()!;
+                    var mobile = Find<Player>()!.GetNode<MovementInput>("MovementInput");
+                    if (walker.Position.X <= _beforeStick.X || !mobile.ConsumeAttack() || mobile.TouchOffset(-1).Y != -80)
+                        throw new InvalidOperationException("Joystick did not move the player while aiming");
+                    GetViewport().PushInput(new InputEventScreenTouch { Index = 0, Pressed = false }, true);
+                    _beforeStick = walker.Position;
+                    _stage = -3;
+                    break;
+                case -3:
+                    if (Find<Walker>()!.Position != _beforeStick) throw new InvalidOperationException("Joystick release drift");
+                    Find<TouchControls>()!.GetNode<Button>("Interact").EmitSignal(Button.SignalName.Pressed);
+                    if (Find<Player>()!.GetNode<MovementInput>("MovementInput").ConsumeAttack())
+                        throw new InvalidOperationException("Touch leaked through portal");
+                    _stage = 1;
+                    break;
+                case 1 when TouchControls.Enabled:
+                    _beforeStick = Find<Walker>()!.Position;
+                    GetViewport().PushInput(new InputEventMouseButton
+                        { Position = new(136, 460), ButtonIndex = MouseButton.Left, Pressed = true }, true);
+                    _stage = -4;
+                    break;
+                case -4:
+                    if (Find<Walker>()!.Position.Y >= _beforeStick.Y) throw new InvalidOperationException("Expedition pointer joystick");
+                    GetViewport().PushInput(new InputEventMouseButton
+                        { Position = new(136, 460), ButtonIndex = MouseButton.Left, Pressed = false }, true);
+                    _stage = 1;
+                    goto case 1;
                 case 1:
                     Input.ParseInputEvent(new InputEventKey { Keycode = Key.Ctrl, Pressed = false });
                     _game._UnhandledKeyInput(new InputEventKey { Keycode = Key.Escape, Pressed = true });

@@ -23,7 +23,7 @@ Alternatively run `godot-mono --editor --path .` and press F5. The Compatibility
 
 ## Android controls
 
-Play in landscape. Steer with the left stick or tap open ground to walk straight toward it. Tap **Interact** near a portal, NPC, chest or exit. Hold **Attack** or an assigned skill to repeat against the nearest visible enemy. Drag from that button to aim manually. Tap an empty slot to assign a socketed skill, tap an aura to toggle it and use **Swap bar** for the other four slots. Tap flasks and trinkets to use them. Android Back works like Escape during a session.
+Play in landscape. Drag the lower-left joystick to steer and lift your thumb to stop. Small movements walk slowly. Hold the stick while aiming with a second finger. You can also tap open ground to walk straight toward it. Tap **Interact** near a portal, NPC, chest or exit. Hold **Attack** or an assigned skill to repeat against the nearest visible enemy. Drag from that button to aim manually. Tap an empty slot to assign a socketed skill, tap an aura to toggle it and use **Swap bar** for the other four slots. Tap flasks and trinkets to use them. Android Back works like Escape during a session.
 
 Use `godot-mono --path . -- --touch` to show the layout on desktop. The Android export preset requires .NET 9 and matching Godot .NET export templates.
 

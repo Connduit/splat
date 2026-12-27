@@ -20,7 +20,7 @@ public partial class GameShell : Node
     private int _slot;
     private bool _hard;
     private int _seed;
-    private Key _page;
+    private Service _page;
     private Action? _back;
     private bool _main;
 
@@ -239,7 +239,7 @@ public partial class GameShell : Node
         _panel.Hide();
         _hint.Show();
         GetTree().Paused = false;
-        _page = Key.None;
+        _page = Service.None;
         RefreshActor();
     }
 
@@ -256,9 +256,9 @@ public partial class GameShell : Node
         var h = Account.Hero;
         var key = _haven.Nearest();
         string hints = (bool)_preferences.GetValue("game","hints", true)
-            ? $"{Binding("inventory")} pack    {Binding("character")} stats    {Binding("passives")} training    {Binding("skills")} skills    B stash    M merchant    K forge    G gate    Esc pause" : "";
+            ? $"{Binding("inventory")} pack    {Binding("character")} stats    {Binding("passives")} training    {Binding("skills")} skills    F interact    G gate    Esc pause" : "";
         _hint.Text = $"HAVEN    /    {h.Name}    Lv {h.Level}      {Account.Pack.Gold} gold    {Account.Pack.Iron} iron\n" +
-            hints + "\n" + (key == Key.None ? "" : $"F   {Haven.Stations.First(s => s.Key == key).Name}") +
+            hints + "\n" + (key == Service.None ? "" : $"F   {Haven.Stations.First(s => s.Page == key).Name}") +
             (_unsaved ? "\n" + Short(_message) : "");
     }
 
@@ -295,12 +295,13 @@ public partial class GameShell : Node
             return;
         }
         if (_haven == null) return;
-        Key page = key.Keycode == Key.F ? _haven.Nearest() :
-            Shortcut(key,"skills") ? Key.J : Shortcut(key,"passives") ? Key.C :
-            key.Keycode is Key.C or Key.J ? Key.None : key.Keycode;
-        if (page == Key.Escape || Shortcut(key,"pause_game")) Pause();
-        else if (page is Key.G or Key.B or Key.M or Key.C or Key.K or Key.J ||
-            (OS.IsDebugBuild() && key.CtrlPressed && page == Key.P))
+        var page = key.Keycode == Key.F ? _haven.Nearest() :
+            Shortcut(key,"skills") ? Service.Skills :
+            Shortcut(key,"passives") ? Service.Training :
+            key.Keycode == Key.G ? Service.Gate :
+            OS.IsDebugBuild() && key.CtrlPressed && key.Keycode == Key.P ? Service.Debug : Service.None;
+        if (key.Keycode == Key.Escape || Shortcut(key,"pause_game")) Pause();
+        else if (page != Service.None)
         {
             _page = page;
             _selected = -1;

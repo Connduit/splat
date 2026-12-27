@@ -35,12 +35,12 @@ public partial class SkillView : Node2D
     {
         if (input is not InputEventKey { Pressed: true, Echo: false } key) return;
         var slots = _skills.Slots;
-        if (!_skills.Training && (key.Keycode is Key.K or Key.L || (key.ShiftPressed && key.Keycode == Key.U))) return;
+        if (!_skills.Training && (key.Keycode == Key.L || (key.ShiftPressed && key.Keycode == Key.K) || (key.ShiftPressed && key.Keycode == Key.U))) return;
         if (GameShell.Shortcut(key,"skills")) _selected = (_selected + 1) % slots.Count;
         else switch (key.Keycode)
         {
 
-            case Key.K: slots.Cycle(_selected); break;
+            case Key.K when key.ShiftPressed: slots.Cycle(_selected); break;
             case Key.L: slots.Equip(_selected, null); break;
             case Key.M: _skills.Resource.SetCurrent(_skills.Resource.Maximum); break;
             case Key.T: _skills.Automatic = !_skills.Automatic; break;
@@ -80,7 +80,7 @@ public partial class SkillView : Node2D
             text.AppendLine($"{skill.Definition.Name}{(skill.Modifiers == default ? "" : "+")}   {state}   {skill.Definition.Cost} {_skills.Rule.Short}");
         }
         text.AppendLine(slots[_selected]?.Definition.Description ?? "Empty slot");
-        text.AppendLine(_skills.Training ? $"{GameShell.Binding("skills")} select   K cycle   L remove   Shift+U boost" : $"{GameShell.Binding("skills")} inspect skill    •    Learn by leveling up");
+        text.AppendLine(_skills.Training ? $"{GameShell.Binding("skills")} select   Shift+K cycle   L remove   Shift+U boost" : $"{GameShell.Binding("skills")} inspect skill    •    Learn by leveling up");
         text.Append($"T auto {(_skills.Automatic ? "on" : "off")}   Last  {_skills.LastCast}");
         text.Append($"\n{_skills.Rule.Sources}");
         _label.Text = text.ToString();

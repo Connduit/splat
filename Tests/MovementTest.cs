@@ -23,6 +23,9 @@ public partial class MovementTest : Node
                     CheckBinding("move_left", Key.A, Key.Left);
                     CheckBinding("move_up", Key.W, Key.Up);
                     CheckBinding("move_down", Key.S, Key.Down);
+                    Check(GameShell.Binding("character") == "C", "stats shortcut");
+                    Check(GameShell.Binding("skills") == "K", "skills shortcut");
+                    Check(GameShell.Binding("passives") == "N", "training shortcut");
                     void CheckWeapon(Key key, Weapon expected)
                     {
                         GetViewport().PushInput(new InputEventKey { Keycode = key, Pressed = true });

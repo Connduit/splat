@@ -28,7 +28,7 @@ deletion of a hero while retaining at least one. Packs, equipment, gold,
 iron and progression belong to each hero. The stash and overflow are shared.
 Older Wayfarers keep their stats, gear and skills with access to Mage paths.
 
-In Haven use C → Specializations, J for skill slots and a favorite, and U
+In Haven use N → Specializations, K for skill slots and a favorite, and C
 for stats. See [classes, resource rules and all 18 paths](docs/CLASSES.md).
 Settings remembers the selected slot and stores controls, video,
 sound, effects and hints in preferences.cfg separately from character data.
@@ -43,30 +43,30 @@ A crown marks elites and bosses. Keep moving when the phase changes.
 The King's prize joins the run automatically. The Keeper drops loot on the
 Vault floor, so collect it before leaving.
 
-Haven is safe. Move with WASD and use **F** near a station, or use a shortcut.
+Haven is safe. Move with WASD and use **F** within 90 pixels of a station. The stash, merchant and blacksmith require a visit.
 
 | Key | In Haven |
 | --- | --- |
 | I | Manage equipment, inventory and salvage |
-| U | Inspect character stats and advanced bonuses |
-| C | Spend points or refund attributes and passives |
-| J | Select a slot, then assign an unlocked skill or clear the slot |
-| B | Move or swap gear between pack and shared stash |
-| M | Buy stock or select an item to sell |
-| K | Preview and temper equipment or salvage it for iron |
+| C | Inspect character stats and advanced bonuses |
+| N | Spend points or refund attributes and passives |
+| K | Select a slot, then assign an unlocked skill or clear the slot |
+| F at stash | Move or swap gear between pack and shared stash |
+| F at merchant | Buy stock or select an item to sell |
+| F at blacksmith | Preview and temper equipment or salvage it for iron |
 | G | Choose Standard or Veteran and start Survival or Sunken Vault |
 | Esc | Close a service or pause. Save and return to title from Haven pause |
 
-In Settings → Controls, choose **Show window bindings** to rebind I, U, J, C, /, L and pause.
-During a run J inspects skills and L opens the Vault map. Esc also backs out of menus.
-Conflicting keys stay reserved. I and U pause gameplay and switch between
+In Settings → Controls, choose **Show window bindings** to rebind I, C, K, N, /, L and pause.
+During a run K inspects skills and L opens the Vault map. Esc also backs out of menus.
+Conflicting keys stay reserved. I and C pause gameplay and switch between
 windows. Press the current shortcut or Esc to resume. Configure skills and
 passives in Haven. See [run XP and synergies](docs/PROGRESSION.md).
 
 Both formats use your saved equipment and skills. Use **I** to protect one
 new item. Equipped finds are still at risk. **Shift+N** asks for confirmation before abandoning a profile run. Enter or Esc on results returns to Haven. Rewards fill your pack, then
 stash, then a saved overflow queue. Free a pack slot and claim pending rewards
-from B. In-run equipment swaps and temporary upgrades end with the run.
+at the stash. In-run equipment swaps and temporary upgrades end with the run.
 
 Each slot saves to `user://slot-N/profile.json` under Godot's application
 data directory. On Linux this is normally under
@@ -112,7 +112,7 @@ In a debug profile run, show diagnostics with / before using developer shortcuts
 | Shift+C / P | Clear enemies and attacks / freeze enemies and the director clock |
 | H / M | Restore health / active resource |
 
-Shift+F and K/L/Shift+U are training-only. The director handles waves during Survival.
+Shift+F and Shift+K/L/Shift+U are training-only. The director handles waves during Survival.
 P leaves player actions and XP collection enabled. Level-up pauses the entire
 arena. Clearing the King with Shift+C does not count as defeating him.
 
@@ -225,8 +225,8 @@ or no missing HP on the last check.
 
 | Key | Development action |
 | --- | --- |
-| J | Select the next slot across both rows of skills |
-| K | Cycle compatible skills and empty. Already equipped skills swap slots |
+| K | Select the next slot across both rows of skills |
+| Shift+K | Cycle compatible skills and empty. Already equipped skills swap slots |
 | L | Remove selected skill |
 | Shift+U | Toggle compatible boosts on the selected skill, marked + |
 | M | Restore the active resource |
@@ -234,7 +234,7 @@ or no missing HP on the last check.
 | Shift+I | Toggle Venom, poison on eligible player critical hits |
 | Shift+C | Also clear timed skills, statuses and cooldowns. Use H and M to refill |
 
-For example, press J twice, then K to move Fireball to V. Press Shift+U and V
+For example, press K twice, then Shift+K to move Fireball to V. Press Shift+U and V
 to launch three shots. Use T before testing weapon damage in isolation.
 P still freezes enemy decisions and movement. Skills continue to resolve.
 

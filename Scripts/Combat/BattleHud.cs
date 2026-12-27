@@ -19,11 +19,63 @@ public partial class BattleHud : Control
     private void Caption(int x, int y, int width, string text, Color tint, int size = 15) =>
         DrawString(ThemeDB.FallbackFont, new(x,y), text, HorizontalAlignment.Center, width, size, tint);
 
-    private void Meter(int y, string name, int current, int max, string fill)
+    private static readonly Color Gold = new("e0b778"), Bronze = new("876037"), Ink = new("090b11");
+    private static readonly Dictionary<string, ImageTexture> Glass = new();
+
+    // Bake the shading once per resource. Cropping the texture keeps the liquid level flat.
+    private static ImageTexture Liquid(string tint)
     {
-        DrawRect(new(10,y,255,22),new Color("252a3a"));
-        if (max > 0) DrawRect(new(10,y,255f*current/max,22),new Color(fill));
-        Caption(10,y+17,255,$"{name}   {current} / {max}",Colors.White);
+        if (Glass.TryGetValue(tint, out var texture)) return texture;
+        using var image = Image.CreateEmpty(112,112,false,Image.Format.Rgba8);
+        var baseColor = new Color(tint);
+        for (int y = 0; y < 112; y++)
+        for (int x = 0; x < 112; x++)
+        {
+            float u = (x-55.5f)/56, v = (y-55.5f)/56;
+            float r = u*u + v*v;
+            if (r > 1) continue;
+            float light = Mathf.Clamp(1-r*.83f + .34f*v - .15f*u,0,1);
+            float vein = .05f*Mathf.Sin(20*v + 3*Mathf.Sin(5*u + v*6));
+            var color = Ink.Lerp(baseColor, light).Lerp(baseColor.Lightened(.42f),
+                Mathf.Clamp(light * (.29f + vein) + .44f*Mathf.Pow(r,9),0,1));
+            image.SetPixel(x,y,color);
+        }
+        return Glass[tint] = ImageTexture.CreateFromImage(image);
+    }
+
+    private void Jewel(Vector2 p, float size, Color tint)
+    {
+        DrawColoredPolygon([p+Vector2.Up*size, p+Vector2.Right*size,
+            p+Vector2.Down*size, p+Vector2.Left*size],tint);
+    }
+
+    private void Orb(int x, string name, int value, int maximum, string tint)
+    {
+        Vector2 center = new(x,43);
+        DrawCircle(center,69,Ink);
+        DrawCircle(center,66,Bronze);
+        DrawCircle(center,64,new Color("302a29"));
+        DrawCircle(center,59,Gold);
+        DrawCircle(center,58,Ink);
+        DrawCircle(center,56,new Color("171c28"));
+        int height = Mathf.RoundToInt(112*Mathf.Clamp((float)value/Mathf.Max(1,maximum),0,1));
+        if (height > 0)
+        {
+            DrawTextureRectRegion(Liquid(tint),new(x-56,99-height,112,height),new(0,112-height,112,height));
+            float half = Mathf.Sqrt(height*(112-height));
+            if (half > 0) DrawLine(new(x-half,99-height),new(x+half,99-height),new Color(tint).Lightened(.55f),2);
+        }
+        DrawArc(center,49,3.55f,4.66f,30,new Color("ffffff59"),3,true);
+        DrawArc(center,51,.65f,1.8f,30,new Color("ffffff2a"),2,true);
+        for (int i=0;i<12;i++)
+        {
+            Vector2 point = center + Vector2.FromAngle(i*Mathf.Tau/12)*63;
+            Jewel(point,i%3 == 0 ? 6 : 2,Gold);
+            if (i%3 == 0) Jewel(point,3,Ink);
+        }
+        DrawRect(new(x-55,24,110,39),new Color("090912a8"));
+        Caption(x-55,39,110,name,Colors.Wheat,14);
+        Caption(x-55,57,110,$"{value} / {maximum}",Colors.White,15);
     }
 
     public override void _Draw()
@@ -32,18 +84,25 @@ public partial class BattleHud : Control
         var skills = Arena.Skills;
         var slots = skills.Slots;
         var run = Arena.Run;
-        bool shield = body.MaxShield > 0;
-        DrawStyleBox(_panel,new(0,shield ? 0 : 25,275,shield ? 83 : 58));
-        Meter(shield ? 6 : 31,"Health",body.Health,body.Maximum,"982e43");
-        if (shield) Meter(31,"Shield",body.Shield,body.MaxShield,"236e73");
-        Meter(56,skills.Rule.Name,skills.Resource.Current,skills.Resource.Maximum,skills.Rule.Color);
+        DrawStyleBox(_panel,new(111,-5,1026,117));
+        DrawLine(new(170,-3),new(1078,-3),Gold);
+        DrawLine(new(170,110),new(1078,110),Bronze);
+        Orb(116,"Health",body.Health,body.Maximum,"cf122f");
+        Orb(1132,skills.Rule.Name,skills.Resource.Current,skills.Resource.Maximum,skills.Rule.Color);
+        if (body.MaxShield > 0)
+        {
+            DrawArc(new(116,43),69,Mathf.Pi,Mathf.Pi + Mathf.Tau*body.Shield/body.MaxShield,80,Colors.Aquamarine,4);
+            DrawStyleBox(_panel,new(52,-55,128,25));
+            Caption(52,-37,128,$"Shield {body.Shield}/{body.MaxShield}",Colors.Aquamarine,13);
+        }
         if (run != null)
         {
-            DrawRect(new(0,91,1248,17),new Color("141a24"));
-            DrawRect(new(0,91,1248f*run.Experience/run.Required,17),new Color("906632"));
-            Caption(0,105,1248,$"LEVEL {run.Level}     {run.Experience} / {run.Required} XP",Colors.White,13);
+            DrawRect(new(198,89,852,18),Ink);
+            DrawRect(new(198,89,852f*run.Experience/run.Required,18),new Color("996120"));
+            for (int i=1;i<10;i++) DrawLine(new(198+85.2f*i,89),new(198+85.2f*i,94),Gold);
+            Caption(198,103,852,$"RUN LEVEL {run.Level}     {run.Experience} / {run.Required} XP",Colors.White,13);
         }
-        else Caption(0,105,275,body.Dead ? "Defeated   •   H revive" : "Training",Colors.Wheat);
+        else Caption(198,103,852,body.Dead ? "Defeated   •   H revive" : "Training",Colors.Wheat);
 
         void Tile(int x,int glyph,string binding,string detail,float left,float period,bool blocked,bool auto=false)
         {
@@ -51,6 +110,8 @@ public partial class BattleHud : Control
             Caption(x,16,78,binding,auto ? Colors.Aquamarine : Colors.Wheat,13);
             if (glyph < 0) { Caption(x,50,78,"—",Colors.SlateGray); return; }
             Rect2 rect = new(x+21,21,36,36);
+            DrawRect(rect.Grow(3),Ink);
+            DrawRect(rect.Grow(2),auto ? new Color("518782") : Bronze,false);
             DrawTextureRect(Art.Icon(glyph),rect,false);
             if (left > 0 || blocked || body.Dead)
             {
@@ -60,13 +121,15 @@ public partial class BattleHud : Control
             }
             Caption(x,76,78,body.Dead ? "Down" : detail,blocked ? Colors.Salmon : Colors.LightSteelBlue,13);
         }
+        Jewel(new(711,41),9,Bronze);
+        Jewel(new(711,41),5,Gold);
         var weapon = Actor.Gear.Main;
-        Tile(343,Art.Glyph(weapon.Id),GameShell.Binding("attack"),weapon.Name,Arena.Combat.Remaining,Arena.Combat.Period,Actor.Dodging);
-        Tile(753,7,GameShell.Binding("dodge"),"Dodge",Actor.DodgeRemaining,Actor.DodgePeriod,false);
+        Tile(198,Art.Glyph(weapon.Id),GameShell.Binding("attack"),weapon.Name,Arena.Combat.Remaining,Arena.Combat.Period,Actor.Dodging);
+        Tile(618,7,GameShell.Binding("dodge"),"Dodge",Actor.DodgeRemaining,Actor.DodgePeriod,false);
         for (int i = 0; i < slots.Count; i++)
         {
             bool auto = i >= slots.ManualCount;
-            int x = auto ? 924 + 82*(i-slots.ManualCount) : 425 + 82*i;
+            int x = auto ? 726 + 82*(i-slots.ManualCount) : 288 + 82*i;
             string key = auto ? $"Auto {i-slots.ManualCount+1}" : GameShell.Binding($"skill_{i+1}");
             if (slots[i] is not { } skill) { Tile(x,-1,key,"",0,0,false,auto); continue; }
             var def = skill.Definition;
@@ -88,8 +151,8 @@ public partial class BattleHud : Control
         if (body.SpeedFactor < 1) _effects.Add("Slowed");
         if (_effects.Count > 0)
         {
-            DrawStyleBox(_panel,new(298,-30,932,28));
-            Caption(298,-10,932,string.Join("    •    ",_effects),Colors.Aquamarine,14);
+            DrawStyleBox(_panel,new(210,-36,828,28));
+            Caption(210,-16,828,string.Join("    •    ",_effects),Colors.Aquamarine,14);
         }
     }
 }

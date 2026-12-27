@@ -142,7 +142,7 @@ public partial class EnemyArena : Node2D
             Loot.Reward(enemy.Type.Rank, enemy.Position, Run?.Level ?? 20, enemy.Type.Boss?.Reward,
                 enemy.Type.Boss != null && Expedition == null && _player.Gear.InDungeon ? _player.Gear : null);
         };
-        var hint = new Label { Position = new(16, 546) };
+        var hint = new Label { Position = new(16, 486) };
         hud.AddChild(new BattleHud { Arena = this, Actor = _player, Position = new(16,600),
             MouseFilter = Control.MouseFilterEnum.Ignore });
         hint.AddThemeStyleboxOverride("normal",Art.Frame("101724ee"));

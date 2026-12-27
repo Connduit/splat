@@ -114,6 +114,6 @@ public partial class GameShell
         Button(42,588,382,$"Train    {h.Training.Bonus}    /    1 pt",() => Change(h.Train(h.Training.Id)),
             h.Points > 0 && !h.Talents.Contains(h.Training.Id),selected:h.Talents.Contains(h.Training.Id));
         Button(443,588,382,"Reset paths and class training",() => { h.ResetPaths(); Change(true); });
-        Button(844,588,382,"Attributes and shared passives",() => { _page = Key.C; Render(); });
+        Button(844,588,382,"Attributes and shared passives",() => { _page = Service.Training; Render(); });
     }
 }

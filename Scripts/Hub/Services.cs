@@ -28,23 +28,23 @@ public partial class GameShell
         var pack = Account.Pack;
         string title = _page switch
         {
-            Key.G => "Dungeon gate", Key.B => "Shared stash", Key.K => "The forge",
-            Key.M => "Merchant", Key.J => "Skill loadout", Key.Tab => h.Class.Name+" paths",
-            Key.C => "Training", _ => "Development"
+            Service.Gate => "Dungeon gate", Service.Stash => "Shared stash", Service.Forge => "The forge",
+            Service.Merchant => "Merchant", Service.Skills => "Skill loadout", Service.Paths => h.Class.Name+" paths",
+            Service.Training => "Training", _ => "Development"
         };
         Text(42,22,title,28,Ui.Brass);
-        if (_page is Key.M or Key.B or Key.K)
+        if (_page is Service.Merchant or Service.Stash or Service.Forge)
             Text(580,32,$"{pack.Gold} gold    •    {pack.Iron} iron    •    {Account.Overflow.Count} pending");
-        else if (_page != Key.G) Text(564,32,$"{h.Name}   /   {h.Class.Name}   •   Lv {h.Level}",16,Ui.Muted);
+        else if (_page != Service.Gate) Text(564,32,$"{h.Name}   /   {h.Class.Name}   •   Lv {h.Level}",16,Ui.Muted);
         Button(1060, 20, 174, "Esc    Return", Resume);
         switch (_page)
         {
-            case Key.G: Gate(); break;
-            case Key.C: Progression(h); break;
-            case Key.Tab: Paths(h); break;
-            case Key.J: Skills(h); break;
-            case Key.B: case Key.M: case Key.K: Items(pack); break;
-            case Key.P: Development(); break;
+            case Service.Gate: Gate(); break;
+            case Service.Training: Progression(h); break;
+            case Service.Paths: Paths(h); break;
+            case Service.Skills: Skills(h); break;
+            case Service.Stash: case Service.Merchant: case Service.Forge: Items(pack); break;
+            case Service.Debug: Development(); break;
         }
         Text(42, 666, Short(_message), 16, "f4cd91");
     }
@@ -84,7 +84,7 @@ public partial class GameShell
         AddChild(_mode);
     }
 
-    internal void OpenTraining() { _page = Key.C; Render(); }
+    internal void OpenTraining() { _page = Service.Training; Render(); }
 
     private void Progression(Hero h)
     {
@@ -92,7 +92,7 @@ public partial class GameShell
         Text(42, 87, $"{xp}    •    {h.AttributePoints} attribute points    •    {h.PassivePoints} passive points", 21);
         var body = _haven!.Actor.Body;
         var g = body.Gear;
-        Button(42,530,388,"Specializations   /   " + h.Points + " points",() => { _page = Key.Tab; Render(); });
+        Button(42,530,388,"Specializations   /   " + h.Points + " points",() => { _page = Service.Paths; Render(); });
         string[] effects = ["1% physical", "1% attack speed", "1% elemental", "5 health", "3 capacity", "1 recovery/s"];
         for (int i = 0; i < Hero.Primary.Length; i++)
         {
@@ -208,7 +208,7 @@ public partial class GameShell
         Button(42, 420, 178, "Sort pack", () => { pack.Sort(); Change(true); });
         Button(230, 420, 326, $"Claim pending reward ({Account.Overflow.Count})",
             () => Change(Account.Claim()), Account.Overflow.Count > 0);
-        if (_page == Key.B)
+        if (_page == Service.Stash)
         {
             Text(644, 100, $"Shared stash    {Space(Account.Stash)}    •    Page {_stashPage + 1}", 22);
             Grid(Account.Stash, true, 644, _stashPage);
@@ -228,7 +228,7 @@ public partial class GameShell
             return;
         }
         var chosen = pack.At(_selected);
-        if (_page == Key.M)
+        if (_page == Service.Merchant)
         {
             void Switch(bool sell) { _selling = sell; _selected = -1; Render(); }
             Button(656,102,263,"Buy",()=>Switch(false),selected:!_selling);
@@ -283,7 +283,7 @@ public partial class GameShell
             var item = bag.At(index);
             var cell = Button(x + i % 4 * 143, 155 + i / 4 * 49, 138, item?.Definition.Name ?? $"· {index + 1}", () =>
             {
-                if (_page == Key.B && _selected >= 0)
+                if (_page == Service.Stash && _selected >= 0)
                 {
                     var source = _fromStash ? Account.Stash : Account.Pack;
                     Change(source.Transfer(_selected, bag, index));
@@ -292,7 +292,7 @@ public partial class GameShell
                 {
                     _selected = item == null ? -1 : index;
                     _fromStash = stash;
-                    if (_page == Key.M) _selling = true;
+                    if (_page == Service.Merchant) _selling = true;
                     Render();
                 }
             }, item: item, selected: _fromStash == stash && _selected == index);

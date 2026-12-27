@@ -35,7 +35,7 @@ from older Mana equipment. Recovery offsets decay. Health and shield are separat
 Fireball costs 16 and Whirlwind costs 25 of the active pool. Automatic skills
 use cooldowns alone. Every hero retains the three protected starter weapons
 and unlocks Fireball and Chain Lightning. Class starters bypass their ordinary
-unlock levels. In Haven, J lets one unlocked slotted skill become a favorite,
+unlock levels. In Haven, K lets one unlocked slotted skill become a favorite,
 reducing its base cooldown by 10% while equipped. The choice follows skill ID.
 
 Warrior can clear packs in melee but must reconnect after downtime. Mage trades
@@ -49,7 +49,7 @@ matched seeds before treating these values as balanced.
 
 ## Permanent progression
 
-In Haven open C → Specializations. Earn one path point per permanent level
+In Haven open N → Specializations. Earn one path point per permanent level
 after level one. Spending shared passive points is independent. Class training
 costs one point, adds the class bonus below and grants 20% additive damage to
 the starting manual skill while both starting skills are equipped. Tab shows

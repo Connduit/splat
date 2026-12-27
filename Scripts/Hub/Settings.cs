@@ -6,7 +6,7 @@ public partial class GameShell
 {
     private static readonly string[] Actions = ["move_up","move_left","move_down","move_right","dodge",
         "skill_1","skill_2","skill_3","skill_4","attack","inventory","character","skills","passives","debug_hud","dungeon_map","pause_game"];
-    private static readonly Key[] WindowKeys = [Key.I, Key.U, Key.J, Key.C, Key.Slash, Key.Period, Key.Apostrophe, Key.Minus, Key.Y, Key.Key0, Key.L, Key.Key9, Key.Key8];
+    private static readonly Key[] WindowKeys = [Key.I, Key.K, Key.N, Key.U, Key.J, Key.C, Key.Slash, Key.Period, Key.Apostrophe, Key.Minus, Key.Y, Key.Key0, Key.L, Key.Key9, Key.Key8];
     private bool _windowKeys;
 
     private static bool Occupied(Key code, string? except) =>
@@ -54,13 +54,19 @@ public partial class GameShell
         foreach (string action in Actions)
         {
             var code = (Key)(long)_preferences.GetValue("keys", action, 0L);
+            // Keep explicit legacy bindings when a new default would collide.
+            if (action == "character" && code == Key.None &&
+                Actions.Any(a => (long)_preferences.GetValue("keys",a,0L) == (long)Key.C))
+                code = WindowKeys.First(k => k != Key.N && !Occupied(k,action) &&
+                    !Actions.Any(a => (long)_preferences.GetValue("keys",a,0L) == (long)k));
             // Older profiles could use slash for combat before the debug action existed.
             if (action == "debug_hud" && code == Key.None && Occupied(Key.Slash, action))
-                code = WindowKeys.First(k => !Occupied(k, action));
+                code = WindowKeys.First(k => k != Key.N && !Occupied(k, action));
             if (code == Key.None) continue;
             InputMap.ActionEraseEvents(action);
             InputMap.ActionAddEvent(action, new InputEventKey { PhysicalKeycode = code });
         }
+        _haven?.RefreshBindings();
     }
 
     public static string Binding(string action)
@@ -78,7 +84,8 @@ public partial class GameShell
             // Keep interface and debug shortcuts available.
             if (_windowKeys)
             {
-                if (!WindowKeys.Contains(code) || code == Key.L && _capture != "dungeon_map") return;
+                if (!WindowKeys.Contains(code) || code == Key.L && _capture != "dungeon_map" ||
+                    code == Key.N && _capture != "passives") return;
             }
             else if (code is not (Key.W or Key.A or Key.S or Key.D or Key.Z or Key.X or Key.V or Key.B or
                 Key.Space or Key.Left or Key.Right or Key.Up or Key.Down or Key.Slash or Key.Period or
@@ -177,7 +184,7 @@ public partial class GameShell
                 _capture = action;
                 Clear();
                 Text(150, 285, $"Choose a free key for {action}    •    Esc cancels", 26);
-                Text(150, 348, _windowKeys ? "I U J C   /   .   '   -   Y   0 8 9    •    Occupied keys stay reserved" : "W A S D   Z X V B   Space   arrows   /   .   '   -   Y     •     Occupied keys stay reserved");
+                Text(150, 348, _windowKeys ? "I C K N U J   /   .   '   -   Y   0 8 9    •    Occupied keys stay reserved" : "W A S D   Z X V B   Space   arrows   /   .   '   -   Y     •     Occupied keys stay reserved");
             });
     }
 }

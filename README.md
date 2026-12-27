@@ -6,7 +6,6 @@ On Arch Linux, point the editor integration and the command below at the
 
 ```sh
 dotnet build
-godot --headless --import
 godot --headless --fixed-fps 60 Tests/MovementTest.tscn
 godot --headless --fixed-fps 60 Tests/CombatTest.tscn
 godot --headless --fixed-fps 60 Tests/SurvivalTest.tscn
@@ -313,3 +312,6 @@ See [art direction](docs/ART_DIRECTION.md) and the [asset manifest](docs/ASSETS.
 The PNG sheets are checked in. Use Settings → Atmospheric light to disable
 flicker and soft glow. Hostile attack markers remain visible. The original
 atlas sources are optional and live under tools/art.
+
+Development runs load the four art sheets directly from PNGs after dotnet build.
+Exported games use Godot’s imported textures.

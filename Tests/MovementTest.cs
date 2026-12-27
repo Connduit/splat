@@ -14,6 +14,10 @@ public partial class MovementTest : Node
             {
                 case 0:
                     var floor = GetNode<Node2D>("Crypt/Floor");
+                    Check(Art.Actors.GetSize() == new Vector2(128, 440), "actor sheet loaded");
+                    Check(Art.Tiles.GetSize() == new Vector2(256, 64), "ground sheet loaded");
+                    Check(Art.Icon(0).Atlas.GetSize() == new Vector2(192, 72), "icon sheet loaded");
+                    Check(Art.Halo.GetSize() == new Vector2(64, 64), "light texture loaded");
                     Check(floor.ZIndex < player.ZIndex, "floor below player across all Y positions");
                     CheckBinding("move_right", Key.D, Key.Right);
                     CheckBinding("move_left", Key.A, Key.Left);

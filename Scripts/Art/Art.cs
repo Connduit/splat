@@ -2,12 +2,26 @@ using Godot;
 
 public static class Art
 {
-    public static readonly Texture2D Halo = GD.Load<Texture2D>("res://Art/halo.png");
-    public static readonly Texture2D Actors = GD.Load<Texture2D>("res://Art/procession.png");
-    public static readonly Texture2D Tiles = GD.Load<Texture2D>("res://Art/slate.png");
-    private static readonly Texture2D Atlas = GD.Load<Texture2D>("res://Art/relics.png");
+    public static readonly Texture2D Halo = LoadSheet("res://Art/halo.png");
+    public static readonly Texture2D Actors = LoadSheet("res://Art/procession.png");
+    public static readonly Texture2D Tiles = LoadSheet("res://Art/slate.png");
+    private static readonly Texture2D Atlas = LoadSheet("res://Art/relics.png");
     private static readonly ShaderMaterial Flicker = new() { Shader = GD.Load<Shader>("res://Art/ember.gdshader") };
     private static readonly AtlasTexture?[] Icons = new AtlasTexture[24];
+
+    private static Texture2D LoadSheet(string path)
+    {
+        // A direct launch after dotnet build can have .import metadata but no generated textures.
+        // Exports package the imported resources instead of the source PNG files.
+        if (!OS.HasFeature("editor")) return GD.Load<Texture2D>(path);
+
+        using var image = new Image();
+        var error = image.LoadPngFromBuffer(FileAccess.GetFileAsBytes(path));
+        if (error != Error.Ok)
+            throw new System.InvalidOperationException($"Cannot decode {path} ({error})");
+        return ImageTexture.CreateFromImage(image);
+    }
+
     public static AtlasTexture Icon(int i) => Icons[i] ??= new AtlasTexture
     {
         Atlas = Atlas,

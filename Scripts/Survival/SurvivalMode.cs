@@ -17,11 +17,14 @@ public partial class SurvivalMode : Node
     public bool Hard { get; init; }
     private bool _abandoned;
     private bool _settled;
+    private bool _pausedByUser;
+    private bool _settingsOpen;
     private readonly PackedScene _scene = GD.Load<PackedScene>("res://Scenes/Environment/Crypt.tscn");
     private Crypt _crypt = null!;
     private EnemyArena _arena = null!;
     public SurvivalRun Run { get; private set; } = null!;
-    private readonly Label _hud = new() { HorizontalAlignment = HorizontalAlignment.Center };
+    private readonly Label _hud = new() { HorizontalAlignment = HorizontalAlignment.Left };
+    private readonly Label _timer = new() { HorizontalAlignment = HorizontalAlignment.Center };
     private readonly ColorRect _shade = new() { Color = new Color("090b18dd") };
     private readonly VBoxContainer _menu = new();
     private readonly Label _inspect = new() { HorizontalAlignment = HorizontalAlignment.Center };
@@ -34,12 +37,17 @@ public partial class SurvivalMode : Node
         ProcessPhysicsPriority = 100;
         var ui = new CanvasLayer { Layer = 10 };
         AddChild(ui);
-        var bar = new PanelContainer { Position = new(300, 12), CustomMinimumSize = new(680, 64) };
+        var bar = new PanelContainer { Position = new(16, 12), CustomMinimumSize = new(360, 72), Theme = Art.InterfaceTheme };
         bar.AddThemeStyleboxOverride("panel", Art.Frame("101827ee"));
         ui.AddChild(bar);
         bar.AddChild(_hud);
         _hud.AddThemeFontSizeOverride("font_size",15);
-        var details = new PanelContainer { Position = new(285, 150), CustomMinimumSize = new(710, 44), Visible = false };
+        var clock = new PanelContainer { Position = new(468, 12), CustomMinimumSize = new(344, 56), Theme = Art.InterfaceTheme };
+        clock.AddThemeStyleboxOverride("panel", Art.Frame("101827ee"));
+        ui.AddChild(clock);
+        clock.AddChild(_timer);
+        _timer.AddThemeFontSizeOverride("font_size",22);
+        var details = new PanelContainer { Position = new(285, 150), CustomMinimumSize = new(710, 44), Visible = false, Theme = Art.InterfaceTheme };
         details.AddThemeStyleboxOverride("panel", Art.Frame("101827ee"));
         ui.AddChild(details);
         details.AddChild(_inspect);
@@ -50,6 +58,7 @@ public partial class SurvivalMode : Node
         _shade.AddChild(center);
         center.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         center.AddChild(_menu);
+        _menu.Theme = Art.InterfaceTheme;
         _menu.AddThemeConstantOverride("separation", 12);
         NewRun(Game != null, Format);
     }
@@ -125,8 +134,10 @@ public partial class SurvivalMode : Node
         string objective = director.FinalPhase ? director.Slain ? "King slain" :
             _arena.Simulation.TryGet(director.GuardianId, out var king) ? $"King HP {king.Body.Health}" : "Kill the King"
             : "Survive";
-        _hud.Text = $"{Clock(director.Elapsed)} / {Clock(director.Duration)}    •    {director.Index + 1}  {director.Current.Name}    •    {objective}\n" +
-            $"Kills {Run.Kills}      Upgrades {Run.Upgrades.History.Count}";
+        _hud.Text = $"{Run.Definition.Name.ToUpperInvariant()}\n{director.Current.Name}  /  {objective}\n{Run.Kills} kills    •    {Run.Upgrades.History.Count} upgrades";
+        _timer.Text = Format == DungeonType.Survival
+            ? $"{Clock(director.Elapsed)}   /   {Clock(director.Duration)}"
+            : $"VAULT   •   {Clock(director.Elapsed)}";
         if (_trip != null) ExpeditionHud(_trip);
         if (_arena.DebugVisible) _inspect.GetParent<Control>().Hide();
         if (_inspect.GetParent<Control>().Visible)
@@ -147,6 +158,7 @@ public partial class SurvivalMode : Node
             child.QueueFree();
         }
         _hud.GetParent<Control>().Visible = !_shade.Visible;
+        _timer.GetParent<Control>().Visible = !_shade.Visible;
         if (!_shade.Visible) return;
         _inspect.GetParent<Control>().Hide();
         if (Run.State == RunState.Defeat && !_abandoned)
@@ -182,6 +194,7 @@ public partial class SurvivalMode : Node
             foreach (var node in _arena.GetChildren())
                 if (node is CanvasLayer layer) layer.Hide();
             _hud.Text = "";
+            _timer.Text = "";
             _inspect.GetParent<Control>().Hide();
             Text(reason.ToString().ToUpperInvariant(), 32);
             Text($"{Clock(director.Elapsed)}   •   {Run.Kills} kills   •   Run level {Run.Level}", 18);
@@ -247,6 +260,49 @@ public partial class SurvivalMode : Node
         _unlock = Time.GetTicksMsec() + 200;
         _shown = null;
         Refresh();
+    }
+
+    private void PauseRun()
+    {
+        if (Run.State != RunState.Active || _pausedByUser) return;
+        _pausedByUser = true;
+        GetTree().Paused = true;
+        _shade.Visible = true;
+        _hud.GetParent<Control>().Hide();
+        _timer.GetParent<Control>().Hide();
+        foreach (var child in _menu.GetChildren()) { _menu.RemoveChild(child); child.QueueFree(); }
+        Text("PAUSED", 34);
+        Text("The expedition is suspended. Your current progress is unchanged.", 16);
+        Button("Resume", ResumeRun);
+        if (Game != null)
+            Button("Settings", () =>
+            {
+                _settingsOpen = true;
+                Game.OpenSettings(() =>
+                {
+                    _shade.Visible = true;
+                    GetTree().Paused = true;
+                    Callable.From(() => { _settingsOpen = false; }).CallDeferred();
+                });
+            });
+        Text("Esc   Resume     •     I   Inventory     •     U   Character", 14);
+    }
+
+    private void ResumeRun()
+    {
+        _pausedByUser = false;
+        _shade.Visible = false;
+        GetTree().Paused = false;
+        _hud.GetParent<Control>().Show();
+        _timer.GetParent<Control>().Show();
+    }
+
+    public override void _UnhandledInput(InputEvent input)
+    {
+        if (input is not InputEventKey { Pressed: true, Echo: false, Keycode: Key.Escape }) return;
+        if (Run.State != RunState.Active || _settingsOpen || Game?.IsSettingsOpen == true) return;
+        if (_pausedByUser) ResumeRun(); else PauseRun();
+        GetViewport().SetInputAsHandled();
     }
 
     public override void _Input(InputEvent input)

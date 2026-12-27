@@ -48,7 +48,7 @@ public partial class EnemyArena : Node2D
             Combat.Summoned += Expedition.TrackGuard;
             var layer = new CanvasLayer();
             AddChild(layer);
-            layer.AddChild(new DungeonMap { Run = Expedition, Player = _player, Position = new(1130, 593) });
+            layer.AddChild(new DungeonMap { Run = Expedition, Player = _player, Position = new(1130, 165) });
         }
         AddChild(new PickupView { Drops = Run.Drops, ZIndex = 1 });
     }
@@ -142,7 +142,7 @@ public partial class EnemyArena : Node2D
                 enemy.Type.Boss != null && Expedition == null && _player.Gear.InDungeon ? _player.Gear : null);
         };
         var hint = new Label { Position = new(20, 535) };
-        hud.AddChild(new BattleHud { Arena = this, Actor = _player, Position = new(16,594),
+        hud.AddChild(new BattleHud { Arena = this, Actor = _player, Position = new(16,594), Size = new(1248,112),
             MouseFilter = Control.MouseFilterEnum.Ignore });
         hint.AddThemeStyleboxOverride("normal",Art.Frame("101724ee"));
         hint.AddThemeFontSizeOverride("font_size",14);

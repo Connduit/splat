@@ -2,6 +2,51 @@ using Godot;
 
 public static class Art
 {
+    // One shared theme keeps menus, overlays and gameplay windows visually consistent.
+    public static readonly Theme InterfaceTheme = CreateInterfaceTheme();
+
+    private static Theme CreateInterfaceTheme()
+    {
+        var theme = new Theme();
+        var button = Frame("202a38", "66563f");
+        button.SetCornerRadiusAll(4);
+        button.ContentMarginLeft = 12;
+        button.ContentMarginRight = 12;
+        button.ContentMarginTop = 7;
+        button.ContentMarginBottom = 7;
+        var hover = Frame("303c49", "c69a60");
+        var pressed = Frame("49372f", "e4b96f");
+        var selected = Frame("403a35", "e5bd78");
+        var disabled = Frame("151c28", "343b45");
+        theme.SetStylebox("normal", "Button", button);
+        theme.SetStylebox("hover", "Button", hover);
+        theme.SetStylebox("pressed", "Button", pressed);
+        theme.SetStylebox("focus", "Button", selected);
+        theme.SetStylebox("disabled", "Button", disabled);
+        theme.SetColor("font_color", "Button", new Color("e5e0d4"));
+        theme.SetColor("font_hover_color", "Button", new Color("fff0cf"));
+        theme.SetColor("font_pressed_color", "Button", new Color("ffe0a0"));
+        theme.SetColor("font_disabled_color", "Button", new Color("737783"));
+        theme.SetFontSize("font_size", "Button", 16);
+        theme.SetStylebox("panel", "PanelContainer", Frame("111925f4", "66563f"));
+        theme.SetStylebox("panel", "Panel", Frame("111925f4", "66563f"));
+        theme.SetStylebox("normal", "LineEdit", Frame("0d1420", "66563f"));
+        theme.SetStylebox("focus", "LineEdit", Frame("172333", "c69a60"));
+        theme.SetColor("font_color", "LineEdit", new Color("eee8dc"));
+        theme.SetColor("font_placeholder_color", "LineEdit", new Color("9296a0"));
+        theme.SetFontSize("font_size", "LineEdit", 17);
+        theme.SetStylebox("background", "ProgressBar", Frame("0b111b", "514b46"));
+        theme.SetStylebox("fill", "ProgressBar", Frame("b77b45", "e2b66e"));
+        theme.SetColor("font_color", "Label", new Color("e5e0d4"));
+        theme.SetFontSize("font_size", "Label", 16);
+        theme.SetStylebox("panel", "TooltipPanel", Frame("0c121df7", "b18b58"));
+        theme.SetColor("font_color", "TooltipLabel", new Color("f0e8d8"));
+        theme.SetFontSize("font_size", "TooltipLabel", 15);
+        theme.SetConstant("separation", "VBoxContainer", 8);
+        theme.SetConstant("h_separation", "GridContainer", 10);
+        theme.SetConstant("v_separation", "GridContainer", 10);
+        return theme;
+    }
     public static readonly Texture2D Halo = LoadSheet("res://Art/halo.png");
     public static readonly Texture2D Actors = LoadSheet("res://Art/procession.png");
     public static readonly Texture2D Tiles = LoadSheet("res://Art/slate.png");
@@ -72,11 +117,12 @@ public static class Art
 
     public static void Dress(Button button, bool selected = false, Texture2D? icon = null)
     {
+        button.Theme = InterfaceTheme;
         button.Icon = icon;
-        button.AddThemeStyleboxOverride("normal", Frame(selected ? "534037" : "192332", selected ? "ffcf88" : "62513f"));
-        button.AddThemeStyleboxOverride("hover", Frame("304048", "edba74"));
-        button.AddThemeStyleboxOverride("pressed", Frame("49302e", "ffd481"));
-        button.AddThemeStyleboxOverride("disabled", Frame("121925", "35323a"));
-        button.AddThemeColorOverride("font_hover_color", new("ffdfaa"));
+        if (selected)
+        {
+            button.AddThemeStyleboxOverride("normal", Frame("403a35", "e5bd78"));
+            button.AddThemeColorOverride("font_color", new Color("fff0cf"));
+        }
     }
 }

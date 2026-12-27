@@ -95,7 +95,11 @@ public partial class GameShell
     private void Settings()
     {
         Clear();
+        Surface(40, 78, 760, 510);
+        Surface(830, 78, 400, 510);
         Text(54, 24, "Preferences", 32, "f1cf8f");
+        Text(54, 65, "DISPLAY  /  AUDIO  /  GAMEPLAY", 13, "9b9eaa");
+        Text(842, 65, "INPUT BINDINGS", 13, "9b9eaa");
         int row = 0;
         void Cycle(string name, int fallback, params string[] values)
         {
@@ -150,7 +154,7 @@ public partial class GameShell
                 Text(150, 285, $"Choose a free key for {action}    •    Esc cancels", 26);
                 Text(150, 348, _windowKeys ? "I U J C   /   .   '   -   Y   0    •    Occupied keys stay reserved" : "W A S D   Z X V B   Space   arrows   /   .   '   -   Y     •     Occupied keys stay reserved");
             });
-        Button(54, 608, 376, "Back", MainMenu);
+        Button(54, 608, 376, "Back", BackFromSettings);
         Text(448, 617, _message.Length == 0 ? "Changes save automatically. Click a binding to change it." : _message);
     }
 }

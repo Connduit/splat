@@ -18,12 +18,14 @@ public partial class InventoryView : CanvasLayer
     private bool _clear, _character, _advanced;
     private string _message = "";
     private const int PageSize = 20;
+    public bool IsOpen => _panel.Visible;
 
     public override void _Ready()
     {
         Layer = 20;
         ProcessMode = ProcessModeEnum.Always;
         AddChild(_panel);
+        _panel.Theme = Art.InterfaceTheme;
         _panel.Hide();
     }
 
@@ -77,11 +79,22 @@ public partial class InventoryView : CanvasLayer
         _panel.AddChild(label);
     }
 
-    private void Button(int x, int y, int width, string text, Action click, Item? item = null, bool selected = false, int emptyIcon = -1)
+    private void Surface(int x, int y, int width, int height)
+    {
+        var surface = new PanelContainer
+        {
+            Position = new(x, y), Size = new(width, height), Theme = Art.InterfaceTheme,
+            MouseFilter = Control.MouseFilterEnum.Ignore
+        };
+        surface.AddThemeStyleboxOverride("panel", Art.Frame("111925ed", "554a3d"));
+        _panel.AddChild(surface);
+    }
+
+    private void Button(int x, int y, int width, string text, Action click, Item? item = null, bool selected = false, int emptyIcon = -1, int height = 42)
     {
         var button = new Button
         {
-            Text = text, Position = new(x, y), Size = new(width, 42), FocusMode = Control.FocusModeEnum.None,
+            Text = text, Position = new(x, y), Size = new(width, height), FocusMode = Control.FocusModeEnum.None,
             TooltipText = item == null ? "" : Tooltip(item), ClipText = true
         };
         button.AddThemeFontSizeOverride("font_size", 15);
@@ -130,29 +143,48 @@ public partial class InventoryView : CanvasLayer
             ((Control)child).Hide();
             child.QueueFree();
         }
+        Surface(18, 56, 270, 500);
+        Surface(298, 56, 570, 500);
+        Surface(878, 56, 334, 500);
         Button(1100,16,150,"Esc    Close",Toggle);
         if (_character) { Stats(); return; }
         var selected = Gear.At(_selected);
         int occupied = Enumerable.Range(0,Gear.Capacity).Count(i=>Gear.At(i)!=null);
-        Text(30,19,"Equipment",23,Colors.Wheat);
-        Text(310,20,$"Pack    {occupied}/{Gear.Capacity}     •     {Gear.Gold} gold    {Gear.Iron} iron",20,Colors.Wheat);
+        Text(30,19,"EQUIPMENT",22,Colors.Wheat);
+        Text(310,55,"PACK CONTENTS",13,Colors.Silver);
+        Text(895,55,"ITEM INSPECTION",13,Colors.Silver);
+        Text(310,20,$"PACK    {occupied}/{Gear.Capacity}     •     {Gear.Gold} gold    {Gear.Iron} iron",19,Colors.Wheat);
         Button(895,16,180,$"{GameShell.Binding("character")}   Character",()=>{ _character=true; Reset(); });
-        var portrait = new TextureRect { Position = new(104,68),Size = new(96,120),
-            Texture = new AtlasTexture { Atlas = Art.Actors, Region = new(0,0,32,40) } };
+        var portrait = new TextureRect { Position = new(104,72),Size = new(96,120),
+            Texture = new AtlasTexture { Atlas = Art.Actors, Region = new((Gear.Character?.Class.Portrait ?? 0) * 32,0,32,40) },
+            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.Scale };
         _panel.AddChild(portrait);
-        int row = 0;
-        foreach (var slot in Enum.GetValues<GearSlot>())
+        Text(92,194,"WAYFARER",13,Colors.Silver);
+        var equipment = Enum.GetValues<GearSlot>();
+        for (int row = 0; row < 5; row++)
+        for (int column = 0; column < 2; column++)
         {
+            int index = row + column * 5;
+            if (index >= equipment.Length) continue;
+            var slot = equipment[index];
             var item = Gear.Worn(slot);
-            string name = item?.Definition.Name ?? (slot == GearSlot.Off && Gear.Main.TwoHanded ? "Two-handed" : "—");
-            Button(30, 198 + row++ * 46, 250, $"{slot}    /    {name}", () =>
+            string slotName = slot switch
+            {
+                GearSlot.Main => "Main hand", GearSlot.Off => "Offhand", GearSlot.Helmet => "Helmet",
+                GearSlot.Chest => "Chest", GearSlot.Gloves => "Gloves", GearSlot.Boots => "Boots",
+                GearSlot.Belt => "Belt", GearSlot.Amulet => "Amulet", GearSlot.Ring1 => "Ring I", _ => "Ring II"
+            };
+            string name = item?.Definition.Name ?? (slot == GearSlot.Off && Gear.Main.TwoHanded ? "Occupied" : "Empty");
+            int x = column == 0 ? 24 : 158;
+            Button(x, 228 + row * 49, 126, $"{slotName}\n{name}", () =>
             {
                 bool ok = selected == null ? Gear.Unequip(slot) : Gear.Equip(_selected, slot);
                 Reset(ok ? "Loadout updated" : "Check slot, level, hand restrictions and free space.");
                 if (ok) Changed();
             }, item, selected != null && (selected.Definition.Slots & slot) != 0 && (!selected.Starter || slot == GearSlot.Main),
                 slot switch { GearSlot.Main => 0, GearSlot.Off => 4, GearSlot.Chest => 5, GearSlot.Helmet => 6,
-                    GearSlot.Gloves => 18, GearSlot.Boots => 7, _ => 8 });
+                    GearSlot.Gloves => 18, GearSlot.Boots => 7, GearSlot.Belt => 17, GearSlot.Amulet => 19,
+                    GearSlot.Ring1 or GearSlot.Ring2 => 8, _ => 8 }, height:46);
         }
         for (int n = 0; n < PageSize; n++)
         {

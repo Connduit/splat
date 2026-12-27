@@ -62,6 +62,10 @@ the particle or opacity controls. Reuse the bounded CombatView effect list.
 
 ## Interface and export
 
+The shared palette, component states, combat HUD zones and menu layout rules
+are documented in [UI design](UI_DESIGN.md). Reuse `Art.InterfaceTheme` and
+`Art.Dress` rather than creating per-screen control palettes.
+
 Use Godot's default font at 15–19 logical pixels for body copy. Use a
 1280 × 720 canvas, dark blue surfaces, thin brass rules, warm hover outlines
 and brighter selected borders. Use 24 × 24 transparent glyphs. Preserve item

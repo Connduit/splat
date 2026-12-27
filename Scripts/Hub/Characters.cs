@@ -76,6 +76,9 @@ public partial class GameShell
 
     private void Paths(Hero h)
     {
+        Surface(25, 155, 395, 390);
+        Surface(435, 155, 395, 390);
+        Surface(845, 155, 395, 390);
         Text(42,85,$"SPECIALIZATIONS    /    {h.Points} points    •    Primary Lv {h.Class.PrimaryLevel}    •    Secondary Lv {h.Class.SecondaryLevel}",22,"f1cf8f");
         Text(42,125,"Gain one point per permanent level. Only the primary grants its innate power. Secondary grants access to Foundation.");
         int column = 0;

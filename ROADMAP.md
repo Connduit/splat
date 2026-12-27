@@ -292,3 +292,21 @@ This benchmark uses the standalone loadout. Individual path frame rates,
 Windows, all equipment combinations and full unassisted runs remain unchecked.
 Next compare class survivability, resource starvation and boss times using
 the same seeds before adding new abilities.
+
+### Milestone 9.1 follow-up • Interface consistency pass
+
+Added `docs/UI_DESIGN.md` and a shared `Art.InterfaceTheme` for buttons,
+panels, line edits, tooltips and progress bars. The main menu no longer exposes
+the standalone development launcher. Class creation, roster, dungeon selection
+and inventory now use grouped surfaces; equipment slots are arranged in two
+columns around the portrait while the fixed-size pack grid and separate
+inspection/statistics views remain intact. The combat HUD now separates class
+resources, manual and automatic skills, active effects and temporary run XP;
+the exploration map was moved clear of the bottom HUD. Escape now opens a
+run-pause overlay, with settings returning to the paused run.
+
+The permanent progression formula (60 + 24n + 2n²), six class definitions,
+18 specializations and three documented skill synergies were already present
+in this checkout and were preserved rather than duplicated or retuned without
+new playtest evidence. Build and interactive validation are pending: this
+execution environment does not currently expose Godot .NET or the .NET SDK.

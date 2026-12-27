@@ -274,6 +274,17 @@ The shell saves physical window shortcuts alongside combat bindings.
 UpgradeCards uses the item quality palette and submits the original offer
 through SurvivalMode so stale inputs cannot select a later offer.
 
+The follow-up interface pass centralizes Godot control styling in
+`Art.InterfaceTheme`; `Art.Dress` now supplies only optional icons and selection
+feedback. GameShell, InventoryView and run overlays inherit the same theme.
+The combat HUD separates class resources, manual skills, automatic skills,
+active effects and temporary run XP. The exploration map occupies the upper
+right, away from the bottom HUD. SurvivalMode owns the pause overlay while
+GameShell temporarily owns settings and returns control to the paused run.
+The equipment window keeps the fixed pack grid and all ten existing gear slots,
+now arranged around a character portrait with a separate inspection surface.
+See [UI design](docs/UI_DESIGN.md) for palette, layout and asset provenance.
+
 Synergy definitions describe skill, tag, rank and support requirements and
 restrict effects to named targets. RunUpgrades evaluates the same predicate
 for previews and casts. SkillSystem adds bonuses to the local cast snapshot

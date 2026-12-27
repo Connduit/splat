@@ -21,6 +21,8 @@ public partial class GameShell : Node
     private bool _hard;
     private int _seed;
     private Key _page;
+    private Action? _settingsBack;
+    public bool IsSettingsOpen => _settingsBack != null && _panel.Visible;
 
     public override void _Ready()
     {
@@ -35,6 +37,8 @@ public partial class GameShell : Node
         AddChild(_ui);
         _ui.AddChild(_hint);
         _ui.AddChild(_panel);
+        _panel.Theme = Art.InterfaceTheme;
+        _hint.Theme = Art.InterfaceTheme;
         _hint.AddThemeStyleboxOverride("normal", new StyleBoxFlat
         {
             BgColor = new Color("101628e8"), ContentMarginLeft = 10, ContentMarginRight = 10,
@@ -67,6 +71,18 @@ public partial class GameShell : Node
         var label = new Label { Position = new(x,y), Text = value, Modulate = new Color(tint) };
         label.AddThemeFontSizeOverride("font_size", size);
         _panel.AddChild(label);
+    }
+
+    private PanelContainer Surface(int x, int y, int width, int height)
+    {
+        var surface = new PanelContainer
+        {
+            Position = new(x, y), Size = new(width, height), Theme = Art.InterfaceTheme,
+            MouseFilter = Control.MouseFilterEnum.Ignore
+        };
+        surface.AddThemeStyleboxOverride("panel", Art.Frame("111925ed", "554a3d"));
+        _panel.AddChild(surface);
+        return surface;
     }
 
     private void Button(int x, int y, int width, string name, Action action, bool enabled = true,
@@ -104,6 +120,7 @@ public partial class GameShell : Node
             }
         };
         _panel.AddChild(mural);
+        Surface(405, 175, 470, 365);
         Text(440, 58, "S P L A T", 50, "f1cf8f");
         Text(440, 139, "THE WAYFARER'S REST", 19, "8de6d0");
         Button(440, 199, 400, $"Profile slot {_slot} / 3     •     Next", () =>
@@ -113,21 +130,21 @@ public partial class GameShell : Node
             _message = "";
             MainMenu();
         });
-        Button(440, 252, 400, "Continue", () => Load(false), _store.Exists);
+        Button(440, 252, 400, "Continue   /   Enter Haven", () => Load(false), _store.Exists);
         if (!_store.Exists)
         {
             Button(440, 312, 400, "New game   /   Choose class", () => Creation(true,Calling.All[0],""));
         }
         else
         {
-            Button(440, 305, 400, "Characters   /   Create or switch", () =>
+            Button(440, 305, 400, "Characters   /   Select or create", () =>
             {
                 var profile = _store.Read();
                 if (profile == null) { _message = _store.Error; MainMenu(); return; }
                 Account = profile;
                 Roster();
             });
-            Button(440, 360, 400, "Inspect backup", () =>
+            Button(440, 360, 400, "Restore previous save…", () =>
             {
                 var old = _store.Read(true);
                 if (old == null) { _message = _store.Error; MainMenu(); return; }
@@ -140,11 +157,6 @@ public partial class GameShell : Node
         }
         Button(440, 416, 400, "Settings", Settings);
         Button(440, 470, 400, "Exit", _sound.Close);
-        if (OS.IsDebugBuild()) Button(440, 524, 400, "Development   /   Standalone modes", () =>
-        {
-            GetTree().Paused = false;
-            GetTree().ChangeSceneToFile("res://Scenes/Survival.tscn");
-        });
         Text(95, 615, Short(_message), 16, "ffb28d");
     }
 
@@ -225,8 +237,28 @@ public partial class GameShell : Node
             (_unsaved ? "\n" + Short(_message) : "");
     }
 
+    public void OpenSettings(Action returnToCaller)
+    {
+        _settingsBack = returnToCaller;
+        Settings();
+    }
+
+    private void BackFromSettings()
+    {
+        if (_settingsBack is not { } back) { MainMenu(); return; }
+        _settingsBack = null;
+        _panel.Hide();
+        back();
+    }
+
     public override void _Input(InputEvent input)
     {
+        if (_capture == null && _settingsBack != null && _panel.Visible && input is InputEventKey { Pressed: true, Echo: false, Keycode: Key.Escape })
+        {
+            BackFromSettings();
+            GetViewport().SetInputAsHandled();
+            return;
+        }
         if (_capture != null && input is InputEventKey { Pressed: true, Echo: false } pressed) { Capture(pressed); return; }
         if (_haven == null || input is not InputEventKey { Pressed: true, Echo: false } key) return;
         if (_panel.Visible)

@@ -43,7 +43,9 @@ public partial class GameShell
 
     private void Gate()
     {
-        Text(80, 110, "Dungeon gate", 32);
+        Surface(58, 145, 540, 370);
+        Surface(626, 145, 590, 370);
+        Text(80, 110, "CHOOSE AN EXPEDITION", 28);
         Text(80, 180, "Survival    /    Arena", 22, "86e5cb");
         Text(80, 224, "Survive ten minutes and slay the Ash King.\nVictory keeps carried equipment, gold and iron.\nComplete for 200 XP plus up to 100 kills.");
         Text(666, 180, "Sunken Vault    /    Exploration", 22, "86e5cb");
@@ -73,6 +75,8 @@ public partial class GameShell
 
     private void Progression(Hero h)
     {
+        Surface(25, 72, 415, 510);
+        Surface(455, 72, 760, 510);
         string xp = h.Level >= Hero.Rules.Cap ? "MAX" : $"{h.Experience}/{Hero.Rules.Required(h.Level)} XP";
         Text(42, 87, $"{xp}    •    {h.AttributePoints} attribute points    •    {h.PassivePoints} passive points", 21);
         var body = _haven!.Actor.Body;
@@ -101,6 +105,8 @@ public partial class GameShell
 
     private void Skills(Hero h)
     {
+        Surface(25, 78, 440, 480);
+        Surface(480, 78, 735, 480);
         Text(42, 95, "Select a slot, then a skill. Choosing an equipped skill swaps slots.", 20);
         for (int i = 0; i < h.Skills.Length; i++)
         {
@@ -129,6 +135,8 @@ public partial class GameShell
 
     private void Items(Loadout pack)
     {
+        Surface(25, 82, 560, 450);
+        Surface(610, 82, 600, 450);
         Text(42, 100, "Character pack", 22);
         Grid(pack, false, 42, 0);
         Button(42, 420, 178, "Sort pack", () => { pack.Sort(); Change(true); });

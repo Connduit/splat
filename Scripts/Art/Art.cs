@@ -73,10 +73,14 @@ public static class Art
     public static void Dress(Button button, bool selected = false, Texture2D? icon = null)
     {
         button.Icon = icon;
-        button.AddThemeStyleboxOverride("normal", Frame(selected ? "534037" : "192332", selected ? "ffcf88" : "62513f"));
+        button.MouseDefaultCursorShape = button.Disabled ? Control.CursorShape.Arrow : Control.CursorShape.PointingHand;
+        button.AddThemeColorOverride("font_color",new Color(selected ? Ui.Brass : Ui.Paper));
+        button.AddThemeColorOverride("font_disabled_color",new Color(selected ? Ui.Jade : "88919f"));
+        button.AddThemeStyleboxOverride("focus",Frame("00000000",Ui.Brass));
+        button.AddThemeStyleboxOverride("normal", Frame(selected ? "493723" : Ui.Slate, selected ? Ui.Brass : "39434c"));
         button.AddThemeStyleboxOverride("hover", Frame("304048", "edba74"));
         button.AddThemeStyleboxOverride("pressed", Frame("49302e", "ffd481"));
-        button.AddThemeStyleboxOverride("disabled", Frame("121925", "35323a"));
+        button.AddThemeStyleboxOverride("disabled", Frame(selected ? "18332f" : "121925", selected ? "588578" : "35323a"));
         button.AddThemeColorOverride("font_hover_color", new("ffdfaa"));
     }
 }

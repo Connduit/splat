@@ -13,6 +13,8 @@ public sealed class MovementState
     private Vector2 _direction;
 
     public Vector2 Facing { get; private set; } = Vector2.Down;
+    public float DodgeRemaining => _cooldown;
+    public float DodgePeriod => DodgeCooldown;
     public bool Dodging => _remaining > 0;
 
     public Vector2 Step(MovementCommand command, float delta, float speed = 240)

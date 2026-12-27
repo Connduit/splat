@@ -9,6 +9,8 @@ public partial class Player : CharacterBody2D
     public Loadout Gear { get; internal set; } = new();
     public int SkillRequests => Dodging ? 0 : _input.Skills;
     public bool Attacking => !Body.Dead && !Dodging && _input.Attack;
+    public float DodgeRemaining => _movement.DodgeRemaining;
+    public float DodgePeriod => _movement.DodgePeriod;
     public bool Dodging => _movement.Dodging;
 
     public override void _Ready() => _input = GetNode<MovementInput>("MovementInput");

@@ -48,7 +48,7 @@ public partial class EnemyArena : Node2D
             Combat.Summoned += Expedition.TrackGuard;
             var layer = new CanvasLayer();
             AddChild(layer);
-            layer.AddChild(new DungeonMap { Run = Expedition, Player = _player, Position = new(1130, 593) });
+            layer.AddChild(new DungeonMap { Run = Expedition, Player = _player, Position = new(1144, 98) });
         }
         AddChild(new PickupView { Drops = Run.Drops, ZIndex = 1 });
     }
@@ -88,7 +88,7 @@ public partial class EnemyArena : Node2D
     private readonly ProgressBar _bar = new() { Position = new(0,34), Size = new(400,7), ShowPercentage = false };
     private readonly CanvasLayer _debug = new() { Visible = false, Layer = 3 };
     public bool DebugVisible => _debug.Visible;
-    private readonly Label _boss = new() { Position = new(440,120), Size = new(400,40),
+    private readonly Label _boss = new() { Position = new(440,72), Size = new(400,40),
         HorizontalAlignment = HorizontalAlignment.Center, Visible = false };
     private readonly Label _stats = new();
     private bool _grid;
@@ -141,8 +141,8 @@ public partial class EnemyArena : Node2D
             Loot.Reward(enemy.Type.Rank, enemy.Position, Run?.Level ?? 20, enemy.Type.Boss?.Reward,
                 enemy.Type.Boss != null && Expedition == null && _player.Gear.InDungeon ? _player.Gear : null);
         };
-        var hint = new Label { Position = new(20, 535) };
-        hud.AddChild(new BattleHud { Arena = this, Actor = _player, Position = new(16,594),
+        var hint = new Label { Position = new(16, 546) };
+        hud.AddChild(new BattleHud { Arena = this, Actor = _player, Position = new(16,600),
             MouseFilter = Control.MouseFilterEnum.Ignore });
         hint.AddThemeStyleboxOverride("normal",Art.Frame("101724ee"));
         hint.AddThemeFontSizeOverride("font_size",14);

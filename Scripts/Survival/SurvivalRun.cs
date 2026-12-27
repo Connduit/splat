@@ -20,9 +20,9 @@ public sealed class SurvivalRun
     public int Pending { get; private set; }
     public int Kills { get; private set; }
     public int ChoiceCount { get; set; } = 3;
-    public int BaseXp { get; set; } = 60;
-    public int Growth { get; set; } = 24;
-    public int Acceleration { get; set; } = 2;
+    public int BaseXp { get; set; } = 80;
+    public int Growth { get; set; } = 32;
+    public int Acceleration { get; set; } = 3;
     public int Required => Cost(Level);
     public int Cost(int level)
     {

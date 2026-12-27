@@ -36,9 +36,9 @@ public partial class SurvivalMode
             Goal.ClearCombat => "Clear C", Goal.ReachGate => "Find X", Goal.CollectSeal => "Take seal at S",
             Goal.DefeatElite => "Kill warden at E", _ => "Clear F"
         }));
-        _hud.Text = $"{trip.Definition.Name}   •   {Clock(trip.Elapsed)}   Pressure {trip.Pressure}   Lv {Run.Level}   XP {Run.Experience}/{Run.Required}   Enemies {trip.Remaining}\n" +
-            $"At risk {gear.RiskCount}    Secure {gear.Secure.Count}/{gear.SecureCapacity}    •    {trip.Prompt}\n" +
-            (trip.Ready ? "Return to F to complete the vault" : pending);
+        _clock.Text = Clock(trip.Elapsed);
+        _hud.Text = $"{trip.Definition.Name}   •   Pressure {trip.Pressure}\n{trip.Prompt}\n" +
+            (trip.Ready ? "Return to F to complete the vault" : pending.Replace("  •  ","  ·  "));
     }
 
     private void Results(Exploration trip)

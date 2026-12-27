@@ -10,13 +10,14 @@ public partial class SurvivalMode
         grid.AddThemeConstantOverride("h_separation", 14);
         grid.AddThemeConstantOverride("v_separation", 14);
         _menu.AddChild(grid);
+        Ui.Reveal(grid);
         for (int i = 0; i < offer.Count; i++)
         {
             int index = i;
             var item = offer[i];
             var edge = ItemCatalog.Qualities[(int)item.Rarity].Color;
             var color = new Color(edge);
-            var button = new Button { CustomMinimumSize = new(378, 254), FocusMode = Control.FocusModeEnum.None };
+            var button = new Button { CustomMinimumSize = new(378, 272), FocusMode = Control.FocusModeEnum.None };
             Art.Dress(button);
             button.AddThemeStyleboxOverride("normal", Art.Frame("151e2c", edge));
             button.AddThemeStyleboxOverride("hover", Art.Frame("304048", edge));
@@ -27,8 +28,8 @@ public partial class SurvivalMode
             {
                 var label = new Label
                 {
-                    Text = text, Position = new(x, y), Size = new(360-x, 0),
-                    AutowrapMode = TextServer.AutowrapMode.WordSmart, MouseFilter = Control.MouseFilterEnum.Ignore
+                    AutowrapMode = TextServer.AutowrapMode.WordSmart,
+                    Text = text, Position = new(x, y), Size = new(360-x, 0), MouseFilter = Control.MouseFilterEnum.Ignore
                 };
                 label.AddThemeFontSizeOverride("font_size", size);
                 label.AddThemeColorOverride("font_color", tint);
@@ -56,15 +57,23 @@ public partial class SurvivalMode
             };
             Line($"[{i+1}]   {item.Rarity}   •   {type}", 14, 15, color, 80);
             Line(item.Name, 36, 22, color, 80);
-            Line(item.Description, 80, 16, Colors.White);
+            button.Draw += () =>
+            {
+                button.DrawLine(new(18,76),new(360,76),new Color(color,.5f));
+                for (int n = 0; n < item.Limit; n++)
+                    button.DrawRect(new(18+n*25,177,21,4), n < Run.Upgrades.Stacks(item) ? color :
+                        n == Run.Upgrades.Stacks(item) ? new Color(color,.5f) : new Color("354150"));
+            };
+            Line(item.Description, 86, 16, Colors.White);
             int stacks = Run.Upgrades.Stacks(item);
             var tags = item.Learn?.Tags ?? item.Requires;
-            Line($"{stacks} → {stacks+1} / {item.Limit}" + (tags == 0 ? "" : $"    {tags}"), 147, 14, Colors.LightSteelBlue);
-            int y = 195;
+            Line($"{stacks} → {stacks+1} / {item.Limit}" + (tags == 0 ? "" : $"    {tags}"), 134, 14, Colors.LightSteelBlue);
+            int y = 193;
             foreach (var rule in Run.Upgrades.Links)
             {
                 int next = Run.Upgrades.Progress(rule, item);
                 if (next <= Run.Upgrades.Progress(rule)) continue;
+                button.TooltipText += $"{rule.Name}   •   {rule.Description}\n";
                 Line(next == rule.Needed ? $"Unlocks {rule.Name}" : $"{rule.Name}    {next}/{rule.Needed}", y, 15, Colors.Aquamarine);
                 y += 22;
             }

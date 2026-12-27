@@ -27,6 +27,9 @@ public sealed record Synergy(string Id, string Name, string Description, SkillDe
         new("storm", "Storm Engine", "Chain Lightning jumps to two more targets",
             [SkillCatalog.Lightning], SkillTags.Chain, 1, "haste", 2, 1,
             [SkillCatalog.Lightning], new(ExtraChains: 2)),
+        new("frost-edge", "Winter Gale", "Whirlwind chills enemies on contact",
+            [SkillCatalog.Nova, SkillCatalog.Whirlwind], SkillTags.Area, 2, null, 0, 1,
+            [SkillCatalog.Whirlwind], default, StatusDefinition.Chill),
         new("inferno", "Infernal Orbit", "Blade Orbit applies Burn",
             [SkillCatalog.Fireball, SkillCatalog.Orbit], SkillTags.Orbit, 1, null, 0, 1,
             [SkillCatalog.Orbit], default, StatusDefinition.Burn)

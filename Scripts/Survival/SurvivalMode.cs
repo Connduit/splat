@@ -6,9 +6,9 @@ public partial class SurvivalMode : Node
 {
     [Export] public int FixedSeed { get; set; }
     [Export(PropertyHint.Range, "1,6,1")] public int ChoiceCount { get; set; } = 3;
-    [Export] public int InitialXp { get; set; } = 60;
-    [Export] public int XpGrowth { get; set; } = 24;
-    [Export] public int XpAcceleration { get; set; } = 2;
+    [Export] public int InitialXp { get; set; } = 80;
+    [Export] public int XpGrowth { get; set; } = 32;
+    [Export] public int XpAcceleration { get; set; } = 3;
     [Export] public float PickupRadius { get; set; } = 40;
     [Export] public float AttractionRadius { get; set; } = 130;
 
@@ -21,7 +21,8 @@ public partial class SurvivalMode : Node
     private Crypt _crypt = null!;
     private EnemyArena _arena = null!;
     public SurvivalRun Run { get; private set; } = null!;
-    private readonly Label _hud = new() { HorizontalAlignment = HorizontalAlignment.Center };
+    private readonly Label _hud = new();
+    private readonly Label _clock = new() { Position = new(480,16), Size = new(320,38), HorizontalAlignment = HorizontalAlignment.Center };
     private readonly ColorRect _shade = new() { Color = new Color("090b18dd") };
     private readonly VBoxContainer _menu = new();
     private readonly Label _inspect = new() { HorizontalAlignment = HorizontalAlignment.Center };
@@ -34,9 +35,13 @@ public partial class SurvivalMode : Node
         ProcessPhysicsPriority = 100;
         var ui = new CanvasLayer { Layer = 10 };
         AddChild(ui);
-        var bar = new PanelContainer { Position = new(300, 12), CustomMinimumSize = new(680, 64) };
+        var bar = new PanelContainer { Position = new(16, 16), CustomMinimumSize = new(335, 52) };
         bar.AddThemeStyleboxOverride("panel", Art.Frame("101827ee"));
         ui.AddChild(bar);
+        _clock.AddThemeStyleboxOverride("normal",Art.Frame(Ui.Ink));
+        _clock.AddThemeColorOverride("font_color",new(Ui.Brass));
+        ui.AddChild(_clock);
+        _shade.Theme = Ui.Theme;
         bar.AddChild(_hud);
         _hud.AddThemeFontSizeOverride("font_size",15);
         var details = new PanelContainer { Position = new(285, 150), CustomMinimumSize = new(710, 44), Visible = false };
@@ -125,8 +130,8 @@ public partial class SurvivalMode : Node
         string objective = director.FinalPhase ? director.Slain ? "King slain" :
             _arena.Simulation.TryGet(director.GuardianId, out var king) ? $"King HP {king.Body.Health}" : "Kill the King"
             : "Survive";
-        _hud.Text = $"{Clock(director.Elapsed)} / {Clock(director.Duration)}    •    {director.Index + 1}  {director.Current.Name}    •    {objective}\n" +
-            $"Kills {Run.Kills}      Upgrades {Run.Upgrades.History.Count}";
+        _clock.Text = $"{Clock(director.Elapsed)}   /   {Clock(director.Duration)}";
+        _hud.Text = $"CRYPT    •    {director.Index+1}   {director.Current.Name}\n{objective}     •     {Run.Kills} slain";
         if (_trip != null) ExpeditionHud(_trip);
         if (_arena.DebugVisible) _inspect.GetParent<Control>().Hide();
         if (_inspect.GetParent<Control>().Visible)
@@ -146,7 +151,7 @@ public partial class SurvivalMode : Node
             _menu.RemoveChild(child);
             child.QueueFree();
         }
-        _hud.GetParent<Control>().Visible = !_shade.Visible;
+        _clock.Visible = _hud.GetParent<Control>().Visible = !_shade.Visible;
         if (!_shade.Visible) return;
         _inspect.GetParent<Control>().Hide();
         if (Run.State == RunState.Defeat && !_abandoned)

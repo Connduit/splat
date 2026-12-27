@@ -32,40 +32,49 @@ public partial class BattleHud : Control
         var skills = Arena.Skills;
         var slots = skills.Slots;
         var run = Arena.Run;
-        DrawStyleBox(_panel,new(0,0,966,114));
-        Meter(8,"Health",body.Health,body.Maximum,"982e43");
-        Meter(33,skills.Rule.Name,skills.Resource.Current,skills.Resource.Maximum,skills.Rule.Color);
-        Meter(58,"Energy shield",body.Shield,body.MaxShield,"236e73");
-        if (run != null) Meter(83,$"Lv {run.Level}    XP",run.Experience,run.Required,"725022");
-        else Caption(10,101,255,body.Dead ? "Defeated   •   H revive" : "Training",Colors.Wheat);
+        bool shield = body.MaxShield > 0;
+        DrawStyleBox(_panel,new(0,shield ? 0 : 25,275,shield ? 83 : 58));
+        Meter(shield ? 6 : 31,"Health",body.Health,body.Maximum,"982e43");
+        if (shield) Meter(31,"Shield",body.Shield,body.MaxShield,"236e73");
+        Meter(56,skills.Rule.Name,skills.Resource.Current,skills.Resource.Maximum,skills.Rule.Color);
+        if (run != null)
+        {
+            DrawRect(new(0,91,1248,17),new Color("141a24"));
+            DrawRect(new(0,91,1248f*run.Experience/run.Required,17),new Color("906632"));
+            Caption(0,105,1248,$"LEVEL {run.Level}     {run.Experience} / {run.Required} XP",Colors.White,13);
+        }
+        else Caption(0,105,275,body.Dead ? "Defeated   •   H revive" : "Training",Colors.Wheat);
 
-        var gear = Actor.Gear;
-        DrawTextureRect(Art.Icon(Art.Glyph(gear.Main.Id)),new(313,7,42,42),false);
-        Caption(270,64,128,gear.Main.Name,Colors.Wheat);
-        Caption(270,84,128,gear.Worn(GearSlot.Off)?.Definition.Name ?? (gear.Main.TwoHanded ? "Two hands" : "Offhand —"),Colors.LightSteelBlue,13);
-        Caption(270,102,128,$"{GameShell.Binding("attack")}  •  Q E R",Colors.White,13);
+        void Tile(int x,int glyph,string binding,string detail,float left,float period,bool blocked,bool auto=false)
+        {
+            DrawStyleBox(_panel,new(x,0,78,83));
+            Caption(x,16,78,binding,auto ? Colors.Aquamarine : Colors.Wheat,13);
+            if (glyph < 0) { Caption(x,50,78,"—",Colors.SlateGray); return; }
+            Rect2 rect = new(x+21,21,36,36);
+            DrawTextureRect(Art.Icon(glyph),rect,false);
+            if (left > 0 || blocked || body.Dead)
+            {
+                float fraction = blocked || body.Dead ? 1 : Mathf.Clamp(left / Mathf.Max(.001f,period),0,1);
+                DrawRect(new(rect.Position,new Vector2(36,36*fraction)),new Color("040913dc"));
+                if (left > 0) Caption(x,45,78,$"{left:F1}",Colors.White,16);
+            }
+            Caption(x,76,78,body.Dead ? "Down" : detail,blocked ? Colors.Salmon : Colors.LightSteelBlue,13);
+        }
+        var weapon = Actor.Gear.Main;
+        Tile(343,Art.Glyph(weapon.Id),GameShell.Binding("attack"),weapon.Name,Arena.Combat.Remaining,Arena.Combat.Period,Actor.Dodging);
+        Tile(753,7,GameShell.Binding("dodge"),"Dodge",Actor.DodgeRemaining,Actor.DodgePeriod,false);
         for (int i = 0; i < slots.Count; i++)
         {
-            int x = 402 + 69*i;
             bool auto = i >= slots.ManualCount;
-            Caption(x,21,66,auto ? $"Auto {i-slots.ManualCount+1}" : GameShell.Binding($"skill_{i+1}"),
-                auto ? Colors.Aquamarine : Colors.Wheat,14);
-            var rect = new Rect2(x+15,27,36,36);
-            DrawRect(rect,new Color("080f1b"));
-            if (slots[i] is not { } skill) { Caption(x,50,66,"—",Colors.Gray); continue; }
+            int x = auto ? 924 + 82*(i-slots.ManualCount) : 425 + 82*i;
+            string key = auto ? $"Auto {i-slots.ManualCount+1}" : GameShell.Binding($"skill_{i+1}");
+            if (slots[i] is not { } skill) { Tile(x,-1,key,"",0,0,false,auto); continue; }
             var def = skill.Definition;
-            DrawTextureRect(Art.Icon(Art.Glyph(def.Id)),rect,false);
             bool low = skills.Resource.Current < def.Cost;
-            bool cooling = skill.Remaining > .00001f;
-            string state = body.Dead || (auto && !skills.Automatic) ? "Off" : cooling ? $"{skill.Remaining:F1}s" :
-                low ? $"Low {skills.Rule.Short}" : skill.Waiting ? "Waiting" : "Ready";
-            if (state != "Ready")
-            {
-                float fill = cooling ? Mathf.Clamp(skill.Remaining / Mathf.Max(.001f,skill.LastCooldown),0,1) : 1;
-                DrawRect(new(rect.Position,new Vector2(36,36*fill)),new Color("050817ae"));
-            }
-            Caption(x,82,66,state,low ? Colors.Salmon : state == "Ready" ? Colors.Aquamarine : Colors.White,14);
-            Caption(x,101,66,$"{def.Cost} {skills.Rule.Short}",Colors.LightSteelBlue,13);
+            bool off = auto ? !skills.Automatic : Actor.Dodging;
+            string detail = off ? "Off" : low ? $"Need {def.Cost}" : skill.Waiting ? "Waiting" :
+                def.Cost > 0 ? $"{def.Cost} {skills.Rule.Short}" : skill.Remaining > 0 ? "Recast" : "Ready";
+            Tile(x,Art.Glyph(def.Id),key,detail,skill.Remaining,skill.LastCooldown,low || off,auto);
         }
         _effects.Clear();
         if (run != null)
@@ -79,8 +88,8 @@ public partial class BattleHud : Control
         if (body.SpeedFactor < 1) _effects.Add("Slowed");
         if (_effects.Count > 0)
         {
-            DrawStyleBox(_panel,new(270,-30,696,28));
-            Caption(270,-10,696,string.Join("    •    ",_effects),Colors.Aquamarine,14);
+            DrawStyleBox(_panel,new(298,-30,932,28));
+            Caption(298,-10,932,string.Join("    •    ",_effects),Colors.Aquamarine,14);
         }
     }
 }

@@ -16,6 +16,8 @@ public sealed partial class CombatSystem(EnemySimulation enemies, CryptBounds bo
     private readonly List<Projectile> _shots = new();
     internal SkillSystem? Specialist { get; set; }
     private float _cooldown;
+    public float Remaining => _cooldown;
+    public float Period { get; private set; }
     public IReadOnlyList<Projectile> Shots => _shots;
     public long Dealt { get; private set; }
     public event Action? Attacked;
@@ -46,7 +48,7 @@ public sealed partial class CombatSystem(EnemySimulation enemies, CryptBounds bo
         float rate = weapon.Rate * player.Stats.AttackSpeed.Value * (1 + (Specialist?.SpeedBonus ?? 0));
         if (!player.Dead && command.Attack && !command.Aim.IsZeroApprox() && rate > 0 && _cooldown <= .00001f)
         {
-            _cooldown = 1 / rate;
+            _cooldown = Period = 1 / rate;
             Attacked?.Invoke();
             var payload = player.Attack(weapon.Type, Random.Shared.Next(weapon.MinDamage, weapon.MaxDamage + 1));
             if (Specialist != null) payload = Specialist.Attack(command.Origin, payload);

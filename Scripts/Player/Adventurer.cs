@@ -1,0 +1,43 @@
+using Godot;
+
+public partial class Adventurer : Node2D
+{
+    private Player _player = null!;
+    private Vector2 _facing = Vector2.Down;
+    private bool _dodging;
+    private static readonly Color Mantle = new("bf4651");
+
+    public override void _Ready() => _player = GetParent<Player>();
+
+    public override void _Process(double delta)
+    {
+        if (_dodging == _player.Dodging && _facing == _player.Facing) return;
+        _dodging = _player.Dodging;
+        _facing = _player.Facing;
+        QueueRedraw();
+    }
+
+    public override void _Draw()
+    {
+        DrawSetTransform(Vector2.Zero, 0, new Vector2(1, .5f));
+        DrawCircle(Vector2.Zero, 21, new Color("090710aa"));
+        DrawArc(Vector2.Zero, 21, 0, Mathf.Tau, 48, _dodging ? Colors.Aqua : new Color("be9357"), 2, true);
+        DrawSetTransform(Vector2.Zero);
+        DrawColoredPolygon([new(-19, 0), new(-11, -33), new(11, -33), new(19, 0), new(0, -5)], Mantle.Darkened(.48f));
+        DrawColoredPolygon([new(-11, -32), new(0, -6), new(12, -32)], Mantle);
+        DrawCircle(new(0, -37), 13, Mantle.Darkened(.12f));
+        var brass = new Color("edc27e");
+        float side = _facing.X < 0 ? -1 : 1;
+        var hand = new Vector2(side * 16, -17);
+        var blade = new Vector2(side * 12, -24);
+        DrawLine(hand, hand + blade, new Color("e2e1dc"), 4, true);
+        DrawLine(hand + new Vector2(-6,-6), hand + new Vector2(6,0), brass, 3, true);
+        DrawColoredPolygon([new(-16,-34), new(-23,-29), new(-10,-24),
+            new(0,-27), new(10,-24), new(23,-29), new(16,-34)], brass);
+        DrawColoredPolygon([new(0,-27), new(3,-23), new(0,-19), new(-3,-23)], brass);
+        DrawLine(_facing * 29, _facing * 42, brass, 4, true);
+        var face = new Vector2(0, -37) + _facing * 5;
+        DrawCircle(face, 9, new Color("1c1421"));
+        DrawLine(face + new Vector2(-4, 0), face + new Vector2(4, 0), new Color("ffe2a0"), 2);
+    }
+}

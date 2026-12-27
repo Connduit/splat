@@ -1,0 +1,11 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://Scripts/World/Crypt.cs" id="1"]
+[ext_resource type="PackedScene" path="res://Scenes/Player/Player.tscn" id="2"]
+
+[node name="Crypt" type="Node2D"]
+y_sort_enabled = true
+script = ExtResource("1")
+
+[node name="Player" parent="." instance=ExtResource("2")]
+position = Vector2(0, 96)

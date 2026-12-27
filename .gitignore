@@ -1,0 +1,13 @@
+.godot/
+.mono/
+bin/
+obj/
+.vs/
+*.user
+*.suo
+export_credentials.cfg
+
+/build/
+/android/
+*.keystore
+*.jks

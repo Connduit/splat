@@ -27,6 +27,7 @@ public partial class CrowdTest : Node
 
             if (_tick == 0)
             {
+                arena.Skills.Automatic = false; // Keep the movement benchmark population constant.
                 Check(arena.Spawner.Spawn(arena.Hollow, player, 1000) == 1000, "population");
                 Check(arena.Spawner.Spawn(arena.Hollow, player, 1) == 0, "cap");
             }

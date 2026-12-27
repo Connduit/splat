@@ -6,6 +6,7 @@
 | 1 | Complete, player verified | Playable crypt, camera, movement, aim and dodge |
 | 2 | Implemented and stress tested | Centralized enemies, grid, crowd movement, spawning and diagnostics |
 | 3 | Implemented and playtested | Shared damage, weapons, projectiles, enemy attacks and defeat |
+| 4 | Implemented and playtested | Manual and automatic skills, Mana, statuses, modifiers and triggers |
 
 ## Milestone 2 evidence
 
@@ -39,6 +40,24 @@ Also observed contact damage, critical numbers, defeat and full revival.
 After these samples, added configurable piercing for direct shots and
 checked it in CombatTest. Default weapons remain single-impact.
 The samples are neither sustained benchmarks nor target hardware measurements.
+
+## Milestone 4 evidence
+
+Godot 4.5.1 .NET Linux cloud debug window. Each wave started after clear,
+heal and Mana refill. Fired Z, held sword attack, used X and Z, then held
+attack again with all four automatic slots enabled. These are individual
+HUD samples after kills, not sustained averages or full-population timings.
+
+| Spawned | Remaining | Damage dealt | FPS | Frame ms | Simulation ms |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 200 | 132 | 2238 | 9 | 114.7 | 0.30 |
+| 500 | 401 | 3428 | 18 | 55.6 | 3.42 |
+| 1000 | 895 | 3627 | 12 | 83.3 | 1.16 |
+
+Also checked defeat, revival, boosted projectiles, loadout editing and
+automatic casting controls. SkillTest checks exact intervals, modifiers,
+stacking and trigger guards. CrowdTest disables automatic spells to keep
+the original movement benchmark population fixed.
 
 ## Proposed next step
 

@@ -11,6 +11,7 @@ public sealed class ResourcePool
     public void Reset(int maximum)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maximum);
+        _fraction = 0;
         Current = Maximum = maximum;
         Changed?.Invoke();
     }
@@ -22,6 +23,31 @@ public sealed class ResourcePool
         Current = Math.Min(Current, maximum);
         Maximum = maximum;
         Changed?.Invoke();
+    }
+
+    private float _fraction;
+
+    public bool CanSpend(int cost) => cost >= 0 && Current >= cost;
+
+    public void Spend(int cost)
+    {
+        if (!CanSpend(cost)) throw new InvalidOperationException("Insufficient resource or invalid cost");
+        SetCurrent(Current - cost);
+    }
+
+    public void Recover(int amount)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(amount);
+        SetCurrent(Current + Math.Min(amount, Maximum - Current));
+    }
+
+    public void Regenerate(float rate, float delta)
+    {
+        if (Current == Maximum || rate <= 0) return;
+        _fraction += rate * delta;
+        int amount = (int)_fraction;
+        _fraction -= amount;
+        Recover(amount);
     }
 
     public void SetCurrent(int value)

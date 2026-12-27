@@ -170,7 +170,7 @@ public sealed class EnemySimulation(int capacity, CryptBounds bounds)
         {
             ref var enemy = ref _enemies[i];
             enemy.Cooldown = Mathf.Max(0, enemy.Cooldown - delta);
-            float speed = enemy.Body.Stats.MoveSpeed.Value * Mathf.Max(0, 1 - _pressure[i] / 8);
+            float speed = enemy.Body.Stats.MoveSpeed.Value * enemy.Body.SpeedFactor * Mathf.Max(0, 1 - _pressure[i] / 8);
             var velocity = enemy.Impulse + enemy.Heading * speed + _push[i] * SeparationStrength;
             enemy.Impulse = enemy.Impulse.MoveToward(Vector2.Zero, 1600 * delta);
             var point = enemy.Position + (velocity * delta).LimitLength(6);

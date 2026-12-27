@@ -34,6 +34,7 @@ public sealed class Combatant
     public long Id { get; }
     public CharacterStats Stats { get; private set; }
     private readonly ResourcePool _health;
+    public float SpeedFactor { get; internal set; } = 1;
     public int Health => _health.Current;
     public int Maximum => _health.Maximum;
     public bool Dead => Health == 0;
@@ -54,7 +55,7 @@ public sealed class Combatant
 
     public void Heal(int amount)
     {
-        if (!Dead && amount > 0) _health.SetCurrent(Health + Math.Min(amount, Maximum - Health));
+        if (!Dead && amount > 0) _health.Recover(amount);
     }
 
     public void Restore() => _health.Reset(Maximum);

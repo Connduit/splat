@@ -3,7 +3,9 @@ using System;
 using System.Collections.Generic;
 
 public readonly record struct AttackCommand(Vector2 Origin, Vector2 Aim, bool Attack);
-public readonly record struct Projectile(Vector2 Position, Vector2 Direction, Weapon Weapon,
+public readonly record struct ShotSpec(DamageType Type, float Range, float Speed, float Lifetime,
+    float Blast, int MaxHits = 1, StatusPayload? Status = null);
+public readonly record struct Projectile(Vector2 Position, Vector2 Direction, ShotSpec Spec,
     Damage Payload, float TimeLeft, float RangeLeft, HashSet<long>? Pierced);
 
 public sealed class CombatSystem(EnemySimulation enemies, CryptBounds bounds, Combatant player)
@@ -17,7 +19,16 @@ public sealed class CombatSystem(EnemySimulation enemies, CryptBounds bounds, Co
     public long Dealt { get; private set; }
     public event Action<Hit, Vector2>? HitResolved;
     public event Action<Vector2, Vector2, Weapon>? Swing;
-    public event Action<Vector2, Weapon>? Impact;
+    public event Action<Vector2, ShotSpec>? Impact;
+    public event Action<long, StatusPayload>? Afflicted;
+
+    public void Launch(Vector2 origin, Vector2 direction, ShotSpec spec, Damage payload)
+    {
+        _shots.Add(new(origin, direction.Normalized(), spec, payload, spec.Lifetime, spec.Range,
+            spec.MaxHits > 1 && spec.Blast <= 0 ? new HashSet<long>() : null));
+    }
+
+    public bool Visible(Vector2 from, Vector2 to) => bounds.Trace(from, to) >= 1;
 
     public void Clear()
     {
@@ -41,8 +52,8 @@ public sealed class CombatSystem(EnemySimulation enemies, CryptBounds bounds, Co
                 Area(command.Origin, weapon.Range, aim, weapon.HalfArc, payload);
             }
             else
-                _shots.Add(new(command.Origin, aim, weapon, payload, weapon.Lifetime, weapon.Range,
-                    weapon.MaxHits > 1 && weapon.Blast <= 0 ? new HashSet<long>() : null));
+                Launch(command.Origin, aim, new(weapon.Type, weapon.Range, weapon.Speed,
+                    weapon.Lifetime, weapon.Blast, weapon.MaxHits), payload);
         }
 
         for (int i = _shots.Count - 1; i >= 0; i--) Advance(i, delta);
@@ -62,7 +73,7 @@ public sealed class CombatSystem(EnemySimulation enemies, CryptBounds bounds, Co
         }
     }
 
-    private void Area(Vector2 origin, float radius, Vector2 aim, float halfArc, Damage payload)
+    internal void Area(Vector2 origin, float radius, Vector2 aim, float halfArc, Damage payload, StatusPayload? status = null)
     {
         enemies.QueryRadius(origin, radius, _near);
         foreach (long id in _near)
@@ -70,24 +81,25 @@ public sealed class CombatSystem(EnemySimulation enemies, CryptBounds bounds, Co
             if (!enemies.TryGet(id, out var enemy)) continue;
             var offset = enemy.Position - origin;
             if (Mathf.Abs(aim.AngleTo(offset)) > halfArc || bounds.Trace(origin, enemy.Position) < 1) continue;
-            Strike(enemy, payload, offset.Normalized());
+            Strike(enemy, payload, offset.Normalized(), status);
         }
     }
 
-    private void Strike(Enemy enemy, Damage payload, Vector2 direction)
+    internal void Strike(Enemy enemy, Damage payload, Vector2 direction, StatusPayload? status = null)
     {
         if (enemy.Body.Receive(payload, Random.Shared.NextSingle()) is not Hit hit) return;
         Dealt += hit.Amount;
         if (hit.Killed) _dead.Add(enemy.Id);
         else if (hit.Amount > 0) enemies.KnockBack(enemy.Id, direction * 190);
         HitResolved?.Invoke(hit, enemy.Position);
+        if (!hit.Killed && status.HasValue) Afflicted?.Invoke(enemy.Id, status.Value);
     }
 
     private void Advance(int index, float delta)
     {
         var shot = _shots[index];
-        var weapon = shot.Weapon;
-        float travel = Mathf.Min(shot.RangeLeft, weapon.Speed * Mathf.Min(delta, shot.TimeLeft));
+        var spec = shot.Spec;
+        float travel = Mathf.Min(shot.RangeLeft, spec.Speed * Mathf.Min(delta, shot.TimeLeft));
         var start = shot.Position;
         var end = start + shot.Direction * travel;
         float wall = bounds.Trace(start, end);
@@ -115,11 +127,11 @@ public sealed class CombatSystem(EnemySimulation enemies, CryptBounds bounds, Co
         {
             if (!enemies.TryGet(id, out var victim)) continue;
             var contact = start + shot.Direction * distance;
-            Impact?.Invoke(contact, weapon);
-            if (weapon.Blast > 0) Area(contact, weapon.Blast, shot.Direction, Mathf.Pi, shot.Payload);
-            else Strike(victim, shot.Payload, shot.Direction);
+            Impact?.Invoke(contact, spec);
+            if (spec.Blast > 0) Area(contact, spec.Blast, shot.Direction, Mathf.Pi, shot.Payload, spec.Status);
+            else Strike(victim, shot.Payload, shot.Direction, spec.Status);
             shot.Pierced?.Add(id);
-            if (shot.Pierced != null && shot.Pierced.Count < weapon.MaxHits) continue;
+            if (shot.Pierced != null && shot.Pierced.Count < spec.MaxHits) continue;
             _shots.RemoveAt(index);
             return;
         }
@@ -132,6 +144,6 @@ public sealed class CombatSystem(EnemySimulation enemies, CryptBounds bounds, Co
         }
 
         _shots.RemoveAt(index);
-        Impact?.Invoke(start + shot.Direction * limit, weapon);
+        Impact?.Invoke(start + shot.Direction * limit, spec);
     }
 }

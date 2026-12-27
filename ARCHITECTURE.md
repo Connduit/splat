@@ -72,3 +72,41 @@ shots support MaxHits with a per-shot ID set only when piercing. Blasts replace
 direct hits and end the shot. Shots are value records in a reusable list.
 Enemy attacks query the grid around the player and check individual reach,
 cover and cooldown. Avoid ranges below the 26-unit crowd clearance.
+
+## Skill processing
+
+SkillCatalog contains immutable C# records for definitions, targeting, effect
+parameters and compatibility tags. SkillLoadout sets capacities at construction
+and retains one runtime instance per known ID, including cooldowns and boosts.
+Four physical actions are bound by default. Additional manual slots need
+input mappings. SkillView draws the HUD, lightning and orbit blades.
+
+EnemyArena runs SkillSystem after crowd movement and before CombatSystem.
+Each tick updates cooldowns, statuses, Mana and moving fields. It then
+processes the manual request mask followed by ready automatic slots at
+150 ms scan intervals. Automatic casts use the same validation and execution
+as manual casts. The nearest visible target comes from the enemy grid.
+Chain selection excludes visited IDs. Healing requires missing HP.
+
+A valid projectile launch, started field, executed pulse, chain with a
+target or effective heal commits a cast. Manual casts may miss. Failed
+validation spends nothing. The system commits Mana and cooldown after
+execution and queues activation reactions. Changing slots does not reset
+timers. Toggling automatic skills off leaves existing effects running.
+Death blocks new casts and stops attached fields on the next skill tick.
+Existing projectiles and enemy statuses can finish.
+
+ShotSpec separates projectile physics from equipment. Skills and weapons
+share CombatSystem.Launch, Area, Strike, cover checks, critical rolls,
+mitigation and batch death cleanup. Skill power replaces the weapon roll.
+Damage boosts add to the existing additive term. Orbit uses one contact
+timer per ID across blades. Chill scales movement without editing base stats.
+StatusSystem stores only affected targets and drops missing or dead IDs.
+ResourcePool provides validation, spending, recovery and fractional regen.
+
+SkillTriggers adapts HitResolved into positive hit, critical, kill and
+damage-taken notifications in that order, then status application on
+survivors. Immediate effects precede activation events. Projectile impacts
+may occur later. Rules run FIFO after combat with a per-rule time gate
+(default 100 ms, minimum 10 ms) reserved at enqueue. Flush cannot reenter.
+Events deeper than four reaction levels are suppressed. Venom uses 250 ms.

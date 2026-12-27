@@ -7,6 +7,7 @@ public partial class Player : CharacterBody2D
     public Vector2 Facing => _movement.Facing;
     public Combatant Body { get; } = new(0, new CharacterStats(300, 240, 4, 1, .15f, 2, 25));
     public Loadout Gear { get; } = new();
+    public int SkillRequests => Dodging ? 0 : _input.Skills;
     public bool Attacking => !Body.Dead && !Dodging && _input.Attack;
     public bool Dodging => _movement.Dodging;
 

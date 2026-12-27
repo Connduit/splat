@@ -16,6 +16,7 @@ public partial class EnemyArena : Node2D
     [Export] public float AttackRange { get; set; } = 38;
     [Export] public float AttackRate { get; set; } = 1;
     [Export] public float FeedbackSeconds { get; set; } = .38f;
+    public SkillSystem Skills { get; private set; } = null!;
     public CombatSystem Combat { get; private set; } = null!;
     public EnemySimulation Simulation { get; private set; } = null!;
     public EnemySpawner Spawner { get; private set; } = null!;
@@ -46,6 +47,11 @@ public partial class EnemyArena : Node2D
         YSortEnabled = true;
         var hud = new CanvasLayer();
         AddChild(hud);
+        Skills = new(Simulation, Combat, _player.Body);
+        Skills.Ring += feedback.Ring;
+        var skillView = new SkillView();
+        skillView.Bind(Skills, hud);
+        AddChild(skillView);
         var panel = new PanelContainer { Position = new(12, 12) };
         hud.AddChild(panel);
         panel.AddChild(_stats);
@@ -66,6 +72,7 @@ public partial class EnemyArena : Node2D
             case Key.R: _player.Gear.Equip(Weapon.Staff); break;
             case Key.H: _player.Body.Restore(); break;
             case Key.C:
+                Skills.Clear();
                 Combat.Clear();
                 Spawner.Continuous = false;
                 Simulation.Clear();
@@ -98,7 +105,9 @@ public partial class EnemyArena : Node2D
             Spawner.Update(Hollow, target, (float)delta);
             Simulation.Step(target, (float)delta);
         }
+        Skills.Step(target, _player.Facing, _player.SkillRequests, (float)delta);
         Combat.Step(new(target, _player.Facing, _player.Attacking), _player.Gear.Main, (float)delta, !Paused);
+        Skills.Triggers.Flush((float)delta);
         SimulationMs = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
     }
 

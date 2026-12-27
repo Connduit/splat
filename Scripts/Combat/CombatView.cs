@@ -33,7 +33,14 @@ public partial class CombatView : Node2D
         };
     }
 
-    private static Color Tint(Weapon weapon) => weapon.Type == DamageType.Physical ? Colors.Wheat : Colors.Cyan;
+    private static Color Tint(ShotSpec shot) => shot.Type switch
+    {
+        DamageType.Physical => Colors.Wheat,
+        DamageType.Fire => Colors.OrangeRed,
+        _ => Colors.Cyan
+    };
+
+    public void Ring(Vector2 point, float radius, Color color) => Add(point, color, radius, "");
 
     private void Add(Vector2 point, Color color, float radius, string text)
     {
@@ -61,8 +68,8 @@ public partial class CombatView : Node2D
         for (int i = 0; i < _combat.Shots.Count; i++)
         {
             var shot = _combat.Shots[i];
-            DrawLine(shot.Position, shot.Position - shot.Direction * 22, Tint(shot.Weapon), 3);
-            DrawCircle(shot.Position, shot.Weapon.Blast > 0 ? 7 : 3, Tint(shot.Weapon));
+            DrawLine(shot.Position, shot.Position - shot.Direction * 22, Tint(shot.Spec), 3);
+            DrawCircle(shot.Position, shot.Spec.Blast > 0 ? 7 : 3, Tint(shot.Spec));
         }
         foreach (var fx in _effects)
         {

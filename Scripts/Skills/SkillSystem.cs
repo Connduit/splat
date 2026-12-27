@@ -1,0 +1,223 @@
+using Godot;
+using System;
+using System.Collections.Generic;
+
+public sealed class SkillSystem
+{
+    private readonly EnemySimulation _enemies;
+    private readonly CombatSystem _combat;
+    private readonly Combatant _player;
+    private readonly List<long> _near = new();
+    private readonly HashSet<long> _visited = new();
+    private readonly List<Field> _fields = new();
+    private float _scan;
+
+    public SkillLoadout Slots { get; }
+    public ResourcePool Mana { get; } = new(100);
+    public float RegenPerSecond { get; set; } = 10;
+    public bool Defeated => _player.Dead;
+    public bool Automatic { get; set; } = true;
+    public bool Venom { get; set; }
+    public SkillTriggers Triggers { get; } = new();
+    public StatusSystem Statuses { get; }
+    public IReadOnlyList<Field> Fields => _fields;
+    public event Action<Vector2, Vector2>? Arc;
+    public event Action<Vector2, float, Color>? Ring;
+    public string LastCast { get; private set; } = "—";
+
+    public SkillSystem(EnemySimulation enemies, CombatSystem combat, Combatant player, SkillLoadout? slots = null)
+    {
+        _enemies = enemies;
+        _combat = combat;
+        _player = player;
+        Slots = slots ?? new();
+        Statuses = new(enemies, combat, Triggers);
+        combat.Afflicted += Statuses.Apply;
+        combat.HitResolved += OnHit;
+        Triggers.On(TriggerKind.Critical, message =>
+        {
+            if (Venom && message.Source == player.Id && message.Type != DamageType.Poison)
+                Statuses.Apply(message.Target, Status(StatusDefinition.Poison, default));
+        }, .25f);
+    }
+
+    private void OnHit(Hit hit, Vector2 position)
+    {
+        if (hit.Amount == 0) return;
+        Triggers.Publish(new(TriggerKind.Hit, hit.Source, hit.Target));
+        if (hit.Critical) Triggers.Publish(new(TriggerKind.Critical, hit.Source, hit.Target, Type: hit.Type));
+        if (hit.Killed) Triggers.Publish(new(TriggerKind.Kill, hit.Source, hit.Target));
+        Triggers.Publish(new(TriggerKind.Damaged, hit.Source, hit.Target));
+    }
+
+    public void Clear()
+    {
+        Statuses.Clear();
+        _fields.Clear();
+        Slots.Tick(float.MaxValue);
+        _scan = 0;
+        LastCast = "—";
+    }
+
+    public void Step(Vector2 origin, Vector2 aim, int manualMask, float delta)
+    {
+        Slots.Tick(delta);
+        Statuses.Step(delta);
+        if (_player.Dead)
+        {
+            _fields.Clear();
+            return;
+        }
+
+        Mana.Regenerate(RegenPerSecond, delta);
+        for (int i = _fields.Count - 1; i >= 0; i--)
+            if (!UpdateField(_fields[i], origin, delta)) _fields.RemoveAt(i);
+
+        for (int i = 0; i < Slots.ManualCount; i++)
+            if ((manualMask & (1 << i)) != 0) TryCast(i, origin, aim);
+
+        _scan -= delta;
+        if (!Automatic || _scan > .00001f) return;
+        _scan = .15f;
+        for (int i = Slots.ManualCount; i < Slots.Count; i++) TryCast(i, origin, aim);
+    }
+
+    private Damage Payload(DamageType type, int power, SkillModifiers modifiers)
+    {
+        var damage = _player.Attack(type, power);
+        return damage with { Amount = damage.Amount with { Added = damage.Amount.Added + modifiers.Damage } };
+    }
+
+    private StatusPayload Status(StatusDefinition status, SkillModifiers modifiers) =>
+        new(status, Payload(status.Type, status.Power, modifiers), status.Duration * (1 + modifiers.Duration));
+
+    private bool Nearest(Vector2 center, float range, out Enemy best)
+    {
+        best = default;
+        float distance = float.PositiveInfinity;
+        _enemies.QueryRadius(center, range, _near);
+        foreach (long id in _near)
+        {
+            if (_visited.Contains(id) || !_enemies.TryGet(id, out var enemy) || enemy.Body.Dead) continue;
+            float candidate = center.DistanceSquaredTo(enemy.Position);
+            if (candidate >= distance || !_combat.Visible(center, enemy.Position)) continue;
+            distance = candidate;
+            best = enemy;
+        }
+        return best.Id != 0;
+    }
+
+    private bool _casting;
+    public bool TryCast(int slot, Vector2 origin, Vector2 aim)
+    {
+        if (_casting) return false;
+        _casting = true;
+        try { return Activate(slot, origin, aim); }
+        finally { _casting = false; }
+    }
+
+    private bool Activate(int slot, Vector2 origin, Vector2 aim)
+    {
+        if (_player.Dead || slot < 0 || slot >= Slots.Count || Slots[slot] is not { } skill ||
+            skill.Remaining > .00001f) return false;
+        var def = skill.Definition;
+        if (!Mana.CanSpend(def.Cost)) return false;
+        var effect = def.Effect;
+        var mod = skill.Modifiers;
+        float radius = effect.Radius * (1 + mod.Area);
+        float range = effect.Kind == EffectKind.Pulse ? radius : def.Range;
+        skill.Waiting = true;
+        if (def.Target == Targeting.Direction && aim.IsZeroApprox()) return false;
+        _visited.Clear();
+        Enemy target = default;
+        if (def.Target == Targeting.Nearest && !Nearest(origin, range, out target)) return false;
+        var damage = Payload(effect.Type, effect.Power, mod);
+        StatusPayload? status = effect.Status == null ? null : Status(effect.Status, mod);
+        switch (effect.Kind)
+        {
+            case EffectKind.Heal:
+                if (_player.Health == _player.Maximum || effect.Power <= 0) return false;
+                _player.Heal(effect.Power);
+                Ring?.Invoke(origin, 48, Colors.SpringGreen);
+                break;
+            case EffectKind.Projectile:
+                int shots = effect.Count + mod.ExtraShots;
+                var spec = new ShotSpec(effect.Type, range, effect.Speed, range / effect.Speed, radius, Status: status);
+                for (int i = 0; i < shots; i++)
+                    _combat.Launch(origin, aim.Rotated((i - (shots - 1) * .5f) * .18f), spec, damage);
+                break;
+            case EffectKind.Chain:
+                var from = origin;
+                for (int i = 0; i < effect.Count + mod.ExtraChains; i++)
+                {
+                    _visited.Add(target.Id);
+                    Arc?.Invoke(from, target.Position);
+                    _combat.Strike(target, damage, from.DirectionTo(target.Position), status);
+                    from = target.Position;
+                    if (i + 1 == effect.Count + mod.ExtraChains || !Nearest(from, effect.ChainRange, out target)) break;
+                }
+                break;
+            case EffectKind.Pulse:
+            case EffectKind.Orbit:
+                var field = new Field(effect, damage, radius, effect.Duration * (1 + mod.Duration), status);
+                UpdateField(field, origin, 0);
+                if (field.Duration > 0) _fields.Add(field);
+                break;
+            default: return false;
+        }
+
+        skill.Waiting = false;
+        Mana.Spend(def.Cost);
+        skill.Remaining = def.Cooldown * (1 - mod.CooldownReduction);
+        LastCast = def.Name;
+        Triggers.Publish(new(TriggerKind.Activated, _player.Id, target.Id, def.Id));
+        return true;
+    }
+
+    public sealed class Field(SkillEffect effect, Damage damage, float radius, float duration, StatusPayload? status)
+    {
+        public readonly SkillEffect Effect = effect;
+        public readonly Damage Damage = damage;
+        public readonly float Radius = radius;
+        public readonly float Duration = duration;
+        public readonly StatusPayload? Status = status;
+        public readonly Dictionary<long, float> NextHit = new();
+        public float Elapsed, NextPulse;
+        public Vector2 Center;
+        public Vector2 Blade(int i) => Center + Vector2.FromAngle(
+            Elapsed * Effect.Speed + i * Mathf.Tau / Effect.Count) * Radius;
+    }
+
+    private bool UpdateField(Field field, Vector2 origin, float delta)
+    {
+        field.Center = origin;
+        field.Elapsed += delta;
+        var effect = field.Effect;
+        if (field.Duration > 0 && field.Elapsed >= field.Duration - .00001f) return false;
+        if (effect.Kind == EffectKind.Pulse)
+        {
+            if (field.Elapsed + .00001f >= field.NextPulse)
+            {
+                field.NextPulse += effect.Interval;
+                _combat.Area(origin, field.Radius, Vector2.Right, Mathf.Pi, field.Damage, field.Status);
+                Ring?.Invoke(origin, field.Radius, effect.Type == DamageType.Cold ? Colors.Cyan : Colors.Wheat);
+            }
+            return true;
+        }
+
+        for (int i = 0; i < effect.Count; i++)
+        {
+            var point = field.Blade(i);
+            _enemies.QueryRadius(point, 19, _near);
+            foreach (var id in _near)
+            {
+                if (field.NextHit.GetValueOrDefault(id) > field.Elapsed ||
+                    !_enemies.TryGet(id, out var enemy) || enemy.Body.Dead ||
+                    !_combat.Visible(origin, enemy.Position)) continue;
+                field.NextHit[id] = field.Elapsed + effect.Interval;
+                _combat.Strike(enemy, field.Damage, origin.DirectionTo(enemy.Position), field.Status);
+            }
+        }
+        return true;
+    }
+}

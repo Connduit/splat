@@ -113,3 +113,33 @@ Spawn a wave with 3, 4 or 5. Aim across a pillar and then move to one side
 to check cover. Gold numbers mark critical hits, red numbers show incoming
 damage and expanding orange rings mark kills. Clear before reviving to
 avoid immediate contact damage. Simulation time now includes combat.
+
+## Milestone 4 — skill arena
+
+Press Z to fire toward the cursor and X to start Whirlwind. V and B are
+initially empty. Manual skills fire once per press. They work alongside
+held weapon attacks. Dodge blocks new manual casts. Automatic skills start
+enabled. Spawn a wave with 3, 4 or 5 and watch the right panel for cooldowns,
+Mana, active status count and last cast. Waiting means no eligible target
+or no missing HP on the last check.
+
+| Key | Development action |
+| --- | --- |
+| J | Select the next slot across both rows of skills |
+| K | Cycle compatible skills and empty. Already equipped skills swap slots |
+| L | Remove selected skill |
+| U | Toggle compatible boosts on the selected skill, marked + |
+| M | Restore Mana |
+| T | Toggle new automatic casts |
+| I | Toggle Venom, poison on eligible player critical hits |
+| C | Also clear timed skills, statuses and cooldowns. Use H and M to refill |
+
+For example, press J twice, then K to move Fireball to V. Press U and V
+to launch three shots. Use T before testing weapon damage in isolation.
+P still freezes enemy decisions and movement. Skills continue to resolve.
+
+Run the skill checks with the same Godot .NET binary as above.
+
+```sh
+godot --headless --fixed-fps 60 Tests/SkillTest.tscn
+```

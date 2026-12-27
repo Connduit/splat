@@ -32,3 +32,30 @@ primary attributes. No conversion to secondary stats is decided. The current
 player has 300 HP, 25 armor, +4 flat damage, 15% crit chance and double crits.
 Default Hollows have 30 HP and deal 5 physical damage once per second within
 38 units. These values and the mitigation curve are prototype tuning.
+
+## Skill prototype
+
+Four manual and four automatic slots coexist with weapons and universal
+dodge. The first two manual slots and all automatic slots start populated.
+Current tuning lives in Scripts/Skills/SkillCatalog.cs. Mana starts at 100
+and recovers 10 per second while alive. Automatic examples cost no Mana.
+
+| Skill | Activation | Cooldown | Mana | Effect |
+| --- | --- | ---: | ---: | --- |
+| Fireball | Manual | 0.85 s | 16 | Fire blast on enemy impact, Burn on survivors |
+| Whirlwind | Manual | 4 s | 25 | Moving physical pulse every 0.25 s for 1.5 s |
+| Chain Lightning | Automatic | 2 s | 0 | Up to five distinct visible targets, 145-unit jumps |
+| Blade Orbit | Automatic | 6 s | 0 | Three blades for 4 s, 0.4 s shared hit interval per target |
+| Frost Nova | Automatic | 4 s | 0 | Cold pulse and Chill within 155 units |
+| Healing Aura | Automatic | 3 s | 0 | Restore up to 22 missing HP |
+
+Chill reduces movement speed by 40% for two seconds. Burn deals fire damage
+each second for three seconds. Both refresh without stacking. Poison ticks
+each second for four seconds and stacks up to five times. Reapplication
+refreshes all stacks, preserves the next tick time and uses the latest
+source snapshot. Ticks at the end of the duration count. The optional
+Venom trigger ignores poison crits to avoid self-refresh.
+
+The development boost adds 50% damage, 25% cooldown reduction, 25% radius,
+two projectiles, two chain targets and 50% duration where tags permit.
+These are examples for tuning. Permanent unlocks and skill tree rules remain open.

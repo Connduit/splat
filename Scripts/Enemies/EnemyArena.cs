@@ -33,7 +33,11 @@ public partial class EnemyArena : Node2D
             if (_player.Gear.Character == null && slots[i]?.Definition != SkillCatalog.Fireball && slots[i]?.Definition != SkillCatalog.Lightning)
                 slots.Equip(i, null);
         Run = new(seed, _player.Body, slots, Hollow, definition, runId);
-        Run.Leveled += () => Sound.Play(Cue.Level);
+        Run.Leveled += () =>
+        {
+            Sound.Play(Cue.Level);
+            _feedback.Ring(_player.Position, 75, Colors.Gold);
+        };
         Loot.Collected += () => Sound.Play(Cue.Pickup);
         Run.Upgrades.Gear = _player.Gear;
         Loot.Tables[EnemyRank.Common] = Run.Definition.Rewards;
@@ -78,7 +82,9 @@ public partial class EnemyArena : Node2D
     public bool Paused { get; private set; }
     private Player _player = null!;
     private readonly List<HollowView> _views = new();
-    private Texture2D _texture = null!;
+    private CombatView _feedback = null!;
+    private int _lastPhase = -1;
+    private readonly ProgressBar _bar = new() { Position = new(0,34), Size = new(400,7), ShowPercentage = false };
     private bool _details;
     private readonly Label _boss = new() { Position = new(440,120), Size = new(400,40),
         HorizontalAlignment = HorizontalAlignment.Center, Visible = false };
@@ -93,7 +99,7 @@ public partial class EnemyArena : Node2D
     public override void _Ready()
     {
         var crypt = GetParent<Crypt>();
-        _texture = HollowView.CreateTexture();
+
         _player = crypt.GetNode<Player>("Player");
         Simulation = new(ActiveLimit, crypt.Bounds) { Spacing = Spacing, SeparationStrength = SeparationStrength };
         Spawner = new(Simulation) { Batch = SpawnCount, Interval = SpawnInterval };
@@ -101,12 +107,14 @@ public partial class EnemyArena : Node2D
         Combat = new(Simulation, crypt.Bounds, _player.Body);
         Combat.Attacked += () => Sound.Play(Cue.Attack);
         var feedback = new CombatView { Duration = FeedbackSeconds };
+        _feedback = feedback;
         feedback.Bind(Combat);
         AddChild(feedback);
         YSortEnabled = true;
         var hud = new CanvasLayer();
         AddChild(hud);
         Skills = new(Simulation, Combat, _player.Body, _player.Gear.Character?.CreateSlots());
+        _player.GetNode<Adventurer>("Adventurer").Bind(Combat, Skills);
         _player.Gear.Level = _player.Gear.Character?.Level ?? 20;
         void UpdateGear(GearBonuses gear)
         {
@@ -122,7 +130,10 @@ public partial class EnemyArena : Node2D
         }
         Combat.HitResolved += (hit, _) =>
         {
+            if (hit.Target == 0 && _player.Gear.Worn(GearSlot.Off)?.Definition.Category == ItemCategory.Shield)
+                feedback.Ring(_player.Position, 30, Colors.PowderBlue);
             if (!hit.Killed || !Simulation.TryGet(hit.Target, out var enemy)) return;
+            if (enemy.Type.Boss != null) feedback.Ring(enemy.Position, 150, Colors.Gold);
             Run?.Kill(enemy);
             Expedition?.Killed(enemy);
             Loot.Reward(enemy.Type.Rank, enemy.Position, Run?.Level ?? 20, enemy.Type.Boss?.Reward,
@@ -131,7 +142,10 @@ public partial class EnemyArena : Node2D
         var hint = new Label { Position = new(20, 645) };
         hud.AddChild(hint);
         hud.AddChild(_boss);
-        _boss.AddThemeStyleboxOverride("normal",new StyleBoxFlat { BgColor = new Color("21152eee") });
+        _boss.AddChild(_bar);
+        _bar.AddThemeStyleboxOverride("background", Art.Frame("160f20"));
+        _bar.AddThemeStyleboxOverride("fill", Art.Frame("b33749", "ffd481"));
+        _boss.AddThemeStyleboxOverride("normal", Art.Frame("21152eee"));
         AddChild(new ThreatView { Combat = Combat, Actor = _player });
         AddChild(new LootView { Arena = this, Player = _player, Hint = hint, ZIndex = 2 });
         AddChild(new InventoryView { Arena = this, Player = _player });
@@ -217,21 +231,26 @@ public partial class EnemyArena : Node2D
         int count = Simulation.Count;
         while (_views.Count < count)
         {
-            var view = new HollowView { Texture = _texture, Offset = new(0, -10) };
+            var view = new HollowView { Texture = Art.Actors, Hframes = 4, Vframes = 11, Offset = new(0,-14) };
             _views.Add(view);
             AddChild(view);
         }
         for (int i = count; i < _visibleCount; i++) _views[i].Hide();
         for (int i = _visibleCount; i < count; i++) _views[i].Show();
         bool hasBoss = false;
+        int tick = (int)(Time.GetTicksMsec() / 85 % 1000000);
         for (int i = 0; i < count; i++)
         {
             ref readonly var enemy = ref Simulation.Active[i];
             _views[i].Position = enemy.Position;
-            _views[i].Present(enemy);
+            _views[i].Present(enemy,tick);
             if (enemy.Type.Boss != null)
             {
                 hasBoss = true;
+                if (enemy.Phase != _lastPhase) _feedback.Ring(enemy.Position, 120, Colors.Gold);
+                _lastPhase = enemy.Phase;
+                _bar.MaxValue = enemy.Body.Maximum;
+                _bar.Value = enemy.Body.Health;
                 _boss.Text = $"{enemy.Type.Name}    •    Phase {enemy.Phase+1}    •    {enemy.Body.Health} / {enemy.Body.Maximum}";
             }
         }

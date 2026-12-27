@@ -8,6 +8,7 @@ public partial class GameShell
         "skill_1","skill_2","skill_3","skill_4","attack"];
     private static readonly Vector2I[] Sizes = [new(960, 540), new(1280, 720), new(1600, 900), new(1920, 1080)];
     private string? _capture;
+    public static bool Lighting = true;
     public static bool Numbers = true, Flashes = true;
     public static float Shake = 1, Opacity = 1, CameraScale = 1;
     public static int Effects = 64;
@@ -17,6 +18,7 @@ public partial class GameShell
 
     private void ApplyOptions(bool display)
     {
+        Lighting = Option("Atmospheric light", 1, 1) > 0;
         Numbers = Option("Damage numbers", 1, 1) > 0;
         Flashes = Option("Hit flashes", 1, 1) > 0;
         Shake = Option("Screen shake", 1, 2) * .5f;
@@ -106,6 +108,7 @@ public partial class GameShell
         Cycle("Particles", 1, "Off", "Reduced", "Full");
         Cycle("Effect opacity", 2, "25%", "50%", "75%", "100%");
         Cycle("Camera zoom", 1, "75%", "100%", "125%", "150%", "175%", "200%");
+        Cycle("Atmospheric light", 1, "Off", "On");
         Button(448, 516, 376, "Reset controls", () =>
         {
             if (_preferences.HasSection("keys")) _preferences.EraseSection("keys");

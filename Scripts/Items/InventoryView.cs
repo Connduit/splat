@@ -75,10 +75,7 @@ public partial class InventoryView : CanvasLayer
         };
         button.AddThemeFontSizeOverride("font_size", 15);
         button.AddThemeColorOverride("font_color", item == null ? Colors.LightSteelBlue : LootView.Tint(item));
-        button.AddThemeStyleboxOverride("normal", new StyleBoxFlat
-        {
-            BgColor = new Color(selected ? "56669b" : item == null ? "1c2437" : "303d57")
-        });
+        Art.Dress(button, selected, item == null ? null : Art.Icon(Art.Glyph(item.Definition.Id)));
         button.Pressed += () =>
         {
             click();

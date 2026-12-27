@@ -306,3 +306,10 @@ samples 300 physics ticks after each 60-tick warmup. Use a rendered run
 without fixed FPS for frame timing. Endurance advances the Keeper battle
 for 36,000 ticks with restored player health and forced damage thresholds.
 See ROADMAP.md for measured results and playtest limitations.
+
+## Art and accessibility
+
+See [art direction](docs/ART_DIRECTION.md) and the [asset manifest](docs/ASSETS.md).
+The PNG sheets are checked in. Use Settings → Atmospheric light to disable
+flicker and soft glow. Hostile attack markers remain visible. The original
+atlas sources are optional and live under tools/art.

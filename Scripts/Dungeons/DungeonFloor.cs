@@ -5,6 +5,19 @@ public partial class DungeonFloor : StaticBody2D
     public DungeonLayout Layout { get; init; } = null!;
     public override void _Ready()
     {
+        foreach (var room in Layout.Rooms)
+        {
+            var tint = room.Template.Kind switch
+            {
+                RoomKind.Extraction => "42ffe2",
+                RoomKind.Final => "fc5547",
+                RoomKind.Treasure => "f7bf52",
+                _ => "519bbc"
+            };
+            Art.Glow(this, room.Center, new Color(new Color(tint), .38f), 320);
+            foreach (var obstacle in room.Template.Obstacles)
+                Art.Glow(this, room.Center + (Vector2)obstacle * DungeonLayout.Tile, new Color("ff914778"), 156);
+        }
         var shape = new RectangleShape2D { Size = Vector2.One * DungeonLayout.Tile };
         foreach (var wall in Layout.Walls)
             AddChild(new CollisionShape2D { Shape = shape, Position = (Vector2)wall * DungeonLayout.Tile });
@@ -17,27 +30,55 @@ public partial class DungeonFloor : StaticBody2D
         foreach (var cell in Layout.Floor)
         {
             var p = (Vector2)cell * tile;
-            DrawRect(new Rect2(p - half, half * 2), new Color("202432"));
-            DrawRect(new Rect2(p - half, half * 2 - Vector2.One), new Color((cell.X + cell.Y) % 2 == 0 ? "353a4b" : "313646"));
-            if (cell.X % 4 == 0 && cell.Y % 3 == 0)
-                DrawPolyline([p + Vector2.Up * 9, p + Vector2.Right * 9, p + Vector2.Down * 9,
-                    p + Vector2.Left * 9, p + Vector2.Up * 9], new Color("70604e"), 2);
+            int hash = Mathf.Abs(cell.X * 131 + cell.Y * 47 + cell.X * cell.Y);
+            int variant = hash % 11 == 0 ? 2 : hash % 5 == 0 ? 1 : 0;
+            DrawTextureRectRegion(Art.Tiles, new(p - half, half * 2), new(64 * variant, 32, 24, 24));
         }
         foreach (var wall in Layout.Walls)
         {
-            var p = (Vector2)wall * tile - half;
-            DrawRect(new Rect2(p, half * 2), new Color("1b1d2b"));
-            DrawRect(new Rect2(p + Vector2.One, new Vector2(46,35)), new Color("535469"));
-            DrawLine(p + new Vector2(1,2), p + new Vector2(47,2), new Color("77788b"), 3);
+            var p = (Vector2)wall * tile;
+            DrawTextureRectRegion(Art.Tiles, new(p - half, half * 2), new(192, 32, 24, 24));
+            if ((wall.X + wall.Y * 3) % 7 == 0)
+            {
+                DrawRect(new(p - new Vector2(10, 15), new Vector2(20, 29)), new Color("181a2c"));
+                DrawRect(new(p - new Vector2(2, 11), new Vector2(4, 18)), Colors.SlateGray);
+                DrawRect(new(p - new Vector2(7, 6), new Vector2(14, 4)), Colors.SlateGray);
+            }
         }
         foreach (var room in Layout.Rooms)
         {
             var color = room.Template.Kind switch
             {
-                RoomKind.Extraction => Colors.Aquamarine, RoomKind.Treasure => Colors.Gold,
-                RoomKind.Final => Colors.OrangeRed, _ => Colors.LightSteelBlue
+                RoomKind.Extraction => Colors.Aquamarine,
+                RoomKind.Treasure => Colors.Gold,
+                RoomKind.Final => Colors.OrangeRed,
+                _ => Colors.LightSteelBlue
             };
-            DrawArc(room.Center, 76, 0, Mathf.Tau, 48, color, 3);
+            foreach (var block in room.Template.Obstacles)
+            {
+                var p = room.Center + (Vector2)block * tile;
+                DrawRect(new(p - half, half * 2), new Color("bd945d"), false, 2);
+                DrawTextureRect(Art.Icon(19), new(p - half, half * 2), false);
+            }
+            foreach (var dir in room.Template.Doors)
+            {
+                var door = room.Origin + dir * room.Template.HalfSize;
+                if (!Layout.Floor.Contains(door + dir)) continue;
+                var across = new Vector2(dir.Y, dir.X) * tile * 1.5f;
+                var center = (Vector2)door * tile + (Vector2)dir * tile / 2;
+                DrawLine(center - across, center + across, new Color("997049"), 3);
+                foreach (int sign in new[] { -1, 1 })
+                {
+                    var candle = center + sign * across;
+                    DrawRect(new(candle - new Vector2(3, 12), new Vector2(6, 14)), Colors.Wheat);
+                    DrawTextureRect(Art.Icon(19), new(candle - new Vector2(13, 32), new Vector2(26, 26)), false);
+                }
+            }
+            for (int i = 0; i < 4; i++)
+                DrawArc(room.Center, 76, i * Mathf.Pi / 2 + .12f, (i + 1) * Mathf.Pi / 2 - .12f, 18, color, 2);
+            if (room.Template.Kind is RoomKind.Treasure or RoomKind.Extraction or RoomKind.Final)
+                DrawTextureRect(Art.Icon(room.Template.Kind == RoomKind.Treasure ? 21 : 23),
+                    new(room.Center - new Vector2(24, 24), new Vector2(48, 48)), false, color);
             DrawString(ThemeDB.FallbackFont, room.Center - new Vector2(120, 86),
                 room.Template.Tag, HorizontalAlignment.Center, 240, 19, color);
         }

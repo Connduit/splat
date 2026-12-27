@@ -24,12 +24,22 @@ public partial class CombatView : Node2D
             _weapon = weapon;
             _swingEnd = _time + .17f;
         };
+        combat.Executed += warning =>
+        {
+            if (warning.Move is Pattern.Mortar or Pattern.Slam)
+                Add(warning.Target, Colors.Tomato, warning.Radius, "");
+        };
         combat.Impact += (point, weapon) => Add(point, Tint(weapon), Mathf.Max(10, weapon.Blast), "");
         combat.HitResolved += (hit, point) =>
         {
             Sound.Play(hit.Target == 0 ? Cue.Hurt : hit.Killed ? Cue.Death : Cue.Hit);
             if (hit.Target != 0 && hit.Critical && _time < _swingEnd) _impactHold = .04f;
             Color color = hit.Target == 0 ? Colors.Tomato : hit.Critical ? Colors.Gold : Colors.White;
+            if (hit.Target != 0 && !hit.Critical) color = hit.Type switch
+            {
+                DamageType.Poison => Colors.YellowGreen, DamageType.Cold => Colors.Cyan,
+                DamageType.Fire => Colors.Coral, DamageType.Lightning => Colors.LightSkyBlue, _ => color
+            };
             Add(point, color, hit.Killed ? 24 : 8, $"{(hit.Critical ? "CRIT " : "")}-{hit.Amount}");
             if (hit.Killed) Add(point, Colors.OrangeRed, 30, "", death: true);
         };
@@ -80,6 +90,9 @@ public partial class CombatView : Node2D
             var shot = _combat.Shots[i];
             if (shot.Hostile) continue;
             DrawLine(shot.Position, shot.Position - shot.Direction * 22, Tint(shot.Spec), 3);
+            if (shot.Spec.Blast > 0 && GameShell.Lighting && GameShell.Effects > 0 && i < 20)
+                DrawTextureRect(Art.Halo, new(shot.Position - Vector2.One * 35, Vector2.One * 70), false,
+                    new Color(Tint(shot.Spec), GameShell.Opacity));
             DrawCircle(shot.Position, shot.Spec.Blast > 0 ? 7 : 3, Tint(shot.Spec));
         }
         foreach (var fx in _effects)

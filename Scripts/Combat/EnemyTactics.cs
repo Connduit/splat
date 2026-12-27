@@ -64,6 +64,7 @@ public sealed partial class CombatSystem
     public IReadOnlyList<Warning> Warnings => _warnings;
     public event System.Action<long, long>? Summoned;
     public event System.Action? Windup;
+    public event System.Action<Warning>? Executed;
 
     private void Prepare(Enemy enemy, Vector2 playerPosition)
     {
@@ -108,6 +109,7 @@ public sealed partial class CombatSystem
                 continue;
             }
             _warnings.RemoveAt(i);
+            Executed?.Invoke(w);
             var damage = enemy.Body.Attack(w.Move == Pattern.Slam ? DamageType.Physical : DamageType.Fire);
             if (w.Move is Pattern.Bolt or Pattern.Fan)
             {

@@ -29,7 +29,7 @@ EnemyArena runs the following on one physics thread in crypt-local coordinates.
    List<long> with exact center hits. For future sweeps, query a circle covering
    the segment plus target radius, then filter by segment distance and cover.
 5. The render loop synchronizes pooled, Y-sorted sprites with dense slots.
-   All share one rasterized Hollow texture adapted from main. No sprite
+   All share the Procession sprite sheet. No sprite
    owns gameplay state, navigation or a physics callback.
 
 ## Future decisions already agreed
@@ -256,3 +256,13 @@ profile data and applies InputMap changes before gameplay. Sound synthesizes
 short original tones and two looping PCM streams once per shell. Cue events
 use a pool of twelve players and a 100 ms per-cue limit. Main menu and hub
 audio continue while gameplay is paused. Headless runs skip playback.
+
+## Milestone 10 presentation
+
+Art caches the actor sheet, tile sheet, icon regions and shared flicker
+material. EnemyArena advances the pooled HollowView frames from one clock.
+Views refresh on slot changes using current role, rank, heading and windup.
+Adventurer reads gear at draw time and binds to resolved combat events.
+CombatSystem.Executed publishes the existing warning snapshot on release.
+The visual layer cannot change attack timing. Results animate separately
+while the world is paused. No save schema, collision or AI changes.

@@ -175,3 +175,10 @@ The Ash King and 780 HP Keeper alternate slams and targeted mortars. Below
 up again. Attack intervals are 2.4, 2 and 1.55 seconds. Each later phase
 attempts up to two reinforcements. A single fan can hit a character once.
 The King's guaranteed item and currency remain at risk until victory.
+
+## Visual identity
+
+The broken brass halo links the Wayfarer, royal enemies and Waygate.
+Warm Haven and the cold Vault share stone and metal motifs. Silhouettes,
+timed outlines and shape differences carry combat information in addition
+to color. See [art direction](docs/ART_DIRECTION.md) for production rules.

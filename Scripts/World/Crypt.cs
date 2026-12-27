@@ -45,12 +45,10 @@ public partial class Crypt : Node2D
         {
             Vector2 center = Tile(x, y);
             floor.DrawSetTransform(center);
-            var stone = new Color("30303d").Lightened(random.RandfRange(0, .055f));
-            floor.DrawColoredPolygon([new(-62, 0), new(0, -31), new(62, 0), new(0, 31)], stone);
-            floor.DrawLine(new(-61, 0), new(0, -30), new Color("555461"));
-            if ((x + y) % 4 == 0 && (x - y) % 4 == 0)
-                floor.DrawPolyline([new(-18, 0), new(0, -9), new(18, 0), new(0, 9), new(-18, 0)],
-                    new Color("827054"), 2, true);
+            int variant = random.RandiRange(0, 2);
+            if ((x + y) % 4 == 0 && (x - y) % 4 == 0) variant = 3;
+            floor.DrawTextureRectRegion(Art.Tiles, new(-64,-32,128,64), new(64*variant,0,64,32),
+                this is Haven ? new Color("ffdfc2") : new Color("b8d8ef"));
         }
     }
 }

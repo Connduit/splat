@@ -24,6 +24,7 @@ public partial class DungeonMap : Node2D
         float scale = Mathf.Min(40, Mathf.Min(172 / Mathf.Max(1, span.X), 104 / Mathf.Max(1, span.Y)));
         Vector2 At(Vector2 cell) => (cell - new Vector2(minX,minY) - span / 2) * scale;
         DrawRect(new Rect2(-120,-82,240,164), new Color("0c101de0"));
+        DrawRect(new Rect2(-120,-82,240,164), new Color("886843"),false,2);
         foreach (var r in rooms)
         {
             if (r.Parent < 0) continue;
@@ -34,7 +35,7 @@ public partial class DungeonMap : Node2D
         foreach (var r in rooms)
         {
             var p = At(r.Cell);
-            DrawCircle(p, 12, Run.Cleared.Contains(r.Index) ? Colors.DarkGreen : Colors.DarkSlateBlue);
+            DrawCircle(p, 12, Run.Cleared.Contains(r.Index) ? new Color("215857") : new Color("534037"));
             string tag = r.Template.Kind switch
             {
                 RoomKind.Extraction => "X", RoomKind.Elite => "E", RoomKind.Final => "F",

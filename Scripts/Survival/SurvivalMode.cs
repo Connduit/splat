@@ -33,10 +33,12 @@ public partial class SurvivalMode : Node
         ProcessPhysicsPriority = 100;
         var ui = new CanvasLayer { Layer = 10 };
         AddChild(ui);
-        var bar = new PanelContainer { Position = new(300, 644), CustomMinimumSize = new(680, 64) };
+        var bar = new PanelContainer { Position = new(300, 622), CustomMinimumSize = new(680, 64) };
+        bar.AddThemeStyleboxOverride("panel", Art.Frame("101827ee"));
         ui.AddChild(bar);
         bar.AddChild(_hud);
         var details = new PanelContainer { Position = new(439, 20), CustomMinimumSize = new(400, 44), Visible = false };
+        details.AddThemeStyleboxOverride("panel", Art.Frame("101827ee"));
         ui.AddChild(details);
         details.AddChild(_inspect);
         _inspect.AddThemeFontSizeOverride("font_size", 13);
@@ -138,7 +140,21 @@ public partial class SurvivalMode : Node
             _menu.RemoveChild(child);
             child.QueueFree();
         }
+        _hud.GetParent<Control>().Visible = !_shade.Visible;
         if (!_shade.Visible) return;
+        if (Run.State == RunState.Defeat && !_abandoned)
+        {
+            // The world has already stopped. Let the result screen own the final pose.
+            var portrait = new TextureRect
+            {
+                Texture = new AtlasTexture { Atlas = Art.Actors, Region = new Rect2(0,0,32,40) },
+                CustomMinimumSize = new(64,80), SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter,
+                StretchMode = TextureRect.StretchModeEnum.Scale, PivotOffset = new(32,55)
+            };
+            _menu.AddChild(portrait);
+            var fall = portrait.CreateTween().SetPauseMode(Tween.TweenPauseMode.Process);
+            fall.TweenProperty(portrait,"rotation",1.45f,.35);
+        }
         if (Run.State == RunState.Preparing)
         {
             Selection();
@@ -153,7 +169,7 @@ public partial class SurvivalMode : Node
                 int index = i;
                 var item = offer[i];
                 Button($"{i + 1}    ◆    {item.Name}     /     {item.Rarity}     /     {Run.Upgrades.Stacks(item)} of {item.Limit}\n{item.Description}",
-                    () => Select(offer, index));
+                    () => Select(offer, index), item.Learn != null ? Art.Glyph(item.Learn.Id) : item.Category == UpgradeCategory.Weapon ? 0 : 16);
             }
         }
         else if (_trip != null) Results(_trip);
@@ -203,9 +219,10 @@ public partial class SurvivalMode : Node
         _menu.AddChild(label);
     }
 
-    private void Button(string text, Action action)
+    private void Button(string text, Action action, int glyph = -1)
     {
         var button = new Button { Text = text, CustomMinimumSize = new(650, 66), FocusMode = Control.FocusModeEnum.None };
+        Art.Dress(button, icon: glyph >= 0 ? Art.Icon(glyph) : null);
         button.Pressed += () => Sound.Play(Cue.Click);
         button.Pressed += () => Callable.From(action).CallDeferred();
         _menu.AddChild(button);

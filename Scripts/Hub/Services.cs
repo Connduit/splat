@@ -106,7 +106,7 @@ public partial class GameShell
             string name = SkillCatalog.All.FirstOrDefault(s => s.Id == h.Skills[index])?.Name ?? "Empty";
             string slot = i < h.Manual ? $"Manual   {GameShell.Binding($"skill_{i+1}")}" : $"Auto   {i - h.Manual + 1}";
             Button(42, 160 + i * 52, 400, $"{slot}     /     {name}",
-                () => { _selected = index; Render(); }, selected: i == _selected);
+                () => { _selected = index; Render(); }, selected: i == _selected, glyph: h.Skills[i] is { } id ? Art.Glyph(id) : -1);
         }
         int row = 0;
         foreach (var skill in SkillCatalog.All)
@@ -115,7 +115,7 @@ public partial class GameShell
             Button(500, 160 + row++ * 60, 682,
                 $"{skill.Name}   •   {skill.Activation}   •   {(unlocked ? skill.Description : $"Level {Hero.UnlockAt(skill.Id)}")}",
                 () => Change(h.Assign(_selected, skill.Id)), unlocked && _selected >= 0 &&
-                (_selected < h.Manual) == (skill.Activation == Activation.Manual));
+                (_selected < h.Manual) == (skill.Activation == Activation.Manual), glyph: Art.Glyph(skill.Id));
         }
         Button(500, 530, 280, "Clear selected slot", () => Change(h.Assign(_selected, null)), _selected >= 0);
     }

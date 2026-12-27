@@ -19,10 +19,14 @@ public partial class SkillView : Node2D
         var panel = new PanelContainer { Position = new(855, 12) };
         hud.AddChild(panel);
         panel.AddChild(_label);
+        _label.Draw += DrawSkills;
         panel.AddThemeStyleboxOverride("panel", new StyleBoxFlat
         {
-            BgColor = new Color("101321e8"), ContentMarginLeft = 12, ContentMarginRight = 12,
-            ContentMarginTop = 8, ContentMarginBottom = 8
+            BgColor = new Color("101321e8"),
+            ContentMarginLeft = 12,
+            ContentMarginRight = 12,
+            ContentMarginTop = 8,
+            ContentMarginBottom = 8
         });
         _label.AddThemeFontSizeOverride("font_size", 15);
     }
@@ -65,9 +69,9 @@ public partial class SkillView : Node2D
         for (int i = 0; i < slots.Count; i++)
         {
             bool auto = i >= slots.ManualCount;
-            string key = auto ? $"A{i - slots.ManualCount + 1}" : (i < 4 ? GameShell.Binding($"skill_{i+1}") : "—");
+            string key = auto ? $"A{i - slots.ManualCount + 1}" : (i < 4 ? GameShell.Binding($"skill_{i + 1}") : "—");
             if (!_skills.Training && slots[i] == null && i != _selected) continue;
-            text.Append(i == _selected ? "›  " : "   ").Append(key).Append("   ");
+            text.Append("      ").Append(i == _selected ? "›  " : "   ").Append(key).Append("   ");
             if (slots[i] is not { } skill) { text.AppendLine("—"); continue; }
             string state = _skills.Defeated ? "defeated" : auto && !_skills.Automatic ? "off" :
                 skill.Remaining > .00001f ? $"{skill.Remaining:F1}s" : mana.Current < skill.Definition.Cost ?
@@ -78,6 +82,27 @@ public partial class SkillView : Node2D
         text.AppendLine(_skills.Training ? "J select   K cycle   L remove   U boost" : "J inspect skill    •    Learn by leveling up");
         text.Append($"T auto {(_skills.Automatic ? "on" : "off")}   Last  {_skills.LastCast}");
         _label.Text = text.ToString();
+        _label.QueueRedraw();
+    }
+
+    private void DrawSkills()
+    {
+        var slots = _skills.Slots;
+        float line = _label.GetLineHeight() + _label.GetThemeConstant("line_spacing");
+        int row = 0;
+        for (int i = 0; i < slots.Count; i++)
+        {
+            if (!_skills.Training && slots[i] == null && i != _selected) continue;
+            row++;
+            if (slots[i] is not { } skill) continue;
+            var point = new Vector2(0, row * line);
+            _label.DrawTextureRect(Art.Icon(Art.Glyph(skill.Definition.Id)), new(point, new Vector2(18, 18)), false);
+            if (skill.Remaining > 0)
+            {
+                float fill = Mathf.Clamp(skill.Remaining / skill.Definition.Cooldown, 0, 1);
+                _label.DrawRect(new(point, new Vector2(18, 18 * fill)), new Color("08091cb0"));
+            }
+        }
     }
 
     public override void _Draw()

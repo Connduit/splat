@@ -70,14 +70,14 @@ public partial class GameShell : Node
     }
 
     private void Button(int x, int y, int width, string name, Action action, bool enabled = true,
-        Item? item = null, bool selected = false)
+        Item? item = null, bool selected = false, int glyph = -1)
     {
         var b = new Button { Text = name, Position = new(x,y), Size = new(width,42), Disabled = !enabled,
             FocusMode = Control.FocusModeEnum.None, ClipText = true,
             TooltipText = item == null ? "" : InventoryView.Describe(item) };
         b.AddThemeFontSizeOverride("font_size", 16);
         b.AddThemeColorOverride("font_color", item == null ? Colors.AliceBlue : LootView.Tint(item));
-        b.AddThemeStyleboxOverride("normal", new StyleBoxFlat { BgColor = new Color(selected ? "516b9c" : "2a405a") });
+        Art.Dress(b, selected, item != null ? Art.Icon(Art.Glyph(item.Definition.Id)) : glyph >= 0 ? Art.Icon(glyph) : null);
         b.Pressed += () => Sound.Play(Cue.Click);
         b.Pressed += () => Callable.From(() => { if (IsInstanceValid(b) && b.IsInsideTree()) action(); }).CallDeferred();
         _panel.AddChild(b);
@@ -88,6 +88,22 @@ public partial class GameShell : Node
         Clear();
         _hint.Hide();
         _store = new ProfileStore(Path.Combine(_directory, $"slot-{_slot}"));
+        var mural = new Control { MouseFilter = Control.MouseFilterEnum.Ignore };
+        mural.Draw += () =>
+        {
+            foreach (int side in new[] {-1,1})
+            {
+                var p = new Vector2(640 + side * 406,350);
+                var metal = new Color("806145");
+                mural.DrawLine(p + new Vector2(0,-310),p + new Vector2(0,310),metal,1);
+                for (int j = 0; j < 3; j++)
+                    mural.DrawArc(p,139+5*j,-1.36f,4.48f,80,metal,j==1 ? 3 : 1);
+                mural.DrawTextureRectRegion(Art.Actors,new(p-new Vector2(128,160),new Vector2(256,320)),
+                    new(0,side<0 ? 0 : 400,32,40));
+                mural.DrawTextureRect(Art.Icon(23),new(p+new Vector2(-24,-227),new Vector2(48,48)),false);
+            }
+        };
+        _panel.AddChild(mural);
         Text(440, 58, "S P L A T", 50, "f1cf8f");
         Text(440, 139, "THE WAYFARER'S REST", 19, "8de6d0");
         Button(440, 199, 400, $"Profile slot {_slot} / 3     •     Next", () =>

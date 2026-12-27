@@ -210,3 +210,40 @@ ten-minute runs and full Vault clears on fresh and progressed profiles.
 Compare melee survivability, healing builds and rewards per minute before
 adjusting skills or prices. Improve readability where dense warnings
 overlap. Remaining art and sound are provisional. No release certification.
+
+## Milestone 10 • Visual identity
+
+The previous shared Hollow sprite, polygon hero, uniform floors and letter
+stations were functional placeholders. Original atlases now provide four
+hero directions, seven enemy rows, glyphs and varied slate floors. Pooled
+views and the existing warning geometry remain in use. Haven, room thresholds,
+sealed gates and boss encounters have dedicated visual cues. Combat values,
+room connectivity and collision shapes are unchanged.
+
+Manual Linux checks used isolated saves at 960 × 540 and 1280 × 720. Loaded
+Aster, inspected gear and skills, switched weapons and used manual and auto
+skills. Debug room travel in seed 132699443 led to a Cloister clear and
+Waygate exit with Sword Knot, Fang, four gold, two iron and 108 XP. Reloaded
+at level five. Skipped waves to inspect the King, health bar and warnings.
+Raised the objective panel after seeing the bottom line touch the edge.
+Verified the revised panel, cooldown masks and aiming line with lighting
+off at 1280 × 720. Used debug defeat and returned to Haven. Restored lighting.
+
+Rendered mixed benchmark, Mesa llvmpipe, debug build, requested 960 × 540.
+Recorded during the art pass before final HUD and material marker tweaks.
+
+| Foes | Loot | Sim ms | Frame ms | Managed heap MiB |
+| ---: | ---: | ---: | ---: | ---: |
+| 200 | 100 | 0.57 | 41.27 | 5.2 |
+| 500 | 250 | 1.02 | 37.60 | 7.0 |
+| 1000 | 500 | 2.00 | 49.35 | 10.8 |
+
+Peaks reached 108 projectiles, two fields and 1,097 statuses. These samples
+include the boss and atmospheric effects. Frame time is still high for action
+combat on software rendering. Measure on target GPUs before changing the
+renderer. No isolated GPU or transition timing was collected.
+
+Next, commission or draw fitted armor and weapon poses and separate the
+Keeper silhouette. Verify all frame transitions, zoom extremes, full-length
+balance and crowded fights on hardware with working audio. This pass adds
+no environmental damage rules or independent barrier mechanics.

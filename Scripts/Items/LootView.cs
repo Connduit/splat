@@ -33,7 +33,7 @@ public partial class LootView : Node2D
             var p = drop.Position;
             if (drop.Item is not { } item)
             {
-                DrawCircle(p, 4, drop.Gold > 0 ? Colors.Gold : Colors.Silver);
+                DrawTextureRect(Art.Icon(drop.Gold > 0 ? 17 : 9), new Rect2(p - Vector2.One * 7, Vector2.One * 14), false);
                 continue;
             }
             if (item.Quality < loot.Minimum) continue;

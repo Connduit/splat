@@ -264,7 +264,7 @@ public partial class SurvivalMode : Node
 
     private void PauseRun()
     {
-        if (Run.State != RunState.Active || _pausedByUser) return;
+        if (Run.State != RunState.Active) return;
         _pausedByUser = true;
         GetTree().Paused = true;
         _shade.Visible = true;
@@ -275,6 +275,7 @@ public partial class SurvivalMode : Node
         Text("The expedition is suspended. Your current progress is unchanged.", 16);
         Button("Resume", ResumeRun);
         if (Game != null)
+        {
             Button("Settings", () =>
             {
                 _settingsOpen = true;
@@ -285,7 +286,18 @@ public partial class SurvivalMode : Node
                     Callable.From(() => { _settingsOpen = false; }).CallDeferred();
                 });
             });
+            Button("Return to Main Menu", ConfirmReturnToMainMenu);
+        }
         Text("Esc   Resume     •     I   Inventory     •     U   Character", 14);
+    }
+
+    private void ConfirmReturnToMainMenu()
+    {
+        foreach (var child in _menu.GetChildren()) { _menu.RemoveChild(child); child.QueueFree(); }
+        Text("RETURN TO MAIN MENU?", 30);
+        Text("Your expedition will end. Your last hub save is preserved.", 16);
+        Button("Yes, Return to Main Menu", () => Game?.LeaveToMainMenu());
+        Button("Cancel", PauseRun);
     }
 
     private void ResumeRun()
@@ -308,6 +320,15 @@ public partial class SurvivalMode : Node
     public override void _Input(InputEvent input)
     {
         if (input is not InputEventKey { Pressed: true, Echo: false } key) return;
+        if (key.Keycode == Key.Escape && _arena != null)
+        {
+            var inventory = _arena.GetChildren().OfType<InventoryView>().FirstOrDefault();
+            if (inventory?.CloseFromEscape() == true)
+            {
+                GetViewport().SetInputAsHandled();
+                return;
+            }
+        }
         if (Game != null)
         {
             if (_settled)

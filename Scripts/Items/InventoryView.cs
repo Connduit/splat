@@ -8,7 +8,13 @@ public partial class InventoryView : CanvasLayer
     public GameShell? Hub { get; init; }
     public Player Player { get; init; } = null!;
     private Loadout Gear => Player.Gear;
-    private readonly ColorRect _panel = new() { Color = new("101523fa"), Size = new(1280, 720) };
+    private readonly ColorRect _panel = new() { Color = new("080c16b8"), MouseFilter = Control.MouseFilterEnum.Stop };
+    private readonly Panel _window = new()
+    {
+        Position = new(100, 55), Size = new(1080, 610), Theme = Art.InterfaceTheme,
+        MouseFilter = Control.MouseFilterEnum.Stop, ClipContents = true
+    };
+    private readonly Control _content = new() { Size = new(1280, 720), MouseFilter = Control.MouseFilterEnum.Pass };
     private readonly ItemGenerator _generator = new(Random.Shared.Next());
     private static readonly ItemCategory[] Categories = [ItemCategory.Equipment, ItemCategory.Weapon,
         ItemCategory.Armor, ItemCategory.Shield, ItemCategory.Accessory, ItemCategory.Offhand];
@@ -17,7 +23,7 @@ public partial class InventoryView : CanvasLayer
     private Item? _confirm;
     private bool _clear, _character, _advanced;
     private string _message = "";
-    private const int PageSize = 20;
+    private const int PageSize = 24;
     public bool IsOpen => _panel.Visible;
 
     public override void _Ready()
@@ -25,7 +31,12 @@ public partial class InventoryView : CanvasLayer
         Layer = 20;
         ProcessMode = ProcessModeEnum.Always;
         AddChild(_panel);
-        _panel.Theme = Art.InterfaceTheme;
+        _panel.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        _panel.AddChild(_window);
+        _window.AddThemeStyleboxOverride("panel", Art.Frame("111925f5", "806b50"));
+        _content.Position = new(2, 2);
+        _content.Scale = new(.84f, .84f);
+        _window.AddChild(_content);
         _panel.Hide();
     }
 
@@ -57,6 +68,15 @@ public partial class InventoryView : CanvasLayer
         if (_panel.Visible) Render();
     }
 
+    public bool CloseFromEscape()
+    {
+        if (!_panel.Visible) return false;
+        _panel.Hide();
+        GetTree().Paused = false;
+        Reset();
+        return true;
+    }
+
     private void Changed()
     {
         if (Hub == null) return;
@@ -76,7 +96,19 @@ public partial class InventoryView : CanvasLayer
     {
         var label = new Label { Position = new(x, y), Text = text, Modulate = color ?? new Color("dce6fa") };
         label.AddThemeFontSizeOverride("font_size", size);
-        _panel.AddChild(label);
+        _content.AddChild(label);
+    }
+
+    private void CenterText(int x, int y, int width, string text, int size = 17, Color? color = null)
+    {
+        var label = new Label
+        {
+            Position = new(x, y), Size = new(width, size + 14), Text = text,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center, Modulate = color ?? new Color("dce6fa")
+        };
+        label.AddThemeFontSizeOverride("font_size", size);
+        _content.AddChild(label);
     }
 
     private void Surface(int x, int y, int width, int height)
@@ -87,7 +119,7 @@ public partial class InventoryView : CanvasLayer
             MouseFilter = Control.MouseFilterEnum.Ignore
         };
         surface.AddThemeStyleboxOverride("panel", Art.Frame("111925ed", "554a3d"));
-        _panel.AddChild(surface);
+        _content.AddChild(surface);
     }
 
     private void Button(int x, int y, int width, string text, Action click, Item? item = null, bool selected = false, int emptyIcon = -1, int height = 42)
@@ -98,6 +130,7 @@ public partial class InventoryView : CanvasLayer
             TooltipText = item == null ? "" : Tooltip(item), ClipText = true
         };
         button.AddThemeFontSizeOverride("font_size", 15);
+        button.Alignment = HorizontalAlignment.Center;
         button.AddThemeColorOverride("font_color", item == null ? Colors.LightSteelBlue : LootView.Tint(item));
         Art.Dress(button, selected, item != null ? Art.Icon(Art.Glyph(item.Definition.Id)) : emptyIcon >= 0 ? Art.Icon(emptyIcon) : null);
         if (item != null && !selected)
@@ -108,7 +141,7 @@ public partial class InventoryView : CanvasLayer
             click();
             if (_panel.Visible) Render();
         };
-        _panel.AddChild(button);
+        _content.AddChild(button);
     }
 
     private string Tooltip(Item item)
@@ -138,27 +171,25 @@ public partial class InventoryView : CanvasLayer
 
     private void Render()
     {
-        foreach (var child in _panel.GetChildren())
+        foreach (var child in _content.GetChildren())
         {
-            ((Control)child).Hide();
+            _content.RemoveChild(child);
             child.QueueFree();
         }
         Surface(18, 56, 270, 500);
-        Surface(298, 56, 570, 500);
-        Surface(878, 56, 334, 500);
+        Surface(298, 56, 914, 500);
         Button(1100,16,150,"Esc    Close",Toggle);
         if (_character) { Stats(); return; }
         var selected = Gear.At(_selected);
         int occupied = Enumerable.Range(0,Gear.Capacity).Count(i=>Gear.At(i)!=null);
-        Text(30,19,"EQUIPMENT",22,Colors.Wheat);
-        Text(310,55,"PACK CONTENTS",13,Colors.Silver);
-        Text(895,55,"ITEM INSPECTION",13,Colors.Silver);
+        CenterText(18,19,270,"EQUIPMENT",22,Colors.Wheat);
+        CenterText(298,55,914,"PACK CONTENTS",13,Colors.Silver);
         Text(310,20,$"PACK    {occupied}/{Gear.Capacity}     •     {Gear.Gold} gold    {Gear.Iron} iron",19,Colors.Wheat);
         Button(895,16,180,$"{GameShell.Binding("character")}   Character",()=>{ _character=true; Reset(); });
         var portrait = new TextureRect { Position = new(104,72),Size = new(96,120),
             Texture = new AtlasTexture { Atlas = Art.Actors, Region = new((Gear.Character?.Class.Portrait ?? 0) * 32,0,32,40) },
             ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.Scale };
-        _panel.AddChild(portrait);
+        _content.AddChild(portrait);
         Text(92,194,"WAYFARER",13,Colors.Silver);
         var equipment = Enum.GetValues<GearSlot>();
         for (int row = 0; row < 5; row++)
@@ -191,7 +222,7 @@ public partial class InventoryView : CanvasLayer
             int index = n + _page * PageSize;
             if (index >= Gear.Capacity) break;
             var item = Gear.At(index);
-            Button(310 + n % 4 * 140, 80 + n / 4 * 48, 134, item == null ? $"·  {index + 1}" :
+            Button(310 + n % 6 * 124, 80 + n / 6 * 48, 120, item == null ? $"·  {index + 1}" :
                 item.Definition.Name, () =>
                 {
                     if (selected != null)
@@ -207,53 +238,44 @@ public partial class InventoryView : CanvasLayer
                     }
                 }, item, _selected == index);
         }
-        Button(310, 330, 105, "Sort", () => { Gear.Sort(); Reset(); Changed(); });
-        if (Arena != null) Button(425, 330, 210, $"Show ≥ {Arena.Loot.Minimum}", () =>
+        Button(310, 280, 105, "Sort", () => { Gear.Sort(); Reset(); Changed(); });
+        if (Arena != null) Button(425, 280, 210, $"Show ≥ {Arena.Loot.Minimum}", () =>
         {
             Arena.Loot.Minimum = (Quality)(((int)Arena.Loot.Minimum + 1) % ItemCatalog.Qualities.Count);
             Reset();
         });
         if (Gear.Capacity > PageSize)
-            Button(645, 330, 130, "Next page", () => _page = (_page + 1) % ((Gear.Capacity + PageSize - 1) / PageSize));
-        Text(310, 391, "Select an item, then a slot to equip or move it.\nClick it again to cancel. Click worn gear alone to remove.");
-        Text(310, 454, _message, 16, Colors.Wheat);
-        Text(895, 75, selected == null ? "Inspect gear" : Describe(selected), 16,
-            selected == null ? Colors.White : LootView.Tint(selected));
-        if (selected == null) Text(895, 110, "Hover for details.\nSelect a pack item to compare.");
-        else
-        {
-            var comparison = Enum.GetValues<GearSlot>().Where(s => (s & selected.Definition.Slots) != 0 && (!selected.Starter || s == GearSlot.Main))
-                .Select(s => Gear.Worn(s) is { } worn ? $"{s}  /  {worn.Definition.Name}  •  Lv {worn.Level} {worn.Quality}" : $"{s}  /  —");
-            Text(895, 341, string.Join("\n", comparison));
-            if (!Gear.Owned(selected))
-                Button(895, 400, 297, _confirm == selected ? "Confirm salvage" :
-                    $"Salvage   +{ItemCatalog.Qualities[(int)selected.Quality].Salvage} iron", () =>
+            Button(645, 280, 130, "Next page", () => _page = (_page + 1) % ((Gear.Capacity + PageSize - 1) / PageSize));
+        Text(310, 338, "Select an item, then a slot to equip or move it. Hover over any item for its details and equipped-item comparison.");
+        Text(310, 376, _message, 16, Colors.Wheat);
+        if (selected != null && !Gear.Owned(selected))
+            Button(310, 410, 250, _confirm == selected ? "Confirm salvage" :
+                $"Salvage   +{ItemCatalog.Qualities[(int)selected.Quality].Salvage} iron", () =>
+                {
+                    if (_confirm == selected)
                     {
-                        if (_confirm == selected)
-                        {
-                            bool ok = Gear.Salvage(_selected, selected);
-                            Reset(ok ? "Salvaged" : "Item changed");
-                            if (ok) Changed();
-                        }
-                        else _confirm = selected;
-                    });
-        }
+                        bool ok = Gear.Salvage(_selected, selected);
+                        Reset(ok ? "Salvaged" : "Item changed");
+                        if (ok) Changed();
+                    }
+                    else _confirm = selected;
+                });
         if (Gear.InDungeon)
         {
-            Text(310, 488, $"At risk {Gear.RiskCount} + gold and iron    •    Secure {Gear.Secure.Count}/{Gear.SecureCapacity}", 15);
+            Text(310, 458, $"At risk {Gear.RiskCount} + gold and iron    •    Secure {Gear.Secure.Count}/{Gear.SecureCapacity}", 15);
             if (selected != null && !Gear.Owned(selected))
-                Button(895, 459, 297, "Protect selected item", () =>
+                Button(575, 410, 250, "Protect selected item", () =>
                     Reset(Gear.Protect(_selected) ? "Protected" : "Secure space full"));
             if (selected is { Starter: false } && Gear.Owned(selected) && Arena?.Expedition is { Stored: > 0 } trip)
-                Button(895, 459, 297, $"Swap with next stored item ({trip.Stored})", () =>
+                Button(575, 410, 290, $"Swap with next stored item ({trip.Stored})", () =>
                     Reset(trip.Rotate(_selected) ? "Vault swap complete" : "Cannot swap"));
             if (Gear.Secure.Count > 0)
             {
                 _safeIndex %= Gear.Secure.Count;
                 var safe = Gear.Secure[_safeIndex];
-                Button(310, 515, 310, $"Release   /   {safe.Definition.Name}", () =>
+                Button(310, 488, 310, $"Release   /   {safe.Definition.Name}", () =>
                     Reset(Gear.Release(_safeIndex) ? "Returned to pack at risk" : "Pack full"), safe);
-                if (Gear.Secure.Count > 1) Button(625, 515, 120, "Next", () => _safeIndex++);
+                if (Gear.Secure.Count > 1) Button(625, 488, 120, "Next", () => _safeIndex++);
             }
         }
         if (Arena != null && Arena.Run == null) Training();

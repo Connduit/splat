@@ -28,7 +28,7 @@ public partial class GameShell
         var pack = Account.Pack;
         Text(42, 25, $"{h.Name}    /    {h.Archetype}    Lv {h.Level}", 24, "f3ce89");
         Text(620, 32, $"{pack.Gold} gold      {pack.Iron} iron     •     {Account.Overflow.Count} pending");
-        Button(1060, 20, 174, "Esc    Return", Resume);
+        Button(1060, 20, 174, "Close", Resume);
         switch (_page)
         {
             case Key.G: Gate(); break;
@@ -46,14 +46,14 @@ public partial class GameShell
         Surface(58, 145, 540, 370);
         Surface(626, 145, 590, 370);
         Text(80, 110, "CHOOSE AN EXPEDITION", 28);
-        Text(80, 180, "Survival    /    Arena", 22, "86e5cb");
+        CenterText(58, 180, 540, "Survival    /    Arena", 22, "86e5cb");
         Text(80, 224, "Survive ten minutes and slay the Ash King.\nVictory keeps carried equipment, gold and iron.\nComplete for 200 XP plus up to 100 kills.");
-        Text(666, 180, "Sunken Vault    /    Exploration", 22, "86e5cb");
+        CenterText(626, 180, 590, "Sunken Vault    /    Exploration", 22, "86e5cb");
         Text(666, 224, "Clear a battle, then extract at X or finish at F.\nKeep carried loot. Fight deeper for rarer equipment.\n100 XP on exit or 200 on completion plus kills.");
         var seed = new SpinBox { Position = new(666,325), Size = new(455,45),
             Prefix = "Seed", Suffix = "(0 random)", MinValue = 0, MaxValue = int.MaxValue, Value = _seed };
         seed.ValueChanged += value => _seed = (int)value;
-        _panel.AddChild(seed);
+        _content.AddChild(seed);
         Button(80, 325, 455, _hard ? "Veteran    /    Double mob damage and win XP" :
             "Standard    /    Click for Veteran", () => { _hard = !_hard; Render(); });
         Button(80, 410, 455, "Enter Survival", () => Enter(DungeonType.Survival), Account.Unlocks.Contains("crypt"));
@@ -105,32 +105,32 @@ public partial class GameShell
 
     private void Skills(Hero h)
     {
-        Surface(25, 78, 440, 480);
-        Surface(480, 78, 735, 480);
-        Text(42, 95, "Select a slot, then a skill. Choosing an equipped skill swaps slots.", 20);
+        Surface(45, 78, 440, 480);
+        Surface(500, 78, 735, 480);
+        CenterText(45, 95, 1190, "Select a slot, then a skill. Choosing an equipped skill swaps slots.", 20);
         for (int i = 0; i < h.Skills.Length; i++)
         {
             int index = i;
             string name = SkillCatalog.All.FirstOrDefault(s => s.Id == h.Skills[index])?.Name ?? "Empty";
             if (h.Favored != null && h.Favored == h.Skills[index]) name += "  ★";
             string slot = i < h.Manual ? $"Manual   {GameShell.Binding($"skill_{i+1}")}" : $"Auto   {i - h.Manual + 1}";
-            Button(42, 160 + i * 52, 400, $"{slot}     /     {name}",
+            Button(65, 160 + i * 52, 400, $"{slot}     /     {name}",
                 () => { _selected = index; Render(); }, selected: i == _selected, glyph: h.Skills[i] is { } id ? Art.Glyph(id) : -1);
         }
         int row = 0;
         foreach (var skill in SkillCatalog.All)
         {
             bool unlocked = h.Unlocked.Contains(skill.Id);
-            Button(500, 160 + row++ * 60, 682,
+            Button(526, 160 + row++ * 60, 682,
                 $"{skill.Name}   •   {skill.Activation} {skill.Cost} {h.Resource.Short}   •   {(unlocked ? skill.Description : $"Level {Hero.UnlockAt(skill.Id)}")}",
                 () => Change(h.Assign(_selected, skill.Id)), unlocked && _selected >= 0 &&
                 (_selected < h.Manual) == (skill.Activation == Activation.Manual), glyph: Art.Glyph(skill.Id));
         }
-        Text(42,610,$"{h.Class.Name}    •    {h.Path?.Effect ?? h.Class.Description}    •    All paid skills use {h.Resource.Name}.",16);
-        Text(42,581,$"Class training    •    {string.Join(" + ",Synergy.Signature(h.Class).Skills.Select(s => s.Name))}    •    +20% damage to the paired manual skill",16,"8de6d0");
-        Button(796,530,386,"Toggle favorite   /   −10% cooldown",() => Change(h.Favor(_selected)),
+        CenterText(45,610,1190,$"{h.Class.Name}    •    {h.Path?.Effect ?? h.Class.Description}    •    All paid skills use {h.Resource.Name}.",16);
+        CenterText(45,581,1190,$"Class training    •    {string.Join(" + ",Synergy.Signature(h.Class).Skills.Select(s => s.Name))}    •    +20% damage to the paired manual skill",16,"8de6d0");
+        Button(822,530,386,"Toggle favorite   /   −10% cooldown",() => Change(h.Favor(_selected)),
             _selected >= 0 && h.Skills[_selected] != null);
-        Button(500, 530, 280, "Clear selected slot", () => Change(h.Assign(_selected, null)), _selected >= 0);
+        Button(526, 530, 280, "Clear selected slot", () => Change(h.Assign(_selected, null)), _selected >= 0);
     }
 
     private void Items(Loadout pack)
@@ -144,11 +144,11 @@ public partial class GameShell
             () => Change(Account.Claim()), Account.Overflow.Count > 0);
         if (_page == Key.B)
         {
-            Text(644, 100, $"Shared stash    •    Page {_stashPage + 1}", 22);
-            Grid(Account.Stash, true, 644, _stashPage);
-            Button(644, 420, 200, "Sort stash", () => { Account.Stash.Sort(); Change(true); });
+            CenterText(610, 100, 600, $"Shared stash    •    Page {_stashPage + 1}", 22);
+            Grid(Account.Stash, true, 626, _stashPage);
+            Button(700, 420, 200, "Sort stash", () => { Account.Stash.Sort(); Change(true); });
             if (Account.Stash.Capacity > 20)
-                Button(860, 420, 200, "Next page", () =>
+                Button(916, 420, 200, "Next page", () =>
                 {
                     _stashPage = (_stashPage + 1) % ((Account.Stash.Capacity + 19) / 20);
                     Render();
@@ -175,13 +175,13 @@ public partial class GameShell
         else
         {
             var recipe = Commerce.Temper;
-            Text(644, 100, "Forge    /    Temper equipment", 22);
-            Text(644, 156, $"Select an unequipped non-starter item.\nEach rank costs {recipe.Gold} gold and {recipe.Iron} iron.\nAffixes and item identity stay unchanged.");
+            CenterText(610, 100, 600, "Forge    /    Temper equipment", 22);
+            CenterText(632, 156, 556, $"Select an unequipped non-starter item.\nEach rank costs {recipe.Gold} gold and {recipe.Iron} iron.\nAffixes and item identity stay unchanged.", 17);
             if (chosen is not { Starter: false }) return;
-            Text(644, 265, $"{chosen.Definition.Name}    •    Rank {chosen.Upgrade}/{recipe.Limit}\n{chosen.Base}    →    {chosen.Base with { Value = chosen.Base.Value + recipe.Increase }}", 19);
-            Button(644, 340, 450, "Temper selected item", () => Change(pack.UpgradeItem(_selected, chosen)),
+            CenterText(632, 265, 556, $"{chosen.Definition.Name}    •    Rank {chosen.Upgrade}/{recipe.Limit}\n{chosen.Base}    →    {chosen.Base with { Value = chosen.Base.Value + recipe.Increase }}", 19);
+            Button(685, 340, 450, "Temper selected item", () => Change(pack.UpgradeItem(_selected, chosen)),
                 chosen.Upgrade < recipe.Limit);
-            Button(644, 410, 450, $"Salvage permanently    /    +{ItemCatalog.Qualities[(int)chosen.Quality].Salvage} iron",
+            Button(685, 410, 450, $"Salvage permanently    /    +{ItemCatalog.Qualities[(int)chosen.Quality].Salvage} iron",
                 () => Change(pack.Salvage(_selected, chosen), "Salvaged"));
         }
     }

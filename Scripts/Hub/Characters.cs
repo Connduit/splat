@@ -40,7 +40,7 @@ public partial class GameShell
         Text(60,36,"CHOOSE YOUR CLASS",28,"f1cf8f");
         var name = new LineEdit { Position = new(60,98), Size = new(360,44), MaxLength = 24,
             Text = value, PlaceholderText = "Character name" };
-        _panel.AddChild(name);
+        _content.AddChild(name);
         int row = 0;
         foreach (var entry in Calling.All)
             Button(60,175+row++*64,360,$"{entry.Name}    /    {entry.Resource.Name}",
@@ -52,7 +52,7 @@ public partial class GameShell
         var r = c.Resource;
         var portrait = new TextureRect { Position = new(1100,40), Size = new(96,120),
             Texture = new AtlasTexture { Atlas = Art.Actors, Region = new(c.Portrait*32,0,32,40) } };
-        _panel.AddChild(portrait);
+        _content.AddChild(portrait);
         Text(495,48,c.Name,32,"f1cf8f");
         Text(495,105,c.Description,19);
         Text(495,166,$"Health {300+g[GearStat.Health]}     Armor {25+g[GearStat.Armor]}     Innate {c.Innate}",19,"8de6d0");
@@ -94,7 +94,7 @@ public partial class GameShell
                 () => Change(h.ChoosePath(p.Id,h.Path != null)),available,selected:primary || secondary,glyph:p.Icon);
             var description = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart,
                 Position = new(x,233), Size = new(370,80), Text = p.Effect };
-            _panel.AddChild(description);
+            _content.AddChild(description);
             description.Size = new(370,80);
             Text(x,312,"Innate   " + p.Innate,16,"8de6d0");
             int row = 0;

@@ -11,7 +11,9 @@ public partial class GameShell : Node
     private readonly Sound _sound = new();
     private readonly ConfigFile _preferences = new();
     private readonly CanvasLayer _ui = new() { Layer = 15 };
-    private readonly ColorRect _panel = new() { Size = new(1280,720), Color = new Color("101728fa") };
+    private readonly ColorRect _panel = new() { Color = new Color("080c16b8"), MouseFilter = Control.MouseFilterEnum.Stop };
+    private Control _content = null!;
+    private Panel? _window;
     private readonly Label _hint = new() { Position = new(32, 23) };
     private Haven? _haven;
     private SurvivalMode? _mode;
@@ -22,6 +24,7 @@ public partial class GameShell : Node
     private int _seed;
     private Key _page;
     private Action? _settingsBack;
+    private bool _pauseMenuOpen;
     public bool IsSettingsOpen => _settingsBack != null && _panel.Visible;
 
     public override void _Ready()
@@ -55,12 +58,36 @@ public partial class GameShell : Node
             _message = "Could not save settings";
     }
 
-    private void Clear()
+    // All in-game menus are compact, centered dialogs. Their authored 1280x720
+    // layout is scaled uniformly into the frame, preserving spacing at every resolution.
+    private void Clear(bool modal = true)
     {
         foreach (var child in _panel.GetChildren())
         {
             _panel.RemoveChild(child);
             child.QueueFree();
+        }
+        _panel.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        _panel.Color = modal ? new Color("080c16b8") : new Color("101728fa");
+        _window = null;
+        _content = new Control { Size = new(1280, 720), MouseFilter = Control.MouseFilterEnum.Pass };
+        if (modal)
+        {
+            _window = new Panel
+            {
+                Position = new(100, 55), Size = new(1080, 610), Theme = Art.InterfaceTheme,
+                MouseFilter = Control.MouseFilterEnum.Stop, ClipContents = true
+            };
+            _window.AddThemeStyleboxOverride("panel", Art.Frame("111925f5", "806b50"));
+            _content.Position = new(2, 2);
+            _content.Scale = new(.84f, .84f);
+            _window.AddChild(_content);
+            _panel.AddChild(_window);
+        }
+        else
+        {
+            _content.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+            _panel.AddChild(_content);
         }
         _panel.Show();
         GetTree().Paused = true;
@@ -70,7 +97,19 @@ public partial class GameShell : Node
     {
         var label = new Label { Position = new(x,y), Text = value, Modulate = new Color(tint) };
         label.AddThemeFontSizeOverride("font_size", size);
-        _panel.AddChild(label);
+        _content.AddChild(label);
+    }
+
+    private void CenterText(int x, int y, int width, string value, int size = 18, string tint = "d7e3f6")
+    {
+        var label = new Label
+        {
+            Position = new(x, y), Size = new(width, size + 14), Text = value,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center, Modulate = new Color(tint)
+        };
+        label.AddThemeFontSizeOverride("font_size", size);
+        _content.AddChild(label);
     }
 
     private PanelContainer Surface(int x, int y, int width, int height)
@@ -81,7 +120,7 @@ public partial class GameShell : Node
             MouseFilter = Control.MouseFilterEnum.Ignore
         };
         surface.AddThemeStyleboxOverride("panel", Art.Frame("111925ed", "554a3d"));
-        _panel.AddChild(surface);
+        _content.AddChild(surface);
         return surface;
     }
 
@@ -92,16 +131,19 @@ public partial class GameShell : Node
             FocusMode = Control.FocusModeEnum.None, ClipText = true,
             TooltipText = item == null ? "" : InventoryView.Describe(item) };
         b.AddThemeFontSizeOverride("font_size", 16);
+        b.Alignment = HorizontalAlignment.Center;
         b.AddThemeColorOverride("font_color", item == null ? Colors.AliceBlue : LootView.Tint(item));
         Art.Dress(b, selected, item != null ? Art.Icon(Art.Glyph(item.Definition.Id)) : glyph >= 0 ? Art.Icon(glyph) : null);
         b.Pressed += () => Sound.Play(Cue.Click);
         b.Pressed += () => Callable.From(() => { if (IsInstanceValid(b) && b.IsInsideTree()) action(); }).CallDeferred();
-        _panel.AddChild(b);
+        _content.AddChild(b);
     }
 
     private void MainMenu()
     {
-        Clear();
+        _pauseMenuOpen = false;
+        _settingsBack = null;
+        Clear(modal: false);
         _hint.Hide();
         _store = new ProfileStore(Path.Combine(_directory, $"slot-{_slot}"));
         var mural = new Control { MouseFilter = Control.MouseFilterEnum.Ignore };
@@ -119,7 +161,7 @@ public partial class GameShell : Node
                 mural.DrawTextureRect(Art.Icon(23),new(p+new Vector2(-24,-227),new Vector2(48,48)),false);
             }
         };
-        _panel.AddChild(mural);
+        _content.AddChild(mural);
         Surface(405, 175, 470, 365);
         Text(440, 58, "S P L A T", 50, "f1cf8f");
         Text(440, 139, "THE WAYFARER'S REST", 19, "8de6d0");
@@ -211,11 +253,59 @@ public partial class GameShell : Node
 
     private void Resume()
     {
+        _pauseMenuOpen = false;
+        _settingsBack = null;
         _panel.Hide();
         _hint.Show();
         GetTree().Paused = false;
         _page = Key.None;
         RefreshActor();
+    }
+
+    private void PauseMenu()
+    {
+        if (_haven == null) return;
+        _pauseMenuOpen = true;
+        _hint.Hide();
+        Clear();
+        CenterText(300, 112, 680, "PAUSED", 36, "f1cf8f");
+        CenterText(300, 166, 680, "Your adventure is paused.", 18, "aab8ca");
+        Button(440, 238, 400, "Resume", Resume);
+        Button(440, 294, 400, "Settings", () => OpenSettings(PauseMenu));
+        Button(440, 350, 400, "Return to Main Menu", ConfirmMainMenu);
+        CenterText(340, 424, 600, "Your progress is saved automatically.", 14, "b5a18b");
+    }
+
+    private void ConfirmMainMenu()
+    {
+        _pauseMenuOpen = true;
+        Clear();
+        CenterText(270, 160, 740, "RETURN TO MAIN MENU?", 30, "f1cf8f");
+        CenterText(270, 218, 740, "You can continue from your latest saved progress.", 17);
+        Button(440, 300, 400, "Yes, Return to Main Menu", LeaveToMainMenu);
+        Button(440, 356, 400, "Cancel", PauseMenu);
+    }
+
+    public void LeaveToMainMenu()
+    {
+        // A run is intentionally not committed here; the last hub save remains authoritative.
+        if (_haven != null && !Save())
+        {
+            _message = "Could not save. " + _store.Error;
+            PauseMenu();
+            return;
+        }
+        if (_mode != null)
+        {
+            RemoveChild(_mode);
+            _mode.QueueFree();
+            _mode = null;
+        }
+        LeaveHub();
+        _settingsBack = null;
+        _pauseMenuOpen = false;
+        _message = "";
+        MainMenu();
     }
 
     public void RefreshActor()
@@ -260,10 +350,30 @@ public partial class GameShell : Node
             return;
         }
         if (_capture != null && input is InputEventKey { Pressed: true, Echo: false } pressed) { Capture(pressed); return; }
-        if (_haven == null || input is not InputEventKey { Pressed: true, Echo: false } key) return;
+        if (input is not InputEventKey { Pressed: true, Echo: false } key) return;
+        if (_haven != null && key.Keycode == Key.Escape)
+        {
+            var inventory = _haven.GetChildren().OfType<InventoryView>().FirstOrDefault();
+            if (inventory?.CloseFromEscape() == true)
+            {
+                GetViewport().SetInputAsHandled();
+                return;
+            }
+        }
+        if (_haven == null) return;
         if (_panel.Visible)
         {
-            if (key.Keycode == Key.Escape) { Resume(); GetViewport().SetInputAsHandled(); }
+            if (key.Keycode == Key.Escape)
+            {
+                // Escape unwinds the topmost UI layer first. Settings returns to
+                // its caller; any open service/dialog closes; the pause dialog
+                // itself resumes gameplay.
+                if (_settingsBack != null) BackFromSettings();
+                else if (_page != Key.None) Resume();
+                else if (_pauseMenuOpen) Resume();
+                else PauseMenu();
+                GetViewport().SetInputAsHandled();
+            }
             return;
         }
         if (GetTree().Paused) return;
@@ -273,9 +383,7 @@ public partial class GameShell : Node
         if (page == Key.Escape)
         {
             if (!Save()) return;
-            LeaveHub();
-            _message = "";
-            MainMenu();
+            PauseMenu();
         }
         else if (page is Key.G or Key.B or Key.M or Key.C or Key.K or Key.J ||
             (OS.IsDebugBuild() && key.CtrlPressed && page == Key.P))

@@ -19,6 +19,13 @@ public sealed record Stock(GearSlot Slot, GearAttribute Attribute = GearAttribut
         _ => $"{Attribute}{Slot}"
     };
 
+    public static Stock FromGear(Gear item) => Crafting.Base(item.Slot) switch
+    {
+        GearSlot.Weapon => new(GearSlot.Weapon, Weapon: item.Weapon, TwoHanded: item.TwoHanded),
+        GearSlot.Flask => new(GearSlot.Flask, Flask: item.Flask),
+        var slot => new(slot, item.Attribute ?? GearAttribute.Str, Active: item.ActiveTrinket)
+    };
+
     public int Price => Slot switch
     {
         GearSlot.Trinket when Active => 45,

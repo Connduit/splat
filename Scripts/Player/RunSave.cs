@@ -54,7 +54,7 @@ internal sealed record BuildSave(int Level, int Experience, int[] Passives, Save
     Dictionary<GearSlot,WornSave> Equipped, Dictionary<GearSlot,SavedGear> Reserve, bool SecondSet,
     Dictionary<Currency,int> Funds, Dictionary<Currency,int> Stored,
     SavedGem[] Gems, Skill?[] Bar, Dictionary<Skill,double> Timers, SavedGem[]? StoredGems = null,
-    Atlas PlannedAtlas = 0, Atlas ActiveAtlas = 0, string[]? SoldBases = null, WorldBuff Buffs = 0, double[]? TrinketTimers = null, Skill[]? EnabledAuras = null);
+    Atlas PlannedAtlas = 0, Atlas ActiveAtlas = 0, string[]? SoldBases = null, WorldBuff Buffs = 0, double[]? TrinketTimers = null, Skill[]? EnabledAuras = null, string[]? KnownBases = null);
 
 public sealed partial class CharacterBuild
 {
@@ -73,7 +73,7 @@ public sealed partial class CharacterBuild
             gems.Select(SavedGem.From).ToArray(), Enumerable.Range(0, SkillBook.SlotCount).Select(i => Skills[i]).ToArray(),
             Enum.GetValues<Skill>().Where(Skills.Known).ToDictionary(s => s, Skills.Remaining),
             _storedGems.Select(SavedGem.From).ToArray(), PlannedAtlas, ActiveAtlas, _sold.ToArray(), Buffs, _trinketTimers.ToArray(),
-            SkillBook.SortedSkills.Where(Skills.AuraEnabled).ToArray());
+            SkillBook.SortedSkills.Where(Skills.AuraEnabled).ToArray(), _knownBases.ToArray());
     }
 
     // Called once on a freshly configured player before the HUD is bound.
@@ -139,6 +139,14 @@ public sealed partial class CharacterBuild
                 if (BagFull && _stash.Count < StashCapacity) _stash.Add(item);
                 else _items.Add(item);
             }
+        }
+        _knownBases.Clear();
+        if (state.KnownBases != null) _knownBases.UnionWith(state.KnownBases);
+        else
+        {
+            // Legacy saves have no discovery history. Recognize identified catalog gear.
+            foreach (var item in _items.Concat(_stash).Concat(_equipped.Values).Concat(_reserve.Values))
+                if (item.Dawnforged || item.Name == Stock.FromGear(item).Preview(1).Name) Discover(item);
         }
         Skills.RestoreAuras(state.EnabledAuras ?? []);
         Skills.RestoreBar(state.Bar.Select(s => s.HasValue && Skills.Source(s.Value) == null ? null : s).ToArray(), state.Timers);

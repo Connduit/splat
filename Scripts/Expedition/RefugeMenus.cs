@@ -1,6 +1,5 @@
 using Godot;
 using System;
-using System.Linq;
 
 namespace Expedition;
 
@@ -99,11 +98,11 @@ public partial class Refuge
             icon.MouseDefaultCursorShape = Control.CursorShape.Arrow;
             icon.TooltipText = gear.Details;
         }
-        foreach (var stack in run.Orbs.GroupBy(orb => orb))
+        foreach (var (currency, count) in run.CurrencyDrops)
         {
             var icon = Icon();
-            icon.DisplayStack(Enum.Parse<Currency>(stack.Key.ToString()), stack.Count());
-            icon.TooltipText += "\n" + Crafting.OrbEffect(stack.Key);
+            icon.DisplayStack(currency, count);
+            if (icon.StackOrb is Orb orb) icon.TooltipText += "\n" + Crafting.OrbEffect(orb);
         }
         foreach (var relic in run.Loot)
         {

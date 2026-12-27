@@ -226,6 +226,39 @@ public partial class ExpeditionTest : Node
         var unique = Relic.Make(rng, 8, true);
         Check(new Profile { XP = 52 }.OnDeath().XP == 49, "Death penalty");
         Check(new Profile { XP = 31 }.OnDeath().OnDeath().XP == 30, "Level floor");
+        var currency = new Journey(7, Route.Vigil);
+        var rolls = new Random(152);
+        for (int i = 0; i < 100000; i++) currency.RollCurrency(rolls, Kind.Shade, Difficulty.Normal, Atlas.None);
+        var drops = currency.CurrencyDrops;
+        Check(drops[Currency.AlterationShard] > drops[Currency.ChaosShard] &&
+            drops[Currency.Transmutation] > drops[Currency.Alteration] && drops[Currency.Alteration] > drops[Currency.Alchemy] &&
+            drops[Currency.Alchemy] > drops[Currency.Chaos] && drops[Currency.Chaos] > drops[Currency.Regal], "Currency weights");
+        int full = drops.Where(p => p.Key is not (Currency.AlterationShard or Currency.ChaosShard)).Sum(p => p.Value);
+        Check(full is > 850 and < 1150, "Shade orb rate");
+        var crafter = new CharacterBuild();
+        crafter.SyncExpedition(1, 0, 0, false, Attributes.For(Archetype.Warrior));
+        crafter.ChangeCurrency(Currency.Gold, 80);
+        crafter.ChangeCurrency(Currency.Iron, 10);
+        var sword = Stock.Blade.Roll(1, rng);
+        sword.Identified = false;
+        Check(crafter.Pickup(sword) && !crafter.Buy(Stock.Blade) &&
+            crafter.Craft(GearSlot.Weapon, Quality.Common) == null &&
+            crafter.Gold == 80 && crafter.Materials.Iron == 10, "Locked transactions spent funds");
+        crafter.ChangeCurrency(Currency.Scroll, 1);
+        Check(crafter.Identify(sword) && crafter.Buy(Stock.Blade) && !crafter.Buy(Stock.Greatsword) &&
+            crafter.Craft(GearSlot.Weapon, Quality.Common) != null, "Weapon discovery");
+        var boots = new Stock(GearSlot.Boots, GearAttribute.Dex);
+        var pair = boots.Roll(1, rng);
+        pair.Identified = false;
+        Check(crafter.Pickup(pair) && crafter.IdentifyAllAtForge() == 1, "Bram identification");
+        var flask = new Stock(GearSlot.Flask, Flask: FlaskKind.Life);
+        crafter.Discover(flask.Preview(1));
+        Check(crafter.Craft(GearSlot.Flask, Quality.Common)?.Flask == FlaskKind.Life, "Locked flask roll");
+        var resumed = new CharacterBuild();
+        resumed.Restore(crafter.Capture());
+        resumed.SyncExpedition(1, 0, 0, false, Attributes.For(Archetype.Warrior));
+        Check(resumed.KnownBase(boots) && resumed.KnownBase(Stock.Blade) &&
+            !resumed.KnownBase(new Stock(GearSlot.Boots)) && !resumed.KnownBase(Stock.Greatsword), "Saved discoveries");
         var pending = new Journey(5, Route.Vigil) { Gold = 55, Kills = 12 };
         pending.Loot.Add(unique);
         var hero = new Profile { XP = 22 };
@@ -238,7 +271,8 @@ public partial class ExpeditionTest : Node
         var loaded = Profile.Load(path);
         Check(loaded.Extract(pending) == loaded && loaded.Gold == 55 && loaded.Maps, "Replay receipt");
         Check(loaded.Stats == hero.Stats && loaded.XP == 30 && loaded.Level == 2 && loaded.Mastery == 1 && loaded.Weapon == unique, "Profile");
-        var stored = loaded.Move(unique.Id, true).Forge(rng);
+        Check(loaded.Forge(rng) == loaded && loaded.Buy(Relic.Make(rng, 1)) == loaded, "Unique unlock leaked");
+        var stored = (loaded.Move(unique.Id, true) with { WandDiscovered = true }).Forge(rng);
         Check(stored.Gold == 30 && stored.Damage == 19 && stored.Bank.Single() == unique, "Bank and forge");
         stored = stored with { Equipped = stored.Pack.Single().Id };
         Check(stored.Damage == 19 + stored.Weapon!.Roll.Value, "Rolled equip");

@@ -169,6 +169,8 @@ public partial class Refuge : Node
     private void Shop(bool sell)
     {
         ServiceScreen(sell ? "Mara   /   Trade" : "Bram   /   Forge");
+        if (!_hero.KnowsWand)
+            Text("Extract a Cinder wand to unlock buying and forging it.", 115, 100, 16, Gold);
         if (sell)
         {
             var offer = _stock!;
@@ -177,12 +179,12 @@ public partial class Refuge : Node
             {
                 _stock = Relic.Make(Random.Shared, _hero.Level);
                 Shop(true);
-            }), true).Disabled = _hero.Gold < Profile.Price(offer);
+            }), true).Disabled = !_hero.KnowsWand || _hero.Gold < Profile.Price(offer);
         }
         else
         {
-            Button("Forge a wand   ·   25 gold", 115, 130, 500, () => Commit(_hero.Forge(Random.Shared), () => Shop(false)), true).Disabled = _hero.Gold < 25;
-            Button("Forge a wand   ·   3 shards", 650, 130, 500, () => Commit(_hero.Forge(Random.Shared, true), () => Shop(false))).Disabled = _hero.Shards < 3;
+            Button("Forge a wand   ·   25 gold", 115, 130, 500, () => Commit(_hero.Forge(Random.Shared), () => Shop(false)), true).Disabled = !_hero.KnowsWand || _hero.Gold < 25;
+            Button("Forge a wand   ·   3 shards", 650, 130, 500, () => Commit(_hero.Forge(Random.Shared, true), () => Shop(false))).Disabled = !_hero.KnowsWand || _hero.Shards < 3;
         }
         Text(sell ? "SELL FROM PACK" : "RECYCLE FROM PACK", 115, 218, 16, Gold);
         Text("Equipped and socketed gear is protected.", 465, 218, 16);
@@ -473,7 +475,9 @@ public partial class Refuge : Node
         var next = _hero.Extract(r);
         int earned = next.XP - _hero.XP;
         foreach (var gear in r.Gear) if (!Build.Pickup(gear)) break;
-        foreach (var orb in r.Orbs) Build.CollectOrb(orb);
+        bool overflow = false;
+        foreach (var (currency, count) in r.CurrencyDrops)
+            if (!Build.CollectCurrency(currency, count)) overflow = true;
         Build.Skills.AwardExperience(r.Kills * 10);
         int gearCount = r.Loot.Count + r.Gear.Count;
         if (!Build.BagFull && Build.Store(Build.GuardianDrop(next.Level))) gearCount++;
@@ -483,7 +487,8 @@ public partial class Refuge : Node
             Box(286, 200, 708, 315);
             Text("Extraction secured", 331, 237, 34, Gold);
             Text($"+{r.Gold} gold     •     +{gearCount} gear     •     +{earned} XP     •     +1 mastery", 331, 311, 20, Ice);
-            Text(r.Route == Route.Vigil ? "Eclipse maps available at the Refuge." : "Your rewards are safe.", 331, 358);
+            Text(r.Route == Route.Vigil ? "Eclipse maps available at the Refuge." : "Your rewards are safe.", 331, 350);
+            if (overflow) Text("Excess currency went to your chest.", 331, 378, 16, Ice);
             Button("Return to refuge", 331, 414, 610, Town, true);
         });
     }

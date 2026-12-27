@@ -60,7 +60,10 @@ public partial class ExpeditionMenuTest : Node
                 case 2: Click("Continue"); break;
                 case 3:
                     if (Find<Hideout>().Player.GetNode<Camera2D>("Camera2D").Zoom.X != 1.25f) throw new Exception("Zoom");
-                    Talk("Mara"); Click("Gems"); break;
+                    Talk("Mara");
+                    if (Find<ServicePanel>().FindChild("BuyBlade", true, false) is not Button { Disabled: true })
+                        throw new Exception("Starter gear unlocked Mara");
+                    Click("Gems"); break;
                 case 4: Click("LearnFrost"); break;
                 case 5: Click("Sell"); break;
                 case 6: Click("Leave"); break;

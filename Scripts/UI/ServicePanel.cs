@@ -257,10 +257,10 @@ public partial class ServicePanel : ColorRect
                         {
                             if (Build.CraftSet(slot, stat)) Refresh("Dawnforged piece crafted.");
                         });
-                        button.Text = _vault.Unlocked(slot) ? $"{stat.ToString().ToUpperInvariant()} · {Crafting.Name(slot, stat)}" : "Locked";
+                        button.Text = Build.SetKnown(slot, stat) ? $"{stat.ToString().ToUpperInvariant()} · {Crafting.Name(slot, stat)}" : "Locked";
                         button.AddThemeFontSizeOverride("font_size", 14);
                         button.Modulate = SupportGrid.Tint(stat);
-                        button.Disabled = !_vault.Unlocked(slot) || Build.BagFull || !Build.Supplies.Covers(CharacterBuild.SetCost);
+                        button.Disabled = !Build.SetKnown(slot, stat) || Build.BagFull || !Build.Supplies.Covers(CharacterBuild.SetCost);
                     }
                 }
                 return;
@@ -298,11 +298,17 @@ public partial class ServicePanel : ColorRect
                 else _message.Text = Build.Funds < stock.Price ? "Not enough gold." : "Backpack full.";
             });
             AddIcon(buy, item.Slot, item);
+            buy.Disabled = !Build.KnownBase(stock);
             string title = item.Slot is GearSlot.Flask or GearSlot.Trinket ? item.Name : item.TypeLabel;
             if (item.Slot == GearSlot.Armor) title += " · " + item.Name.Split(' ')[^1];
             buy.Text = $"{title}\n{item.Requirements} · {stock.Price} gold";
             buy.AddThemeFontSizeOverride("font_size", 13);
             buy.TooltipText = (item.ActiveTrinket ? "Activatable trinket\n" : "") + $"{item.Name} · {item.TypeLabel}\n{item.Requirements} · {stock.Price} gold\nRarity and modifiers revealed on purchase.";
+            if (buy.Disabled)
+            {
+                buy.Text = $"{title}\nLocked";
+                buy.TooltipText = $"Find and identify {item.Name} to unlock this base.";
+            }
         }
         var refill = ActionButton(_page, "BuyRefill", 35, 390, 220, () =>
         {
@@ -638,7 +644,15 @@ public partial class ServicePanel : ColorRect
                 $"{Crafting.Name(slot, _attribute)}\n{Crafting.Label(slot)}";
             if (preview == null && Gear.Scales(slot)) button.Text += $" · {_attribute.ToString().ToUpperInvariant()}";
             button.AddThemeFontSizeOverride("font_size", 14);
-            button.Disabled = !Build.Supplies.Covers(cost) || Build.BagFull;
+            bool locked = !Build.RecipeKnown(slot, _attribute, twoHanded, weapon);
+            button.Disabled = locked || !Build.Supplies.Covers(cost) || Build.BagFull;
+            if (locked)
+            {
+                button.Text = button.Text.Split('\n')[0] + "\nLocked";
+                button.TooltipText = "Find and identify this base to unlock crafting.";
+            }
+            if (slot == GearSlot.Flask && Build.ExpeditionMode)
+                button.TooltipText = "Crafts only flask types you have found and identified.";
         }
         if (Build.BagFull) _message.Text = "Backpack full. New items need a free slot.";
         else if (!Build.Supplies.Covers(cost) && _message.Text == "") _message.Text = "Recycle common gear for iron. Refine iron into dust.";

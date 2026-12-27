@@ -16,6 +16,8 @@ Each character starts with two class weapons, two body armors (Ring mail and Sco
 
 Walk near monster drops to collect them and extract to keep them. In the Refuge, Mara sells gear at your level. Her previews hide the modifiers and rarity. Purchases roll 80% Magic and 20% Rare. Bram crafts equipment and recycles unwanted gear.
 
+Mara and Bram unlock bases per character. A common drop unlocks its base when it appears. Extract unidentified drops and use a scroll or Bram’s **Identify All**. A base stays unlocked after selling or recycling the item. Weapon handedness, gear attribute, flask type and active trinkets have separate unlocks. Rarity and level do not affect discovery. Starter items do not count.
+
 ### Weapons and shields
 
 One-handed weapons have **3 sockets** each and can be dual wielded. Two-handed weapons have **6 sockets** and occupy both hands. Weapons and shields require the listed attribute at item level plus 9 points.
@@ -42,7 +44,7 @@ Strength bases grant armor, Dexterity bases grant evasion and Intelligence bases
 | Belt | Hide belt | 0 |
 | Ring (two slots) | Rune ring | 0 |
 
-**Dawnforged set.** A successful extraction with bag space awards a rare set piece. The set uses the helmet, body and boots bases above with the Dawnforged prefix. Each unlocked slot can be crafted at Bram for 20 iron and 10 dust. Two pieces grant +5 armor. Three also grant +10 physical and spell damage.
+**Dawnforged set.** A successful extraction with bag space awards a rare set piece. The set uses the helmet, body and boots bases above with the Dawnforged prefix. Each discovered slot and attribute combination can be crafted at Bram for 20 iron and 10 dust. Two pieces grant +5 armor. Three also grant +10 physical and spell damage.
 
 ### Trinkets and flasks
 
@@ -80,7 +82,17 @@ Gold pays for purchases and services. Bram uses iron and dust for crafting. An i
 
 At **Bram → Craft**, refine 2 iron into 1 dust. Every 20 matching shards in your backpack automatically form an Alteration or Chaos orb. Each shard type takes one backpack slot and can be stored in the chest or bank.
 
-Monsters can also award orbs on extraction. Right-click an orb in inventory, then left-click eligible unequipped gear.
+Portal currency is secured on extraction. Excess stacks go to your chest. The following are original tuning values for Normal difficulty.
+
+| Enemy | Shard stack | Whole orb |
+| --- | --- | --- |
+| Shade | 8% (1–3) | 1% |
+| Hexer | 16% (1–3) | 3% |
+| Warden | 75% (4–8) | 25% |
+
+Shard stacks are 90% Alteration and 10% Chaos. Whole orbs are 50% Transmutation, 30% Alteration, 12% Alchemy, 6% Chaos and 2% Regal. Each difficulty step and Eclipse add one percentage point to orb chance and two to non-boss shard chance. Wardens always drop currency. Regicide guarantees a whole orb from the Warden.
+
+Right-click an orb in inventory, then left-click eligible unequipped gear.
 
 | Orb | Effect |
 | --- | --- |
@@ -94,8 +106,8 @@ Monsters can also award orbs on extraction. Right-click an orb in inventory, the
 
 The **Expedition relics** menus at Mara, Bram and the chest manage a separate wand slot. The Apprentice focus is the fallback when this slot is empty. Relics can drop from monsters and are secured at extraction.
 
-- **Cinder wand** adds rolled spell damage.
-- **Twin Sun** is a unique boss drop that also adds one extra projectile to your manual attack.
+- **Cinder wand** adds rolled spell damage. Extract one to unlock buying and forging more.
+- **Twin Sun** is a unique boss drop that adds 100% basic attack damage.
 - **Shards** come from salvaging relics. A Cinder wand yields one and Twin Sun yields two. Forge a wand for 3 shards or 25 gold.
 
 A relic can link one of Faster Casting or Spell Power through its own menu. Remove the link and unequip the wand before salvaging it.

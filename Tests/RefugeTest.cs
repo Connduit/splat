@@ -119,7 +119,8 @@ public partial class RefugeTest : Node
                     fight.Run.Choose(Gift.Ember);
                     var drop = new Gear("Portal ring", GearSlot.Ring, new());
                     fight.Run.Gear.Add(drop);
-                    fight.Run.Orbs.Add(Orb.Chaos);
+                    fight.Run.CurrencyDrops[Currency.Chaos] = 1;
+                    fight.Run.CurrencyDrops[Currency.AlterationShard] = 20;
                     _game._UnhandledKeyInput(new InputEventKey { Keycode = Key.I, Pressed = true });
                     var loot = _game.FindChildren("RunLoot", owned: false).OfType<Panel>().Single(p => p.IsVisibleInTree());
                     var icons = loot.FindChildren("*", owned: false).OfType<ItemSocket>().ToArray();
@@ -137,7 +138,7 @@ public partial class RefugeTest : Node
                     break;
                 case 4: Press("Return to refuge"); break;
                 case 5:
-                    if (Profile.Load(_save).XP != 66 || !Find<Player>()!.Build.Items.Any(i => i.Name == "Portal ring"))
+                    if (Find<Player>()!.Build.Count(Orb.Alteration) != 1 || Profile.Load(_save).XP != 66 || !Find<Player>()!.Build.Items.Any(i => i.Name == "Portal ring"))
                         throw new InvalidOperationException("Lost XP or loot after extraction");
                     if (Find<Hideout>()!.GetNode<Waygate>("Eclipse").Locked)
                         throw new InvalidOperationException("Map still locked");

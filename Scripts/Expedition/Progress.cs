@@ -30,7 +30,38 @@ public sealed class Journey(int seed, Route route)
     public readonly Route Route = route;
     public readonly int Rooms = route == Route.Vigil ? 1 : new Random(seed).Next(2, 5);
     public readonly List<Gear> Gear = [];
-    public readonly List<Orb> Orbs = [];
+    public readonly Dictionary<Currency, int> CurrencyDrops = new();
+
+    internal void RollCurrency(Random rng, Kind kind, Difficulty difficulty, Atlas atlas)
+    {
+        bool boss = kind == Kind.Warden;
+        int bonus = (int)difficulty + (Route == Route.Eclipse ? 1 : 0);
+        int orbChance = kind switch { Kind.Warden => 25, Kind.Hexer => 3, _ => 1 };
+        orbChance += bonus + atlas.Bonus(Atlas.Tribute, 5) + atlas.Bonus(Atlas.Crown, 15);
+        int roll = rng.Next(100);
+        Currency drop;
+        int amount = 1;
+        if (roll < orbChance || (boss && atlas.Has(Atlas.Regicide)))
+        {
+            drop = rng.Next(100) switch
+            {
+                < 50 => Currency.Transmutation,
+                < 80 => Currency.Alteration,
+                < 92 => Currency.Alchemy,
+                < 98 => Currency.Chaos,
+                _ => Currency.Regal
+            };
+        }
+        else
+        {
+            int shardChance = (kind == Kind.Hexer ? 16 : 8) + 2 * bonus;
+            if (!boss && roll >= orbChance + shardChance) return;
+            drop = rng.Next(100) < 90 ? Currency.AlterationShard : Currency.ChaosShard;
+            amount = boss ? rng.Next(4, 9) : rng.Next(1, 4);
+        }
+        CurrencyDrops[drop] = CurrencyDrops.GetValueOrDefault(drop) + amount;
+    }
+
     public int ExperienceBonus;
     public readonly List<Relic> Loot = [];
     public readonly Dictionary<Gift, int> Gifts = [];
@@ -125,6 +156,7 @@ public sealed record Profile
         return this with
         {
             Receipts = [.. Receipts, j.Id],
+            WandDiscovered = KnowsWand || j.Loot.Any(r => !r.Unique),
             Pack = [.. Pack, .. j.Loot],
             Gold = Gold + j.Gold,
             XP = WithExperience(j.RewardXP),
@@ -158,10 +190,12 @@ public sealed record Profile
         };
     }
 
+    public bool WandDiscovered { get; init; }
+    [JsonIgnore] public bool KnowsWand => WandDiscovered || Pack.Concat(Bank).Any(r => !r.Unique);
     public int Shards { get; init; }
     public Profile Forge(Random rng, bool useShards = false)
     {
-        if (useShards ? Shards < 3 : Gold < 25) return this;
+        if (!KnowsWand || (useShards ? Shards < 3 : Gold < 25)) return this;
         return this with
         {
             Gold = Gold - (useShards ? 0 : 25),
@@ -171,7 +205,7 @@ public sealed record Profile
     }
 
     public static int Price(Relic item) => item.Unique ? 20 : 9 + item.Roll.Value;
-    public Profile Buy(Relic item) => Gold < Price(item) || Pack.Concat(Bank).Any(x => x.Id == item.Id)
+    public Profile Buy(Relic item) => !KnowsWand || item.Unique || Gold < Price(item) || Pack.Concat(Bank).Any(x => x.Id == item.Id)
         ? this : this with { Gold = Gold - Price(item), Pack = [.. Pack, item] };
 
     public Profile Salvage(Guid id, bool sell)
@@ -181,6 +215,7 @@ public sealed record Profile
         return this with
         {
             Pack = Pack.Where(x => x.Id != id).ToArray(),
+            WandDiscovered = KnowsWand,
             Gold = Gold + (sell ? Price(item) / 2 : 0),
             Shards = Shards + (sell ? 0 : item.Unique ? 2 : 1)
         };

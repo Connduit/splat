@@ -195,6 +195,17 @@ public sealed partial class CharacterBuild
         return true;
     }
 
+    internal bool CollectCurrency(Currency kind, int count)
+    {
+        if (CanCarry(kind, count))
+        {
+            ChangeCurrency(kind, count);
+            return true;
+        }
+        _stored[kind] = Amount(kind, true) + count;
+        return false;
+    }
+
     public void MoveCurrency(Currency currency, bool deposit, int limit = int.MaxValue)
     {
         int count = Math.Min(limit, Amount(currency, !deposit));

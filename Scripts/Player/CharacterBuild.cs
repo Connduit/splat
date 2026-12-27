@@ -296,12 +296,17 @@ public sealed partial class CharacterBuild
             bool saved = Bank.Unlock(slot);
             Rewarded?.Invoke(saved ? $"Bram unlocked Dawnforged {slot}" : "Could not save set recipe");
         }
-        return SetItem(slot, (GearAttribute)random.Next(3), System.Math.Clamp(level, 1, MaxLevel));
+        var piece = SetItem(slot, (GearAttribute)random.Next(3), System.Math.Clamp(level, 1, MaxLevel));
+        Discover(piece);
+        return piece;
     }
+
+    public bool SetKnown(GearSlot slot, GearAttribute attribute) => Bank?.Unlocked(slot) == true &&
+        (!ExpeditionMode || _knownBases.Contains("Set:" + new Stock(slot, attribute).Id));
 
     public bool CraftSet(GearSlot slot, GearAttribute attribute)
     {
-        if (!SetSlots.Contains(slot) || Bank?.Unlocked(slot) != true || BagFull || !SpendMaterials(SetCost)) return false;
+        if (!SetSlots.Contains(slot) || !SetKnown(slot, attribute) || BagFull || !SpendMaterials(SetCost)) return false;
         _items.Add(SetItem(slot, attribute, Level));
         return true;
     }
@@ -572,9 +577,11 @@ public sealed partial class CharacterBuild
         {
             if (!Store(item)) return false;
             if (ActiveAtlas.Has(Atlas.Insight)) item.Identified = true;
+            Discover(item);
             return true;
         }
         item.Identified = true;
+        Discover(item);
         item.Slot = Target(item);
         _equipped.Add(item.Slot, item);
         Recalculate();
@@ -620,6 +627,28 @@ public sealed partial class CharacterBuild
 
     public const int RefreshPrice = 5;
     private readonly HashSet<string> _sold = new();
+    private readonly HashSet<string> _knownBases = new();
+
+    internal void Discover(Gear item)
+    {
+        if (!item.Identified) return;
+        var stock = Stock.FromGear(item);
+        _knownBases.Add((item.Dawnforged ? "Set:" : "") + stock.Id);
+    }
+
+    public bool KnownBase(Stock stock) => !ExpeditionMode || _knownBases.Contains(stock.Id);
+
+    private FlaskKind[] KnownFlasks() => System.Enum.GetValues<FlaskKind>()
+        .Where(kind => KnownBase(new Stock(GearSlot.Flask, Flask: kind))).ToArray();
+
+    public bool RecipeKnown(GearSlot slot, GearAttribute attribute, bool twoHanded, WeaponType? weapon) =>
+        Crafting.Base(slot) switch
+        {
+            GearSlot.Weapon => KnownBase(new Stock(GearSlot.Weapon, Weapon: weapon ?? WeaponType.Sword, TwoHanded: twoHanded)),
+            GearSlot.Flask => KnownFlasks().Length > 0,
+            var kind => KnownBase(new Stock(kind, attribute))
+        };
+
     public bool HasSoldBases => _sold.Count > 0;
     public bool Available(Stock stock) => !_sold.Contains(stock.Id) &&
         Trade.Catalog.Values.Any(group => group.Contains(stock));
@@ -644,7 +673,7 @@ public sealed partial class CharacterBuild
 
     public bool Buy(Stock stock)
     {
-        if (!Available(stock) || BagFull || !SpendGold(stock.Price)) return false;
+        if (!KnownBase(stock) || !Available(stock) || BagFull || !SpendGold(stock.Price)) return false;
         var item = stock.Roll(Level, System.Random.Shared);
         _sold.Add(stock.Id);
         _items.Add(item);
@@ -699,6 +728,7 @@ public sealed partial class CharacterBuild
         {
             if (item.Identified) continue;
             item.Identified = true;
+            Discover(item);
             count++;
         }
         return count;
@@ -708,6 +738,7 @@ public sealed partial class CharacterBuild
     {
         if (item.Identified || Scrolls == 0 || !_items.Contains(item)) return false;
         item.Identified = true;
+        Discover(item);
         Scrolls--;
         return true;
     }
@@ -750,8 +781,14 @@ public sealed partial class CharacterBuild
     public Gear? Craft(GearSlot slot, Quality quality, bool twoHanded = false, GearAttribute attribute = GearAttribute.Str, WeaponType? weapon = null)
     {
         var cost = Crafting.Cost(quality);
-        if (BagFull || !SpendMaterials(cost)) return null;
-        var item = Crafting.Roll(slot, quality, System.Random.Shared, Level, twoHanded, attribute, weapon ?? WeaponType.Sword);
+        if (!RecipeKnown(slot, attribute, twoHanded, weapon) || BagFull || !SpendMaterials(cost)) return null;
+        FlaskKind? flask = null;
+        if (Crafting.Base(slot) == GearSlot.Flask)
+        {
+            var pool = KnownFlasks();
+            flask = pool[System.Random.Shared.Next(pool.Length)];
+        }
+        var item = Crafting.Roll(slot, quality, System.Random.Shared, Level, twoHanded, attribute, weapon ?? WeaponType.Sword, flask);
         _items.Add(item);
         return item;
     }

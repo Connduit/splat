@@ -322,12 +322,15 @@ public sealed partial class Battle
         if (_build == null) return;
         if (hit.Kind != Kind.Shade) Run.ExperienceBonus += 4 * Plan.Bonus(Atlas.Hunt, 20);
         if (_loot.Next(100) < Plan.Bonus(Atlas.Mint, 15)) Run.Gold++;
-        if (boss || _loot.Next(100) < 10 + Plan.Bonus(Atlas.Tribute, 5) + Plan.Bonus(Atlas.Crown, 15))
-            Run.Orbs.Add((Orb)_loot.Next(Enum.GetValues<Orb>().Length));
+        Run.RollCurrency(_loot, hit.Kind, Hero.Difficulty, Plan);
         _build.ChargeFlasks();
         Life.SetCurrent(Life.Current + _build.LifeOnKill);
         var gear = Loot.Roll((int)Hero.Difficulty, _loot, Hero.Level, Plan, boss).Item;
-        if (gear != null) GroundGear.Add((hit.Point, gear, .35f));
+        if (gear != null)
+        {
+            _build.Discover(gear);
+            GroundGear.Add((hit.Point, gear, .35f));
+        }
     }
 
     public bool UseGrid { get; init; } = true;

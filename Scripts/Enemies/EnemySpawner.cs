@@ -3,8 +3,9 @@ using System;
 
 public sealed class EnemySpawner(EnemySimulation simulation)
 {
-    private readonly Random _random = new(42);
+    private Random _random = new(42);
     private float _elapsed;
+    public void Seed(int seed) => _random = new(seed);
 
     public bool Continuous { get; set; }
     public float Interval { get; set; } = 1;

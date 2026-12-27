@@ -30,10 +30,10 @@ public sealed class CombatSystem(EnemySimulation enemies, CryptBounds bounds, Co
 
     public bool Visible(Vector2 from, Vector2 to) => bounds.Trace(from, to) >= 1;
 
-    public void Clear()
+    public void Clear(bool resetDamage = true)
     {
         _shots.Clear();
-        Dealt = 0;
+        if (resetDamage) Dealt = 0;
         _cooldown = 0;
     }
 

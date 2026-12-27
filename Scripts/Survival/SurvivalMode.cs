@@ -1,0 +1,218 @@
+using Godot;
+using System;
+using System.Linq;
+
+public partial class SurvivalMode : Node
+{
+    [Export] public int FixedSeed { get; set; }
+    [Export(PropertyHint.Range, "1,6,1")] public int ChoiceCount { get; set; } = 3;
+    [Export] public int InitialXp { get; set; } = 30;
+    [Export] public int XpGrowth { get; set; } = 15;
+    [Export] public float PickupRadius { get; set; } = 40;
+    [Export] public float AttractionRadius { get; set; } = 130;
+
+    private readonly PackedScene _scene = GD.Load<PackedScene>("res://Scenes/Environment/Crypt.tscn");
+    private Crypt _crypt = null!;
+    private EnemyArena _arena = null!;
+    public SurvivalRun Run { get; private set; } = null!;
+    private readonly Label _hud = new() { HorizontalAlignment = HorizontalAlignment.Center };
+    private readonly ColorRect _shade = new() { Color = new Color("090b18dd") };
+    private readonly VBoxContainer _menu = new();
+    private readonly Label _inspect = new() { HorizontalAlignment = HorizontalAlignment.Center };
+    private RunState? _shown;
+    private ulong _unlock;
+    private double _refresh;
+
+    public override void _Ready()
+    {
+        ProcessPhysicsPriority = 100;
+        var ui = new CanvasLayer { Layer = 10 };
+        AddChild(ui);
+        var bar = new PanelContainer { Position = new(300, 644), CustomMinimumSize = new(680, 64) };
+        ui.AddChild(bar);
+        bar.AddChild(_hud);
+        var details = new PanelContainer { Position = new(439, 20), CustomMinimumSize = new(400, 44), Visible = false };
+        ui.AddChild(details);
+        details.AddChild(_inspect);
+        _inspect.AddThemeFontSizeOverride("font_size", 13);
+        ui.AddChild(_shade);
+        _shade.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        var center = new CenterContainer();
+        _shade.AddChild(center);
+        center.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        center.AddChild(_menu);
+        _menu.AddThemeConstantOverride("separation", 12);
+        NewRun(false);
+    }
+
+    public void NewRun(bool start)
+    {
+        if (_crypt != null)
+        {
+            Run.Complete();
+            RemoveChild(_crypt);
+            _crypt.QueueFree();
+        }
+        _crypt = _scene.Instantiate<Crypt>();
+        _crypt.ProcessMode = ProcessModeEnum.Pausable;
+        AddChild(_crypt);
+        _arena = _crypt.GetNode<EnemyArena>("Enemies");
+        _arena.PrepareRun(FixedSeed == 0 ? Random.Shared.Next() : FixedSeed);
+        Run = _arena.Run!;
+        Run.ChoiceCount = Math.Clamp(ChoiceCount, 1, 6);
+        Run.BaseXp = Math.Max(1, InitialXp);
+        Run.Growth = Math.Max(0, XpGrowth);
+        Run.Drops.Radius = Math.Max(0, PickupRadius);
+        Run.Drops.Attraction = Math.Max(0, AttractionRadius);
+        if (start) Run.Start();
+        _inspect.GetParent<Control>().Hide();
+        _shown = null;
+        _unlock = 0;
+        Refresh();
+    }
+
+    public override void _PhysicsProcess(double delta)
+    {
+        _refresh -= delta;
+        if (_shown != Run.State || _refresh <= 0) Refresh();
+    }
+
+    private static string Clock(double seconds) => $"{(int)seconds / 60:00}:{(int)seconds % 60:00}";
+
+    private string Summary()
+    {
+        var upgrades = Run.Upgrades;
+        var lines = upgrades.History.Distinct().Select(u => $"{u.Name} ×{upgrades.Stacks(u)}");
+        return $"Seed {Run.Seed}   •   {upgrades.History.Count} upgrades\n" +
+            string.Join("\n", lines.Chunk(2).Select(pair => string.Join("    ", pair)));
+    }
+
+    private void Refresh()
+    {
+        _refresh = .15;
+        var director = Run.Director;
+        string objective = director.FinalPhase ? director.Slain ? "King slain" :
+            _arena.Simulation.TryGet(director.GuardianId, out var king) ? $"King HP {king.Body.Health}" : "Kill the King"
+            : "Survive";
+        _hud.Text = $"{Clock(director.Elapsed)} / {Clock(director.Duration)}    •    {director.Index + 1}  {director.Current.Name}    •    {objective}\n" +
+            $"Level {Run.Level}      XP {Run.Experience} / {Run.Required}      Kills {Run.Kills}      Upgrades {Run.Upgrades.History.Count}";
+        if (_inspect.GetParent<Control>().Visible)
+        {
+            var lines = Run.Upgrades.History.Distinct().Select(item =>
+                $"{item.Name} ×{Run.Upgrades.Stacks(item)}    {(item.Learn == null ? item.Description : item.Learn.Activation)}");
+            _inspect.Text = $"Seed {Run.Seed}   •   Level {Run.Level}\n" + string.Join("\n", lines);
+        }
+        if (_shown == Run.State) return;
+        _shown = Run.State;
+        GetTree().Paused = Run.State != RunState.Active;
+        _shade.Visible = GetTree().Paused;
+        foreach (var child in _menu.GetChildren())
+        {
+            _menu.RemoveChild(child);
+            child.QueueFree();
+        }
+        if (!_shade.Visible) return;
+        if (Run.State == RunState.Preparing)
+        {
+            Text("SPLAT    /    SURVIVAL", 36);
+            Text("Hold the crypt for ten minutes and defeat the Ash King.\nCollect green orbs to level up. Choose one upgrade per level.", 19);
+            Text("WASD move   •   Space dodge   •   Mouse attack   •   Z Fireball\nQ sword   E bow   R staff   •   Chain Lightning casts automatically", 16);
+            Button("Enter    Start run", Start);
+            Button("Y    Open training sandbox", Sandbox);
+        }
+        else if (Run.State == RunState.UpgradeSelection)
+        {
+            Text($"LEVEL {Run.Level}    /    CHOOSE ONE", 30);
+            Text($"{Run.Pending} {(Run.Pending == 1 ? "choice" : "choices")} remaining    •    Click or press a number", 17);
+            var offer = Run.Choices;
+            for (int i = 0; i < offer.Count; i++)
+            {
+                int index = i;
+                var item = offer[i];
+                Button($"{i + 1}    ◆    {item.Name}     /     {item.Rarity}     /     {Run.Upgrades.Stacks(item)} of {item.Limit}\n{item.Description}",
+                    () => Select(offer, index));
+            }
+        }
+        else
+        {
+            Text(Run.State == RunState.Victory ? "VICTORY" : "DEFEAT", 34);
+            Text($"{Clock(director.Elapsed)} survived    •    {Run.Kills} {(Run.Kills == 1 ? "kill" : "kills")}    •    Level {Run.Level}    •    {_arena.Combat.Dealt} damage", 18);
+            Text(Summary(), 16);
+            Button("Enter    Start another run", () => NewRun(true));
+            Button("Y    Open training sandbox", Sandbox);
+        }
+    }
+
+    private void Text(string text, int size)
+    {
+        var label = new Label { Text = text, HorizontalAlignment = HorizontalAlignment.Center };
+        label.AddThemeFontSizeOverride("font_size", size);
+        _menu.AddChild(label);
+    }
+
+    private void Button(string text, Action action)
+    {
+        var button = new Button { Text = text, CustomMinimumSize = new(650, 66), FocusMode = Control.FocusModeEnum.None };
+        button.Pressed += () => Callable.From(action).CallDeferred();
+        _menu.AddChild(button);
+    }
+
+    private void Start()
+    {
+        Run.Start();
+        Refresh();
+    }
+
+    private void Sandbox()
+    {
+        Run.Complete();
+        GetTree().Paused = false;
+        GetTree().ChangeSceneToPacked(_scene);
+    }
+
+    private void Select(System.Collections.Generic.IReadOnlyList<Upgrade> offer, int index)
+    {
+        if (Time.GetTicksMsec() < _unlock || !Run.Choose(offer, index)) return;
+        _unlock = Time.GetTicksMsec() + 200;
+        _shown = null;
+        Refresh();
+    }
+
+    public override void _Input(InputEvent input)
+    {
+        if (input is not InputEventKey { Pressed: true, Echo: false } key) return;
+        if (key.Keycode == Key.N) NewRun(true);
+        else if (Run.State == RunState.UpgradeSelection)
+            Select(Run.Choices, (int)key.Keycode - (int)Key.Key1);
+        else if (Run.State != RunState.Active)
+        {
+            if (key.Keycode == Key.Y) Sandbox();
+            else if (key.Keycode == Key.Enter)
+            {
+                if (Run.State == RunState.Preparing) Start();
+                else NewRun(true);
+            }
+        }
+        else
+        {
+            switch (key.Keycode)
+            {
+                case Key.O: Run.Grant(100); break;
+                case Key.Equal: Run.Grant(Run.Required - Run.Experience); break;
+                case Key.Bracketright: Run.Director.Skip(); break;
+                case Key.Backslash:
+                    if (_arena.Simulation.TryGet(Run.Director.GuardianId, out var guardian))
+                        _arena.Combat.Strike(guardian, new Damage(0, DamageType.Physical, guardian.Body.Maximum, 0, 1), Vector2.Zero);
+                    break;
+                case Key.End: Run.Finish(false); break;
+                case Key.Tab:
+                    var panel = _inspect.GetParent<Control>();
+                    panel.Visible = !panel.Visible;
+                    break;
+                default: return;
+            }
+            Refresh();
+        }
+        GetViewport().SetInputAsHandled();
+    }
+}

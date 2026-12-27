@@ -110,3 +110,35 @@ survivors. Immediate effects precede activation events. Projectile impacts
 may occur later. Rules run FIFO after combat with a per-rule time gate
 (default 100 ms, minimum 10 ms) reserved at enqueue. Flush cannot reenter.
 Events deeper than four reaction levels are suppressed. Venom uses 250 ms.
+
+## Survival ownership
+
+Scenes/Survival.tscn is the entry point. SurvivalMode stays active while the
+tree is paused and instantiates a pausable Crypt. Preparing, upgrade selection
+and results pause the tree. Only Active advances the run. Restart marks the
+previous run Completed, retains its outcome on that instance and replaces
+the entire Crypt, including player, timers, projectiles, skills and arena.
+The sandbox instantiates Crypt without a run.
+
+SurvivalRun owns the GUID, seed, XP, pending offers, outcome and run upgrades.
+EnemyArena listens to CombatSystem.HitResolved before batch removal to convert
+each lethal hit to a kill and one drop. ExperienceDrops uses value records,
+swap removal and one drawing node. At 1,024 drops new XP merges with the
+nearest orb. Attraction is optional. After combat, death takes priority over
+victory, then regeneration and collection. The XP loop carries overflow like
+the earlier CharacterBuild on main, without persistent character levels.
+
+RunUpgrades filters prerequisites, exclusions, slot availability, tags and
+stack limits before each weighted draw. Exhausted pools return fewer cards or
+resume if empty. A choice must match the current offer object. A short input
+guard and non-echo key presses protect successive offers. CharacterStats
+and SkillModifiers carry bonuses. Weapon copies are cached until equipment
+or upgrade count changes. Status duration and orbit count have separate tags.
+
+EncounterDirector uses the same bounded EnemySpawner as training. The last
+phase reserves space for the King and tracks his stable ID. Direct debug
+spawns can exceed a phase budget but never the simulation capacity. The
+Survival root exposes XP curve, choice count, pickup distances and FixedSeed.
+Nonzero seeds reproduce rolls with identical eligible pools and call order.
+Combat crits and weapon rolls still use Random.Shared, so this is not a
+deterministic replay system.

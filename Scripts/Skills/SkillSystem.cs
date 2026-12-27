@@ -12,10 +12,12 @@ public sealed class SkillSystem
     private readonly List<Field> _fields = new();
     private float _scan;
 
+    public SkillModifiers RunBonuses { get; set; }
     public SkillLoadout Slots { get; }
     public ResourcePool Mana { get; } = new(100);
     public float RegenPerSecond { get; set; } = 10;
     public bool Defeated => _player.Dead;
+    public bool Training { get; set; } = true;
     public bool Automatic { get; set; } = true;
     public bool Venom { get; set; }
     public SkillTriggers Triggers { get; } = new();
@@ -89,7 +91,7 @@ public sealed class SkillSystem
     }
 
     private StatusPayload Status(StatusDefinition status, SkillModifiers modifiers) =>
-        new(status, Payload(status.Type, status.Power, modifiers), status.Duration * (1 + modifiers.Duration));
+        new(status, Payload(status.Type, status.Power, modifiers), status.Duration * (1 + modifiers.Duration + modifiers.StatusDuration));
 
     private bool Nearest(Vector2 center, float range, out Enemy best)
     {
@@ -124,6 +126,17 @@ public sealed class SkillSystem
         if (!Mana.CanSpend(def.Cost)) return false;
         var effect = def.Effect;
         var mod = skill.Modifiers;
+        var bonus = RunBonuses.Compatible(def.Tags);
+        mod = mod with
+        {
+            Damage = mod.Damage + bonus.Damage,
+            CooldownReduction = Math.Min(.9f, mod.CooldownReduction + bonus.CooldownReduction),
+            Area = mod.Area + bonus.Area,
+            ExtraShots = mod.ExtraShots + bonus.ExtraShots,
+            ExtraChains = mod.ExtraChains + bonus.ExtraChains,
+            StatusDuration = mod.StatusDuration + bonus.StatusDuration
+        };
+        if (bonus.ExtraBlades > 0) effect = effect with { Count = effect.Count + bonus.ExtraBlades };
         float radius = effect.Radius * (1 + mod.Area);
         float range = effect.Kind == EffectKind.Pulse ? radius : def.Range;
         skill.Waiting = true;

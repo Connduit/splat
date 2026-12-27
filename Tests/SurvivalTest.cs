@@ -1,0 +1,138 @@
+using Godot;
+using System;
+using System.Linq;
+
+public partial class SurvivalTest : Node
+{
+    private SurvivalMode _mode = null!;
+    private SurvivalRun _old = null!;
+    private int _tick;
+    private double _pausedAt;
+
+    private static void Check(bool passed, string name)
+    {
+        if (!passed) throw new InvalidOperationException(name);
+    }
+
+    private void Press(Key key)
+    {
+        GetViewport().PushInput(new InputEventKey { Keycode = key, Pressed = true });
+        GetViewport().PushInput(new InputEventKey { Keycode = key });
+    }
+
+    public override void _Ready()
+    {
+        _mode = GD.Load<PackedScene>("res://Scenes/Survival.tscn").Instantiate<SurvivalMode>();
+        _mode.FixedSeed = 314;
+        AddChild(_mode);
+    }
+
+    public override void _PhysicsProcess(double delta)
+    {
+        try
+        {
+            var run = _mode.Run;
+            var arena = _mode.GetNode<EnemyArena>("Crypt/Enemies");
+            switch (_tick++)
+            {
+                case 0:
+                    Check(GetTree().Paused && run.State == RunState.Preparing, "preparing");
+                    CheckRules();
+                    Press(Key.Enter);
+                    break;
+                case 1:
+                    Check(run.State == RunState.Active && !GetTree().Paused, "start");
+                    arena.Skills.Automatic = false;
+                    Press(Key.O);
+                    _pausedAt = run.Director.Elapsed;
+                    Check(run.Pending == 2 && run.Level == 3 && run.Experience == 25, "overflow");
+                    break;
+                case 6:
+                    Check(GetTree().Paused && run.Director.Elapsed == _pausedAt, "simulation pause");
+                    var offer = run.Choices;
+                    Press(Key.Key1);
+                    Check(run.Pending == 1 && !run.Choose(offer, 0), "stale selection");
+                    Check(run.Choose(run.Choices, 0) && run.Upgrades.History.Count == 2, "second pick");
+                    break;
+                case 9:
+                    Check(!GetTree().Paused && run.Director.Elapsed > _pausedAt, "resume");
+                    run.Drops.Add(new(500, 0), 55);
+                    arena.Skills.TryCast(0, new(0, 96), Vector2.Right);
+                    _old = run;
+                    Press(Key.N);
+                    break;
+                case 10:
+                    Check(_old.State == RunState.Completed && _old.Id != run.Id && run.Level == 1 &&
+                        run.Upgrades.History.Count == 0 && run.Drops.Active.Count == 0 &&
+                        arena.Combat.Shots.Count == 0 && arena.Skills.Mana.Current == 100 &&
+                        arena.Skills.Slots[0]!.Remaining == 0 && arena.Simulation.Count <= 6, "restart");
+                    run.Director.Step(600, arena.Simulation, arena.Spawner, Vector2.Zero);
+                    Check(!run.Director.Won && run.Director.GuardianId > 0, "guardian required");
+                    Press(Key.Backslash);
+                    break;
+                case 12:
+                    Check(run.Outcome == RunState.Victory && GetTree().Paused, "victory");
+                    Press(Key.Enter);
+                    break;
+                case 13:
+                    _mode.GetNode<Player>("Crypt/Player").Body.Receive(new(99, DamageType.Fire, 999, 0, 1), 1);
+                    break;
+                case 15:
+                    Check(run.Outcome == RunState.Defeat && GetTree().Paused, "defeat");
+                    GD.Print("PASS survival, XP, offers, pause, restart, director, victory and defeat");
+                    GetTree().Quit();
+                    break;
+            }
+        }
+        catch (Exception e)
+        {
+            GD.PushError(e.ToString());
+            GetTree().Quit(1);
+        }
+    }
+
+    private static void CheckRules()
+    {
+        var drops = new ExperienceDrops();
+        drops.Add(new(100, 0), 5);
+        Check(drops.Collect(Vector2.Zero, .2f) == 0 && drops.Collect(Vector2.Zero, 0) == 5 &&
+            drops.Collect(Vector2.Zero, 1) == 0, "attraction and pickup once");
+        drops.Attraction = 0;
+        for (int i = 0; i < 1026; i++) drops.Add(new(60, 0), 1);
+        Check(drops.Collect(Vector2.Zero, 1) == 0 && drops.Active.Count == 1024 &&
+            drops.Collect(new(60, 0), 0) == 1026, "bounded consolidation");
+
+        var slots = new SkillLoadout();
+        slots.Equip(5, null);
+        var body = new Combatant(0, new(300, 240, 4, 1));
+        var upgrades = new RunUpgrades(42, body, slots, drops);
+        var seeded = new RunUpgrades(42, body, slots, drops);
+        var all = upgrades.Draw(100);
+        Check(all.SequenceEqual(seeded.Draw(100)) && all.Distinct().Count() == all.Count &&
+            all.Count < Upgrade.Pool.Count, "seed and eligibility");
+        Upgrade Find(string id) => Upgrade.Pool.Single(x => x.Id == id);
+        Check(!upgrades.Eligible(Find("blade")) && upgrades.Apply(Find("learn-orbit")) &&
+            upgrades.Apply(Find("blade")) && !upgrades.Eligible(Find("learn-orbit")), "learning and tags");
+        Check(!upgrades.Eligible(Find("glass")) && upgrades.Apply(Find("power")) &&
+            upgrades.Apply(Find("glass")) && upgrades.Apply(Find("guard")) &&
+            !upgrades.Eligible(Find("bastion")), "prerequisites and exclusions");
+        for (int i = 0; i < 5; i++) Check(upgrades.Apply(Find("life")), "life stack");
+        Check(!upgrades.Apply(Find("life")) && body.Maximum == 550, "stack limit");
+
+        var sim = new EnemySimulation(1000, new CryptBounds(10));
+        var director = new EncounterDirector(12, new("Hollow", 90, 30));
+        var spawner = new EnemySpawner(sim);
+        for (int second = 0; second < 600; second++)
+        {
+            director.Step(1, sim, spawner, Vector2.Zero);
+            Check(sim.Count <= director.Current.Limit, "phase cap");
+            if (second == 540)
+            {
+                Check(director.GuardianId != 0, "scheduled king");
+                director.Killed(director.GuardianId);
+                Check(!director.Won, "timer required");
+            }
+        }
+        Check(director.Won, "timer and kill");
+    }
+}

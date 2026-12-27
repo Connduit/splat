@@ -59,3 +59,28 @@ Venom trigger ignores poison crits to avoid self-refresh.
 The development boost adds 50% damage, 25% cooldown reduction, 25% radius,
 two projectiles, two chain targets and 50% duration where tags permit.
 These are examples for tuning. Permanent unlocks and skill tree rules remain open.
+
+## Survival prototype
+
+A fresh run starts with the sword, Fireball and Chain Lightning. The other
+skills can be acquired within the run. Training keeps the full starting kit.
+Defeat ends the attempt. Victory requires both ten minutes survived and
+the Ash King slain. After ten minutes reinforcements stop. The King is a
+strengthened Hollow with 1,800 HP. No permanent rewards are granted.
+
+| Start | Phase | Active cap | Batch / interval | Runners | Elite interval |
+| --- | --- | ---: | --- | ---: | --- |
+| 0:00 | Awakening | 65 | 6 / 2 s | 0% | None |
+| 1:30 | Pursuit | 140 | 8 / 1.5 s | 20% | 35 s |
+| 3:30 | Flood | 260 | 11 / 1.2 s | 30% | 24 s |
+| 6:00 | Siege | 480 | 15 / 1 s | 35% | 16 s |
+| 8:00 | Last stand | 700 | 18 / 0.85 s | 40% | 12 s |
+| 9:00 | Ash King | 1,000 | 20 / 0.75 s | 45% | 9 s |
+
+Common enemies drop 5 XP, blue runners 8, gold knights 30 and the King
+150. Default pickup and attraction radii are 40 and 130 units. Each level
+costs 30 + 15 × (level − 1) XP. Three choices are rolled without replacement.
+Common, rare and epic entries have per-entry weights 10, 6 and 4. Run-only
+upgrades affect stats, pickup range, skills and all equipped weapon types.
+Glass cannon requires Might and excludes Bastion, which requires Stone skin.
+The curve, encounter schedule, cap and values are provisional.

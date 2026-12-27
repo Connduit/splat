@@ -4,7 +4,7 @@ public enum Activation { Manual, Automatic }
 public enum Targeting { Direction, Self, Nearest }
 public enum EffectKind { Projectile, Pulse, Chain, Orbit, Heal }
 [Flags]
-public enum SkillTags { Damage = 1, Area = 2, Projectile = 4, Chain = 8, Duration = 16, Healing = 32 }
+public enum SkillTags { Damage = 1, Area = 2, Projectile = 4, Chain = 8, Duration = 16, Healing = 32, Orbit = 64, Status = 128 }
 
 public sealed record SkillEffect(EffectKind Kind, int Power, DamageType Type = DamageType.Physical,
     float Radius = 0, float Duration = 0, float Interval = 0, int Count = 1, float Speed = 0,
@@ -15,21 +15,23 @@ public sealed record SkillDefinition(string Id, string Name, string Description,
     string Icon = "res://icon.svg");
 
 public readonly record struct SkillModifiers(float Damage = 0, float CooldownReduction = 0,
-    float Area = 0, int ExtraShots = 0, int ExtraChains = 0, float Duration = 0)
+    float Area = 0, int ExtraShots = 0, int ExtraChains = 0, float Duration = 0, int ExtraBlades = 0, float StatusDuration = 0)
 {
     public SkillModifiers Compatible(SkillTags tags) => new(
         tags.HasFlag(SkillTags.Damage) ? Damage : 0, Math.Clamp(CooldownReduction, 0, .9f),
         tags.HasFlag(SkillTags.Area) ? Area : 0,
         tags.HasFlag(SkillTags.Projectile) ? ExtraShots : 0,
         tags.HasFlag(SkillTags.Chain) ? ExtraChains : 0,
-        tags.HasFlag(SkillTags.Duration) ? Duration : 0);
+        tags.HasFlag(SkillTags.Duration) ? Duration : 0,
+        tags.HasFlag(SkillTags.Orbit) ? ExtraBlades : 0,
+        tags.HasFlag(SkillTags.Status) ? StatusDuration : 0);
 }
 
 public static class SkillCatalog
 {
     public static readonly SkillDefinition Fireball = new("fireball", "Fireball", "Launch an explosive burning orb.",
         Activation.Manual, Targeting.Direction, .85f, 16, 660,
-        SkillTags.Projectile | SkillTags.Area | SkillTags.Damage | SkillTags.Duration,
+        SkillTags.Projectile | SkillTags.Area | SkillTags.Damage | SkillTags.Duration | SkillTags.Status,
         new(EffectKind.Projectile, 20, DamageType.Fire, Radius: 92, Speed: 570, Status: StatusDefinition.Burn));
 
     public static readonly SkillDefinition Whirlwind = new("whirlwind", "Whirlwind", "Sweep repeatedly while moving.",
@@ -43,12 +45,12 @@ public static class SkillCatalog
 
     public static readonly SkillDefinition Orbit = new("orbit", "Blade Orbit", "Orbiting blades share a contact timer.",
         Activation.Automatic, Targeting.Nearest, 6, 0, 190,
-        SkillTags.Area | SkillTags.Duration | SkillTags.Damage,
+        SkillTags.Area | SkillTags.Duration | SkillTags.Damage | SkillTags.Orbit,
         new(EffectKind.Orbit, 12, Radius: 88, Duration: 4, Interval: .4f, Count: 3, Speed: 4));
 
     public static readonly SkillDefinition Nova = new("nova", "Frost Nova", "Chill nearby enemies.",
         Activation.Automatic, Targeting.Nearest, 4, 0, 155,
-        SkillTags.Area | SkillTags.Damage | SkillTags.Duration,
+        SkillTags.Area | SkillTags.Damage | SkillTags.Duration | SkillTags.Status,
         new(EffectKind.Pulse, 6, DamageType.Cold, Radius: 155, Status: StatusDefinition.Chill));
 
     public static readonly SkillDefinition Aura = new("aura", "Healing Aura", "Restore lost health.",

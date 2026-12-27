@@ -16,6 +16,47 @@ public partial class EnemyArena : Node2D
     [Export] public float AttackRange { get; set; } = 38;
     [Export] public float AttackRate { get; set; } = 1;
     [Export] public float FeedbackSeconds { get; set; } = .38f;
+    public SurvivalRun? Run { get; private set; }
+    private Weapon? _original, _enhanced;
+    private int _upgradeCount = -1;
+
+    public void PrepareRun(int seed)
+    {
+        Spawner.Seed(seed);
+        Skills.Training = false;
+        var slots = Skills.Slots;
+        for (int i = 0; i < slots.Count; i++)
+            if (slots[i]?.Definition != SkillCatalog.Fireball && slots[i]?.Definition != SkillCatalog.Lightning)
+                slots.Equip(i, null);
+        Run = new(seed, _player.Body, slots, Hollow);
+        Combat.HitResolved += (hit, _) =>
+        {
+            if (hit.Killed && Simulation.TryGet(hit.Target, out var enemy)) Run.Kill(enemy);
+        };
+        AddChild(new PickupView { Drops = Run.Drops, ZIndex = 1 });
+    }
+
+    private Weapon Equipped()
+    {
+        var weapon = _player.Gear.Main;
+        if (Run == null) return weapon;
+        var upgrades = Run.Upgrades;
+        if (_original != weapon || _upgradeCount != upgrades.History.Count)
+        {
+            _original = weapon;
+            _upgradeCount = upgrades.History.Count;
+            _enhanced = weapon with
+            {
+                MinDamage = weapon.MinDamage + (int)upgrades.WeaponDamage,
+                MaxDamage = weapon.MaxDamage + (int)upgrades.WeaponDamage,
+                Rate = weapon.Rate * (1 + upgrades.WeaponRate),
+                Range = weapon.Range * (1 + upgrades.WeaponRange),
+                Lifetime = weapon.Lifetime * (1 + upgrades.WeaponRange)
+            };
+        }
+        return _enhanced!;
+    }
+
     public SkillSystem Skills { get; private set; } = null!;
     public CombatSystem Combat { get; private set; } = null!;
     public EnemySimulation Simulation { get; private set; } = null!;
@@ -71,14 +112,17 @@ public partial class EnemyArena : Node2D
             case Key.E: _player.Gear.Equip(Weapon.Bow); break;
             case Key.R: _player.Gear.Equip(Weapon.Staff); break;
             case Key.H: _player.Body.Restore(); break;
+            case Key.N when Run == null:
+                GetTree().ChangeSceneToFile("res://Scenes/Survival.tscn");
+                break;
             case Key.C:
                 Skills.Clear();
-                Combat.Clear();
+                Combat.Clear(Run == null);
                 Spawner.Continuous = false;
                 Simulation.Clear();
                 break;
             case Key.P: Paused = !Paused; break;
-            case Key.F: Spawner.Continuous = !Spawner.Continuous; break;
+            case Key.F when Run == null: Spawner.Continuous = !Spawner.Continuous; break;
             case Key.G:
                 _grid = !_grid;
                 QueueRedraw();
@@ -98,16 +142,20 @@ public partial class EnemyArena : Node2D
 
     public override void _PhysicsProcess(double delta)
     {
+        if (Run != null && Run.State != RunState.Active) return;
         long start = Stopwatch.GetTimestamp();
         var target = _player.Position;
         if (!Paused)
         {
-            Spawner.Update(Hollow, target, (float)delta);
+            if (Run != null) Run.Director.Step((float)delta, Simulation, Spawner, target);
+            else Spawner.Update(Hollow, target, (float)delta);
             Simulation.Step(target, (float)delta);
         }
+        if (Run != null) Skills.RunBonuses = Run.Upgrades.Bonuses;
         Skills.Step(target, _player.Facing, _player.SkillRequests, (float)delta);
-        Combat.Step(new(target, _player.Facing, _player.Attacking), _player.Gear.Main, (float)delta, !Paused);
+        Combat.Step(new(target, _player.Facing, _player.Attacking), Equipped(), (float)delta, !Paused);
         Skills.Triggers.Flush((float)delta);
+        Run?.AfterCombat(target, (float)delta);
         SimulationMs = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
     }
 
@@ -122,22 +170,28 @@ public partial class EnemyArena : Node2D
         }
         for (int i = count; i < _visibleCount; i++) _views[i].Hide();
         for (int i = _visibleCount; i < count; i++) _views[i].Show();
-        for (int i = 0; i < count; i++) _views[i].Position = Simulation.Active[i].Position;
+        for (int i = 0; i < count; i++)
+        {
+            ref readonly var enemy = ref Simulation.Active[i];
+            _views[i].Position = enemy.Position;
+            _views[i].SetRank(enemy.Type.Rank);
+        }
         _visibleCount = count;
 
         _frames++;
         _elapsed += delta;
         if (_elapsed < .15) return;
         var body = _player.Body;
-        var weapon = _player.Gear.Main;
-        string health = body.Dead ? "DEFEATED   H to revive" : $"HP  {body.Health} / {body.Maximum}";
+        var weapon = Equipped();
+        string health = body.Dead && Run == null ? "DEFEATED   H to revive" : $"HP  {body.Health} / {body.Maximum}";
         _stats.Text = $"{health}     Damage dealt  {Combat.Dealt}     Shots  {Combat.Shots.Count}\n" +
             $"{weapon.Name}   {weapon.MinDamage}–{weapon.MaxDamage} {weapon.Type}   {weapon.Rate * body.Stats.AttackSpeed.Value:F1}/s   Range {weapon.Range}\n" +
             "Q Sword    E Bow    R Staff    H Heal    LMB Attack\n" +
             $"Enemies  {count} / {ActiveLimit}    {(_frames / _elapsed):F0} FPS    {_elapsed * 1000 / _frames:F1} ms/frame\n" +
             $"Sim {SimulationMs:F2} ms    AI {(Paused ? 0 : Simulation.AiMilliseconds):F3} ms    Heap {System.GC.GetTotalMemory(false) / 1048576f:F1} MiB\n" +
             "1–5   +50 / 100 / 200 / 500 / 1000     C  clear\n" +
-            $"P  {(Paused ? "resume" : "pause")}     F  auto {(Spawner.Continuous ? "ON" : "OFF")}     G  grid";
+            (Run == null ? $"P pause   F auto {(Spawner.Continuous ? "ON" : "OFF")}   G grid   N survival" :
+                $"P enemies {(Paused ? "paused" : "active")}    G grid    Tab upgrades");
         _frames = 0;
         _elapsed = 0;
     }

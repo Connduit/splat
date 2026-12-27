@@ -2,6 +2,21 @@ using Godot;
 
 public partial class HollowView : Sprite2D
 {
+    private EnemyRank _rank;
+    public void SetRank(EnemyRank rank)
+    {
+        if (_rank == rank) return;
+        _rank = rank;
+        Modulate = rank switch
+        {
+            EnemyRank.Runner => Colors.LightSkyBlue,
+            EnemyRank.Elite => Colors.Gold,
+            EnemyRank.Guardian => Colors.Tomato,
+            _ => Colors.White
+        };
+        Scale = Vector2.One * (rank switch { EnemyRank.Guardian => 2.4f, EnemyRank.Elite => 1.4f, _ => 1 });
+    }
+
     // Rasterize the old Hollow silhouette once for all Y-sorted sprites.
     public static Texture2D CreateTexture()
     {

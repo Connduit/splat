@@ -3,7 +3,7 @@ config_version=5
 [application]
 config/name="Splat"
 config/icon="res://icon.svg"
-run/main_scene="res://Scenes/Environment/Crypt.tscn"
+run/main_scene="res://Scenes/Survival.tscn"
 config/features=PackedStringArray("4.5", "C#", "GL Compatibility")
 
 [display]

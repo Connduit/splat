@@ -31,6 +31,7 @@ public partial class SkillView : Node2D
     {
         if (input is not InputEventKey { Pressed: true, Echo: false } key) return;
         var slots = _skills.Slots;
+        if (!_skills.Training && key.Keycode is Key.K or Key.L or Key.U) return;
         switch (key.Keycode)
         {
             case Key.J: _selected = (_selected + 1) % slots.Count; break;
@@ -73,7 +74,7 @@ public partial class SkillView : Node2D
             text.AppendLine($"{skill.Definition.Name}{(skill.Modifiers == default ? "" : "+")}   {state}   {skill.Definition.Cost} MP");
         }
         text.AppendLine(slots[_selected]?.Definition.Description ?? "Empty slot");
-        text.AppendLine("J select   K cycle   L remove   U boost");
+        text.AppendLine(_skills.Training ? "J select   K cycle   L remove   U boost" : "J inspect skill    •    Learn by leveling up");
         text.Append($"T auto {(_skills.Automatic ? "on" : "off")}   I venom {(_skills.Venom ? "on" : "off")}   Last  {_skills.LastCast}");
         _label.Text = text.ToString();
     }

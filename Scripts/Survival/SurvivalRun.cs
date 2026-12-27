@@ -1,0 +1,100 @@
+using System;
+using System.Collections.Generic;
+using Godot;
+
+public enum RunState { Preparing, Active, UpgradeSelection, Victory, Defeat, Completed }
+
+public sealed class SurvivalRun
+{
+    public Guid Id { get; } = Guid.NewGuid();
+    public int Seed { get; }
+    public RunState State { get; private set; } = RunState.Preparing;
+    public RunState? Outcome { get; private set; }
+    public EncounterDirector Director { get; }
+    public ExperienceDrops Drops { get; } = new();
+    public RunUpgrades Upgrades { get; }
+    public int Level { get; private set; } = 1;
+    public int Experience { get; private set; }
+    public int Pending { get; private set; }
+    public int Kills { get; private set; }
+    public int ChoiceCount { get; set; } = 3;
+    public int BaseXp { get; set; } = 30;
+    public int Growth { get; set; } = 15;
+    public int Required => Math.Max(1, BaseXp + (Level - 1) * Growth);
+    public IReadOnlyList<Upgrade> Choices { get; private set; } = Array.Empty<Upgrade>();
+    private readonly Combatant _body;
+    private float _healing;
+
+    public SurvivalRun(int seed, Combatant body, SkillLoadout slots, EnemyDefinition common)
+    {
+        Seed = seed;
+        _body = body;
+        Director = new(seed, common);
+        Upgrades = new(seed, body, slots, Drops);
+    }
+
+    public void Start()
+    {
+        if (State == RunState.Preparing) State = RunState.Active;
+    }
+
+    public void Kill(Enemy enemy)
+    {
+        if (State != RunState.Active) return;
+        Kills++;
+        Director.Killed(enemy.Id);
+        Drops.Add(enemy.Position, enemy.Type.Experience);
+    }
+
+    public void AfterCombat(Vector2 position, float delta)
+    {
+        if (State != RunState.Active) return;
+        if (_body.Dead || Director.Won)
+        {
+            Finish(!_body.Dead);
+            return;
+        }
+        _healing += Upgrades.Regen * delta;
+        _body.Heal((int)_healing);
+        _healing -= (int)_healing;
+        Grant(Drops.Collect(position, delta));
+    }
+
+    public void Grant(int amount)
+    {
+        if (State != RunState.Active || amount <= 0) return;
+        Experience += amount;
+        while (Experience >= Required)
+        {
+            Experience -= Required;
+            Level++;
+            Pending++;
+        }
+        if (Pending > 0) Offer();
+    }
+
+    private void Offer()
+    {
+        Choices = Pending > 0 ? Upgrades.Draw(ChoiceCount) : Array.Empty<Upgrade>();
+        if (Choices.Count == 0) Pending = 0;
+        State = Pending > 0 ? RunState.UpgradeSelection : RunState.Active;
+    }
+
+    public bool Choose(IReadOnlyList<Upgrade> offer, int index)
+    {
+        if (State != RunState.UpgradeSelection || !ReferenceEquals(offer, Choices) ||
+            index < 0 || index >= Choices.Count || !Upgrades.Apply(Choices[index])) return false;
+        Pending--;
+        Offer();
+        return true;
+    }
+
+    public void Finish(bool victory)
+    {
+        if (State != RunState.Active) return;
+        State = victory ? RunState.Victory : RunState.Defeat;
+        Outcome = State;
+    }
+
+    public void Complete() => State = RunState.Completed;
+}

@@ -9,12 +9,45 @@ dotnet build
 godot --headless --import
 godot --headless --fixed-fps 60 Tests/MovementTest.tscn
 godot --headless --fixed-fps 60 Tests/CombatTest.tscn
+godot --headless --fixed-fps 60 Tests/SurvivalTest.tscn
 godot
 ```
 
 In this cloud workspace, first run `source /workspace/sdk/activate` and
 substitute `"$GODOT"` for `godot`. The local SDK uses the engine's bundled
 NuGet packages. These tools live outside the checkout.
+
+## Play Survival
+
+Press **Enter** or click Start run. Survive ten minutes and kill the red
+Ash King, who arrives at nine minutes. If time runs out first, finish the
+fight against the remaining enemies. Use WASD, Space to dodge, the mouse
+to aim, and hold left click to attack. Q/E/R switch sword, bow and staff.
+You start with Fireball (Z) and automatic Chain Lightning.
+
+Collect green and gold XP orbs. At each level, the game pauses until you
+click a choice or press its number. Any additional levels are offered in
+sequence. Learned skills fill the first appropriate free slot. Manual keys
+are Z/X/V/B. Tab shows current bonuses and the seed. Enter on results
+starts another run. Y at the menu or results opens the original training
+sandbox with all skills and its previous development controls.
+
+### Survival development controls
+
+| Key | Action |
+| --- | --- |
+| N | Start a clean run from Survival, or open Survival from training |
+| O / = | Grant 100 XP / grant exactly the XP needed for the next level |
+| ] | Advance to the next phase, then advance to ten minutes |
+| Backslash | Deal a lethal debug hit to the active King |
+| End | End the active run as a defeat |
+| 1–5 | Inject training enemies up to the simulation cap outside selection |
+| C / P | Clear enemies and attacks / freeze enemies and the director clock |
+| H / M | Restore health / Mana |
+
+F and K/L/U are training-only. The director handles waves during Survival.
+P leaves player actions and XP collection enabled. Level-up pauses the entire
+arena. Clearing the King with C does not count as defeating him.
 
 ## Milestone 0 — migration review
 
@@ -67,7 +100,7 @@ to validate aim and wall occlusion before adding enemy simulation.
 
 ## Milestone 2 — enemy stress arena
 
-The crypt starts empty. Run the project and press a number to add Hollows.
+In training the crypt starts empty. Run the project and press a number to add Hollows.
 Tune the Enemies node in Crypt.tscn before launch. Defaults are 90 speed,
 30 health, 24 spacing, 18 separation strength and a 1,000 active limit.
 

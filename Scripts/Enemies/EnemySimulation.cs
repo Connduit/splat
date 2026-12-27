@@ -3,8 +3,9 @@ using Godot;
 using System.Collections.Generic;
 using System.Diagnostics;
 
+public enum EnemyRank { Common, Runner, Elite, Guardian }
 public sealed record EnemyDefinition(string Name, float Speed, int MaxHealth,
-    int Damage = 5, float AttackRange = 38, float AttackRate = 1)
+    int Damage = 5, float AttackRange = 38, float AttackRate = 1, int Experience = 5, EnemyRank Rank = EnemyRank.Common)
 {
     public CharacterStats Stats => new(MaxHealth, Speed, Damage, AttackRate);
 }

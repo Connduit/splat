@@ -7,6 +7,7 @@
 | 2 | Implemented and stress tested | Centralized enemies, grid, crowd movement, spawning and diagnostics |
 | 3 | Implemented and playtested | Shared damage, weapons, projectiles, enemy attacks and defeat |
 | 4 | Implemented and playtested | Manual and automatic skills, Mana, statuses, modifiers and triggers |
+| 5 | Implemented and playtested | Survival, encounter phases, XP pickups, run upgrades and results |
 
 ## Milestone 2 evidence
 
@@ -58,6 +59,26 @@ Also checked defeat, revival, boosted projectiles, loadout editing and
 automatic casting controls. SkillTest checks exact intervals, modifiers,
 stacking and trigger guards. CrowdTest disables automatic spells to keep
 the original movement benchmark population fixed.
+
+## Milestone 5 evidence
+
+Linux cloud debug HUD samples. Used phase skips and injected enemies in
+the middle and final phases. The last sample included acquired Frost Nova
+and Healing Aura with the staff and 103 active statuses.
+
+| Phase | Active | FPS | Frame ms | Simulation ms |
+| --- | ---: | ---: | ---: | ---: |
+| Awakening | 11 | 16 | 61.4 | 0.02 |
+| Siege | 239 | 7 | 135.3 | 0.50 |
+| Ash King | 968 | 11 | 88.9 | 1.95 |
+
+Reached 1,000 active enemies. These samples are not sustained benchmarks.
+Observed XP drops and leveling, two queued choices from 100 XP, both mouse
+and keyboard selection, two Second wind stacks, defeat and restart.
+Verified the timer alone did not win, then used a debug lethal hit to
+check victory. A normal uninterrupted ten-minute run remains unverified.
+SurvivalTest exercises the timer in both objective orders, seeded choices,
+pickup consolidation, pause, overflow, stale offers and restart isolation.
 
 ## Proposed next step
 

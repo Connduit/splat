@@ -1,0 +1,163 @@
+using System;
+using System.Collections.Generic;
+
+public enum UpgradeCategory { Stat, Learn, Skill, Weapon }
+public enum Rarity { Common, Rare, Epic }
+
+public sealed record Upgrade(string Id, string Name, string Description, UpgradeCategory Category,
+    float Value, int Limit = 5, Rarity Rarity = Rarity.Common, SkillTags Requires = 0,
+    SkillDefinition? Learn = null, string? Prerequisite = null, string? Excludes = null,
+    string Icon = "res://icon.svg")
+{
+    public int Weight => Rarity switch { Rarity.Common => 10, Rarity.Rare => 6, _ => 4 };
+
+    public static IReadOnlyList<Upgrade> Pool { get; } = Build();
+
+    private static IReadOnlyList<Upgrade> Build()
+    {
+        var items = new List<Upgrade>
+        {
+            new("life", "Iron heart", "+50 maximum HP and heal 50", UpgradeCategory.Stat, 50),
+            new("move", "Fleet feet", "+8% movement speed", UpgradeCategory.Stat, .08f),
+            new("power", "Might", "+15% damage to attacks and skills", UpgradeCategory.Stat, .15f),
+            new("haste", "Quick hands", "+12% attack speed", UpgradeCategory.Stat, .12f),
+            new("crit", "Precision", "+5 percentage points to crit chance", UpgradeCategory.Stat, .05f, 5, Rarity.Rare),
+            new("guard", "Stone skin", "+6 points of physical resistance", UpgradeCategory.Stat, .06f),
+            new("regen", "Second wind", "Regenerate 2 HP per second", UpgradeCategory.Stat, 2, 5, Rarity.Rare),
+            new("magnet", "Lodestone", "+30 pickup and attraction range", UpgradeCategory.Stat, 30),
+            new("magic", "Surge", "+20% skill damage", UpgradeCategory.Skill, .2f, Requires: SkillTags.Damage),
+            new("tempo", "Fast casting", "Reduce base skill cooldowns by 10%", UpgradeCategory.Skill, .1f),
+            new("area", "Expanse", "+15% skill radius", UpgradeCategory.Skill, .15f, Requires: SkillTags.Area),
+            new("split", "Fork", "+1 projectile per skill volley", UpgradeCategory.Skill, 1, 3, Rarity.Epic, SkillTags.Projectile),
+            new("jump", "Conductor", "+2 Chain Lightning targets", UpgradeCategory.Skill, 2, 4, Rarity.Rare, SkillTags.Chain),
+            new("blade", "Satellite", "+1 orbiting blade", UpgradeCategory.Skill, 1, 4, Rarity.Epic, SkillTags.Orbit),
+            new("linger", "Lingering touch", "+30% status duration", UpgradeCategory.Skill, .3f, Requires: SkillTags.Status),
+            new("edge", "Honed edge", "+5 weapon damage", UpgradeCategory.Weapon, 5),
+            new("fury", "Flurry", "+15% weapon attack rate", UpgradeCategory.Weapon, .15f),
+            new("reach", "Long reach", "+15% weapon range", UpgradeCategory.Weapon, .15f),
+            new("glass", "Glass cannon", "+35% damage, excludes Bastion", UpgradeCategory.Stat, .35f, 1,
+                Rarity.Epic, Prerequisite: "power", Excludes: "bastion"),
+            new("bastion", "Bastion", "+20 armor, excludes Glass cannon", UpgradeCategory.Stat, 20, 1,
+                Rarity.Epic, Prerequisite: "guard", Excludes: "glass")
+        };
+        foreach (var skill in SkillCatalog.All)
+            items.Add(new("learn-" + skill.Id, skill.Name, $"Learn {skill.Activation} • {skill.Description}",
+                UpgradeCategory.Learn, 1, 1, Rarity.Rare, Learn: skill));
+        return items.AsReadOnly();
+    }
+}
+
+public sealed class RunUpgrades
+{
+    private readonly Random _random;
+    private readonly Combatant _body;
+    private readonly SkillLoadout _slots;
+    private readonly ExperienceDrops _drops;
+    private readonly Dictionary<string, int> _stacks = new();
+    public readonly List<Upgrade> History = new();
+    public float Regen { get; private set; }
+    public float WeaponDamage { get; private set; }
+    public float WeaponRate { get; private set; }
+    public float WeaponRange { get; private set; }
+    public SkillModifiers Bonuses { get; private set; }
+
+    public RunUpgrades(int seed, Combatant body, SkillLoadout slots, ExperienceDrops drops)
+    {
+        _random = new(seed);
+        _body = body;
+        _slots = slots;
+        _drops = drops;
+    }
+
+    private int FreeSlot(SkillDefinition skill)
+    {
+        int empty = -1;
+        for (int i = 0; i < _slots.Count; i++)
+        {
+            if (_slots[i]?.Definition.Id == skill.Id) return -1;
+            if (_slots[i] == null && empty < 0 &&
+                (i < _slots.ManualCount) == (skill.Activation == Activation.Manual)) empty = i;
+        }
+        return empty;
+    }
+
+    public int Stacks(Upgrade item) => _stacks.GetValueOrDefault(item.Id);
+
+    public bool Eligible(Upgrade item)
+    {
+        if (Stacks(item) >= item.Limit ||
+            item.Prerequisite != null && !_stacks.ContainsKey(item.Prerequisite) ||
+            item.Excludes != null && _stacks.ContainsKey(item.Excludes)) return false;
+        if (item.Learn != null) return FreeSlot(item.Learn) >= 0;
+        if (item.Category != UpgradeCategory.Skill) return true;
+        for (int i = 0; i < _slots.Count; i++)
+            if (_slots[i] is { } skill && skill.Definition.Tags.HasFlag(item.Requires)) return true;
+        return false;
+    }
+
+    public List<Upgrade> Draw(int count)
+    {
+        var pool = new List<Upgrade>();
+        int total = 0;
+        foreach (var item in Upgrade.Pool)
+            if (Eligible(item))
+            {
+                pool.Add(item);
+                total += item.Weight;
+            }
+        var choices = new List<Upgrade>();
+        while (choices.Count < count && pool.Count > 0)
+        {
+            int roll = _random.Next(total);
+            int index = 0;
+            while (roll >= pool[index].Weight) roll -= pool[index++].Weight;
+            choices.Add(pool[index]);
+            total -= pool[index].Weight;
+            pool.RemoveAt(index);
+        }
+        return choices;
+    }
+
+    public bool Apply(Upgrade item)
+    {
+        if (!Eligible(item)) return false;
+        float value = item.Value;
+        var stats = _body.Stats;
+        Stat Increase(Stat stat) => stat with { Added = stat.Added + value };
+        switch (item.Id)
+        {
+            case "life":
+                _body.UpdateStats(stats with { MaxHealth = stats.MaxHealth.Value + value });
+                _body.Heal((int)value);
+                break;
+            case "move": _body.UpdateStats(stats with { MoveSpeed = Increase(stats.MoveSpeed) }); break;
+            case "power":
+            case "glass": _body.UpdateStats(stats with { Damage = Increase(stats.Damage) }); break;
+            case "haste": _body.UpdateStats(stats with { AttackSpeed = Increase(stats.AttackSpeed) }); break;
+            case "crit": _body.UpdateStats(stats with { CritChance = stats.CritChance.Value + value }); break;
+            case "guard": _body.UpdateStats(stats with { Physical = stats.Physical.Value + value }); break;
+            case "bastion": _body.UpdateStats(stats with { Armor = stats.Armor.Value + value }); break;
+            case "regen": Regen += value; break;
+            case "magnet":
+                _drops.Radius += value;
+                if (_drops.Attraction > 0) _drops.Attraction += value;
+                break;
+            case "magic": Bonuses = Bonuses with { Damage = Bonuses.Damage + value }; break;
+            case "tempo": Bonuses = Bonuses with { CooldownReduction = Bonuses.CooldownReduction + value }; break;
+            case "area": Bonuses = Bonuses with { Area = Bonuses.Area + value }; break;
+            case "split": Bonuses = Bonuses with { ExtraShots = Bonuses.ExtraShots + (int)value }; break;
+            case "jump": Bonuses = Bonuses with { ExtraChains = Bonuses.ExtraChains + (int)value }; break;
+            case "blade": Bonuses = Bonuses with { ExtraBlades = Bonuses.ExtraBlades + (int)value }; break;
+            case "linger": Bonuses = Bonuses with { StatusDuration = Bonuses.StatusDuration + value }; break;
+            case "edge": WeaponDamage += value; break;
+            case "fury": WeaponRate += value; break;
+            case "reach": WeaponRange += value; break;
+            default:
+                if (item.Learn == null || !_slots.Equip(FreeSlot(item.Learn), item.Learn)) return false;
+                break;
+        }
+        _stacks[item.Id] = Stacks(item) + 1;
+        History.Add(item);
+        return true;
+    }
+}

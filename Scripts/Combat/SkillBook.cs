@@ -126,6 +126,19 @@ public sealed class SkillBook(IReadOnlyDictionary<GearSlot, Gear> equipment, IRe
     }
 
     public int Revision { get; private set; }
+    private int[] _talents = [];
+    internal void SetTalents(int[] ranks)
+    {
+        _talents = ranks;
+        Revision++;
+    }
+
+    internal int TalentRank(Skill skill, int slot)
+    {
+        if (_talents.Length == 0 || IsAura(skill)) return 0;
+        int index = Talent.Index(skill);
+        return index < 0 ? 0 : _talents[index + slot];
+    }
     public Gem? ActiveGem(Skill skill) => _owned.FirstOrDefault(g => g.Active == skill);
     public IEnumerable<Gem> Copies(Support support) => _owned.Where(g => g.Modifier == support && g.Active == null);
     public bool Socketed(Gem gem) => equipment.Values.Concat(backpack).Concat(stored).Any(item => item.Sockets.Contains(gem));
@@ -311,6 +324,8 @@ public sealed class SkillBook(IReadOnlyDictionary<GearSlot, Gear> equipment, IRe
         if (Effects[Trait.Starwell] > 0) mana = (mana * 5 + 3) / 4;
         mana += 5 * Effects[Trait.Conduit];
         if (IsSpell(skill) && Effects[Trait.Weaver] > 0) mana = (mana + 1) / 2;
+        cooldown *= 1 - .05 * TalentRank(skill, 1);
+        if (mana > 0) mana = Math.Max(1, mana * (10 - TalentRank(skill, 2)) / 10);
         return info with { Mana = mana,
             Cooldown = cooldown * Effects.Cooldown / (IsSpell(skill) ? CastRate : AttackRate) };
     }
@@ -360,6 +375,7 @@ public sealed class SkillBook(IReadOnlyDictionary<GearSlot, Gear> equipment, IRe
         if (links.HasFlag(Support.Fork)) baseValue *= (79 + SupportLevel(skill, Support.Fork)) / 100.0;
         if (links.HasFlag(Support.Chain)) baseValue *= (69 + SupportLevel(skill, Support.Chain)) / 100.0;
         if (links.HasFlag(Support.GreaterMultipleProjectiles)) baseValue *= (64 + SupportLevel(skill, Support.GreaterMultipleProjectiles)) / 100.0;
+        baseValue *= 1 + .08 * TalentRank(skill, 0);
         return (int)(baseValue * (100 + 2 * points) * Effects.SkillPower / 10000);
     }
 

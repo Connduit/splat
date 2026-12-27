@@ -116,13 +116,13 @@ public sealed partial class Battle
 
     public void Tick(float dt, Vector2 player, Vector2 aim, bool fire)
     {
-        if (Run.Dead || Run.Secured || Run.Choices > 0) return;
+        if (Run.Dead || Run.Secured) return;
         if (_incoming > 0 && (_arrival -= dt) <= 0) Spawn(player);
         _grace -= dt;
         _manual -= dt * _manualRate;
         if (fire && _manual <= 0)
         {
-            _manual = (float)Basic.Cooldown / (1.6f + .2f * Run.Rank(Gift.Haste));
+            _manual = (float)Basic.Cooldown * 1.6f;
             Launch(player, aim);
             Cue?.Invoke("fire");
         }
@@ -162,14 +162,14 @@ public sealed partial class Battle
                 Life.SetCurrent(Life.Current + 2);
                 Cue?.Invoke("pickup");
             }
-            else if (d < (130 + 70 * Run.Rank(Gift.Harvest)) * (Plan.Has(Atlas.Reach) ? 2 : 1) || Cleared)
+            else if (d < 130 * (Plan.Has(Atlas.Reach) ? 2 : 1) || Cleared)
                 Drops[i] = Drops[i].MoveToward(player, dt * 510);
         }
     }
 
     public bool EnterGate(Vector2 player)
     {
-        if (!Cleared || Run.Dead || Run.Secured || Run.Choices > 0 || player.DistanceTo(Map.Gate) >= 68) return false;
+        if (!Cleared || Run.Dead || Run.Secured || player.DistanceTo(Map.Gate) >= 68) return false;
         if (Run.Room + 1 == Run.Rooms) Run.Finish();
         else Run.Room++;
         return true;
@@ -250,7 +250,7 @@ public sealed partial class Battle
     {
         if (Run.Dead || Run.Secured || _grace > 0) return;
         _grace = .45f;
-        int hit = Math.Max(1, amount * (Hard ? 150 : 100) / 100 - 2 * Run.Rank(Gift.Ward));
+        int hit = Math.Max(1, amount * (Hard ? 150 : 100) / 100);
         hit += (int)Hero.Difficulty * 2 + Plan.Bonus(Atlas.Crucible, 2) + Plan.Bonus(Atlas.Siege, 1);
         if (ReceiveHit != null) ReceiveHit(hit, type);
         else Life.SetCurrent(Life.Current - (_build?.Mitigate(hit, type) ?? hit));
@@ -260,8 +260,7 @@ public sealed partial class Battle
 
     private void Launch(Vector2 p, Vector2 dir)
     {
-        int damage = Hero.Damage + Run.Rank(Gift.Ember) * 6 + (_build?.Damage ?? 10) - 10;
-        if (Run.Evolved) damage *= 3;
+        int damage = Hero.Damage + (_build?.Damage ?? 10) - 10;
         if (Basic == BasicAttack.Swing)
         {
             var offset = dir * Basic.Range;

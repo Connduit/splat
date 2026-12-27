@@ -23,7 +23,7 @@ public partial class ExpeditionTest : Node
             Talents();
             Rewards();
             Campaign();
-            GD.Print("PASS seeded rooms, pursuit, separation, projectiles, evolution, death, rewards, saves, crafting and campaign");
+            GD.Print("PASS seeded rooms, pursuit, separation, projectiles, skill talents, death, rewards, saves, crafting and campaign");
             GetTree().Quit();
         }
         catch (Exception ex) { GD.PushError(ex.ToString()); GetTree().Quit(1); }
@@ -167,6 +167,8 @@ public partial class ExpeditionTest : Node
         foreach (var role in new[] { Archetype.Warrior, Archetype.Ranger, Archetype.Mage })
         {
             var fight = new Battle(new Journey(31, Route.Vigil), new Profile { Origin = role });
+            int attacks = 0;
+            fight.Cue += cue => { if (cue == "fire") attacks++; };
             fight.Enemies.Clear();
             var near = new Foe(new(50, 0), Kind.Shade, 100);
             var far = new Foe(new(70, 0), Kind.Shade, 100);
@@ -177,6 +179,10 @@ public partial class ExpeditionTest : Node
             fight.Tick(.08f, Vector2.Zero, Vector2.Right, true);
             Check(hp < 100 && near.HP == hp, $"{role} hits once per attack");
             Check(behind.HP == 100 && far.HP == 100 && fight.Shots.Count == 0, $"{role} must hit one foe");
+            for (int frame = 0; frame < 24; frame++) fight.Tick(1f / 60, Vector2.Zero, Vector2.Right, true);
+            Check(attacks == 1, "RMB repeated too quickly");
+            for (int frame = 0; frame < 36; frame++) fight.Tick(1f / 60, Vector2.Zero, Vector2.Right, true);
+            Check(attacks == 2, "Held RMB cooldown");
             var ranged = new Battle(new Journey(31, Route.Vigil), new Profile { Origin = role });
             ranged.Enemies.Clear();
             var distant = new Foe(new(180, 0), Kind.Shade, 100);
@@ -184,24 +190,19 @@ public partial class ExpeditionTest : Node
             ranged.Tick(.25f, Vector2.Zero, Vector2.Right, true);
             Check((distant.HP < 100) == (role != Archetype.Warrior), $"{role} attack range");
         }
-        Check(r.Draft().SequenceEqual(new Journey(31, Route.Vigil).Draft()), "Draft seed");
         var b = new Battle(r, new());
         b.Enemies.Clear();
         b.Drops.Add(Vector2.Zero);
         b.Tick(.016f, Vector2.Zero, Vector2.Right, false);
-        Check(r.XP == 4 && b.Drops.Count == 0, "Pickup");
+        Check(r.ShardXP == 4 && b.Drops.Count == 0, "Pickup");
         r.Collect(19);
-        Check(r.Level == 1 && r.Choices == 0, "First upgrade requires six shards");
         r.Collect(51);
-        Check(r.Level == 3 && r.XP == 2 && r.Choices == 2, "Overflow");
-        r.Choose(Gift.Ember);
-        Check(!r.Evolved, "Early evolution");
-        r.Choose(Gift.Echo);
+        Check(r.ShardXP == 74, "Uninterrupted shard progress");
         b.Enemies.Add(new(new(220, 0), Kind.Shade, 100));
         b.Tick(.01f, Vector2.Zero, Vector2.Right, false);
         Check(b.Shots.Count == 0, "Idle characters must not fire");
         b.Tick(.11f, Vector2.Zero, Vector2.Right, true);
-        Check(b.Shots.Count == 1 && b.Shots[0].Damage == (b.Hero.Damage + 6) * 3, "Manual Triad");
+        Check(b.Shots.Count == 1 && b.Shots[0].Damage == b.Hero.Damage, "Basic shot");
         b.Shots.Clear();
         var pillar = b.Map.Pillars[0];
         b.Enemies[0].Point = pillar + Vector2.Right * 100;
@@ -217,7 +218,7 @@ public partial class ExpeditionTest : Node
         b.Hurt(1000);
         Check(deaths == 1 && r.Dead, "Death once");
         var retry = new Battle(new(31, Route.Vigil), new());
-        Check(retry.Run.Level == 1 && !retry.Run.Evolved && retry.Life.Current == 85, "Retry");
+        Check(retry.Run.ShardXP == 0 && retry.Life.Current == 85, "Retry");
     }
 
     private static void Rewards()
@@ -293,21 +294,63 @@ public partial class ExpeditionTest : Node
         var origin = Attributes.For(Archetype.Warrior);
         build.SyncExpedition(10, 270, 5, true, origin);
         build.ChangeCurrency(Currency.Gold, 20);
-        Check(!build.Train(1) && build.Train(0) && build.Train(0) && build.Train(0), "First talent tier");
-        Check(build.Stats.Strength == origin.Strength + 9 && build.Train(1) && !build.Train(8),
-            "Independent talent gates and effects");
-        Check(!build.RefundTalent(0) && build.Gold == 20 && build.RefundTalent(1) && build.Gold == 19,
-            "Protected talent refund");
-        Check(build.Train(0) && build.Train(0) && !build.Train(0), "Talent cap");
+        var book = build.Skills;
+        var frost = book.Effective(Skill.Frost);
+        int power = book.Power(Skill.Frost, origin, 10);
+        int stab = book.Power(Skill.Stab, origin, 10);
+        Check(!build.Train(1) && build.Train(0) && !build.Train(3) && build.Train(1) &&
+            build.Train(3) && build.Train(2) && build.Train(24), "Independent skill branches");
+        Check(build.Stats == origin && book.Power(Skill.Frost, origin, 10) > power &&
+            book.Power(Skill.Stab, origin, 10) > stab && book.Effective(Skill.Frost).Mana < frost.Mana &&
+            book.Effective(Skill.Frost).Cooldown < frost.Cooldown, "Skill upgrades");
+        Check(!build.RefundTalent(0) && build.RefundTalent(1) && !build.RefundTalent(2) && build.Gold == 19,
+            "Either path supports the final talent");
+        var combat = new Battle(new Journey(31, Route.Vigil), new Profile(), build: build);
+        combat.Enemies.Clear();
+        var foe = new Foe(new(40, 0), Kind.Shade, 500);
+        combat.Enemies.Add(foe);
+        combat.Cast(Skill.Frost, Vector2.Zero, Vector2.Right, Vector2.Right);
+        Check(foe.Chill == 2.5f, "Frost talent effect");
         build.Learn(ClassPassives.Start);
-        Check(build.ResetTalents() && build.Gold == 14 && build.Points == 12 &&
-            build.Learned(ClassPassives.Start), "Independent talent reset");
-        var old = build.Capture() with { Talents = null, Passives = [0, 1, ClassPassives.Start] };
+        Check(build.ResetTalents() && build.Gold == 15 && build.Points == 12 &&
+            !build.Learned(ClassPassives.Start) && build.ClassPoints == 0, "Retired class tree");
+        foreach (var branch in Talent.Branches)
+        {
+            int root = Talent.Index(branch.Skill);
+            Check(build.Train(root) && build.Train(root + 2) && build.Train(root + 3), "Focus path");
+            int Hit(Vector2 point, Kind kind = Kind.Shade, bool chilled = false, bool wounded = false)
+            {
+                combat.Enemies.Clear();
+                var enemy = new Foe(point, kind, 500) { Chill = chilled ? 1 : 0 };
+                if (wounded) enemy.HP = 200;
+                combat.Enemies.Add(enemy);
+                if (branch.Skill == Skill.Lance) combat.Enemies.Add(new(new(40, 0), Kind.Shade, 500));
+                int before = enemy.HP;
+                combat.Cast(branch.Skill, Vector2.Zero, Vector2.Zero, Vector2.Right);
+                return before - enemy.HP;
+            }
+            var close = new Vector2(40, 0);
+            combat.Life.SetCurrent(50);
+            Check(branch.Skill switch
+            {
+                Skill.Frost => Hit(close) > 0 && combat.Enemies[0].Chill == 2.5f,
+                Skill.Frostbolt => Hit(close, chilled: true) > Hit(close),
+                Skill.Inferno => Hit(new(90, 0)) > 0,
+                Skill.Lance => Hit(new(40, 80)) > 0,
+                Skill.Rain => Hit(close, Kind.Warden) > Hit(close),
+                Skill.Cleave => Hit(close) > 0 && combat.Life.Current == 51,
+                Skill.Stab => Hit(close, wounded: true) > Hit(close),
+                _ => false
+            }, branch.Name);
+            build.ChangeCurrency(Currency.Gold, 3);
+            Check(build.ResetTalents(), "Reset branch");
+        }
+        var old = build.Capture() with { SkillTalents = null, Passives = [0, 1, ClassPassives.Start] };
         var migrated = new CharacterBuild();
         migrated.SyncExpedition(10, 270, 5, true, origin);
         migrated.Restore(old, 5);
-        Check(migrated.Points == 12 && !migrated.Learned(0) && migrated.Learned(ClassPassives.Start) &&
-            migrated.Gold == 14, "Legacy shared talent refund");
+        Check(migrated.Points == 12 && !migrated.Learned(0) && !migrated.Learned(ClassPassives.Start) &&
+            migrated.Gold == 15, "Legacy shared talent refund");
     }
 
     private static void Campaign()
@@ -317,17 +360,34 @@ public partial class ExpeditionTest : Node
             var run = new Journey(22, route);
             while (!run.Secured)
             {
-                var b = new Battle(run, route == Route.Gauntlet ? new Profile { XP = 600, Vitality = 10, Focus = 10 } : route == Route.Vigil ? new Profile() : new Profile { Focus = 5 });
+                var hero = new Profile { Origin = Archetype.Mage };
+                if (route != Route.Vigil) hero = hero with { XP = 300, Vitality = 5, Focus = 5 };
+                var build = new CharacterBuild { Origin = Archetype.Mage };
+                build.SyncExpedition(hero.Level, hero.XP, 0, false, hero.Stats);
+                var book = build.Skills;
+                if (route != Route.Vigil)
+                {
+                    build.CollectGold(40);
+                    var armor = build.Items[2];
+                    Check(build.Toggle(armor) && build.BuySkill(Skill.Frostbolt) &&
+                        book.Socket(armor, 0, book.ActiveGem(Skill.Frostbolt)!), "Campaign gem");
+                    for (int rank = 0; rank < 5; rank++) build.Train(Talent.Index(Skill.Frostbolt));
+                }
+                var mana = new ResourcePool(hero.Stats.MaxMana);
+                var b = new Battle(run, hero, build: build);
                 Check(!b.EnterGate(b.Map.Gate), "Premature gate");
                 for (int tick = 0; tick < 3600 && !b.Cleared; tick++)
                 {
-                    while (run.Choices > 0) run.Choose(Gift.Ember);
-                    var p = Vector2.Right.Rotated(tick * .025f) * 80;
+                    var p = Vector2.Right.Rotated(tick * .03f) * 120;
                     var target = b.Enemies.MinBy(e => e.Point.DistanceTo(p));
-                    b.Tick(1f / 60, p, p.DirectionTo(target?.Point ?? Vector2.Zero), true);
+                    var direction = p.DirectionTo(target?.Point ?? Vector2.Zero);
+                    b.Tick(1f / 60, p, direction, true);
+                    book.Tick(1.0 / 60);
+                    if (tick % 12 == 0) mana.SetCurrent(mana.Current + 1);
+                    if (target != null && book.TrySpend(Skill.Frostbolt, mana))
+                        b.Cast(Skill.Frostbolt, p, target.Point - p, direction);
                 }
-                Check(b.Cleared && !run.Dead, $"Room {route} {run.Room} left {string.Join(",", b.Enemies.Select(e => e.Point))}");
-                while (run.Choices > 0) run.Choose(Gift.Ward);
+                Check(b.Cleared && !run.Dead, $"Room {route} {run.Room} life {b.Life.Current} left {string.Join(",", b.Enemies.Select(e => e.Point))}");
                 Check(!b.EnterGate(Vector2.Zero) && b.EnterGate(b.Map.Gate), "Gate proximity");
             }
 

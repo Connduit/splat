@@ -162,7 +162,6 @@ public partial class Refuge : Node
         Button($"Vitality  {_hero.Vitality}    +10 life", 287, 355, 335, () => Commit(_hero with { Vitality = _hero.Vitality + 1 }, Guide)).Disabled = _hero.Points <= 0;
         Button($"Focus  {_hero.Focus}    +2 damage", 650, 355, 330, () => Commit(_hero with { Focus = _hero.Focus + 1 }, Guide)).Disabled = _hero.Points <= 0;
         Text($"Clear each chamber, then press {Keybinds.Label(Command.Interact)} at the gate to secure your haul.", 287, 447);
-        Text(EvolutionText, 287, 479);
         Button("Skill Tree", 245, 553, 244, () => Edit(() => _character.Open(Key.P)));
         Button("Class & stats", 515, 553, 244, () => Edit(() => _character.Open(Key.C)));
         Button("World buffs", 785, 553, 244, () => Edit(() => _services.Open(Service.Portal))).Disabled = !Build.WorldBuffsUnlocked;
@@ -244,14 +243,13 @@ public partial class Refuge : Node
     {
         var run = _battle?.Run;
         var basic = BasicAttack.For(Build.Origin);
-        bool evolved = run?.Evolved == true;
         var bar = new Control { Name = "ActionBar", Position = new(304, 563), Size = new(672, 150) };
         _panel.AddChild(bar);
         bar.Draw += () =>
         {
             bar.DrawRect(new(62, 0, 548, 124), new Color("100e16f2"));
             bar.DrawRect(new(62, 0, 548, 124), new Color("906843"), false, 2);
-            DrawSkill(bar, new(172, 58), basic, evolved);
+            DrawSkill(bar, new(172, 58), basic);
         };
         _xp = GameHud.ExperienceBar(560);
         _xp.Position = new((bar.Size.X - _xp.Size.X) / 2, 134);
@@ -278,20 +276,17 @@ public partial class Refuge : Node
         _attackKey = Text("", 441, 648, 13);
         _attackKey.Size = new(70, 22);
         _attackKey.HorizontalAlignment = HorizontalAlignment.Center;
-        _attackKey.TooltipText = basic.Name + " · " + basic.Description + (evolved ? " · Triad" : "");
+        _attackKey.TooltipText = basic.Name + " · " + basic.Description;
         _goal = Text("", 400, 514, 17, Ice);
         _goal.Size = new(480, 26);
         _goal.HorizontalAlignment = HorizontalAlignment.Center;
     }
 
-    private const string EvolutionText = "Ember + Echo triples basic attack damage.";
-
-    private static void DrawSkill(Control bar, Vector2 center, BasicAttack basic, bool evolved)
+    private static void DrawSkill(Control bar, Vector2 center, BasicAttack basic)
     {
         var tint = new Color(basic == BasicAttack.Swing ? "ffa947" : basic == BasicAttack.Arrow ? "91e296" : "ad8aff");
         bar.DrawCircle(center, 24, new Color("252131"));
         bar.DrawArc(center, 24, 0, Mathf.Tau, 48, tint, 1.5f, true);
-        if (evolved) bar.DrawArc(center, 27, 0, Mathf.Tau, 48, new Color("edcb82"), 2, true);
         var d = Vector2.Right.Rotated(-.8f);
         if (basic == BasicAttack.Arrow)
             AttackEffect.DrawArrow(bar, center + d * 17, d.Angle(), .75f);
@@ -317,8 +312,7 @@ public partial class Refuge : Node
         _xp.Value = capped ? Profile.LevelXP : total % Profile.LevelXP;
         string progress = capped ? "MAX" : $"XP   {_xp.Value} / {Profile.LevelXP}";
         string pending = _shownXP > 0 && _hero.Level < CharacterBuild.MaxLevel ? "   ·   Secure at exit" : "";
-        string gift = run == null ? "" : $"   ·   Next gift   {run.XP} / {run.Threshold}";
-        _xpText.Text = $"Player level {level}    ·    {progress}{pending}{gift}";
+        _xpText.Text = $"Player level {level}    ·    {progress}{pending}";
     }
 
     private void UpdateHud()
@@ -353,7 +347,7 @@ public partial class Refuge : Node
         _walker.Speed = _sheet.MovementSpeed;
         b.Tick((float)delta, _walker.Position, _walker.AimDirection, Keybinds.Held(Command.Attack));
         if (!r.Dead) _sheet.RechargeShield(delta, b.Enemies.Count > 0);
-        if (!r.Dead && r.Choices == 0) TickSkills(b, delta);
+        if (!r.Dead) TickSkills(b, delta);
         if (r.Dead)
         {
             Build.LoseBlessings();
@@ -366,7 +360,6 @@ public partial class Refuge : Node
             }
             Commit(Snapshot(next), () => Defeat(r, lost));
         }
-        else if (r.Choices > 0) Draft(r);
         else UpdateHud();
     }
 
@@ -380,33 +373,6 @@ public partial class Refuge : Node
         Text($"Lost {lost} character XP, {r.Gold} gold and {r.Gear.Count} gear.", 365, 320);
         if (!gauntlet) Button("Retry", 365, 392, 255, () => Start(r.Route), true);
         Button("Refuge", 640, 392, 260, Town);
-    }
-
-    private void Draft(Journey run)
-    {
-        Screen();
-        Box(278, 119, 724, 490);
-        Text("Choose a gift for this run", 321, 153, 29, Gold);
-        int y = 225;
-        foreach (var gift in run.Draft())
-        {
-            string detail = gift switch
-            {
-                Gift.Ember => "+6 basic attack damage",
-                Gift.Echo => "+2 mana per second",
-                Gift.Ward => "Reduce each hit by 2",
-                Gift.Haste => "Faster manual fire",
-                _ => "+70 pickup radius"
-            };
-            Button($"{gift}    •    {detail}    /    Rank {run.Rank(gift) + 1}", 321, y, 638, () =>
-            {
-                run.Choose(gift);
-                if (run.Choices > 0) Draft(run); else Resume();
-            });
-            y += 86;
-        }
-        Text(EvolutionText, 321, 511, 18, Ice);
-        Text("All choices expire when you leave.", 321, 548);
     }
 
     public override void _UnhandledKeyInput(InputEvent @event)

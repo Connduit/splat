@@ -11,7 +11,7 @@ public partial class CharacterPanel : ColorRect
     private Key _active;
     private readonly Panel _treePanel = new();
     private readonly AtlasView _atlas = new();
-    private readonly Control _skills = new();
+    private Control _skills = null!;
     private readonly List<Button> _nodes = new();
     private static readonly string[] Accents = ["ff9c81", "8bdcf5", "9bdeb1"];
     private Label _detail = null!;
@@ -82,7 +82,7 @@ public partial class CharacterPanel : ColorRect
         panel.AddThemeStyleboxOverride("panel", Frame("15121c", "bd9058"));
         AddChild(panel);
         panel.SetAnchorsAndOffsetsPreset(LayoutPreset.Center, LayoutPresetMode.KeepSize);
-        BuildNavigation();
+        if (!Build.ExpeditionMode) BuildNavigation();
         AddChild(_atlas);
         _atlas.Hide();
         _atlas.Bind(Build, () => Open(Key.P), Close);
@@ -102,7 +102,7 @@ public partial class CharacterPanel : ColorRect
         _stats.AddThemeFontSizeOverride("font_size", 14);
         _detail = Caption(panel, "", 590);
         _detail.Modulate = new Color("e9dfde");
-        BuildTree();
+        if (!Build.ExpeditionMode) BuildTree();
         _treePanel.AddChild(_talents);
         _talents.Hide();
         if (Build.ExpeditionMode) BuildTalents();
@@ -119,25 +119,29 @@ public partial class CharacterPanel : ColorRect
         return label;
     }
 
-    private readonly Control _view = new()
-    {
-        Name = "TreeViewport", Position = new(10,128), Size = new(1200,454), ClipContents = true
-    };
-    private readonly LineEdit _search = new()
-    {
-        Name = "PassiveSearch", PlaceholderText = "Find a passive or stat", ClearButtonEnabled = true,
-        Position = new(32,82), Size = new(265,40)
-    };
+    private Control _view = null!;
+    private LineEdit _search = null!;
     private readonly List<int> _matches = new();
     private int _match;
     private IReadOnlyList<int> _route = [];
     private Button _next = null!, _fit = null!;
     private static readonly Vector2 Center = new(610,350);
 
-    private readonly Control _navigation = new() { MouseFilter = MouseFilterEnum.Ignore };
+    private Control _navigation = null!;
 
     private void BuildNavigation()
     {
+        _navigation = new Control { MouseFilter = MouseFilterEnum.Ignore };
+        _skills = new Control();
+        _view = new()
+        {
+            Name = "TreeViewport", Position = new(10,128), Size = new(1200,454), ClipContents = true
+        };
+        _search = new()
+        {
+            Name = "PassiveSearch", PlaceholderText = "Find a passive or stat", ClearButtonEnabled = true,
+            Position = new(32,82), Size = new(265,40)
+        };
         _treePanel.AddChild(_navigation);
         _navigation.AddChild(_view);
         _view.AddChild(_skills);
@@ -291,12 +295,6 @@ public partial class CharacterPanel : ColorRect
         }
         _refund = ActionButton(_treePanel, "Refund All", 918, 24, 134, () =>
         {
-            if (ShowingTalents)
-            {
-                if (Build.ResetTalents()) Refresh();
-                else _detail.Text = "Check gold and equipped gear requirements.";
-                return;
-            }
             if (!Build.CanReset)
             {
                 _detail.Text = "Check gold and equipped gear requirements.";
@@ -376,6 +374,12 @@ public partial class CharacterPanel : ColorRect
         var stats = _player.Stats;
         var effects = Build.Effects;
         _stats.Text = $"STR {stats.Strength}    DEX {stats.Dexterity}    INT {stats.Intelligence}     ·     Phys {Build.PhysicalDamage}   Spell {Build.SpellDamage}    Armor {Build.Armor}    Move speed {_player.MovementSpeed:0}     ·     Attack speed {Build.AttackRate}%   Cast speed {Build.CastRate}%    Skill power {effects.SkillPower}%    Cooldowns {effects.Cooldown}%";
+        if (ShowingTalents)
+        {
+            _inventory.Refresh();
+            RefreshTalents();
+            return;
+        }
         _refund.Text = $"Reset · {Build.ResetCost} gold";
         _refund.AddThemeFontSizeOverride("font_size", 14);
         _points.Text = _classView ? $"Class Tree   ·   {Build.ClassPoints} points   ·   Next after {Milestone} {(Build.ClearedMilestones + 1) * ClassPassives.PointInterval}" :
@@ -385,13 +389,6 @@ public partial class CharacterPanel : ColorRect
         _route = [];
         if (_matches.Count > 0) Inspect(_matches[_match]);
         _inventory.Refresh();
-        _navigation.Visible = !ShowingTalents;
-        _talents.Visible = ShowingTalents;
-        if (ShowingTalents)
-        {
-            RefreshTalents();
-            return;
-        }
         for (int i = 0; i < _nodes.Count; i++)
         {
             var node = Build.Node(i);

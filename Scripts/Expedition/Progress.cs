@@ -8,7 +8,6 @@ using System.Text.Json.Serialization;
 namespace Expedition;
 
 public enum Route { Vigil, Vault, Eclipse, Gauntlet }
-public enum Gift { Ember, Echo, Haste, Harvest, Ward }
 
 public sealed class Journey(int seed, Route route)
 {
@@ -50,45 +49,15 @@ public sealed class Journey(int seed, Route route)
     }
 
     public int ExperienceBonus;
-    public readonly Dictionary<Gift, int> Gifts = [];
-    private readonly Random _draft = new(seed);
-    public int Gold, XP, Choices, Kills, Room;
-    public int Level = 1;
-    public int Threshold => Level * 24;
+    public int Gold, Kills, Room;
     public int ShardXP { get; private set; }
     public int RewardXP => ShardXP + 5 + Kills / 4;
-    public int Rank(Gift gift) => Gifts.GetValueOrDefault(gift);
-    public bool Evolved => Rank(Gift.Ember) > 0 && Rank(Gift.Echo) > 0;
     public bool Secured { get; private set; }
     public bool Dead { get; private set; }
     public void Die() { if (!Secured) Dead = true; }
     public void Finish() { if (!Dead && Room == Rooms - 1) Secured = true; }
 
-    public void Collect(int amount)
-    {
-        ShardXP += amount;
-        XP += amount;
-        while (XP >= Threshold)
-        {
-            XP -= Threshold;
-            Level++;
-            Choices++;
-        }
-    }
-
-    public Gift[] Draft()
-    {
-        var gifts = Enum.GetValues<Gift>();
-        _draft.Shuffle(gifts);
-        return gifts[..3];
-    }
-
-    public void Choose(Gift gift)
-    {
-        if (Choices == 0) return;
-        Gifts[gift] = Rank(gift) + 1;
-        Choices--;
-    }
+    public void Collect(int amount) => ShardXP += amount;
 }
 
 public sealed record Profile

@@ -13,7 +13,7 @@ public partial class Refuge
         var book = Build.Skills;
         book.Tick(delta);
         Build.TickTrinkets(delta);
-        _manaCredit += delta * (5 + 2 * battle.Run.Rank(Gift.Echo) + Build.Effects[Trait.ManaRegen]);
+        _manaCredit += delta * (5 + Build.Effects[Trait.ManaRegen]);
         if (_manaCredit >= 1)
         {
             _sheet.Mana.SetCurrent(_sheet.Mana.Current + (int)_manaCredit);
@@ -94,9 +94,12 @@ public sealed partial class Battle
         var build = _build!;
         var book = build.Skills;
         var shape = Shape(skill);
+        int special = build.Specialty(skill);
+        if (skill == Skill.Inferno && special > 0)
+            shape = shape with { Radius = shape.Radius + 10 * special };
         var end = skill == Skill.Frost ? start : start + (shape.Line || skill == Skill.Cleave ?
             direction * shape.Range : cursor.LimitLength(shape.Range));
-        var origin = shape == BasicAttack.Burst || shape == BasicAttack.Rain ? end : start;
+        var origin = skill is Skill.Frost or Skill.Inferno or Skill.Rain ? end : start;
         if (!Map.Visible(start, origin)) return (shape, end);
         var links = book.Linked(skill);
         int power = book.Power(skill, build.Stats, build.DamageFor(skill));
@@ -116,6 +119,7 @@ public sealed partial class Battle
             targets.RemoveRange(1, targets.Count - 1);
         }
         int extra = (links.HasFlag(Support.Chain) ? 1 : 0) + (links.HasFlag(Support.Fork) ? 2 : 0);
+        if (skill == Skill.Lance) extra += special;
         for (int i = 0; i < extra && targets.Count > 0; i++)
         {
             var from = targets[^1].Point;
@@ -131,9 +135,19 @@ public sealed partial class Battle
         }
         foreach (var foe in targets)
         {
-            if (skill is Skill.Frost or Skill.Frostbolt || links.HasFlag(Support.Rime)) foe.Chill = 2;
-            Damage(foe, power);
+            int bonus = skill switch
+            {
+                Skill.Frostbolt when foe.Chill > 0 => 12 * special,
+                Skill.Rain when foe.Kind == Kind.Warden => 15 * special,
+                Skill.Stab when foe.HP * 2 < foe.Maximum => 20 * special,
+                _ => 0
+            };
+            if (skill is Skill.Frost or Skill.Frostbolt || links.HasFlag(Support.Rime))
+                foe.Chill = Mathf.Max(foe.Chill, 2 + (skill == Skill.Frost ? .5f * special : 0));
+            Damage(foe, power * (100 + bonus) / 100);
         }
+        if (skill == Skill.Cleave && special > 0 && targets.Count > 0)
+            Life.SetCurrent(Life.Current + special);
         return (shape, end);
     }
 }

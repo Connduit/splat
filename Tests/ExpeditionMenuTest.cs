@@ -91,8 +91,8 @@ public partial class ExpeditionMenuTest : Node
                     Click("Talent0");
                     if (Find<Player>().Build.Rank(0) != 3 || Find<Player>().Build.Points != 0)
                         throw new Exception("Talent training");
-                    Click("ClassTree");
-                    Click("ClassTree");
+                    if (_title.FindChildren("ClassTree", owned: false).OfType<Button>().Any(b => b.IsVisibleInTree()))
+                        throw new Exception("Retired class tree visible");
                     Click("Atlas Tree");
                     break;
                 case 16: KeyPress(Key.C); break;

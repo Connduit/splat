@@ -233,7 +233,7 @@ public sealed partial class CharacterBuild
         if (announce) Rewarded?.Invoke(gained ? "+1 Class Tree point   +1 Atlas point" : "+1 Class Tree point");
     }
 
-    public int ClassPoints => ClearedMilestones - _learned.Count(i => i >= Tree.Count);
+    public int ClassPoints => ExpeditionMode ? 0 : ClearedMilestones - _learned.Count(i => i >= Tree.Count);
     public bool PathLocked(int index) => index >= Tree.Count && _learned.Any(i =>
         i >= Tree.Count && ClassPassives.Path(i) != ClassPassives.Path(index));
     public int ResetCost => _learned.Count;
@@ -443,7 +443,7 @@ public sealed partial class CharacterBuild
     public bool Root(int index) => index < Tree.Count ? index == FirstPath * Passive.BranchSize :
         (index - Tree.Count) % ClassPassives.PathSize == 0;
 
-    public bool Available(int index) => (!ExpeditionMode || index >= Tree.Count) && !PathLocked(index) && (index < Tree.Count ? Points : ClassPoints) > 0 && !Learned(index) &&
+    public bool Available(int index) => !ExpeditionMode && !PathLocked(index) && (index < Tree.Count ? Points : ClassPoints) > 0 && !Learned(index) &&
         (Root(index) || ClassPassives.Neighbors(index).Any(Learned));
 
     // Walk back to the nearest allocated node without forcing a keystone choice.
@@ -505,9 +505,9 @@ public sealed partial class CharacterBuild
         ApplyPassives();
     }
 
-    private bool SupportsEquipment(IEnumerable<int> learned, int[]? ranks = null)
+    private bool SupportsEquipment(IEnumerable<int> learned)
     {
-        var stats = new PassiveEffects(learned, Origin, ranks ?? _ranks).Apply(ExpeditionStats ?? Attributes.For(Origin));
+        var stats = new PassiveEffects(learned, Origin).Apply(ExpeditionStats ?? Attributes.For(Origin));
         return _equipped.Values.All(item => item.MeetsAttribute(stats));
     }
 
@@ -521,7 +521,7 @@ public sealed partial class CharacterBuild
 
     private void ApplyPassives()
     {
-        Skills.Effects = new PassiveEffects(_learned, Origin, _ranks);
+        Skills.Effects = new PassiveEffects(_learned, Origin);
         Recalculate();
     }
 

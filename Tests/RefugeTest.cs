@@ -115,7 +115,6 @@ public partial class RefugeTest : Node
                     fight.Run.Gold = 40;
                     fight.Run.Kills = 12;
                     fight.Run.Collect(36);
-                    fight.Run.Choose(Gift.Ember);
                     var drop = new Gear("Portal ring", GearSlot.Ring, new());
                     fight.Run.Gear.Add(drop);
                     fight.Run.CurrencyDrops[Currency.Chaos] = 1;

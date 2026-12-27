@@ -30,7 +30,7 @@ from the displayed list. Esc cancels and Reset controls restores defaults.
 Movement, dodge, attack and four manual skills support keyboard reassignment.
 UI shortcuts stay fixed. Mouse wheel zoom is temporary within each scene.
 
-During combat, Ctrl+F expands diagnostics. Leave marked circles before the
+During combat, / or Ctrl+F toggles diagnostics. Leave marked circles before the
 inner ring meets the edge. Step across aiming lines to evade square bolts.
 A crown marks elites and bosses. Keep moving when the phase changes.
 The King's prize joins the run automatically. The Keeper drops loot on the
@@ -41,6 +41,7 @@ Haven is safe. Move with WASD and use **F** near a station, or use a shortcut.
 | Key | In Haven |
 | --- | --- |
 | I | Manage equipment, inventory and salvage |
+| U | Inspect character stats and advanced bonuses |
 | C | Spend points or refund attributes and passives |
 | J | Select a slot, then assign an unlocked skill or clear the slot |
 | B | Move or swap gear between pack and shared stash |
@@ -48,6 +49,11 @@ Haven is safe. Move with WASD and use **F** near a station, or use a shortcut.
 | K | Preview and temper equipment or salvage it for iron |
 | G | Choose Standard or Veteran and start Survival or Sunken Vault |
 | Esc | Close a service or save and return to the main menu |
+
+In Settings, choose **Show window bindings** to rebind I, U, J, C and /.
+Conflicting keys stay reserved. I and U pause gameplay and switch between
+windows. Press the current shortcut or Esc to resume. Configure skills and
+passives in Haven. See [run XP and synergies](docs/PROGRESSION.md).
 
 Both formats use your saved equipment and skills. Use **I** to protect one
 new item. Equipped finds are still at risk. **Shift+N** abandons an active
@@ -82,7 +88,7 @@ You start with Fireball (Z) and automatic Chain Lightning.
 Collect green and gold XP orbs. At each level, the game pauses until you
 click a choice or press its number. Any additional levels are offered in
 sequence. Learned skills fill the first appropriate free slot. Manual keys
-are Z/X/V/B. Tab shows current bonuses and the seed. Enter on results
+are Z/X/V/B. Tab shows upgrades, synergy requirements and the seed when diagnostics are hidden. Enter on results
 returns to Haven for profiles or restarts in standalone Survival.
 
 ### Survival development controls
@@ -95,12 +101,12 @@ returns to Haven for profiles or restarts in standalone Survival.
 | Backslash | Deal a lethal debug hit to the active King |
 | End | End the active run as a defeat |
 | 1–5 | Inject training enemies up to the simulation cap outside selection |
-| C / P | Clear enemies and attacks / freeze enemies and the director clock |
+| Shift+C / P | Clear enemies and attacks / freeze enemies and the director clock |
 | H / M | Restore health / Mana |
 
-Shift+F and K/L/U are training-only. The director handles waves during Survival.
+Shift+F and K/L/Shift+U are training-only. The director handles waves during Survival.
 P leaves player actions and XP collection enabled. Level-up pauses the entire
-arena. Clearing the King with C does not count as defeating him.
+arena. Clearing the King with Shift+C does not count as defeating him.
 
 ## Milestone 0 — migration review
 
@@ -160,7 +166,7 @@ Tune the Enemies node in Crypt.tscn before launch. Defaults are 90 speed,
 | Key | Action |
 | --- | --- |
 | 1 / 2 / 3 / 4 / 5 | Add 50 / 100 / 200 / 500 / 1,000 up to the cap |
-| C | Clear and turn continuous spawning off |
+| Shift+C | Clear and turn continuous spawning off |
 | P | Freeze or resume enemies and their timer while retaining player control |
 | Shift+F | Toggle continuous spawning, initially 10 per second when enabled |
 | G | Toggle grid lines |
@@ -192,7 +198,7 @@ damage type, attacks per second, range, active shots, health and damage dealt.
 | E | Bow, a fast single-target arrow |
 | R | Staff, a fire bolt with an 85-unit blast on enemy contact |
 | H | Restore full health or revive |
-| C | Also clear shots, damage total and attack cooldown |
+| Shift+C | Also clear shots, damage total and attack cooldown |
 | P | Freeze enemy movement, attacks and spawning. Player attacks still work |
 
 Spawn a wave with 3, 4 or 5. Aim across a pillar and then move to one side
@@ -214,13 +220,13 @@ or no missing HP on the last check.
 | J | Select the next slot across both rows of skills |
 | K | Cycle compatible skills and empty. Already equipped skills swap slots |
 | L | Remove selected skill |
-| U | Toggle compatible boosts on the selected skill, marked + |
+| Shift+U | Toggle compatible boosts on the selected skill, marked + |
 | M | Restore Mana |
 | T | Toggle new automatic casts |
 | Shift+I | Toggle Venom, poison on eligible player critical hits |
-| C | Also clear timed skills, statuses and cooldowns. Use H and M to refill |
+| Shift+C | Also clear timed skills, statuses and cooldowns. Use H and M to refill |
 
-For example, press J twice, then K to move Fireball to V. Press U and V
+For example, press J twice, then K to move Fireball to V. Press Shift+U and V
 to launch three shots. Use T before testing weapon damage in isolation.
 P still freezes enemy decisions and movement. Skills continue to resolve.
 
@@ -281,7 +287,7 @@ next stored item to cycle through them. Quitting the game clears session storage
 | Semicolon | Unlock the early gate |
 | End | Inflict lethal damage |
 | Shift+N | Abandon with the same loss rules as death |
-| C | Clear injected enemies and attacks, preserving encounter enemies |
+| Shift+C | Clear injected enemies and attacks, preserving encounter enemies |
 | N on results | Replay the same seed |
 | Enter / Esc on results | Random new vault / dungeon selection |
 

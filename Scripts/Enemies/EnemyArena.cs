@@ -40,6 +40,7 @@ public partial class EnemyArena : Node2D
         };
         Loot.Collected += () => Sound.Play(Cue.Pickup);
         Run.Upgrades.Gear = _player.Gear;
+        Skills.Build = Run.Upgrades;
         Loot.Tables[EnemyRank.Common] = Run.Definition.Rewards;
         if (GetParent<Crypt>().Bounds.Layout is { } map)
         {
@@ -85,7 +86,8 @@ public partial class EnemyArena : Node2D
     private CombatView _feedback = null!;
     private int _lastPhase = -1;
     private readonly ProgressBar _bar = new() { Position = new(0,34), Size = new(400,7), ShowPercentage = false };
-    private bool _details;
+    private readonly CanvasLayer _debug = new() { Visible = false, Layer = 3 };
+    public bool DebugVisible => _debug.Visible;
     private readonly Label _boss = new() { Position = new(440,120), Size = new(400,40),
         HorizontalAlignment = HorizontalAlignment.Center, Visible = false };
     private readonly Label _stats = new();
@@ -139,7 +141,11 @@ public partial class EnemyArena : Node2D
             Loot.Reward(enemy.Type.Rank, enemy.Position, Run?.Level ?? 20, enemy.Type.Boss?.Reward,
                 enemy.Type.Boss != null && Expedition == null && _player.Gear.InDungeon ? _player.Gear : null);
         };
-        var hint = new Label { Position = new(20, 645) };
+        var hint = new Label { Position = new(20, 535) };
+        hud.AddChild(new BattleHud { Arena = this, Actor = _player, Position = new(16,594),
+            MouseFilter = Control.MouseFilterEnum.Ignore });
+        hint.AddThemeStyleboxOverride("normal",Art.Frame("101724ee"));
+        hint.AddThemeFontSizeOverride("font_size",14);
         hud.AddChild(hint);
         hud.AddChild(_boss);
         _boss.AddChild(_bar);
@@ -152,10 +158,11 @@ public partial class EnemyArena : Node2D
         Skills.Cast += () => Sound.Play(Cue.Cast);
         Skills.Ring += feedback.Ring;
         var skillView = new SkillView();
-        skillView.Bind(Skills, hud);
+        AddChild(_debug);
+        skillView.Bind(Skills, _debug);
         AddChild(skillView);
-        var panel = new PanelContainer { Position = new(12, 12) };
-        hud.AddChild(panel);
+        var panel = new PanelContainer { Position = new(12, 175) };
+        _debug.AddChild(panel);
         panel.AddChild(_stats);
         panel.AddThemeStyleboxOverride("panel", new StyleBoxFlat
         {
@@ -167,9 +174,14 @@ public partial class EnemyArena : Node2D
     public override void _UnhandledInput(InputEvent input)
     {
         if (input is not InputEventKey { Pressed: true, Echo: false } key) return;
+        if (GameShell.Shortcut(key,"debug_hud") || (key.CtrlPressed && key.Keycode == Key.F))
+        {
+            _debug.Visible = !_debug.Visible;
+            GetViewport().SetInputAsHandled();
+            return;
+        }
         switch (key.Keycode)
         {
-            case Key.F when key.CtrlPressed: _details = !_details; break;
             case Key.Q: _player.Gear.Switch(Weapon.Sword); break;
             case Key.E: _player.Gear.Switch(Weapon.Bow); break;
             case Key.R: _player.Gear.Switch(Weapon.Staff); break;
@@ -177,7 +189,7 @@ public partial class EnemyArena : Node2D
             case Key.N when Run == null:
                 GetTree().ChangeSceneToFile("res://Scenes/Survival.tscn");
                 break;
-            case Key.C:
+            case Key.C when key.ShiftPressed:
                 Skills.Clear();
                 Combat.Clear(Run == null);
                 Spawner.Continuous = false;
@@ -257,6 +269,7 @@ public partial class EnemyArena : Node2D
         _boss.Visible = hasBoss;
         _visibleCount = count;
 
+        if (!_debug.Visible) return;
         _frames++;
         _elapsed += delta;
         if (_elapsed < .15) return;
@@ -265,14 +278,12 @@ public partial class EnemyArena : Node2D
         string health = body.Dead && Run == null ? "DEFEATED   H to revive" : $"HP  {body.Health} / {body.Maximum}";
         _stats.Text = $"{health}     Damage dealt  {Combat.Dealt}     Shots  {Combat.Shots.Count}\n" +
             $"{weapon.Name}   {weapon.MinDamage}–{weapon.MaxDamage} {weapon.Type}   {weapon.Rate * body.Stats.AttackSpeed.Value:F1}/s   Range {weapon.Range}\n" +
-            "Q Sword    E Bow    R Staff    H Heal    LMB Attack\n" +
+            $"Q Sword    E Bow    R Staff    H Heal    {GameShell.Binding("attack")} Attack\n" +
             $"Enemies  {count} / {ActiveLimit}    {(_frames / _elapsed):F0} FPS    {_elapsed * 1000 / _frames:F1} ms/frame\n" +
             $"Sim {SimulationMs:F2} ms    AI {(Paused ? 0 : Simulation.AiMilliseconds):F3} ms    Heap {System.GC.GetTotalMemory(false) / 1048576f:F1} MiB\n" +
-            "1–5   +50 / 100 / 200 / 500 / 1000     C  clear\n" +
+            "1–5   +50 / 100 / 200 / 500 / 1000   Shift+C clear\n" +
             (Run == null ? $"P pause   Shift+F auto {(Spawner.Continuous ? "ON" : "OFF")}   G grid   N survival" :
-                $"P enemies {(Paused ? "paused" : "active")}    G grid    Tab upgrades");
-        if (Run != null && !_details)
-            _stats.Text = $"{health}    •    {weapon.Name}    •    {count} foes\n{GameShell.Binding("attack")} attack    Q/E/R switch    {GameShell.Binding("dodge")} dodge    Ctrl+F stats";
+                $"P enemies {(Paused ? "paused" : "active")}    G grid    {GameShell.Binding("debug_hud")} hide");
         _frames = 0;
         _elapsed = 0;
     }

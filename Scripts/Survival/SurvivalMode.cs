@@ -6,8 +6,9 @@ public partial class SurvivalMode : Node
 {
     [Export] public int FixedSeed { get; set; }
     [Export(PropertyHint.Range, "1,6,1")] public int ChoiceCount { get; set; } = 3;
-    [Export] public int InitialXp { get; set; } = 30;
-    [Export] public int XpGrowth { get; set; } = 15;
+    [Export] public int InitialXp { get; set; } = 60;
+    [Export] public int XpGrowth { get; set; } = 24;
+    [Export] public int XpAcceleration { get; set; } = 2;
     [Export] public float PickupRadius { get; set; } = 40;
     [Export] public float AttractionRadius { get; set; } = 130;
 
@@ -33,15 +34,16 @@ public partial class SurvivalMode : Node
         ProcessPhysicsPriority = 100;
         var ui = new CanvasLayer { Layer = 10 };
         AddChild(ui);
-        var bar = new PanelContainer { Position = new(300, 622), CustomMinimumSize = new(680, 64) };
+        var bar = new PanelContainer { Position = new(300, 12), CustomMinimumSize = new(680, 64) };
         bar.AddThemeStyleboxOverride("panel", Art.Frame("101827ee"));
         ui.AddChild(bar);
         bar.AddChild(_hud);
-        var details = new PanelContainer { Position = new(439, 20), CustomMinimumSize = new(400, 44), Visible = false };
+        _hud.AddThemeFontSizeOverride("font_size",15);
+        var details = new PanelContainer { Position = new(285, 150), CustomMinimumSize = new(710, 44), Visible = false };
         details.AddThemeStyleboxOverride("panel", Art.Frame("101827ee"));
         ui.AddChild(details);
         details.AddChild(_inspect);
-        _inspect.AddThemeFontSizeOverride("font_size", 13);
+        _inspect.AddThemeFontSizeOverride("font_size", 15);
         ui.AddChild(_shade);
         _shade.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         var center = new CenterContainer();
@@ -88,7 +90,8 @@ public partial class SurvivalMode : Node
         Run = _arena.Run!;
         Run.ChoiceCount = Math.Clamp(ChoiceCount, 1, 6);
         Run.BaseXp = Math.Max(1, InitialXp);
-        Run.Growth = Math.Max(0, XpGrowth);
+        Run.Growth = Math.Max(1, XpGrowth);
+        Run.Acceleration = Math.Max(0, XpAcceleration);
         Run.Drops.Radius = Math.Max(0, PickupRadius);
         Run.Drops.Attraction = Math.Max(0, AttractionRadius);
         if (start) Run.Start();
@@ -123,13 +126,16 @@ public partial class SurvivalMode : Node
             _arena.Simulation.TryGet(director.GuardianId, out var king) ? $"King HP {king.Body.Health}" : "Kill the King"
             : "Survive";
         _hud.Text = $"{Clock(director.Elapsed)} / {Clock(director.Duration)}    •    {director.Index + 1}  {director.Current.Name}    •    {objective}\n" +
-            $"Level {Run.Level}      XP {Run.Experience} / {Run.Required}      Kills {Run.Kills}      Upgrades {Run.Upgrades.History.Count}";
+            $"Kills {Run.Kills}      Upgrades {Run.Upgrades.History.Count}";
         if (_trip != null) ExpeditionHud(_trip);
+        if (_arena.DebugVisible) _inspect.GetParent<Control>().Hide();
         if (_inspect.GetParent<Control>().Visible)
         {
             var lines = Run.Upgrades.History.Distinct().Select(item =>
-                $"{item.Name} ×{Run.Upgrades.Stacks(item)}    {(item.Learn == null ? item.Description : item.Learn.Activation)}");
-            _inspect.Text = $"Seed {Run.Seed}   •   Level {Run.Level}\n" + string.Join("\n", lines);
+                $"{item.Name} ×{Run.Upgrades.Stacks(item)}");
+            _inspect.Text = $"Seed {Run.Seed}   •   Level {Run.Level}   •   Tab to close\n" +
+                string.Join("\n", Synergy.All.Select(Run.Upgrades.Explain)) + "\n" +
+                string.Join("\n", lines.Chunk(2).Select(pair => string.Join("    |    ", pair)));
         }
         if (_shown == Run.State) return;
         _shown = Run.State;
@@ -142,6 +148,7 @@ public partial class SurvivalMode : Node
         }
         _hud.GetParent<Control>().Visible = !_shade.Visible;
         if (!_shade.Visible) return;
+        _inspect.GetParent<Control>().Hide();
         if (Run.State == RunState.Defeat && !_abandoned)
         {
             // The world has already stopped. Let the result screen own the final pose.
@@ -163,14 +170,7 @@ public partial class SurvivalMode : Node
         {
             Text($"LEVEL {Run.Level}    /    CHOOSE ONE", 30);
             Text($"{Run.Pending} {(Run.Pending == 1 ? "choice" : "choices")} remaining    •    Click or press a number", 17);
-            var offer = Run.Choices;
-            for (int i = 0; i < offer.Count; i++)
-            {
-                int index = i;
-                var item = offer[i];
-                Button($"{i + 1}    ◆    {item.Name}     /     {item.Rarity}     /     {Run.Upgrades.Stacks(item)} of {item.Limit}\n{item.Description}",
-                    () => Select(offer, index), item.Learn != null ? Art.Glyph(item.Learn.Id) : item.Category == UpgradeCategory.Weapon ? 0 : 16);
-            }
+            Cards();
         }
         else if (_trip != null) Results(_trip);
         else if (Game != null)
@@ -279,8 +279,8 @@ public partial class SurvivalMode : Node
         if (Run.State == RunState.Active && GetTree().Paused) return;
         if (Game != null && !OS.IsDebugBuild() && Run.State == RunState.Active &&
             (key.Keycode is Key.O or Key.Equal or Key.Bracketright or Key.Bracketleft or Key.Semicolon
-                or Key.Comma or Key.End or Key.Backslash or Key.H or Key.M or Key.C or Key.P or Key.G
-                or Key.Key1 or Key.Key2 or Key.Key3 or Key.Key4 or Key.Key5 || (key.Keycode == Key.I && key.ShiftPressed)))
+                or Key.Comma or Key.End or Key.Backslash or Key.H or Key.M or Key.P or Key.G
+                or Key.Key1 or Key.Key2 or Key.Key3 or Key.Key4 or Key.Key5 || (key.Keycode is Key.I or Key.C && key.ShiftPressed)))
         {
             GetViewport().SetInputAsHandled();
             return;
@@ -290,9 +290,9 @@ public partial class SurvivalMode : Node
             GetViewport().SetInputAsHandled();
             return;
         }
-        if (key.Keycode == Key.N) NewRun(true);
-        else if (Run.State == RunState.UpgradeSelection)
+        if (Run.State == RunState.UpgradeSelection)
             Select(Run.Choices, (int)key.Keycode - (int)Key.Key1);
+        else if (key.Keycode == Key.N) NewRun(true);
         else if (Run.State != RunState.Active)
         {
             if (key.Keycode == Key.D) Explore(_selectedSeed);
@@ -317,6 +317,7 @@ public partial class SurvivalMode : Node
                     break;
                 case Key.End: Run.Finish(false); break;
                 case Key.Tab:
+                    if (_arena.DebugVisible) return;
                     var panel = _inspect.GetParent<Control>();
                     panel.Visible = !panel.Visible;
                     break;

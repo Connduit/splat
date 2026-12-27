@@ -247,3 +247,23 @@ Next, commission or draw fitted armor and weapon poses and separate the
 Keeper silhouette. Verify all frame transitions, zoom extremes, full-length
 balance and crowded fights on hardware with working audio. This pass adds
 no environmental damage rules or independent barrier mechanics.
+
+## Milestone 9.1 — Gameplay Refinement and UI Improvements
+
+Added a player HUD, separate diagnostics, configurable window shortcuts,
+gear and character pages, rarity cards, Ember ward and three cast synergies.
+[Progression notes](docs/PROGRESSION.md) include the level 1–30 table.
+
+In a 960×540 Linux playtest with an isolated profile, equipped gloves,
+selected a bow for comparison, switched between inventory and stats, cast
+Fireball and Whirlwind, toggled diagnostics and inspected synergy progress.
+Used debug XP to choose Surge by mouse and Frost Nova by number. Elemental
+Convergence appeared and reset on the next run. Infernal Orbit qualified
+again from saved skills. Later changes to comparison tooltips, debug clear
+and legacy binding conflicts received build and scene checks only.
+
+Godot 4.5.1 .NET build and all eight headless scenes passed. The fixed-step
+mixed scene measured 0.65, 1.28 and 2.49 ms simulation time at 200, 500
+and 1,000 foes respectively. These measurements exclude rendered frame
+performance. Next, measure natural level intervals through a complete
+Survival run and a Vault run before tuning the quadratic term.

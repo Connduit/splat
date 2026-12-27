@@ -12,6 +12,7 @@ public sealed class SkillSystem
     private readonly List<Field> _fields = new();
     private float _scan;
 
+    public RunUpgrades? Build { get; set; }
     public SkillModifiers RunBonuses { get; set; }
     public SkillLoadout Slots { get; }
     public const int BaseMana = 100;
@@ -141,6 +142,15 @@ public sealed class SkillSystem
             ExtraChains = mod.ExtraChains + bonus.ExtraChains,
             StatusDuration = mod.StatusDuration + bonus.StatusDuration
         };
+        if (Build is { } build)
+        {
+            foreach (var rule in Synergy.All)
+            {
+                if (Array.IndexOf(rule.Targets, def) < 0 || build.Progress(rule) != rule.Needed) continue;
+                mod = mod with { Damage = mod.Damage + rule.Bonus.Damage, ExtraChains = mod.ExtraChains + rule.Bonus.ExtraChains };
+                if (rule.Status != null) effect = effect with { Status = rule.Status };
+            }
+        }
         if (bonus.ExtraBlades > 0) effect = effect with { Count = effect.Count + bonus.ExtraBlades };
         float radius = effect.Radius * (1 + mod.Area);
         float range = effect.Kind == EffectKind.Pulse ? radius : def.Range;
@@ -186,7 +196,7 @@ public sealed class SkillSystem
 
         skill.Waiting = false;
         Mana.Spend(def.Cost);
-        skill.Remaining = def.Cooldown * (1 - mod.CooldownReduction);
+        skill.LastCooldown = skill.Remaining = def.Cooldown * (1 - mod.CooldownReduction);
         LastCast = def.Name;
         Cast?.Invoke();
         Triggers.Publish(new(TriggerKind.Activated, _player.Id, target.Id, def.Id));

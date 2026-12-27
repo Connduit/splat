@@ -5,6 +5,8 @@ public sealed class SkillInstance(SkillDefinition definition)
 {
     public SkillDefinition Definition { get; } = definition;
     public SkillModifiers Modifiers { get; private set; }
+    public int Rank { get; internal set; } = 1;
+    public float LastCooldown { get; internal set; }
     public float Remaining { get; internal set; }
     public bool Waiting { get; internal set; }
     public void Modify(SkillModifiers modifiers) => Modifiers = modifiers.Compatible(Definition.Tags);

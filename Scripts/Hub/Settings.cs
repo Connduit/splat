@@ -5,7 +5,21 @@ using System.Linq;
 public partial class GameShell
 {
     private static readonly string[] Actions = ["move_up","move_left","move_down","move_right","dodge",
-        "skill_1","skill_2","skill_3","skill_4","attack"];
+        "skill_1","skill_2","skill_3","skill_4","attack","inventory","character","skills","passives","debug_hud"];
+    private static readonly Key[] WindowKeys = [Key.I, Key.U, Key.J, Key.C, Key.Slash, Key.Period, Key.Apostrophe, Key.Minus, Key.Y, Key.Key0];
+    private bool _windowKeys;
+
+    private static bool Occupied(Key code, string? except) =>
+        Actions.Any(action => action != except && InputMap.ActionGetEvents(action)
+            .Any(e => e is InputEventKey k && (k.PhysicalKeycode == code || k.Keycode == code)));
+
+    public static bool Shortcut(InputEventKey key, string action)
+    {
+        if (key.CtrlPressed || key.AltPressed || key.ShiftPressed) return false;
+        var binding = (InputEventKey)InputMap.ActionGetEvents(action)[0];
+        return (key.PhysicalKeycode == Key.None ? key.Keycode : key.PhysicalKeycode) == binding.PhysicalKeycode;
+    }
+
     private static readonly Vector2I[] Sizes = [new(960, 540), new(1280, 720), new(1600, 900), new(1920, 1080)];
     private string? _capture;
     public static bool Lighting = true;
@@ -39,6 +53,9 @@ public partial class GameShell
         foreach (string action in Actions)
         {
             var code = (Key)(long)_preferences.GetValue("keys", action, 0L);
+            // Older profiles could use slash for combat before the debug action existed.
+            if (action == "debug_hud" && code == Key.None && Occupied(Key.Slash, action))
+                code = WindowKeys.First(k => !Occupied(k, action));
             if (code == Key.None) continue;
             InputMap.ActionEraseEvents(action);
             InputMap.ActionAddEvent(action, new InputEventKey { PhysicalKeycode = code });
@@ -58,12 +75,15 @@ public partial class GameShell
         if (code != Key.Escape)
         {
             // Keep interface and debug shortcuts available.
-            if (code is not (Key.W or Key.A or Key.S or Key.D or Key.Z or Key.X or Key.V or Key.B or
+            if (_windowKeys)
+            {
+                if (!WindowKeys.Contains(code)) return;
+            }
+            else if (code is not (Key.W or Key.A or Key.S or Key.D or Key.Z or Key.X or Key.V or Key.B or
                 Key.Space or Key.Left or Key.Right or Key.Up or Key.Down or Key.Slash or Key.Period or
                 Key.Apostrophe or Key.Minus or Key.Y)) return;
             if (code == Key.B && _capture!.StartsWith("move_", StringComparison.Ordinal)) return;
-            if (Actions.Any(a => a != _capture && InputMap.ActionGetEvents(a)
-                .Any(e => e is InputEventKey k && (k.PhysicalKeycode == code || k.Keycode == code)))) return;
+            if (Occupied(code, _capture)) return;
             _preferences.SetValue("keys", _capture!, (long)code);
             ApplyOptions(false);
             Preferences();
@@ -117,13 +137,18 @@ public partial class GameShell
             Settings();
         });
         int index = 0;
-        foreach (string action in Actions)
+        Button(842, 28, 380, _windowKeys ? "Show combat bindings" : "Show window bindings", () =>
+        {
+            _windowKeys = !_windowKeys;
+            Settings();
+        });
+        foreach (string action in _windowKeys ? Actions.Skip(10) : Actions.Take(10))
             Button(842, 92 + index++ * 48, 380, $"{action.Replace('_', ' ')}     {Binding(action)}", () =>
             {
                 _capture = action;
                 Clear();
                 Text(150, 285, $"Choose a free key for {action}    •    Esc cancels", 26);
-                Text(150, 348, "W A S D   Z X V B   Space   arrows   /   .   '   -   Y     •     Occupied keys stay reserved");
+                Text(150, 348, _windowKeys ? "I U J C   /   .   '   -   Y   0    •    Occupied keys stay reserved" : "W A S D   Z X V B   Space   arrows   /   .   '   -   Y     •     Occupied keys stay reserved");
             });
         Button(54, 608, 376, "Back", MainMenu);
         Text(448, 617, _message.Length == 0 ? "Changes save automatically. Click a binding to change it." : _message);

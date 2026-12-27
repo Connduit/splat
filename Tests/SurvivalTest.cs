@@ -52,9 +52,11 @@ public partial class SurvivalTest : Node
                     Press(Key.N);
                     Check(GetTree().Paused && _mode.Run == run, "inventory blocks restart");
                     Press(Key.I);
+                    for (int level = 1; level < 30; level++) Check(run.Cost(level + 1) > run.Cost(level), "XP curve");
+                    run.Grant(50);
                     Press(Key.O);
                     _pausedAt = run.Director.Elapsed;
-                    Check(run.Pending == 2 && run.Level == 3 && run.Experience == 25, "overflow");
+                    Check(run.Pending == 2 && run.Level == 3 && run.Experience == 4, "overflow");
                     break;
                 case 6:
                     Check(GetTree().Paused && run.Director.Elapsed == _pausedAt, "simulation pause");
@@ -122,8 +124,34 @@ public partial class SurvivalTest : Node
         Check(all.SequenceEqual(seeded.Draw(100)) && all.Distinct().Count() == all.Count &&
             all.Count < Upgrade.Pool.Count, "seed and eligibility");
         Upgrade Find(string id) => Upgrade.Pool.Single(x => x.Id == id);
+        var inferno = Synergy.All.Single(rule => rule.Id == "inferno");
+        Check(upgrades.Progress(inferno) == 1 && upgrades.Progress(inferno, Find("learn-orbit")) == 2 &&
+            upgrades.Progress(inferno) == 1, "synergy preview is read only");
         Check(!upgrades.Eligible(Find("blade")) && upgrades.Apply(Find("learn-orbit")) &&
             upgrades.Apply(Find("blade")) && !upgrades.Eligible(Find("learn-orbit")), "learning and tags");
+        Check(upgrades.Progress(inferno) == 2, "orbit unlock");
+        var storm = Synergy.All.Single(rule => rule.Id == "storm");
+        for (int i = 1; i <= 3; i++)
+            Check(upgrades.Apply(Find("haste")) && upgrades.Progress(storm) == Math.Min(3, 1+i), "storm cap");
+
+        var bounds = new CryptBounds(10);
+        var targets = new EnemySimulation(10, bounds);
+        var combat = new CombatSystem(targets, bounds, body);
+        var skills = new SkillSystem(targets, combat, body, slots) { Build = upgrades };
+        float Fireball()
+        {
+            skills.Clear();
+            combat.Clear();
+            Check(skills.TryCast(0, Vector2.Zero, Vector2.Right), "fireball");
+            return combat.Shots[0].Payload.Amount.Added;
+        }
+        Check(Mathf.IsEqualApprox(Fireball(), .15f) && Mathf.IsEqualApprox(Fireball(), .15f),
+            "convergence applies once per cast");
+        slots.Equip(6, null);
+        Check(Fireball() == 0, "convergence deactivates");
+        Check(upgrades.Apply(Find("ward")) && body.Shield == 45, "ward");
+        body.Receive(new Damage(1, DamageType.Fire, 55, 0, 1), 1);
+        Check(body.Health == 290 && body.Shield == 0 && body.MaxShield == 45, "ward overflow");
         Check(!upgrades.Eligible(Find("glass")) && upgrades.Apply(Find("power")) &&
             upgrades.Apply(Find("glass")) && upgrades.Apply(Find("guard")) &&
             !upgrades.Eligible(Find("bastion")), "prerequisites and exclusions");

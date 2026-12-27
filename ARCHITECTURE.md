@@ -266,3 +266,18 @@ Adventurer reads gear at draw time and binds to resolved combat events.
 CombatSystem.Executed publishes the existing warning snapshot on release.
 The visual layer cannot change attack timing. Results animate separately
 while the world is paused. No save schema, collision or AI changes.
+
+## Milestone 9.1 — Gameplay Refinement and UI Improvements
+
+BattleHud reads combat state on a throttled redraw. Diagnostics have their
+own hidden canvas. InventoryView owns pause for the pack and character pages.
+The shell saves physical window shortcuts alongside combat bindings.
+UpgradeCards uses the item quality palette and submits the original offer
+through SurvivalMode so stale inputs cannot select a later offer.
+
+Synergy definitions describe skill, tag, rank and support requirements and
+restrict effects to named targets. RunUpgrades evaluates the same predicate
+for previews and casts. SkillSystem adds bonuses to the local cast snapshot
+once, without modifying saved skills or scheduling extra triggers. Existing
+fields and shots retain their snapshot. Combatant consumes temporary shield
+after mitigation. No changes to save data or the enemy update loop are needed.

@@ -15,7 +15,7 @@ public partial class InventoryView : CanvasLayer
     private int _safeIndex;
     private int _selected = -1, _category, _quality, _page;
     private Item? _confirm;
-    private bool _clear;
+    private bool _clear, _character, _advanced;
     private string _message = "";
     private const int PageSize = 20;
 
@@ -30,8 +30,19 @@ public partial class InventoryView : CanvasLayer
     public override void _Input(InputEvent input)
     {
         if (input is not InputEventKey { Pressed: true, Echo: false } key) return;
-        if ((key.Keycode != Key.I || key.ShiftPressed) && !(key.Keycode == Key.Escape && _panel.Visible)) return;
+        bool stats = GameShell.Shortcut(key,"character");
+        bool pack = GameShell.Shortcut(key,"inventory");
+        if (!pack && !stats && !(key.Keycode == Key.Escape && _panel.Visible)) return;
         if (!_panel.Visible && (GetTree().Paused || Arena?.Run is { State: not RunState.Active })) return;
+        if (_panel.Visible && (stats || pack) && stats != _character)
+        {
+            _character = stats;
+            Reset();
+            Render();
+            GetViewport().SetInputAsHandled();
+            return;
+        }
+        _character = stats;
         Toggle();
         GetViewport().SetInputAsHandled();
     }
@@ -66,22 +77,37 @@ public partial class InventoryView : CanvasLayer
         _panel.AddChild(label);
     }
 
-    private void Button(int x, int y, int width, string text, Action click, Item? item = null, bool selected = false)
+    private void Button(int x, int y, int width, string text, Action click, Item? item = null, bool selected = false, int emptyIcon = -1)
     {
         var button = new Button
         {
             Text = text, Position = new(x, y), Size = new(width, 42), FocusMode = Control.FocusModeEnum.None,
-            TooltipText = item == null ? "" : Describe(item, Gear), ClipText = true
+            TooltipText = item == null ? "" : Tooltip(item), ClipText = true
         };
         button.AddThemeFontSizeOverride("font_size", 15);
         button.AddThemeColorOverride("font_color", item == null ? Colors.LightSteelBlue : LootView.Tint(item));
-        Art.Dress(button, selected, item == null ? null : Art.Icon(Art.Glyph(item.Definition.Id)));
+        Art.Dress(button, selected, item != null ? Art.Icon(Art.Glyph(item.Definition.Id)) : emptyIcon >= 0 ? Art.Icon(emptyIcon) : null);
+        if (item != null && !selected)
+            button.AddThemeStyleboxOverride("normal",Art.Frame("192332",LootView.Tint(item).ToHtml(false)));
+        if (item == null && emptyIcon >= 0) button.AddThemeColorOverride("icon_normal_color",Colors.DimGray);
         button.Pressed += () =>
         {
             click();
             if (_panel.Visible) Render();
         };
         _panel.AddChild(button);
+    }
+
+    private string Tooltip(Item item)
+    {
+        string text = Describe(item, Gear);
+        foreach (var slot in Enum.GetValues<GearSlot>())
+        {
+            if ((slot & item.Definition.Slots) == 0 || (item.Starter && slot != GearSlot.Main)) continue;
+            if (Gear.Worn(slot) is { } worn && worn != item)
+                text += $"\n\nEquipped • {slot}\n{Describe(worn, Gear)}";
+        }
+        return text;
     }
 
     public static string Describe(Item item, Loadout? gear = null)
@@ -104,21 +130,29 @@ public partial class InventoryView : CanvasLayer
             ((Control)child).Hide();
             child.QueueFree();
         }
+        Button(1100,16,150,"Esc    Close",Toggle);
+        if (_character) { Stats(); return; }
         var selected = Gear.At(_selected);
-        Text(30, 19, $"Loadout    /    Level {Gear.Level}", 23);
-        Text(312, 20, $"{(Hub == null ? "Run pack" : "Pack")}    •    {Gear.Gold} gold    {Gear.Iron} iron", 21, Colors.Wheat);
-        Button(1100, 16, 150, "Resume   [ I ]", Toggle);
+        int occupied = Enumerable.Range(0,Gear.Capacity).Count(i=>Gear.At(i)!=null);
+        Text(30,19,"Equipment",23,Colors.Wheat);
+        Text(310,20,$"Pack    {occupied}/{Gear.Capacity}     •     {Gear.Gold} gold    {Gear.Iron} iron",20,Colors.Wheat);
+        Button(895,16,180,$"{GameShell.Binding("character")}   Character",()=>{ _character=true; Reset(); });
+        var portrait = new TextureRect { Position = new(104,68),Size = new(96,120),
+            Texture = new AtlasTexture { Atlas = Art.Actors, Region = new(0,0,32,40) } };
+        _panel.AddChild(portrait);
         int row = 0;
         foreach (var slot in Enum.GetValues<GearSlot>())
         {
             var item = Gear.Worn(slot);
             string name = item?.Definition.Name ?? (slot == GearSlot.Off && Gear.Main.TwoHanded ? "Two-handed" : "—");
-            Button(30, 80 + row++ * 48, 255, $"{slot}    /    {name}", () =>
+            Button(30, 198 + row++ * 46, 250, $"{slot}    /    {name}", () =>
             {
                 bool ok = selected == null ? Gear.Unequip(slot) : Gear.Equip(_selected, slot);
                 Reset(ok ? "Loadout updated" : "Check slot, level, hand restrictions and free space.");
                 if (ok) Changed();
-            }, item, selected != null && (selected.Definition.Slots & slot) != 0 && (!selected.Starter || slot == GearSlot.Main));
+            }, item, selected != null && (selected.Definition.Slots & slot) != 0 && (!selected.Starter || slot == GearSlot.Main),
+                slot switch { GearSlot.Main => 0, GearSlot.Off => 4, GearSlot.Chest => 5, GearSlot.Helmet => 6,
+                    GearSlot.Gloves => 18, GearSlot.Boots => 7, _ => 8 });
         }
         for (int n = 0; n < PageSize; n++)
         {
@@ -126,7 +160,7 @@ public partial class InventoryView : CanvasLayer
             if (index >= Gear.Capacity) break;
             var item = Gear.At(index);
             Button(310 + n % 4 * 140, 80 + n / 4 * 48, 134, item == null ? $"·  {index + 1}" :
-                $"◆ {item.Definition.Name}", () =>
+                item.Definition.Name, () =>
                 {
                     if (selected != null)
                     {
@@ -156,8 +190,8 @@ public partial class InventoryView : CanvasLayer
         if (selected == null) Text(895, 110, "Hover for details.\nSelect a pack item to compare.");
         else
         {
-            var comparison = Enum.GetValues<GearSlot>().Where(s => (s & selected.Definition.Slots) != 0)
-                .Select(s => $"{s}   /   {Gear.Worn(s)?.Definition.Name ?? "—"}");
+            var comparison = Enum.GetValues<GearSlot>().Where(s => (s & selected.Definition.Slots) != 0 && (!selected.Starter || s == GearSlot.Main))
+                .Select(s => Gear.Worn(s) is { } worn ? $"{s}  /  {worn.Definition.Name}  •  Lv {worn.Level} {worn.Quality}" : $"{s}  /  —");
             Text(895, 341, string.Join("\n", comparison));
             if (!Gear.Owned(selected))
                 Button(895, 400, 297, _confirm == selected ? "Confirm salvage" :
@@ -190,7 +224,6 @@ public partial class InventoryView : CanvasLayer
                 if (Gear.Secure.Count > 1) Button(625, 515, 120, "Next", () => _safeIndex++);
             }
         }
-        Stats();
         if (Arena != null && Arena.Run == null) Training();
     }
 
@@ -202,10 +235,25 @@ public partial class InventoryView : CanvasLayer
         var g = body.Gear;
         var w = Arena?.Equipped() ?? Gear.Main;
         int mana = Arena?.Skills.Mana.Maximum ?? SkillSystem.BaseMana + g[GearStat.Mana];
-        Text(30, 567, $"HP {body.Health}/{body.Maximum}    Mana {Arena?.Skills.Mana.Current ?? mana}/{mana} (+{(Arena?.Skills.RegenPerSecond ?? 10) + g[GearStat.ManaRegen]}/s)    Armor {s.Armor.Value}    Move {s.MoveSpeed.Value:F0}    Fire / Cold / Lightning {s.Fire.Value:P0} / {s.Cold.Value:P0} / {s.Lightning.Value:P0}\n" +
-            $"{w.Name} {w.MinDamage}–{w.MaxDamage}    {w.Rate * s.AttackSpeed.Value:F2}/s    Crit {s.CritChance.Value:P0} ×{s.CritMultiplier.Value:F2}    STR {a.Strength}   DEX {a.Dexterity}   INT {a.Intelligence}   VIT {a.Vitality}   WIS {a.Wisdom}   WILL {a.Willpower}");
-        var lines = Enum.GetValues<GearStat>().Where(k => g[k] != 0).Select(k => new Bonus(k, g[k]).ToString()).Chunk(6);
-        Text(30, 620, "Bonuses    " + string.Join("\n", lines.Select(line => string.Join("    ", line))), 14, Colors.LightSkyBlue);
+        var hero = Gear.Character;
+        Text(40,25, hero == null ? "Training character" : $"{hero.Name}   /   {hero.Archetype}    •    Level {hero.Level}",25,Colors.Wheat);
+        Button(875,16,190,$"{GameShell.Binding("inventory")}   Inventory",()=>_character=false);
+        Text(40,82,$"{hero?.AttributePoints ?? 0} attribute points    •    {hero?.PassivePoints ?? 0} passive points    •    Allocate in Haven with {GameShell.Binding("passives")}",17);
+        void Group(int x,string title,string content)
+        {
+            Text(x,150,title,20,Colors.Wheat);
+            Text(x,192,content,17);
+        }
+        Group(40,"Attributes",$"Strength   {a.Strength}\nDexterity   {a.Dexterity}\nIntelligence   {a.Intelligence}\nVitality   {a.Vitality}\nWisdom   {a.Wisdom}\nWillpower   {a.Willpower}\nMovement   {s.MoveSpeed.Value:F0}");
+        Group(302,"Offense",$"{w.Name}   {w.MinDamage}–{w.MaxDamage}\nAttacks   {w.Rate*s.AttackSpeed.Value:F2}/s\nCritical   {Math.Clamp(s.CritChance.Value,0,1):P0} ×{s.CritMultiplier.Value:F2}\nPhysical   +{g[GearStat.PhysicalDamage]}%\nElemental   +{g[GearStat.ElementalDamage]}%\nArea damage   +{g[GearStat.AreaDamage]}%");
+        Group(608,"Defense",$"Armor   {s.Armor.Value}\nPhysical   {s.Physical.Value:P0}\nFire   {s.Fire.Value:P0}\nCold   {s.Cold.Value:P0}\nLightning   {s.Lightning.Value:P0}\nPoison   {s.Poison.Value:P0}");
+        Group(890,"Resources & casting",$"Health   {body.Health}/{body.Maximum}\nEnergy shield   {body.Shield}/{body.MaxShield}\nMana   {Arena?.Skills.Mana.Current ?? mana}/{mana}\nMana recovery   {(Arena?.Skills.RegenPerSecond ?? 10)+g[GearStat.ManaRegen]}/s\nInstant casts\nCooldown reduction   {Math.Min(.9f,g.Percent(GearStat.Cooldown)+(Arena?.Run?.Upgrades.Bonuses.CooldownReduction ?? 0)):P0}\nSkill damage   +{Arena?.Run?.Upgrades.Bonuses.Damage ?? 0:P0}");
+        Button(40,408,305,_advanced ? "Hide gear and attribute bonuses" : "Show gear and attribute bonuses",()=>_advanced=!_advanced);
+        if (_advanced)
+        {
+            var lines = Enum.GetValues<GearStat>().Where(k => g[k] != 0).Select(k => new Bonus(k, g[k]).ToString()).Chunk(4);
+            Text(40,472,string.Join("\n", lines.Select(line => string.Join("    ", line))),16,Colors.LightSkyBlue);
+        }
     }
 
     private void Training()

@@ -16,7 +16,7 @@ public partial class SkillView : Node2D
         _skills = skills;
         ZIndex = 4;
         skills.Arc += (a, b) => { _arcs.Add((a, b)); _arcTime = .24f; };
-        var panel = new PanelContainer { Position = new(855, 12) };
+        var panel = new PanelContainer { Position = new(842, 175) };
         hud.AddChild(panel);
         panel.AddChild(_label);
         _label.Draw += DrawSkills;
@@ -35,16 +35,17 @@ public partial class SkillView : Node2D
     {
         if (input is not InputEventKey { Pressed: true, Echo: false } key) return;
         var slots = _skills.Slots;
-        if (!_skills.Training && key.Keycode is Key.K or Key.L or Key.U) return;
-        switch (key.Keycode)
+        if (!_skills.Training && (key.Keycode is Key.K or Key.L || (key.ShiftPressed && key.Keycode == Key.U))) return;
+        if (GameShell.Shortcut(key,"skills")) _selected = (_selected + 1) % slots.Count;
+        else switch (key.Keycode)
         {
-            case Key.J: _selected = (_selected + 1) % slots.Count; break;
+
             case Key.K: slots.Cycle(_selected); break;
             case Key.L: slots.Equip(_selected, null); break;
             case Key.M: _skills.Mana.SetCurrent(_skills.Mana.Maximum); break;
             case Key.T: _skills.Automatic = !_skills.Automatic; break;
             case Key.I when key.ShiftPressed: _skills.Venom = !_skills.Venom; break;
-            case Key.U:
+            case Key.U when key.ShiftPressed:
                 if (slots[_selected] is { } skill)
                     skill.Modify(skill.Modifiers == default ? new(.5f, .25f, .25f, 2, 2, .5f) : default);
                 break;
@@ -60,7 +61,7 @@ public partial class SkillView : Node2D
         if (_arcTime <= 0) _arcs.Clear();
         QueueRedraw();
         _refresh -= delta;
-        if (_refresh > 0) return;
+        if (_refresh > 0 || !_label.IsVisibleInTree()) return;
         _refresh = .1;
         var slots = _skills.Slots;
         var mana = _skills.Mana;
@@ -79,7 +80,7 @@ public partial class SkillView : Node2D
             text.AppendLine($"{skill.Definition.Name}{(skill.Modifiers == default ? "" : "+")}   {state}   {skill.Definition.Cost} MP");
         }
         text.AppendLine(slots[_selected]?.Definition.Description ?? "Empty slot");
-        text.AppendLine(_skills.Training ? "J select   K cycle   L remove   U boost" : "J inspect skill    •    Learn by leveling up");
+        text.AppendLine(_skills.Training ? $"{GameShell.Binding("skills")} select   K cycle   L remove   Shift+U boost" : $"{GameShell.Binding("skills")} inspect skill    •    Learn by leveling up");
         text.Append($"T auto {(_skills.Automatic ? "on" : "off")}   Last  {_skills.LastCast}");
         _label.Text = text.ToString();
         _label.QueueRedraw();

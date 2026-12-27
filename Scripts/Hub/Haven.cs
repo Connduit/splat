@@ -44,7 +44,7 @@ public partial class Haven : Crypt
                 marker.DrawTextureRect(Art.Icon(glyph), new(-24, -24, 48, 48), false);
                 marker.DrawArc(default, 34, -2.8f, -.35f, 18, color, 2);
                 marker.DrawRect(new Rect2(-67, 34, 134, 26), new Color("101628ed"));
-                marker.DrawString(ThemeDB.FallbackFont, new(-66, 53), station.Key + "  " + station.Name,
+                marker.DrawString(ThemeDB.FallbackFont, new(-66, 53), (station.Key == Key.J ? GameShell.Binding("skills") : station.Key == Key.C ? GameShell.Binding("passives") : station.Key.ToString()) + "  " + station.Name,
                     HorizontalAlignment.Center, 132, 15, color);
             };
             AddChild(marker);

@@ -37,6 +37,14 @@ public sealed class Combatant
     public CharacterStats Stats { get; private set; }
     private readonly ResourcePool _health;
     public float SpeedFactor { get; internal set; } = 1;
+    public int Shield { get; private set; }
+    public int MaxShield { get; private set; }
+    internal void AddWard(int amount)
+    {
+        MaxShield += amount;
+        Shield += amount;
+    }
+    internal void ClearWard() => Shield = MaxShield = 0;
     public int Health => _health.Current;
     public int Maximum => _health.Maximum;
     public bool Dead => Health == 0;
@@ -81,8 +89,10 @@ public sealed class Combatant
         float raw = damage.Amount.Value * (critical ? Math.Max(1, damage.CritMultiplier) : 1);
         if (damage.Type == DamageType.Physical) raw *= 100 / (100 + Math.Max(0, Stats.Armor.Value));
         raw *= 1 - Math.Clamp(Stats.Resistance(damage.Type), 0, .8f);
-        int amount = (int)Math.Clamp(MathF.Round(raw), Id == 0 && raw > 0 ? 1 : 0, Health);
-        _health.SetCurrent(Health - amount);
+        int amount = (int)Math.Clamp(MathF.Round(raw), Id == 0 && raw > 0 ? 1 : 0, Health + Shield);
+        int absorbed = Math.Min(Shield, amount);
+        Shield -= absorbed;
+        _health.SetCurrent(Health - (amount - absorbed));
         var hit = new Hit(damage.Source, Id, damage.Type, amount, critical, Dead);
         if (Dead) Died?.Invoke(hit);
         return hit;

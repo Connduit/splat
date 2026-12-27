@@ -223,6 +223,7 @@ public sealed class Exploration
         _arena.Combat.Clear();
         _arena.Skills.Clear();
         _arena.Skills.RunBonuses = default;
+        _arena.Skills.Build = null;
         _arena.Loot.Clear();
         _run.ResetProgress();
     }

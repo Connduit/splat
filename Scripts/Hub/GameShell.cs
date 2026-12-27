@@ -222,7 +222,7 @@ public partial class GameShell : Node
         var h = Account.Hero;
         var key = _haven.Nearest();
         string hints = (bool)_preferences.GetValue("game","hints", true)
-            ? "I equipment    C character    J skills    B stash    M merchant    K forge    G gate    Esc menu" : "";
+            ? $"{Binding("inventory")} pack    {Binding("character")} stats    {Binding("passives")} training    {Binding("skills")} skills    B stash    M merchant    K forge    G gate    Esc menu" : "";
         _hint.Text = $"HAVEN    /    {h.Name}    Lv {h.Level}      {Account.Pack.Gold} gold    {Account.Pack.Iron} iron\n" +
             hints + "\n" + (key == Key.None ? "" : $"F   {Haven.Stations.First(s => s.Key == key).Name}") +
             (_unsaved ? "\n" + Short(_message) : "");
@@ -238,7 +238,9 @@ public partial class GameShell : Node
             return;
         }
         if (GetTree().Paused) return;
-        Key page = key.Keycode == Key.F ? _haven.Nearest() : key.Keycode;
+        Key page = key.Keycode == Key.F ? _haven.Nearest() :
+            Shortcut(key,"skills") ? Key.J : Shortcut(key,"passives") ? Key.C :
+            key.Keycode is Key.C or Key.J ? Key.None : key.Keycode;
         if (page == Key.Escape)
         {
             if (!Save()) return;

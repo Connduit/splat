@@ -19,7 +19,7 @@ public partial class LootView : Node2D
         int index = loot.Nearest(Player.Position);
         string action = index < 0 ? "F  Pick up" : gear.Free < 0 ? "Pack full" :
             $"F  {loot.Drops[index].Item!.Definition.Name}";
-        Hint.Text = $" I  Inventory    {action} \n {gear.Gold} gold    {gear.Iron} iron";
+        Hint.Text = $" {GameShell.Binding("inventory")}  Pack    {action} \n {gear.Gold} gold    {gear.Iron} iron";
         QueueRedraw();
     }
 

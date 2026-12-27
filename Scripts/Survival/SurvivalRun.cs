@@ -20,9 +20,15 @@ public sealed class SurvivalRun
     public int Pending { get; private set; }
     public int Kills { get; private set; }
     public int ChoiceCount { get; set; } = 3;
-    public int BaseXp { get; set; } = 30;
-    public int Growth { get; set; } = 15;
-    public int Required => Math.Max(1, BaseXp + (Level - 1) * Growth);
+    public int BaseXp { get; set; } = 60;
+    public int Growth { get; set; } = 24;
+    public int Acceleration { get; set; } = 2;
+    public int Required => Cost(Level);
+    public int Cost(int level)
+    {
+        long n = level - 1;
+        return (int)Math.Clamp(BaseXp + n * Growth + n * n * Acceleration, 1, int.MaxValue);
+    }
     public IReadOnlyList<Upgrade> Choices { get; private set; } = Array.Empty<Upgrade>();
     private readonly Combatant _body;
     private readonly CharacterStats _initial;
@@ -112,6 +118,7 @@ public sealed class SurvivalRun
 
     internal void ResetProgress()
     {
+        _body.ClearWard();
         _body.UpdateStats(_initial);
         Drops.Clear();
         for (int i = 0; i < _slots.Count; i++) _slots.Equip(i, _initialSkills[i]);

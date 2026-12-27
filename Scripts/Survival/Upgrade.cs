@@ -2,14 +2,13 @@ using System;
 using System.Collections.Generic;
 
 public enum UpgradeCategory { Stat, Learn, Skill, Weapon }
-public enum Rarity { Common, Rare, Epic }
 
 public sealed record Upgrade(string Id, string Name, string Description, UpgradeCategory Category,
-    float Value, int Limit = 5, Rarity Rarity = Rarity.Common, SkillTags Requires = 0,
+    float Value, int Limit = 5, Quality Rarity = Quality.Common, SkillTags Requires = 0,
     SkillDefinition? Learn = null, string? Prerequisite = null, string? Excludes = null,
     string Icon = "res://icon.svg")
 {
-    public int Weight => Rarity switch { Rarity.Common => 10, Rarity.Rare => 6, _ => 4 };
+    public int Weight => Rarity switch { Quality.Common => 10, Quality.Rare => 6, _ => 4 };
 
     public static IReadOnlyList<Upgrade> Pool { get; } = Build();
 
@@ -18,32 +17,33 @@ public sealed record Upgrade(string Id, string Name, string Description, Upgrade
         var items = new List<Upgrade>
         {
             new("vigor", "Vigor", "+6 Vitality for this run", UpgradeCategory.Stat, 6),
+            new("ward", "Ember ward", "+45 energy shield capacity and charge", UpgradeCategory.Stat, 45, 3, Quality.Rare),
             new("life", "Iron heart", "+50 maximum HP and heal 50", UpgradeCategory.Stat, 50),
             new("move", "Fleet feet", "+8% movement speed", UpgradeCategory.Stat, .08f),
             new("power", "Might", "+15% damage to attacks and skills", UpgradeCategory.Stat, .15f),
             new("haste", "Quick hands", "+12% attack speed", UpgradeCategory.Stat, .12f),
-            new("crit", "Precision", "+5 percentage points to crit chance", UpgradeCategory.Stat, .05f, 5, Rarity.Rare),
+            new("crit", "Precision", "+5 percentage points to crit chance", UpgradeCategory.Stat, .05f, 5, Quality.Rare),
             new("guard", "Stone skin", "+6 points of physical resistance", UpgradeCategory.Stat, .06f),
-            new("regen", "Second wind", "Regenerate 2 HP per second", UpgradeCategory.Stat, 2, 5, Rarity.Rare),
+            new("regen", "Second wind", "Regenerate 2 HP per second", UpgradeCategory.Stat, 2, 5, Quality.Rare),
             new("magnet", "Lodestone", "+30 pickup and attraction range", UpgradeCategory.Stat, 30),
             new("magic", "Surge", "+20% skill damage", UpgradeCategory.Skill, .2f, Requires: SkillTags.Damage),
             new("tempo", "Fast casting", "Reduce base skill cooldowns by 10%", UpgradeCategory.Skill, .1f),
             new("area", "Expanse", "+15% skill radius", UpgradeCategory.Skill, .15f, Requires: SkillTags.Area),
-            new("split", "Fork", "+1 projectile per skill volley", UpgradeCategory.Skill, 1, 3, Rarity.Epic, SkillTags.Projectile),
-            new("jump", "Conductor", "+2 Chain Lightning targets", UpgradeCategory.Skill, 2, 4, Rarity.Rare, SkillTags.Chain),
-            new("blade", "Satellite", "+1 orbiting blade", UpgradeCategory.Skill, 1, 4, Rarity.Epic, SkillTags.Orbit),
+            new("split", "Fork", "+1 projectile per skill volley", UpgradeCategory.Skill, 1, 3, Quality.Epic, SkillTags.Projectile),
+            new("jump", "Conductor", "+2 Chain Lightning targets", UpgradeCategory.Skill, 2, 4, Quality.Rare, SkillTags.Chain),
+            new("blade", "Satellite", "+1 orbiting blade", UpgradeCategory.Skill, 1, 4, Quality.Epic, SkillTags.Orbit),
             new("linger", "Lingering touch", "+30% status duration", UpgradeCategory.Skill, .3f, Requires: SkillTags.Status),
             new("edge", "Honed edge", "+5 weapon damage", UpgradeCategory.Weapon, 5),
             new("fury", "Flurry", "+15% weapon attack rate", UpgradeCategory.Weapon, .15f),
             new("reach", "Long reach", "+15% weapon range", UpgradeCategory.Weapon, .15f),
             new("glass", "Glass cannon", "+35% damage, excludes Bastion", UpgradeCategory.Stat, .35f, 1,
-                Rarity.Epic, Prerequisite: "power", Excludes: "bastion"),
+                Quality.Epic, Prerequisite: "power", Excludes: "bastion"),
             new("bastion", "Bastion", "+20 armor, excludes Glass cannon", UpgradeCategory.Stat, 20, 1,
-                Rarity.Epic, Prerequisite: "guard", Excludes: "glass")
+                Quality.Epic, Prerequisite: "guard", Excludes: "glass")
         };
         foreach (var skill in SkillCatalog.All)
             items.Add(new("learn-" + skill.Id, skill.Name, $"Learn {skill.Activation} • {skill.Description}",
-                UpgradeCategory.Learn, 1, 1, Rarity.Rare, Learn: skill));
+                UpgradeCategory.Learn, 1, 1, Quality.Rare, Learn: skill));
         return items.AsReadOnly();
     }
 }
@@ -82,6 +82,10 @@ public sealed class RunUpgrades
         }
         return empty;
     }
+
+    public int Stacks(string id) => _stacks.GetValueOrDefault(id);
+    public int Progress(Synergy rule, Upgrade? pick = null) => rule.Progress(_slots, this, pick);
+    public string Explain(Synergy rule) => rule.Explain(_slots, this);
 
     public int Stacks(Upgrade item) => _stacks.GetValueOrDefault(item.Id);
 
@@ -130,6 +134,7 @@ public sealed class RunUpgrades
         switch (item.Id)
         {
             case "vigor": Gear!.Boost(new(GearStat.Vitality, (int)value)); break;
+            case "ward": _body.AddWard((int)value); break;
             case "life":
                 _body.UpdateStats(stats with { MaxHealth = stats.MaxHealth.Value + value });
                 _body.Heal((int)value);

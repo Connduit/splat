@@ -1,5 +1,6 @@
 using Godot;
 using System;
+using System.Linq;
 
 namespace Expedition;
 
@@ -41,6 +42,7 @@ public partial class Refuge
         AddChild(menus);
         menus.AddChild(_character);
         _character.Bind(_sheet);
+        _character.Backpack.VisibilityChanged += ShowRunLoot;
         menus.AddChild(_services);
         _services.BindInventory(_sheet, _bank);
         _services.Relics = role =>
@@ -57,6 +59,59 @@ public partial class Refuge
         _pause.ReturnToRefuge = Town;
         _pause.SettingsChanged += ApplyDisplay;
         menus.AddChild(_pause);
+    }
+
+    private Panel? _runLoot;
+
+    private void ShowRunLoot()
+    {
+        _runLoot?.QueueFree();
+        _runLoot = null;
+        var bag = _character.Backpack;
+        if (!bag.IsVisibleInTree() || _battle == null) return;
+        var run = _battle.Run;
+        var panel = new Panel { Name = "RunLoot", Position = new(-706, 0), Size = new(230, 688) };
+        _runLoot = panel;
+        panel.AddThemeStyleboxOverride("panel", MenuStyle.Frame("141218", "967044"));
+        bag.AddChild(panel);
+        InventoryView.TextLine(panel, "Portal loot", 16, 21);
+        InventoryView.TextLine(panel, "Extract to keep and use", 52, 14);
+        InventoryView.TextLine(panel, $"{run.Gold} gold   ·   {run.Gear.Count} gear", 82, 15);
+        var scroll = new ScrollContainer
+        {
+            Position = new(12, 120), Size = new(208, 550),
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled
+        };
+        panel.AddChild(scroll);
+        var grid = new GridContainer { Columns = 3 };
+        scroll.AddChild(grid);
+        ItemSocket Icon()
+        {
+            var icon = new ItemSocket { CustomMinimumSize = new(59, 59), Size = new(59, 59),
+                FocusMode = Control.FocusModeEnum.None };
+            grid.AddChild(icon);
+            return icon;
+        }
+        foreach (var gear in run.Gear)
+        {
+            var icon = Icon();
+            icon.Display(gear, false);
+            icon.MouseDefaultCursorShape = Control.CursorShape.Arrow;
+            icon.TooltipText = gear.Details;
+        }
+        foreach (var stack in run.Orbs.GroupBy(orb => orb))
+        {
+            var icon = Icon();
+            icon.DisplayStack(Enum.Parse<Currency>(stack.Key.ToString()), stack.Count());
+            icon.TooltipText += "\n" + Crafting.OrbEffect(stack.Key);
+        }
+        foreach (var relic in run.Loot)
+        {
+            var icon = Icon();
+            icon.Text = "Relic";
+            icon.Modulate = new Color("e4bd80");
+            icon.TooltipText = relic.ToString();
+        }
     }
 
     private void SyncProfile()

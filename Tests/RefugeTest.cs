@@ -45,13 +45,12 @@ public partial class RefugeTest : Node
         {
             if (++_ticks > 120) throw new InvalidOperationException($"Timeout at {_stage}");
             if (_ticks % 3 != 0) return;
-            if (_stage is 0 or 1 or 3 or 5)
+            if (_stage is 0 or 1 or 3 or 5 or 19)
             {
                 var xp = _game.FindChildren("Experience", owned: false).OfType<ProgressBar>().Single(b => b.IsVisibleInTree());
-                if (_stage == 0 && (xp.Value != 22 || xp.MaxValue != 30) ||
-                    _stage == 1 && (xp.Value != 0 || xp.MaxValue != 24))
+                if (xp.Value != (_stage >= 5 ? 6 : 22) || xp.MaxValue != 30)
                     throw new InvalidOperationException("Incorrect HUD XP");
-                if (!xp.GetChild<Label>(0).Text.StartsWith($"Player level {(_stage == 5 ? 2 : 1)} "))
+                if (!xp.GetChild<Label>(0).Text.StartsWith($"Player level {(_stage >= 5 ? 3 : 1)} "))
                     throw new InvalidOperationException("Incorrect permanent level on XP bar");
                 if (_stage == 1 && _game.FindChild("MobLevel", true, false) is not Label { Text: "Mob level 1" })
                     throw new InvalidOperationException("Missing chamber level");
@@ -116,6 +115,20 @@ public partial class RefugeTest : Node
                     fight.Run.Loot.Add(Relic.Make(new Random(33), 1));
                     fight.Run.Gold = 40;
                     fight.Run.Kills = 12;
+                    fight.Run.Collect(36);
+                    fight.Run.Choose(Gift.Ember);
+                    var drop = new Gear("Portal ring", GearSlot.Ring, new());
+                    fight.Run.Gear.Add(drop);
+                    fight.Run.Orbs.Add(Orb.Chaos);
+                    _game._UnhandledKeyInput(new InputEventKey { Keycode = Key.I, Pressed = true });
+                    var loot = _game.FindChildren("RunLoot", owned: false).OfType<Panel>().Single(p => p.IsVisibleInTree());
+                    var icons = loot.FindChildren("*", owned: false).OfType<ItemSocket>().ToArray();
+                    if (!icons.Any(i => i.Item == drop) || !icons.Any(i => i.StackOrb == Orb.Chaos) ||
+                        !icons.Any(i => i.Text == "Relic") || sheet.Build.Items.Contains(drop))
+                        throw new InvalidOperationException("Missing or prematurely secured portal loot");
+                    Find<CharacterPanel>()!.Hide();
+                    if (Profile.Load(_save).XP != 22) throw new InvalidOperationException("Premature XP");
+
                     Find<Walker>()!.Position = fight.Map.Gate;
                     _game._UnhandledKeyInput(new InputEventKey { Keycode = Key.E, Pressed = true });
                     if (fight.Run.Secured) throw new InvalidOperationException("E activated gate");
@@ -124,6 +137,8 @@ public partial class RefugeTest : Node
                     break;
                 case 4: Press("Return to refuge"); break;
                 case 5:
+                    if (Profile.Load(_save).XP != 66 || !Find<Player>()!.Build.Items.Any(i => i.Name == "Portal ring"))
+                        throw new InvalidOperationException("Lost XP or loot after extraction");
                     if (Find<Hideout>()!.GetNode<Waygate>("Eclipse").Locked)
                         throw new InvalidOperationException("Map still locked");
                     Interact("Vey");

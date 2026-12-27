@@ -5,6 +5,7 @@ using static MenuStyle;
 public partial class CharacterPanel : ColorRect
 {
     private readonly InventoryView _inventory = new();
+    internal InventoryView Backpack => _inventory;
     private readonly StatsView _sheet = new();
     private readonly GemView _gems = new();
     private Key _active;

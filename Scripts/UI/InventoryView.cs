@@ -121,7 +121,7 @@ public partial class InventoryView : Panel
         Refresh();
     }
 
-    private static Label TextLine(Control parent, string text, int y, int size)
+    internal static Label TextLine(Control parent, string text, int y, int size)
     {
         var label = new Label { Text = text, Position = new(0,y), Size = new(parent.Size.X,22),
             HorizontalAlignment = HorizontalAlignment.Center, Modulate = Gold, MouseFilter = MouseFilterEnum.Ignore };

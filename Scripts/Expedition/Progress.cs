@@ -38,7 +38,8 @@ public sealed class Journey(int seed, Route route)
     public int Gold, XP, Choices, Kills, Room;
     public int Level = 1;
     public int Threshold => Level * 24;
-    public int RewardXP => 5 + Kills / 4;
+    public int ShardXP { get; private set; }
+    public int RewardXP => ShardXP + 5 + Kills / 4;
     public int Rank(Gift gift) => Gifts.GetValueOrDefault(gift);
     public bool Evolved => Rank(Gift.Ember) > 0 && Rank(Gift.Echo) > 0;
     public bool Secured { get; private set; }
@@ -48,6 +49,7 @@ public sealed class Journey(int seed, Route route)
 
     public void Collect(int amount)
     {
+        ShardXP += amount;
         XP += amount;
         while (XP >= Threshold)
         {
@@ -91,7 +93,9 @@ public sealed record Profile
     public Relic[] Bank { get; init; } = [];
     public Guid? Equipped { get; init; }
     public const int LevelXP = 30;
-    [JsonIgnore] public int Level => 1 + XP / LevelXP;
+    [JsonIgnore] public int Level => LevelAt(XP);
+    public static int LevelAt(int xp) => Math.Min(CharacterBuild.MaxLevel, 1 + xp / LevelXP);
+    public int WithExperience(int amount) => Math.Min((CharacterBuild.MaxLevel - 1) * LevelXP, XP + amount);
     public Profile OnDeath() => this with { XP = XP - Math.Min(XP % LevelXP, LevelXP / 10) };
     [JsonIgnore] public int Points => Level - 1 - Vitality - Focus;
     [JsonIgnore] public Relic? Weapon => Pack.FirstOrDefault(x => x.Id == Equipped);
@@ -123,7 +127,7 @@ public sealed record Profile
             Receipts = [.. Receipts, j.Id],
             Pack = [.. Pack, .. j.Loot],
             Gold = Gold + j.Gold,
-            XP = XP + j.RewardXP,
+            XP = WithExperience(j.RewardXP),
             Mastery = Mastery + 1,
             Maps = Maps || j.Route == Route.Vigil
         };

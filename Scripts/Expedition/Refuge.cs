@@ -315,7 +315,7 @@ public partial class Refuge : Node
         _xp.FillMode = (int)ProgressBar.FillModeEnum.BeginToEnd;
         _xpText = GameHud.AddText(_xp, "", 0, 13);
         bar.AddChild(_xp);
-        SetExperience(run?.XP ?? _hero.XP % Profile.LevelXP, run?.Threshold ?? Profile.LevelXP);
+        SetExperience(run);
         GameHud.AddOrb(bar, "Life", _sheet.Health, 0, new Color("d32842"));
         GameHud.AddOrb(bar, "Mana", _sheet.Mana, 548, new Color("237dea"), _sheet);
         _refreshFlasks = GameHud.BindFlasks(bar, _sheet, 230);
@@ -368,18 +368,27 @@ public partial class Refuge : Node
         }
     }
 
-    private void SetExperience(int current, int required)
+    private int _shownXP;
+
+    private void SetExperience(Journey? run)
     {
-        _xp.MaxValue = required;
-        _xp.Value = current;
-        _xpText.Text = $"Player level {_hero.Level}    ·    {(_battle == null ? "Character" : "Run")} XP   {current} / {required}";
+        _shownXP = run?.ShardXP ?? 0;
+        int total = _hero.WithExperience(_shownXP);
+        int level = Profile.LevelAt(total);
+        bool capped = level == CharacterBuild.MaxLevel;
+        _xp.MaxValue = Profile.LevelXP;
+        _xp.Value = capped ? Profile.LevelXP : total % Profile.LevelXP;
+        string progress = capped ? "MAX" : $"XP   {_xp.Value} / {Profile.LevelXP}";
+        string pending = _shownXP > 0 && _hero.Level < CharacterBuild.MaxLevel ? "   ·   Secure at exit" : "";
+        string gift = run == null ? "" : $"   ·   Next gift   {run.XP} / {run.Threshold}";
+        _xpText.Text = $"Player level {level}    ·    {progress}{pending}{gift}";
     }
 
     private void UpdateHud()
     {
         var b = _battle!;
         var r = b.Run;
-        if (_xp.MaxValue != r.Threshold || _xp.Value != r.XP) SetExperience(r.XP, r.Threshold);
+        if (_shownXP != r.ShardXP) SetExperience(r);
         var filter = _pause.Filter;
         int shown = r.Loot.Count + r.Gear.Count(g => filter.Includes(g.Quality, Crafting.Base(g.Slot)));
         var loot = filter.Hidden ? "" : (filter.ShowGold ? $"   •   {r.Gold}g" : "") + $"   •   {shown} gear";
@@ -433,7 +442,7 @@ public partial class Refuge : Node
     {
         Screen();
         Box(278, 119, 724, 490);
-        Text($"Run level {run.Level}    /    Choose one", 321, 153, 29, Gold);
+        Text("Choose a gift for this run", 321, 153, 29, Gold);
         int y = 225;
         foreach (var gift in run.Draft())
         {
@@ -469,6 +478,7 @@ public partial class Refuge : Node
         _sound.Play("gate");
         if (!r.Secured) { Enter(r); return; }
         var next = _hero.Extract(r);
+        int earned = next.XP - _hero.XP;
         foreach (var gear in r.Gear) if (!Build.Pickup(gear)) break;
         foreach (var orb in r.Orbs) Build.CollectOrb(orb);
         Build.Skills.AwardExperience(r.Kills * 10);
@@ -479,7 +489,7 @@ public partial class Refuge : Node
             Screen();
             Box(286, 200, 708, 315);
             Text("Extraction secured", 331, 237, 34, Gold);
-            Text($"+{r.Gold} gold     •     +{gearCount} gear     •     +{r.RewardXP} XP     •     +1 mastery", 331, 311, 20, Ice);
+            Text($"+{r.Gold} gold     •     +{gearCount} gear     •     +{earned} XP     •     +1 mastery", 331, 311, 20, Ice);
             Text(r.Route == Route.Vigil ? "Eclipse maps available at the Refuge." : "Your rewards are safe.", 331, 358);
             Button("Return to refuge", 331, 414, 610, Town, true);
         });

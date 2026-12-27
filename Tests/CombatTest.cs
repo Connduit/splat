@@ -1,0 +1,111 @@
+using Godot;
+using System;
+
+public partial class CombatTest : Node
+{
+    private static void Check(bool passed, string name)
+    {
+        if (!passed) throw new InvalidOperationException(name);
+    }
+
+    public override void _Ready()
+    {
+        try
+        {
+            CheckDamage();
+            CheckAttacks();
+            GD.Print("PASS stats, mitigation, healing, death, arc, cooldowns, swept shots, piercing, blast and cover");
+            GetTree().Quit();
+        }
+        catch (Exception error)
+        {
+            GD.PushError(error.ToString());
+            GetTree().Quit(1);
+        }
+    }
+
+    private static void CheckDamage()
+    {
+        var body = new Combatant(7, new CharacterStats(200, 90, 5, 1, Armor: 100,
+            Physical: .2f, Fire: .5f, Cold: .5f, Lightning: .5f, Poison: .5f));
+        var packet = new Damage(0, DamageType.Physical, new Stat(20, .5f, 2), .5f, 2);
+        Check(body.Receive(packet, .1f) is { Amount: 48, Critical: true, Source: 0, Target: 7 }, "physical crit");
+        foreach (var type in new[] { DamageType.Fire, DamageType.Cold, DamageType.Lightning, DamageType.Poison })
+            Check(body.Receive(packet with { Type = type }, .8f) is { Amount: 30, Critical: false }, "resistance");
+        body.Heal(500);
+        Check(body.Health == 200, "heal cap");
+        body.UpdateStats(body.Stats with { MaxHealth = 10 });
+        Check(body.Health == 10, "resize");
+        int deaths = 0;
+        body.Died += _ => deaths++;
+        body.Receive(packet, 0);
+        body.Heal(5);
+        Check(body.Receive(packet, 0) == null && deaths == 1 && body.Dead, "single death");
+        body.Restore();
+        Check(body.Health == 10, "revive");
+    }
+
+    private static void CheckAttacks()
+    {
+        var bounds = new CryptBounds(10);
+        var enemies = new EnemySimulation(20, bounds);
+        var player = new Combatant(0, new CharacterStats(10, 240, 0, 1));
+        var combat = new CombatSystem(enemies, bounds, player);
+        var attack = new AttackCommand(Vector2.Zero, Vector2.Right, true);
+        void Spawn(float x, float y = 0, int hp = 30) =>
+            Check(enemies.TrySpawn(new("Hollow", 0, hp), new(x, y), Vector2.Zero), "spawn");
+        void Reset()
+        {
+            enemies.Clear();
+            combat.Clear();
+        }
+
+        var sword = Weapon.Sword with { MinDamage = 15, MaxDamage = 15 };
+        Spawn(50);
+        Spawn(60, 40);
+        Spawn(-60);
+        Spawn(130);
+        combat.Step(attack, sword, .01f);
+        long first = combat.Dealt;
+        Check(first == 30, "two arc hits");
+        combat.Step(attack, sword, .39f);
+        Check(combat.Dealt == first, "swing cooldown");
+        combat.Step(attack, sword, .01f);
+        Check(enemies.Count == 2 && combat.Dealt == 60, "multi-kill and cleanup");
+
+        Reset();
+        Spawn(140);
+        Spawn(50);
+        var bow = Weapon.Bow with { MinDamage = 30, MaxDamage = 30 };
+        combat.Step(attack, bow, .2f);
+        Check(enemies.Count == 1 && enemies.Active[0].Position.X == 140 && combat.Shots.Count == 0, "nearest hit");
+        Reset();
+        Spawn(50, hp: 100);
+        Spawn(110, hp: 100);
+        combat.Step(attack, bow with { MaxHits = 2 }, .05f);
+        combat.Step(attack with { Attack = false }, bow, .1f);
+        Check(enemies.Active[0].Body.Health == 70 && enemies.Active[1].Body.Health == 70 &&
+            combat.Shots.Count == 0, "pierce once per target");
+
+        Reset();
+        Spawn(80);
+        Spawn(90, 40);
+        combat.Step(attack, Weapon.Staff, .2f);
+        Check(enemies.Count == 0 && combat.Dealt == 60, "blast");
+        Reset();
+        Spawn(30);
+        var idle = attack with { Attack = false };
+        combat.Step(idle, bow, .01f);
+        combat.Step(idle, bow, .01f);
+        Check(player.Health == 5, "enemy cooldown");
+        enemies.Step(Vector2.Zero, 1);
+        combat.Step(idle, bow, .01f);
+        Check(player.Dead, "defeat");
+        player.Restore();
+        Reset();
+        bounds.AddPillar(new(80, 0));
+        Spawn(160);
+        combat.Step(attack, bow, .25f);
+        Check(combat.Dealt == 0 && combat.Shots.Count == 0, "pillar");
+    }
+}

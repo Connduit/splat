@@ -12,6 +12,11 @@ public partial class EnemyArena : Node2D
     [Export] public float Spacing { get; set; } = 24;
     [Export] public float SeparationStrength { get; set; } = 18;
 
+    [Export] public int AttackDamage { get; set; } = 5;
+    [Export] public float AttackRange { get; set; } = 38;
+    [Export] public float AttackRate { get; set; } = 1;
+    [Export] public float FeedbackSeconds { get; set; } = .38f;
+    public CombatSystem Combat { get; private set; } = null!;
     public EnemySimulation Simulation { get; private set; } = null!;
     public EnemySpawner Spawner { get; private set; } = null!;
     public EnemyDefinition Hollow { get; private set; } = null!;
@@ -33,7 +38,11 @@ public partial class EnemyArena : Node2D
         _player = crypt.GetNode<Player>("Player");
         Simulation = new(ActiveLimit, crypt.Bounds) { Spacing = Spacing, SeparationStrength = SeparationStrength };
         Spawner = new(Simulation) { Batch = SpawnCount, Interval = SpawnInterval };
-        Hollow = new("Hollow", Speed, MaxHealth);
+        Hollow = new("Hollow", Speed, MaxHealth, AttackDamage, AttackRange, AttackRate);
+        Combat = new(Simulation, crypt.Bounds, _player.Body);
+        var feedback = new CombatView { Duration = FeedbackSeconds };
+        feedback.Bind(Combat);
+        AddChild(feedback);
         YSortEnabled = true;
         var hud = new CanvasLayer();
         AddChild(hud);
@@ -52,7 +61,12 @@ public partial class EnemyArena : Node2D
         if (input is not InputEventKey { Pressed: true, Echo: false } key) return;
         switch (key.Keycode)
         {
+            case Key.F1: _player.Gear.Equip(Weapon.Sword); break;
+            case Key.F2: _player.Gear.Equip(Weapon.Bow); break;
+            case Key.F3: _player.Gear.Equip(Weapon.Staff); break;
+            case Key.H: _player.Body.Restore(); break;
             case Key.C:
+                Combat.Clear();
                 Spawner.Continuous = false;
                 Simulation.Clear();
                 break;
@@ -77,11 +91,14 @@ public partial class EnemyArena : Node2D
 
     public override void _PhysicsProcess(double delta)
     {
-        if (Paused) return;
         long start = Stopwatch.GetTimestamp();
         var target = _player.Position;
-        Spawner.Update(Hollow, target, (float)delta);
-        Simulation.Step(target, (float)delta);
+        if (!Paused)
+        {
+            Spawner.Update(Hollow, target, (float)delta);
+            Simulation.Step(target, (float)delta);
+        }
+        Combat.Step(new(target, _player.Facing, _player.Attacking), _player.Gear.Main, (float)delta, !Paused);
         SimulationMs = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
     }
 
@@ -96,15 +113,20 @@ public partial class EnemyArena : Node2D
         }
         for (int i = count; i < _visibleCount; i++) _views[i].Hide();
         for (int i = _visibleCount; i < count; i++) _views[i].Show();
-        if (!Paused || count != _visibleCount)
-            for (int i = 0; i < count; i++) _views[i].Position = Simulation.Active[i].Position;
+        for (int i = 0; i < count; i++) _views[i].Position = Simulation.Active[i].Position;
         _visibleCount = count;
 
         _frames++;
         _elapsed += delta;
-        if (_elapsed < .25) return;
-        _stats.Text = $"Enemies  {count} / {ActiveLimit}    {(_frames / _elapsed):F0} FPS    {_elapsed * 1000 / _frames:F1} ms/frame\n" +
-            $"Sim {(Paused ? 0 : SimulationMs):F2} ms    AI {(Paused ? 0 : Simulation.AiMilliseconds):F3} ms    Heap {System.GC.GetTotalMemory(false) / 1048576f:F1} MiB\n" +
+        if (_elapsed < .15) return;
+        var body = _player.Body;
+        var weapon = _player.Gear.Main;
+        string health = body.Dead ? "DEFEATED   H to revive" : $"HP  {body.Health} / {body.Maximum}";
+        _stats.Text = $"{health}     Damage dealt  {Combat.Dealt}     Shots  {Combat.Shots.Count}\n" +
+            $"{weapon.Name}   {weapon.MinDamage}–{weapon.MaxDamage} {weapon.Type}   {weapon.Rate * body.Stats.AttackSpeed.Value:F1}/s   Range {weapon.Range}\n" +
+            "F1 Sword    F2 Bow    F3 Staff    H Heal    LMB Attack\n" +
+            $"Enemies  {count} / {ActiveLimit}    {(_frames / _elapsed):F0} FPS    {_elapsed * 1000 / _frames:F1} ms/frame\n" +
+            $"Sim {SimulationMs:F2} ms    AI {(Paused ? 0 : Simulation.AiMilliseconds):F3} ms    Heap {System.GC.GetTotalMemory(false) / 1048576f:F1} MiB\n" +
             "1–5   +50 / 100 / 200 / 500 / 1000     C  clear\n" +
             $"P  {(Paused ? "resume" : "pause")}     F  auto {(Spawner.Continuous ? "ON" : "OFF")}     G  grid";
         _frames = 0;

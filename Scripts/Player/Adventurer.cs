@@ -5,13 +5,15 @@ public partial class Adventurer : Node2D
     private Player _player = null!;
     private Vector2 _facing = Vector2.Down;
     private bool _dodging;
+    private Weapon _weapon = Weapon.Sword;
     private static readonly Color Mantle = new("bf4651");
 
     public override void _Ready() => _player = GetParent<Player>();
 
     public override void _Process(double delta)
     {
-        if (_dodging == _player.Dodging && _facing == _player.Facing) return;
+        if (_weapon == _player.Gear.Main && _dodging == _player.Dodging && _facing == _player.Facing) return;
+        _weapon = _player.Gear.Main;
         _dodging = _player.Dodging;
         _facing = _player.Facing;
         QueueRedraw();
@@ -29,9 +31,24 @@ public partial class Adventurer : Node2D
         var brass = new Color("edc27e");
         float side = _facing.X < 0 ? -1 : 1;
         var hand = new Vector2(side * 16, -17);
-        var blade = new Vector2(side * 12, -24);
-        DrawLine(hand, hand + blade, new Color("e2e1dc"), 4, true);
-        DrawLine(hand + new Vector2(-6,-6), hand + new Vector2(6,0), brass, 3, true);
+        if (_weapon.Category == WeaponCategory.Bow)
+        {
+            float angle = side < 0 ? Mathf.Pi : 0;
+            DrawArc(hand, 16, angle - 1.4f, angle + 1.4f, 24, brass, 3, true);
+            DrawLine(hand + new Vector2(side * 3,-16), hand + new Vector2(side * 3,16), Colors.Ivory, 1, true);
+        }
+        else if (_weapon.Category == WeaponCategory.Staff)
+        {
+            var tip = hand + new Vector2(side * 9, -25);
+            DrawLine(hand, tip, brass, 3, true);
+            DrawCircle(tip, 5, Colors.Cyan);
+        }
+        else
+        {
+            var blade = new Vector2(side * 12, -24);
+            DrawLine(hand, hand + blade, new Color("e2e1dc"), 4, true);
+            DrawLine(hand + new Vector2(-6,-6), hand + new Vector2(6,0), brass, 3, true);
+        }
         DrawColoredPolygon([new(-16,-34), new(-23,-29), new(-10,-24),
             new(0,-27), new(10,-24), new(23,-29), new(16,-34)], brass);
         DrawColoredPolygon([new(0,-27), new(3,-23), new(0,-19), new(-3,-23)], brass);

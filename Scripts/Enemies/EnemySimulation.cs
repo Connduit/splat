@@ -3,7 +3,11 @@ using Godot;
 using System.Collections.Generic;
 using System.Diagnostics;
 
-public sealed record EnemyDefinition(string Name, float Speed, int MaxHealth);
+public sealed record EnemyDefinition(string Name, float Speed, int MaxHealth,
+    int Damage = 5, float AttackRange = 38, float AttackRate = 1)
+{
+    public CharacterStats Stats => new(MaxHealth, Speed, Damage, AttackRate);
+}
 public enum EnemyState { Pursuing, Holding }
 
 public struct Enemy
@@ -11,7 +15,9 @@ public struct Enemy
     public long Id;
     public EnemyDefinition Type;
     public Vector2 Position;
-    public int Health;
+    public Combatant Body;
+    internal float Cooldown;
+    internal Vector2 Impulse;
     public EnemyState State;
     internal Vector2 Heading;
 }
@@ -27,6 +33,7 @@ public sealed class EnemySimulation(int capacity, CryptBounds bounds)
     private long _lastId;
     private int _phase;
 
+    public float MaxAttackRange { get; private set; }
     public int Capacity => _enemies.Length;
     public int Count { get; private set; }
     public float Spacing { get; set; } = 24;
@@ -57,15 +64,46 @@ public sealed class EnemySimulation(int capacity, CryptBounds bounds)
         foreach (int i in _near)
             if (point.DistanceSquaredTo(_enemies[i].Position) < Spacing * Spacing) return false;
 
+        MaxAttackRange = Mathf.Max(MaxAttackRange, type.AttackRange);
         var id = ++_lastId;
-        _enemies[Count] = new Enemy { Id = id, Type = type, Health = type.MaxHealth,
+        _enemies[Count] = new Enemy { Id = id, Type = type, Body = new Combatant(id, type.Stats),
             Position = point, Heading = point.DirectionTo(player) };
         _indices.Add(id, Count);
         _grid.Add(Count++, point);
         return true;
     }
 
+    public void KnockBack(long id, Vector2 impulse)
+    {
+        if (_indices.TryGetValue(id, out int i)) _enemies[i].Impulse += impulse;
+    }
+
+    public bool ReadyToAttack(long id)
+    {
+        if (!_indices.TryGetValue(id, out int i)) return false;
+        ref var enemy = ref _enemies[i];
+        float rate = enemy.Body.Stats.AttackSpeed.Value;
+        if (enemy.Cooldown > .00001f || rate <= 0 || enemy.Body.Dead) return false;
+        enemy.Cooldown = 1 / rate;
+        return true;
+    }
+
+    public void RemoveDead(List<long> ids)
+    {
+        if (ids.Count == 0) return;
+        foreach (long id in ids)
+            if (TryGet(id, out var enemy) && enemy.Body.Dead) Remove(id);
+        Reindex();
+    }
+
     public bool Despawn(long id)
+    {
+        if (!Remove(id)) return false;
+        Reindex();
+        return true;
+    }
+
+    private bool Remove(long id)
     {
         if (!_indices.Remove(id, out int index)) return false;
         if (index != --Count)
@@ -74,7 +112,6 @@ public sealed class EnemySimulation(int capacity, CryptBounds bounds)
             _indices[_enemies[index].Id] = index;
         }
         _enemies[Count] = default;
-        Reindex();
         return true;
     }
 
@@ -99,7 +136,8 @@ public sealed class EnemySimulation(int capacity, CryptBounds bounds)
         {
             ref var enemy = ref _enemies[i];
             var offset = player - enemy.Position;
-            enemy.State = offset.LengthSquared() < 36 * 36 ? EnemyState.Holding : EnemyState.Pursuing;
+            float stop = Mathf.Min(36, enemy.Type.AttackRange);
+            enemy.State = offset.LengthSquared() < stop * stop ? EnemyState.Holding : EnemyState.Pursuing;
             enemy.Heading = enemy.State == EnemyState.Holding ? Vector2.Zero : offset.Normalized();
         }
         _phase = (_phase + 1) % 6;
@@ -131,8 +169,10 @@ public sealed class EnemySimulation(int capacity, CryptBounds bounds)
         for (int i = 0; i < Count; i++)
         {
             ref var enemy = ref _enemies[i];
-            float speed = enemy.Type.Speed * Mathf.Max(0, 1 - _pressure[i] / 8);
-            var velocity = enemy.Heading * speed + _push[i] * SeparationStrength;
+            enemy.Cooldown = Mathf.Max(0, enemy.Cooldown - delta);
+            float speed = enemy.Body.Stats.MoveSpeed.Value * Mathf.Max(0, 1 - _pressure[i] / 8);
+            var velocity = enemy.Impulse + enemy.Heading * speed + _push[i] * SeparationStrength;
+            enemy.Impulse = enemy.Impulse.MoveToward(Vector2.Zero, 1600 * delta);
             var point = enemy.Position + (velocity * delta).LimitLength(6);
             var away = point - player;
             if (away.LengthSquared() < 26 * 26)

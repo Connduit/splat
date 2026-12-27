@@ -38,3 +38,37 @@ Use Resources and structured definitions with reusable C# behaviors. Prefer
 direct calls, typed events and queues where appropriate. Combine seeded layout
 generation with handcrafted content. Use versioned JSON persistence. Consider
 threads only after profiling. No full ECS or multiplayer infrastructure today.
+
+## Combat
+
+MovementInput reads the attack action. Player supplies aim, dodge and life
+gates. EnemyArena passes an AttackCommand into CombatSystem after crowd
+movement. The command can also come from a non-input caller. A shared
+cooldown prevents swapping to bypass recovery. Weapon records hold immutable
+data. Loadout enforces slot and hand occupancy. Live projectiles snapshot
+weapon and source damage at launch. CombatView consumes typed hit, swing
+and impact notifications. Feedback is capped at 128 simultaneous effects.
+
+CharacterStats contains immutable Stat inputs. Value evaluates base times
+(1 + summed additive fractions) times the product of independent factors.
+Use UpdateStats to replace a snapshot and clamp current HP to the new maximum.
+Combatant owns a ResourcePool adapted from main. ID zero denotes the player.
+Positive IDs belong to the arena. Died fires once until explicit restoration.
+
+1. Add the inclusive weapon roll to attacker base damage. Enemy contact uses
+   the same path with no weapon roll. Apply additive and multiplicative bonuses.
+2. Roll separately per target against crit chance clamped to [0,1]. On success
+   multiply by the crit multiplier with a minimum of one.
+3. Physical damage alone retains 100 / (100 + max(armor, 0)). All types then
+   retain 1 minus their own resistance clamped to [0,1].
+4. Round once to nearest integer (ties to even), clamp to available HP and
+   report actual loss. Zero damage is possible. Batch-remove dead IDs and
+   rebuild the spatial index once before resolving surviving enemy attacks.
+
+Arc and blast queries filter nearby centers by angle and cover. Projectiles
+query a circle enclosing each swept segment, then intersect 13-unit hit circles
+in travel order. CryptBounds clips paths at the first wall or pillar. Direct
+shots support MaxHits with a per-shot ID set only when piercing. Blasts replace
+direct hits and end the shot. Shots are value records in a reusable list.
+Enemy attacks query the grid around the player and check individual reach,
+cover and cooldown. Avoid ranges below the 26-unit crowd clearance.

@@ -4,7 +4,6 @@ public readonly record struct MovementCommand(Vector2 Move, Vector2 Aim, bool Do
 
 public sealed class MovementState
 {
-    private const float Speed = 240;
     private const float DodgeSpeed = 720;
     private const float DodgeDuration = .15f;
     private const float DodgeCooldown = .6f;
@@ -16,7 +15,7 @@ public sealed class MovementState
     public Vector2 Facing { get; private set; } = Vector2.Down;
     public bool Dodging => _remaining > 0;
 
-    public Vector2 Step(MovementCommand command, float delta)
+    public Vector2 Step(MovementCommand command, float delta, float speed = 240)
     {
         if (!command.Aim.IsZeroApprox()) Facing = command.Aim.Normalized();
         _remaining = Mathf.Max(0, _remaining - delta);
@@ -28,6 +27,6 @@ public sealed class MovementState
             _cooldown = DodgeCooldown;
         }
 
-        return Dodging ? _direction * DodgeSpeed : command.Move.LimitLength() * Speed;
+        return Dodging ? _direction * DodgeSpeed : command.Move.LimitLength() * speed;
     }
 }

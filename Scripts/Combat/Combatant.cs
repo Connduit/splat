@@ -1,0 +1,79 @@
+using System;
+
+public enum DamageType { Physical, Fire, Cold, Lightning, Poison }
+public readonly record struct Attributes(int Strength, int Dexterity, int Intelligence,
+    int Vitality, int Wisdom, int Willpower);
+
+public readonly record struct Stat(float Base, float Added = 0, float Factor = 1)
+{
+    public float Value => Base * (1 + Added) * Factor;
+    public static implicit operator Stat(float value) => new(value);
+}
+
+public sealed record CharacterStats(Stat MaxHealth, Stat MoveSpeed, Stat Damage, Stat AttackSpeed,
+    Stat CritChance = default, Stat CritMultiplier = default, Stat Armor = default,
+    Stat Physical = default, Stat Fire = default, Stat Cold = default, Stat Lightning = default,
+    Stat Poison = default, Attributes Attributes = default)
+{
+    public float Resistance(DamageType type) => type switch
+    {
+        DamageType.Physical => Physical.Value,
+        DamageType.Fire => Fire.Value,
+        DamageType.Cold => Cold.Value,
+        DamageType.Lightning => Lightning.Value,
+        DamageType.Poison => Poison.Value,
+        _ => throw new ArgumentOutOfRangeException(nameof(type))
+    };
+}
+
+public readonly record struct Damage(long Source, DamageType Type, Stat Amount, float CritChance, float CritMultiplier);
+public readonly record struct Hit(long Source, long Target, DamageType Type, int Amount, bool Critical, bool Killed);
+
+public sealed class Combatant
+{
+    public long Id { get; }
+    public CharacterStats Stats { get; private set; }
+    private readonly ResourcePool _health;
+    public int Health => _health.Current;
+    public int Maximum => _health.Maximum;
+    public bool Dead => Health == 0;
+    public event Action<Hit>? Died;
+
+    public Combatant(long id, CharacterStats stats)
+    {
+        Id = id;
+        Stats = stats;
+        _health = new(Math.Max(1, (int)stats.MaxHealth.Value));
+    }
+
+    public void UpdateStats(CharacterStats stats)
+    {
+        Stats = stats;
+        _health.Resize(Math.Max(1, (int)stats.MaxHealth.Value));
+    }
+
+    public void Heal(int amount)
+    {
+        if (!Dead && amount > 0) _health.SetCurrent(Health + Math.Min(amount, Maximum - Health));
+    }
+
+    public void Restore() => _health.Reset(Maximum);
+
+    public Damage Attack(DamageType type, int weaponRoll = 0) =>
+        new(Id, type, Stats.Damage with { Base = Stats.Damage.Base + weaponRoll },
+            Stats.CritChance.Value, Stats.CritMultiplier.Value);
+
+    public Hit? Receive(Damage damage, float roll)
+    {
+        if (Dead) return null;
+        bool critical = roll < Math.Clamp(damage.CritChance, 0, 1);
+        float raw = damage.Amount.Value * (critical ? Math.Max(1, damage.CritMultiplier) : 1);
+        if (damage.Type == DamageType.Physical) raw *= 100 / (100 + Math.Max(0, Stats.Armor.Value));
+        raw *= 1 - Math.Clamp(Stats.Resistance(damage.Type), 0, 1);
+        int amount = (int)Math.Clamp(MathF.Round(raw), 0, Health);
+        _health.SetCurrent(Health - amount);
+        var hit = new Hit(damage.Source, Id, damage.Type, amount, critical, Dead);
+        if (Dead) Died?.Invoke(hit);
+        return hit;
+    }
+}

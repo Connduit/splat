@@ -12,6 +12,38 @@ public sealed class CryptBounds(int radius)
     public void AddPillar(Vector2 point) => _pillars.Add(ToTile(point));
     public bool Contains(Vector2 point) => Resolve(point).DistanceSquaredTo(point) < .000001f;
 
+    // Return the first blocking fraction along a projectile or line of sight.
+    public float Trace(Vector2 start, Vector2 end)
+    {
+        var a = ToTile(start);
+        var b = ToTile(end);
+        var d = b - a;
+        float hit = 1;
+        for (int axis = 0; axis < 2; axis++)
+            if (Mathf.Abs(b[axis]) > _limit + Clearance && d[axis] != 0)
+                hit = Mathf.Min(hit, (Mathf.Sign(b[axis]) * (_limit + Clearance) - a[axis]) / d[axis]);
+
+        foreach (var center in _pillars)
+        {
+            float enter = 0, exit = hit;
+            for (int axis = 0; axis < 2; axis++)
+            {
+                float offset = center[axis] - a[axis];
+                if (d[axis] == 0)
+                {
+                    if (Mathf.Abs(offset) > Masonry.PillarWidth) exit = -1;
+                    continue;
+                }
+                float t1 = (offset - Masonry.PillarWidth) / d[axis];
+                float t2 = (offset + Masonry.PillarWidth) / d[axis];
+                enter = Mathf.Max(enter, Mathf.Min(t1, t2));
+                exit = Mathf.Min(exit, Mathf.Max(t1, t2));
+            }
+            if (enter <= exit) hit = enter;
+        }
+        return Mathf.Clamp(hit, 0, 1);
+    }
+
     public Vector2 Resolve(Vector2 point)
     {
         var tile = ToTile(point).Clamp(-Vector2.One * _limit, Vector2.One * _limit);

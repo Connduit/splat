@@ -8,6 +8,7 @@ On Arch Linux, point the editor integration and the command below at the
 dotnet build
 godot --headless --import
 godot --headless --fixed-fps 60 Tests/MovementTest.tscn
+godot --headless --fixed-fps 60 Tests/CombatTest.tscn
 godot
 ```
 
@@ -60,7 +61,7 @@ assembly from handcrafted pieces and versioned JSON saves for later milestones.
    is ignored and a later tap works. Try dodging through a pillar.
 
 The universal dodge is movement only (720 units/s for 0.15 seconds).
-There is no damage or invulnerability system. Manual feel and Windows
+Dodge grants no invulnerability and prevents starting an attack. Manual feel and Windows
 compatibility remain to be checked. A possible future check is a single stationary target
 to validate aim and wall occlusion before adding enemy simulation.
 
@@ -92,3 +93,23 @@ godot --headless --fixed-fps 60 Tests/CrowdTest.tscn
 
 See [design](GAME_DESIGN.md), [architecture](ARCHITECTURE.md),
 [progress and measurements](ROADMAP.md) and [development notes](AGENTS.md).
+
+## Milestone 3 — combat
+
+Hold left mouse to repeat attacks toward the cursor. Weapon switching keeps
+the current cooldown. The HUD shows weapon damage before the player's +4,
+damage type, attacks per second, range, active shots, health and damage dealt.
+
+| Key | Action |
+| --- | --- |
+| F1 | Sword, a 120-degree physical cleave |
+| F2 | Bow, a fast single-target arrow |
+| F3 | Staff, a fire bolt with an 85-unit blast on enemy contact |
+| H | Restore full health or revive |
+| C | Also clear shots, damage total and attack cooldown |
+| P | Freeze enemy movement, attacks and spawning. Player attacks still work |
+
+Spawn a wave with 3, 4 or 5. Aim across a pillar and then move to one side
+to check cover. Gold numbers mark critical hits, red numbers show incoming
+damage and expanding orange rings mark kills. Clear before reviving to
+avoid immediate contact damage. Simulation time now includes combat.

@@ -25,6 +25,8 @@ public sealed class StatusSystem(EnemySimulation enemies, CombatSystem combat, S
     }
 
     private readonly List<Active> _active = new();
+    private readonly Dictionary<long,int> _counts = new();
+    public bool Has(long id) => _counts.ContainsKey(id);
     public int Count => _active.Count;
 
     public void Apply(long target, StatusPayload payload)
@@ -38,7 +40,11 @@ public sealed class StatusSystem(EnemySimulation enemies, CombatSystem combat, S
                 existing = item;
                 break;
             }
-        if (existing == null) _active.Add(new(target, payload));
+        if (existing == null)
+        {
+            _active.Add(new(target, payload));
+            _counts[target] = _counts.GetValueOrDefault(target) + 1;
+        }
         else
         {
             existing.Payload = payload;
@@ -52,6 +58,7 @@ public sealed class StatusSystem(EnemySimulation enemies, CombatSystem combat, S
     private void RemoveAt(int index)
     {
         var item = _active[index];
+        if (--_counts[item.Target] == 0) _counts.Remove(item.Target);
         if (item.Payload.Definition.Slow > 0 && enemies.TryGet(item.Target, out var enemy))
             enemy.Body.SpeedFactor = 1;
         _active[index] = _active[^1];
@@ -80,7 +87,7 @@ public sealed class StatusSystem(EnemySimulation enemies, CombatSystem combat, S
             {
                 var tick = item.Payload.Tick;
                 var amount = tick.Amount with { Factor = tick.Amount.Factor * item.Stacks };
-                combat.Strike(enemy, tick with { Amount = amount }, Vector2.Zero);
+                combat.Strike(enemy, tick with { Amount = amount, Periodic = true }, Vector2.Zero);
                 item.Next += interval;
             }
             if (item.Remaining <= .00001f || enemy.Body.Dead) RemoveAt(i);

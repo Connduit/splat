@@ -61,7 +61,7 @@ public partial class SurvivalMode
             var tags = item.Learn?.Tags ?? item.Requires;
             Line($"{stacks} → {stacks+1} / {item.Limit}" + (tags == 0 ? "" : $"    {tags}"), 147, 14, Colors.LightSteelBlue);
             int y = 195;
-            foreach (var rule in Synergy.All)
+            foreach (var rule in Run.Upgrades.Links)
             {
                 int next = Run.Upgrades.Progress(rule, item);
                 if (next <= Run.Upgrades.Progress(rule)) continue;

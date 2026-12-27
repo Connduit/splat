@@ -18,7 +18,7 @@ public sealed record LevelRules(int Cap = 30, int First = 100, int Growth = 40, 
     };
 }
 
-public sealed class Hero
+public sealed partial class Hero
 {
     public static readonly LevelRules Rules = new();
     public static readonly GearStat[] Primary = [Strength, Dexterity, Intelligence, Vitality, Wisdom, Willpower];
@@ -28,7 +28,7 @@ public sealed class Hero
         new("tempo", "Tempo", "+8% attack speed", new(AttackSpeed, 8), "edge"),
         new("focus", "Focus", "+5% critical chance", new(CritChance, 5), "tempo"),
         new("spark", "Spark", "+12% elemental damage", new(ElementalDamage, 12)),
-        new("flood", "Flood", "+3 mana per second", new(ManaRegen, 3), "spark"),
+        new("flood", "Flood", "+3 resource per second", new(ManaRegen, 3), "spark"),
         new("impact", "Impact", "+15% area skill damage", new(AreaDamage, 15), "spark"),
         new("heart", "Heart", "+40 health", new(Health, 40)),
         new("steel", "Steel", "+20 armor", new(Armor, 20), "heart"),
@@ -107,18 +107,41 @@ public sealed class Hero
         return true;
     }
 
+    public string? Favored { get; set; }
+
+    public bool Favor(int index)
+    {
+        if ((uint)index >= Skills.Length || Skills[index] is not { } id || !Unlocked.Contains(id)) return false;
+        Favored = Favored == id ? null : id;
+        return true;
+    }
+
     public SkillLoadout CreateSlots()
     {
         var slots = new SkillLoadout(Manual, Skills.Length - Manual);
         for (int i = 0; i < slots.Count; i++) slots.Equip(i, null);
         for (int i = 0; i < slots.Count; i++)
-            if (Skills[i] is { } id) slots.Equip(i, SkillCatalog.All.Single(s => s.Id == id));
+            if (Skills[i] is { } id)
+            {
+                slots.Equip(i, SkillCatalog.All.Single(s => s.Id == id));
+                if (Favored == id) slots[i]!.Modify(new(CooldownReduction:.1f));
+            }
         return slots;
     }
 
     public IEnumerable<Bonus> Bonuses()
     {
-        foreach (var stat in Primary) yield return new(stat, 1 + Allocated.GetValueOrDefault(stat));
+        for (int i = 0; i < Primary.Length; i++)
+            yield return new(Primary[i], (Legacy ? 1 : Class.Attributes[i]) + Allocated.GetValueOrDefault(Primary[i]));
+        if (!Legacy)
+        {
+            yield return new(Health, Class.Health - 300);
+            yield return new(Armor, Class.Armor - 25);
+            yield return Class.Innate;
+        }
+        if (Path != null) yield return Path.Innate;
+        foreach (var node in Options)
+            if (Talents.Contains(node.Id)) yield return node.Bonus;
         foreach (var node in Tree)
             if (Learned.Contains(node.Id)) yield return node.Bonus;
     }

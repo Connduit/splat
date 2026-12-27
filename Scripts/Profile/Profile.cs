@@ -70,13 +70,15 @@ public sealed partial class Loadout
 
 public sealed record ProfileData(int Version, Guid Id, Guid Active, Hero[] Characters, PackData Pack,
     PackData Stash, ItemData[] Overflow, [property: JsonRequired] int Gold, [property: JsonRequired] int Iron,
-    string[] Unlocks, Guid[]? Committed);
+    string[] Unlocks, Guid[]? Committed, Dictionary<Guid, StoredPack>? Others = null);
+
+public sealed record StoredPack(PackData Pack, int Gold, int Iron);
 
 public sealed class Profile
 {
-    public const int Version = 2;
+    public const int Version = 3;
     public Guid Id { get; private init; } = Guid.NewGuid();
-    public Hero Hero { get; private init; }
+    public Hero Hero { get; private set; }
     public Loadout Pack { get; private set; }
     public Loadout Stash { get; private init; }
     public List<Item> Overflow { get; } = new();
@@ -84,13 +86,64 @@ public sealed class Profile
     private readonly HashSet<Guid> _committed = new();
     private Guid? _active;
 
-    public Profile(string name, int stashSize = 20)
+    public const int Limit = 8;
+    private readonly Dictionary<Guid, Loadout> _packs = new();
+    public IEnumerable<Hero> Characters => _packs.Values.Select(p => p.Character!);
+
+    public Profile(string name, int stashSize = 20, Calling? calling = null)
     {
-        Hero = new Hero { Name = name.Trim() };
-        if (Hero.Name.Length is < 1 or > 24) throw new InvalidDataException("Choose a name of 1 to 24 characters");
-        Pack = new() { Character = Hero };
-        Pack.Collect(80, 6);
         Stash = new(stashSize, false);
+        Pack = Start(name, calling);
+        Hero = Pack.Character!;
+        _packs.Add(Hero.Id, Pack);
+    }
+
+    private static Loadout Start(string name, Calling? calling)
+    {
+        name = name.Trim();
+        if (name.Length is < 1 or > 24) throw new InvalidDataException("Choose a name of 1 to 24 characters");
+        var hero = new Hero { Name = name, ClassId = calling?.Id ?? "mage", Legacy = calling == null,
+            Archetype = calling?.Name ?? "Wayfarer" };
+        var pack = new Loadout { Character = hero };
+        pack.Collect(80, 6);
+        if (calling == null) return pack;
+        hero.Unlocked.Add(calling.ManualSkill);
+        hero.Unlocked.Add(calling.AutoSkill);
+        hero.Assign(0, calling.ManualSkill);
+        hero.Assign(hero.Manual, calling.AutoSkill);
+        void Equip(string id, GearSlot slot)
+        {
+            int free = pack.Free;
+            if (!pack.Add(ItemGenerator.Fixed(ItemCatalog.Items.Single(d => d.Id == id))) || !pack.Equip(free, slot))
+                throw new InvalidDataException("Invalid starting equipment");
+        }
+        if (calling.WeaponId is "bow" or "staff") pack.Switch(calling.WeaponId == "bow" ? Weapon.Bow : Weapon.Staff);
+        else if (calling.WeaponId != "sword") Equip(calling.WeaponId, GearSlot.Main);
+        if (calling.Offhand != null) Equip(calling.Offhand, GearSlot.Off);
+        return pack;
+    }
+
+    public bool Create(string name, Calling calling)
+    {
+        if (_active != null || _packs.Count >= Limit || name.Trim().Length is < 1 or > 24 ||
+            !Calling.All.Contains(calling)) return false;
+        var pack = Start(name, calling);
+        _packs.Add(pack.Character!.Id, pack);
+        return Select(pack.Character.Id);
+    }
+
+    public bool Select(Guid id)
+    {
+        if (_active != null || !_packs.TryGetValue(id, out var pack)) return false;
+        Pack = pack;
+        Hero = pack.Character!;
+        return true;
+    }
+
+    public bool Delete(Guid id)
+    {
+        if (_active != null || _packs.Count <= 1 || !_packs.Remove(id)) return false;
+        return Hero.Id != id || Select(_packs.Keys.First());
     }
 
     public void Grant(int xp)
@@ -112,7 +165,7 @@ public sealed class Profile
         if (_active != result.RunId || _committed.Contains(result.RunId) || !Enum.IsDefined(result.Reason) ||
             result.Gold < 0 || result.Iron < 0 || (result.Reason is ExitReason.Death or ExitReason.Abandoned &&
                 (result.Extracted.Count != 0 || result.Gold != 0 || result.Iron != 0))) return -1;
-        var ids = Pack.Items().Concat(Stash.Items()).Concat(Overflow).Select(i => i.Id).ToHashSet();
+        var ids = _packs.Values.SelectMany(p => p.Items()).Concat(Stash.Items()).Concat(Overflow).Select(i => i.Id).ToHashSet();
         var rewards = result.Extracted.Concat(result.Protected).ToArray();
         if (rewards.Any(i => i.Starter || i.Salvaged || !ids.Add(i.Id))) return -1;
         var copies = rewards.Select(i => ItemData.Capture(i).Restore(new())).ToArray();
@@ -142,33 +195,39 @@ public sealed class Profile
         return true;
     }
 
-    public ProfileData Capture() => new(Version, Id, Hero.Id, [Hero], Pack.Capture(), Stash.Capture(),
-        Overflow.Select(ItemData.Capture).ToArray(), Pack.Gold, Pack.Iron, Unlocks.ToArray(), _committed.ToArray());
+    public ProfileData Capture() => new(Version, Id, Hero.Id, Characters.ToArray(), Pack.Capture(), Stash.Capture(),
+        Overflow.Select(ItemData.Capture).ToArray(), Pack.Gold, Pack.Iron, Unlocks.ToArray(), _committed.ToArray(),
+        _packs.Where(pair => pair.Key != Hero.Id).ToDictionary(pair => pair.Key,
+            pair => new StoredPack(pair.Value.Capture(), pair.Value.Gold, pair.Value.Iron)));
 
     public static Profile Restore(ProfileData data)
     {
-        if (data.Version == 1) data = data with { Version = Version, Committed = data.Committed ?? [] };
-        if (data.Version != Version || data.Id == Guid.Empty || data.Active == Guid.Empty ||
-            data.Characters.Length != 1 || data.Gold < 0 || data.Iron < 0 || data.Committed == null)
-            throw new InvalidDataException("Unsupported or incomplete profile");
-        var h = data.Characters.Single();
-        if (h.Id != data.Active || h.Archetype != "Wayfarer" || h.Level < 1 || h.Level > Hero.Rules.Cap ||
-            h.Experience < 0 || (h.Level == Hero.Rules.Cap && h.Experience != 0) || h.Experience >= Hero.Rules.Required(h.Level) ||
-            h.AttributePoints < 0 || h.PassivePoints < 0 || h.Allocated.Any(p => !Hero.Primary.Contains(p.Key) || p.Value < 0) ||
-            h.Learned.Any(id => !Hero.Tree.Any(p => p.Id == id && (p.Requires == null || h.Learned.Contains(p.Requires)))) ||
-            h.Unlocked.Any(id => !SkillCatalog.All.Any(s => s.Id == id)) || h.Manual is < 1 or > 4 ||
-            h.Skills.Length <= h.Manual || h.Skills.Length > 8 ||
-            h.Skills.OfType<string>().Distinct().Count() != h.Skills.OfType<string>().Count())
-            throw new InvalidDataException("Invalid character or missing content");
-        for (int i = 0; i < h.Skills.Length; i++)
-            if (!h.Assign(i, h.Skills[i])) throw new InvalidDataException("Invalid skill");
-        var ids = new HashSet<Guid>();
-        var profile = new Profile(h.Name)
+        if (data.Version is 1 or 2)
         {
-            Id = data.Id, Hero = h, Pack = Loadout.Restore(data.Pack, h, ids),
-            Stash = Loadout.Restore(data.Stash, null, ids)
-        };
-        profile.Pack.Collect(data.Gold, data.Iron);
+            var old = data.Characters.Single();
+            if (old.Archetype != "Wayfarer") throw new InvalidDataException("Unknown legacy class");
+            old.ClassId = "mage";
+            old.Legacy = true;
+            data = data with { Version = Version, Committed = data.Committed ?? [], Others = new() };
+        }
+        if (data.Version != Version || data.Id == Guid.Empty || data.Active == Guid.Empty ||
+            data.Characters.Length is < 1 or > Limit || data.Gold < 0 || data.Iron < 0 || data.Committed == null ||
+            data.Others == null || data.Others.Count != data.Characters.Length - 1)
+            throw new InvalidDataException("Unsupported or incomplete profile");
+        var ids = new HashSet<Guid>();
+        var active = data.Characters.Single(h => h.Id == data.Active);
+        var profile = new Profile(active.Name) { Id = data.Id, Stash = Loadout.Restore(data.Stash, null, ids) };
+        profile._packs.Clear();
+        foreach (var hero in data.Characters)
+        {
+            Validate(hero);
+            var saved = hero == active ? new StoredPack(data.Pack, data.Gold, data.Iron) : data.Others[hero.Id];
+            if (saved.Gold < 0 || saved.Iron < 0) throw new InvalidDataException("Invalid balance");
+            var gear = Loadout.Restore(saved.Pack, hero, ids);
+            gear.Collect(saved.Gold, saved.Iron);
+            profile._packs.Add(hero.Id, gear);
+        }
+        profile.Select(active.Id);
         foreach (var saved in data.Overflow)
         {
             var item = saved.Restore(ids);
@@ -180,5 +239,20 @@ public sealed class Profile
         profile.Unlocks.UnionWith(data.Unlocks);
         profile._committed.UnionWith(data.Committed);
         return profile;
+    }
+
+    private static void Validate(Hero h)
+    {
+        if (h.Id == Guid.Empty || h.Name.Trim().Length is < 1 or > 24 || !h.ValidPaths() ||
+            h.Archetype != (h.Legacy ? "Wayfarer" : h.Class.Name) || h.Level < 1 || h.Level > Hero.Rules.Cap ||
+            h.Experience < 0 || (h.Level == Hero.Rules.Cap && h.Experience != 0) || h.Experience >= Hero.Rules.Required(h.Level) ||
+            h.AttributePoints < 0 || h.PassivePoints < 0 || h.Allocated.Any(p => !Hero.Primary.Contains(p.Key) || p.Value < 0) ||
+            h.Learned.Any(id => !Hero.Tree.Any(p => p.Id == id && (p.Requires == null || h.Learned.Contains(p.Requires)))) ||
+            (h.Favored != null && !h.Unlocked.Contains(h.Favored)) || h.Unlocked.Any(id => !SkillCatalog.All.Any(s => s.Id == id)) || h.Manual is < 1 or > 4 ||
+            h.Skills.Length <= h.Manual || h.Skills.Length > 8 ||
+            h.Skills.OfType<string>().Distinct().Count() != h.Skills.OfType<string>().Count())
+            throw new InvalidDataException("Invalid character or missing content");
+        for (int i = 0; i < h.Skills.Length; i++)
+            if (!h.Assign(i, h.Skills[i])) throw new InvalidDataException("Invalid skill");
     }
 }

@@ -37,6 +37,7 @@ public partial class CombatView : Node2D
             Color color = hit.Target == 0 ? Colors.Tomato : hit.Critical ? Colors.Gold : Colors.White;
             if (hit.Target != 0 && !hit.Critical) color = hit.Type switch
             {
+                DamageType.Holy => Colors.Gold, DamageType.Shadow => Colors.MediumPurple,
                 DamageType.Poison => Colors.YellowGreen, DamageType.Cold => Colors.Cyan,
                 DamageType.Fire => Colors.Coral, DamageType.Lightning => Colors.LightSkyBlue, _ => color
             };

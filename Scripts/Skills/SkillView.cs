@@ -42,7 +42,7 @@ public partial class SkillView : Node2D
 
             case Key.K: slots.Cycle(_selected); break;
             case Key.L: slots.Equip(_selected, null); break;
-            case Key.M: _skills.Mana.SetCurrent(_skills.Mana.Maximum); break;
+            case Key.M: _skills.Resource.SetCurrent(_skills.Resource.Maximum); break;
             case Key.T: _skills.Automatic = !_skills.Automatic; break;
             case Key.I when key.ShiftPressed: _skills.Venom = !_skills.Venom; break;
             case Key.U when key.ShiftPressed:
@@ -64,9 +64,9 @@ public partial class SkillView : Node2D
         if (_refresh > 0 || !_label.IsVisibleInTree()) return;
         _refresh = .1;
         var slots = _skills.Slots;
-        var mana = _skills.Mana;
+        var pool = _skills.Resource;
         var text = new StringBuilder();
-        text.AppendLine($"Mana  {mana.Current}/{mana.Maximum}    Statuses  {_skills.Statuses.Count}");
+        text.AppendLine($"{_skills.Rule.Name}  {pool.Current}/{pool.Maximum}    Statuses  {_skills.Statuses.Count}");
         for (int i = 0; i < slots.Count; i++)
         {
             bool auto = i >= slots.ManualCount;
@@ -75,13 +75,14 @@ public partial class SkillView : Node2D
             text.Append("      ").Append(i == _selected ? "›  " : "   ").Append(key).Append("   ");
             if (slots[i] is not { } skill) { text.AppendLine("—"); continue; }
             string state = _skills.Defeated ? "defeated" : auto && !_skills.Automatic ? "off" :
-                skill.Remaining > .00001f ? $"{skill.Remaining:F1}s" : mana.Current < skill.Definition.Cost ?
-                "low mana" : skill.Waiting ? "waiting" : "ready";
-            text.AppendLine($"{skill.Definition.Name}{(skill.Modifiers == default ? "" : "+")}   {state}   {skill.Definition.Cost} MP");
+                skill.Remaining > .00001f ? $"{skill.Remaining:F1}s" : pool.Current < skill.Definition.Cost ?
+                $"low {_skills.Rule.Short}" : skill.Waiting ? "waiting" : "ready";
+            text.AppendLine($"{skill.Definition.Name}{(skill.Modifiers == default ? "" : "+")}   {state}   {skill.Definition.Cost} {_skills.Rule.Short}");
         }
         text.AppendLine(slots[_selected]?.Definition.Description ?? "Empty slot");
         text.AppendLine(_skills.Training ? $"{GameShell.Binding("skills")} select   K cycle   L remove   Shift+U boost" : $"{GameShell.Binding("skills")} inspect skill    •    Learn by leveling up");
         text.Append($"T auto {(_skills.Automatic ? "on" : "off")}   Last  {_skills.LastCast}");
+        text.Append($"\n{_skills.Rule.Sources}");
         _label.Text = text.ToString();
         _label.QueueRedraw();
     }
@@ -108,6 +109,14 @@ public partial class SkillView : Node2D
 
     public override void _Draw()
     {
+        if (_skills.Trap is { } trap) DrawArc(trap,110,0,Mathf.Tau,48,Colors.LightBlue,2);
+        for (int i = 0; i < _skills.Companions; i++)
+        {
+            var p = _skills.Companion(i);
+            if (_skills.Hawk)
+                DrawPolyline([p+new Vector2(-13,-6),p,p+new Vector2(13,-6)],Colors.Gold,4);
+            else DrawCircle(p,6,Colors.MediumPurple);
+        }
         foreach (var arc in _arcs) DrawLine(arc.From, arc.To, Colors.SkyBlue, 4);
         for (int i = 0; i < _skills.Fields.Count; i++)
         {

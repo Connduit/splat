@@ -21,9 +21,16 @@ NuGet packages. These tools live outside the checkout.
 
 ## Start a profile
 
-Choose an empty slot, enter a character name and select New game. Continue
-loads the selected slot. The three slots are independent. Each has one
-Wayfarer. Settings remembers the selected slot and stores controls, video,
+Choose an empty slot, select New game, name a hero, choose a class and
+confirm. Each of three independent profiles supports eight heroes. Continue
+loads the last active hero. Characters lets you create, switch or confirm
+deletion of a hero while retaining at least one. Packs, equipment, gold,
+iron and progression belong to each hero. The stash and overflow are shared.
+Older Wayfarers keep their stats, gear and skills with access to Mage paths.
+
+In Haven use C → Specializations, J for skill slots and a favorite, and U
+for stats. See [classes, resource rules and all 18 paths](docs/CLASSES.md).
+Settings remembers the selected slot and stores controls, video,
 sound, effects and hints in preferences.cfg separately from character data.
 Click an option to cycle it. Choose a binding, then press an unused key
 from the displayed list. Esc cancels and Reset controls restores defaults.
@@ -70,7 +77,7 @@ Continue and forfeits the unfinished run, including secured finds. Wait for
 Saved on results. Retry save failures via Esc in Haven before quitting.
 
 In debug builds **Ctrl+P** in Haven opens profile tools for granting XP,
-points, skills, money, materials and equipment, inspecting IDs, saving and
+points, both path tiers, the roster, path resets, skills, money, materials and equipment, inspecting IDs, saving and
 reloading. These edits affect the selected save. Use
 `godot-mono --path . -- --playtest` for separate debug saves. Development
 → Standalone modes opens the original transient menu with Enter for Survival,
@@ -102,7 +109,7 @@ returns to Haven for profiles or restarts in standalone Survival.
 | End | End the active run as a defeat |
 | 1–5 | Inject training enemies up to the simulation cap outside selection |
 | Shift+C / P | Clear enemies and attacks / freeze enemies and the director clock |
-| H / M | Restore health / Mana |
+| H / M | Restore health / active resource |
 
 Shift+F and K/L/Shift+U are training-only. The director handles waves during Survival.
 P leaves player actions and XP collection enabled. Level-up pauses the entire
@@ -212,7 +219,7 @@ Press Z to fire toward the cursor and X to start Whirlwind. V and B are
 initially empty. Manual skills fire once per press. They work alongside
 held weapon attacks. Dodge blocks new manual casts. Automatic skills start
 enabled. Spawn a wave with 3, 4 or 5 and watch the right panel for cooldowns,
-Mana, active status count and last cast. Waiting means no eligible target
+resource, active status count and last cast. Waiting means no eligible target
 or no missing HP on the last check.
 
 | Key | Development action |
@@ -221,7 +228,7 @@ or no missing HP on the last check.
 | K | Cycle compatible skills and empty. Already equipped skills swap slots |
 | L | Remove selected skill |
 | Shift+U | Toggle compatible boosts on the selected skill, marked + |
-| M | Restore Mana |
+| M | Restore the active resource |
 | T | Toggle new automatic casts |
 | Shift+I | Toggle Venom, poison on eligible player critical hits |
 | Shift+C | Also clear timed skills, statuses and cooldowns. Use H and M to refill |

@@ -33,6 +33,7 @@ public partial class GameShell
         {
             case Key.G: Gate(); break;
             case Key.C: Progression(h); break;
+            case Key.Tab: Paths(h); break;
             case Key.J: Skills(h); break;
             case Key.B: case Key.M: case Key.K: Items(pack); break;
             case Key.P: Development(); break;
@@ -76,7 +77,8 @@ public partial class GameShell
         Text(42, 87, $"{xp}    •    {h.AttributePoints} attribute points    •    {h.PassivePoints} passive points", 21);
         var body = _haven!.Actor.Body;
         var g = body.Gear;
-        string[] effects = ["1% physical", "1% attack speed", "1% elemental", "5 health", "3 mana", "1 mana/s"];
+        Button(42,530,388,"Specializations   /   " + h.Points + " points",() => { _page = Key.Tab; Render(); });
+        string[] effects = ["1% physical", "1% attack speed", "1% elemental", "5 health", "3 capacity", "1 recovery/s"];
         for (int i = 0; i < Hero.Primary.Length; i++)
         {
             var stat = Hero.Primary[i];
@@ -94,7 +96,7 @@ public partial class GameShell
                 (p.Requires == null || h.Learned.Contains(p.Requires)));
         }
         var s = body.Stats;
-        Text(42, 591, $"Health {body.Maximum}   Armor {s.Armor.Value}   Move {s.MoveSpeed.Value:F0}   Attack ×{s.AttackSpeed.Value:F2}   Crit {s.CritChance.Value:P0}   Mana {100 + g[GearStat.Mana]} (+{10 + g[GearStat.ManaRegen]}/s)\nPhysical +{g[GearStat.PhysicalDamage]}%   Elemental +{g[GearStat.ElementalDamage]}%   Area skill damage +{g[GearStat.AreaDamage]}%", 17);
+        Text(42, 591, $"Health {body.Maximum}   Armor {s.Armor.Value}   Move {s.MoveSpeed.Value:F0}   Attack ×{s.AttackSpeed.Value:F2}   Crit {s.CritChance.Value:P0}   {h.Resource.Name} {h.Resource.Capacity + g[GearStat.Mana]} (+{h.Resource.Regen + g[GearStat.ManaRegen]}/s)\nPhysical +{g[GearStat.PhysicalDamage]}%   Elemental +{g[GearStat.ElementalDamage]}%   Area skill damage +{g[GearStat.AreaDamage]}%", 17);
     }
 
     private void Skills(Hero h)
@@ -104,6 +106,7 @@ public partial class GameShell
         {
             int index = i;
             string name = SkillCatalog.All.FirstOrDefault(s => s.Id == h.Skills[index])?.Name ?? "Empty";
+            if (h.Favored != null && h.Favored == h.Skills[index]) name += "  ★";
             string slot = i < h.Manual ? $"Manual   {GameShell.Binding($"skill_{i+1}")}" : $"Auto   {i - h.Manual + 1}";
             Button(42, 160 + i * 52, 400, $"{slot}     /     {name}",
                 () => { _selected = index; Render(); }, selected: i == _selected, glyph: h.Skills[i] is { } id ? Art.Glyph(id) : -1);
@@ -113,10 +116,14 @@ public partial class GameShell
         {
             bool unlocked = h.Unlocked.Contains(skill.Id);
             Button(500, 160 + row++ * 60, 682,
-                $"{skill.Name}   •   {skill.Activation}   •   {(unlocked ? skill.Description : $"Level {Hero.UnlockAt(skill.Id)}")}",
+                $"{skill.Name}   •   {skill.Activation} {skill.Cost} {h.Resource.Short}   •   {(unlocked ? skill.Description : $"Level {Hero.UnlockAt(skill.Id)}")}",
                 () => Change(h.Assign(_selected, skill.Id)), unlocked && _selected >= 0 &&
                 (_selected < h.Manual) == (skill.Activation == Activation.Manual), glyph: Art.Glyph(skill.Id));
         }
+        Text(42,610,$"{h.Class.Name}    •    {h.Path?.Effect ?? h.Class.Description}    •    All paid skills use {h.Resource.Name}.",16);
+        Text(42,581,$"Class training    •    {string.Join(" + ",Synergy.Signature(h.Class).Skills.Select(s => s.Name))}    •    +20% damage to the paired manual skill",16,"8de6d0");
+        Button(796,530,386,"Toggle favorite   /   −10% cooldown",() => Change(h.Favor(_selected)),
+            _selected >= 0 && h.Skills[_selected] != null);
         Button(500, 530, 280, "Clear selected slot", () => Change(h.Assign(_selected, null)), _selected >= 0);
     }
 
@@ -207,6 +214,11 @@ public partial class GameShell
         Button(360, 355, 300, "+500 gold and 50 iron", () => { Account.Pack.Collect(500,50); Change(true); });
         Button(678, 355, 300, "Generate equipment", () => Change(Account.Pack.Add(_generator.Generate(h.Level)!)));
         Button(42, 413, 300, "Save", () => { _message = Save() ? "Saved" : _message; Render(); });
+        Button(42,470,300,"Unlock both path tiers",() => { while(h.Level < h.Class.SecondaryLevel) Account.Grant(Hero.Rules.Required(h.Level)-h.Experience); Change(true); });
+        Button(360,470,300,"+3 path points",() => { h.ExtraPoints += 3; Change(true); },h.ExtraPoints <= 9997);
+        Button(678,470,300,"Reset paths",() => { h.ResetPaths(); Change(true); });
+        Button(42,527,300,"Development roster",() => { if (Save()) { LeaveHub(); Roster(); } });
+        Text(42,590,$"{h.Class.Name}    {h.Resource.Name}    {h.Resource.Sources}    •    {h.Path?.Effect}\n{string.Join("    ",h.Bonuses())}",14);
         Button(360, 413, 300, "Reload", () => Load(false), !_unsaved);
     }
 }

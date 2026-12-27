@@ -11,6 +11,8 @@
 | 6 | Implemented and playtested | Run equipment, weighted affixes, drops, inventory and salvage |
 | 7 | Implemented and playtested | Sunken Vault, connected rooms, pressure, extraction, secure gear and session rewards |
 | 8 | Implemented and playtested | Persistent profiles, Haven, permanent progression, stash, trade and tempering |
+| 9.2 | Implemented and playtested | Six classes, primary resource rules, multi-character profiles and migration |
+| 9.3 | Implemented and playtested | Eighteen paths, secondary foundations, class synergies and respecialization |
 
 ## Milestone 2 evidence
 
@@ -267,3 +269,26 @@ mixed scene measured 0.65, 1.28 and 2.49 ms simulation time at 200, 500
 and 1,000 foes respectively. These measurements exclude rendered frame
 performance. Next, measure natural level intervals through a complete
 Survival run and a Vault run before tuning the quadratic term.
+
+## Milestones 9.2–9.3 • Evidence and remaining work
+
+See [class tuning and path effects](docs/CLASSES.md). In a Linux 960×540
+playtest, loaded an older level-five Wayfarer and created all six classes
+alongside it. Checked the starter kit and stats on several heroes, the
+level-one lock, developer tier unlocks, primary selection across the three
+columns for each class, Warrior secondary and passive restrictions, resets,
+class synergy and the saved roster after relaunch. Fixed overlapping path
+descriptions and checked the new wrapping. Observed Rage, Focus, Essence and
+Faith in combat, Juggernaut's initial shield and the Ranger companion.
+With debug room travel and the gate override the Paladin extracted from
+the Vault, gained 100 permanent XP and reloaded at level two.
+
+The existing ProfileTest now exercises all 18 path mechanics and point rules,
+class kits, spending, weapon payouts, migration, switching, deletion and save
+round trips. The favorite toggle and final status changes received headless
+coverage only. All eight scenes passed on Godot 4.5.1 .NET. Mixed headless
+simulation means were 0.59 / 1.23 / 1.94 ms with 200 / 500 / 1,000 enemies.
+This benchmark uses the standalone loadout. Individual path frame rates,
+Windows, all equipment combinations and full unassisted runs remain unchecked.
+Next compare class survivability, resource starvation and boss times using
+the same seeds before adding new abilities.

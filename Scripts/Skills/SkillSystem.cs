@@ -2,7 +2,7 @@ using Godot;
 using System;
 using System.Collections.Generic;
 
-public sealed class SkillSystem
+public sealed partial class SkillSystem
 {
     private readonly EnemySimulation _enemies;
     private readonly CombatSystem _combat;
@@ -16,7 +16,8 @@ public sealed class SkillSystem
     public SkillModifiers RunBonuses { get; set; }
     public SkillLoadout Slots { get; }
     public const int BaseMana = 100;
-    public ResourcePool Mana { get; } = new(BaseMana);
+    public ResourcePool Resource { get; } = new(BaseMana);
+    public ResourcePool Mana => Resource; // Compatibility for standalone training.
     public float RegenPerSecond { get; set; } = 10;
     public bool Defeated => _player.Dead;
     public bool Training { get; set; } = true;
@@ -49,6 +50,7 @@ public sealed class SkillSystem
     private void OnHit(Hit hit, Vector2 position)
     {
         if (hit.Amount == 0) return;
+        ResourceHit(hit);
         Triggers.Publish(new(TriggerKind.Hit, hit.Source, hit.Target));
         if (hit.Critical) Triggers.Publish(new(TriggerKind.Critical, hit.Source, hit.Target, Type: hit.Type));
         if (hit.Killed) Triggers.Publish(new(TriggerKind.Kill, hit.Source, hit.Target));
@@ -59,6 +61,9 @@ public sealed class SkillSystem
     {
         Statuses.Clear();
         _fields.Clear();
+        _trapTime = _combatTime = _barrier = _petTimer = 0;
+        _empowered = false;
+        Array.Clear(_souls);
         Slots.Tick(float.MaxValue);
         _scan = 0;
         LastCast = "—";
@@ -74,7 +79,7 @@ public sealed class SkillSystem
             return;
         }
 
-        Mana.Regenerate(RegenPerSecond + _player.Gear[GearStat.ManaRegen], delta);
+        ClassStep(origin, delta);
         for (int i = _fields.Count - 1; i >= 0; i--)
             if (!UpdateField(_fields[i], origin, delta)) _fields.RemoveAt(i);
 
@@ -126,7 +131,7 @@ public sealed class SkillSystem
         if (_player.Dead || slot < 0 || slot >= Slots.Count || Slots[slot] is not { } skill ||
             skill.Remaining > .00001f) return false;
         var def = skill.Definition;
-        if (!Mana.CanSpend(def.Cost)) return false;
+        if (!Resource.CanSpend(def.Cost)) return false;
         var effect = def.Effect;
         var mod = skill.Modifiers;
         var bonus = RunBonuses.Compatible(def.Tags);
@@ -142,9 +147,10 @@ public sealed class SkillSystem
             ExtraChains = mod.ExtraChains + bonus.ExtraChains,
             StatusDuration = mod.StatusDuration + bonus.StatusDuration
         };
+        ModifyCast(def, ref effect, ref mod);
         if (Build is { } build)
         {
-            foreach (var rule in Synergy.All)
+            foreach (var rule in build.Links)
             {
                 if (Array.IndexOf(rule.Targets, def) < 0 || build.Progress(rule) != rule.Needed) continue;
                 mod = mod with { Damage = mod.Damage + rule.Bonus.Damage, ExtraChains = mod.ExtraChains + rule.Bonus.ExtraChains };
@@ -160,12 +166,16 @@ public sealed class SkillSystem
         Enemy target = default;
         if (def.Target == Targeting.Nearest && !Nearest(origin, range, out target)) return false;
         var damage = Payload(effect.Type, effect.Power, mod);
+        if (PathId == "lich" && def.Cost > 0 && def.Activation == Activation.Manual)
+            damage = damage with { Decay = true };
         StatusPayload? status = effect.Status == null ? null : Status(effect.Status, mod);
         switch (effect.Kind)
         {
             case EffectKind.Heal:
                 if (_player.Health == _player.Maximum || effect.Power <= 0) return false;
                 _player.Heal(effect.Power);
+                Resource.Recover(Rule.OnHeal);
+                if (PathId == "templar") _player.Recharge(25);
                 Ring?.Invoke(origin, 48, Colors.SpringGreen);
                 break;
             case EffectKind.Projectile:
@@ -195,7 +205,8 @@ public sealed class SkillSystem
         }
 
         skill.Waiting = false;
-        Mana.Spend(def.Cost);
+        if (def.Activation == Activation.Manual) _empowered = false;
+        Resource.Spend(def.Cost);
         skill.LastCooldown = skill.Remaining = def.Cooldown * (1 - mod.CooldownReduction);
         LastCast = def.Name;
         Cast?.Invoke();

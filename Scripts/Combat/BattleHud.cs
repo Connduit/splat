@@ -34,7 +34,7 @@ public partial class BattleHud : Control
         var run = Arena.Run;
         DrawStyleBox(_panel,new(0,0,966,114));
         Meter(8,"Health",body.Health,body.Maximum,"982e43");
-        Meter(33,"Mana",skills.Mana.Current,skills.Mana.Maximum,"26549c");
+        Meter(33,skills.Rule.Name,skills.Resource.Current,skills.Resource.Maximum,skills.Rule.Color);
         Meter(58,"Energy shield",body.Shield,body.MaxShield,"236e73");
         if (run != null) Meter(83,$"Lv {run.Level}    XP",run.Experience,run.Required,"725022");
         else Caption(10,101,255,body.Dead ? "Defeated   •   H revive" : "Training",Colors.Wheat);
@@ -55,23 +55,23 @@ public partial class BattleHud : Control
             if (slots[i] is not { } skill) { Caption(x,50,66,"—",Colors.Gray); continue; }
             var def = skill.Definition;
             DrawTextureRect(Art.Icon(Art.Glyph(def.Id)),rect,false);
-            bool low = skills.Mana.Current < def.Cost;
+            bool low = skills.Resource.Current < def.Cost;
             bool cooling = skill.Remaining > .00001f;
             string state = body.Dead || (auto && !skills.Automatic) ? "Off" : cooling ? $"{skill.Remaining:F1}s" :
-                low ? "Low MP" : skill.Waiting ? "Waiting" : "Ready";
+                low ? $"Low {skills.Rule.Short}" : skill.Waiting ? "Waiting" : "Ready";
             if (state != "Ready")
             {
                 float fill = cooling ? Mathf.Clamp(skill.Remaining / Mathf.Max(.001f,skill.LastCooldown),0,1) : 1;
                 DrawRect(new(rect.Position,new Vector2(36,36*fill)),new Color("050817ae"));
             }
             Caption(x,82,66,state,low ? Colors.Salmon : state == "Ready" ? Colors.Aquamarine : Colors.White,14);
-            Caption(x,101,66,$"{def.Cost} MP",Colors.LightSteelBlue,13);
+            Caption(x,101,66,$"{def.Cost} {skills.Rule.Short}",Colors.LightSteelBlue,13);
         }
         _effects.Clear();
         if (run != null)
         {
             if (run.Upgrades.Regen > 0) _effects.Add($"+{run.Upgrades.Regen} HP/s");
-            foreach (var link in Synergy.All)
+            foreach (var link in run.Upgrades.Links)
                 if (run.Upgrades.Progress(link) == link.Needed) _effects.Add(link.Name);
         }
         foreach (var field in skills.Fields)

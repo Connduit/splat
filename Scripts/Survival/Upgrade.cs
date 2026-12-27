@@ -50,7 +50,17 @@ public sealed record Upgrade(string Id, string Name, string Description, Upgrade
 
 public sealed class RunUpgrades
 {
-    internal Loadout? Gear { get; set; }
+    private Loadout? _gear;
+    internal Synergy[] Links { get; private set; } = Synergy.All;
+    internal Loadout? Gear
+    {
+        get => _gear;
+        set
+        {
+            _gear = value;
+            Links = value?.Character is { } h ? [.. Synergy.All, Synergy.Signature(h.Class)] : Synergy.All;
+        }
+    }
     private readonly Random _random;
     private readonly Combatant _body;
     private readonly SkillLoadout _slots;

@@ -32,7 +32,15 @@ public readonly record struct Bonus(GearStat Stat, int Value)
         bool percent = Stat is GearStat.Speed or GearStat.PhysicalDamage or GearStat.ElementalDamage
             or GearStat.AttackSpeed or GearStat.CritChance or GearStat.CritMultiplier
             or GearStat.Resistance or GearStat.Cooldown or GearStat.Area or GearStat.AreaDamage;
-        return $"+{Value}{(percent ? "%" : "")} {Stat}";
+        string label = Stat switch
+        {
+            GearStat.Mana => "capacity", GearStat.ManaRegen => "recovery/s",
+            GearStat.AttackSpeed => "attack speed", GearStat.PhysicalDamage => "physical damage",
+            GearStat.ElementalDamage => "elemental damage", GearStat.CritChance => "crit chance",
+            GearStat.CritMultiplier => "crit multiplier", GearStat.AreaDamage => "area damage",
+            GearStat.WeaponDamage => "weapon damage", _ => Stat.ToString()
+        };
+        return $"{(Value >= 0 ? "+" : "")}{Value}{(percent ? "%" : "")} {label}";
     }
 }
 

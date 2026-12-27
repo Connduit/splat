@@ -1,6 +1,6 @@
 using System;
 
-public enum DamageType { Physical, Fire, Cold, Lightning, Poison }
+public enum DamageType { Physical, Fire, Cold, Lightning, Poison, Holy, Shadow }
 public readonly record struct Attributes(int Strength, int Dexterity, int Intelligence,
     int Vitality, int Wisdom, int Willpower);
 
@@ -22,11 +22,12 @@ public sealed record CharacterStats(Stat MaxHealth, Stat MoveSpeed, Stat Damage,
         DamageType.Cold => Cold.Value,
         DamageType.Lightning => Lightning.Value,
         DamageType.Poison => Poison.Value,
+        DamageType.Holy or DamageType.Shadow => (Fire.Value + Cold.Value + Lightning.Value) / 3,
         _ => throw new ArgumentOutOfRangeException(nameof(type))
     };
 }
 
-public readonly record struct Damage(long Source, DamageType Type, Stat Amount, float CritChance, float CritMultiplier);
+public readonly record struct Damage(long Source, DamageType Type, Stat Amount, float CritChance, float CritMultiplier, WeaponContact? Contact = null, bool Periodic = false, bool Decay = false);
 public readonly record struct Hit(long Source, long Target, DamageType Type, int Amount, bool Critical, bool Killed);
 
 public sealed class Combatant
@@ -44,6 +45,7 @@ public sealed class Combatant
         MaxShield += amount;
         Shield += amount;
     }
+    internal void Recharge(int amount) => Shield = Math.Min(MaxShield, Shield + amount);
     internal void ClearWard() => Shield = MaxShield = 0;
     public int Health => _health.Current;
     public int Maximum => _health.Maximum;

@@ -34,10 +34,10 @@ Default Hollows have 30 HP and deal 5 physical damage once per second within
 
 Four manual and four automatic slots coexist with weapons and universal
 dodge. Training populates the first two manual slots and all automatic slots.
-Current tuning lives in Scripts/Skills/SkillCatalog.cs. Mana starts at 100
-and recovers 10 per second while alive. Automatic examples cost no Mana.
+Current tuning lives in Scripts/Skills/SkillCatalog.cs. Standalone training Mana starts at 100
+and recovers 10 per second while alive. Automatic examples cost no resource.
 
-| Skill | Activation | Cooldown | Mana | Effect |
+| Skill | Activation | Cooldown | Resource | Effect |
 | --- | --- | ---: | ---: | --- |
 | Fireball | Manual | 0.85 s | 16 | Fire blast on enemy impact, Burn on survivors |
 | Whirlwind | Manual | 4 s | 25 | Moving physical pulse every 0.25 s for 1.5 s |
@@ -94,7 +94,7 @@ needs a one-handed weapon and a Sword Knot needs a sword. A bow or staff
 uses both hands. Incompatible offhands move to a free slot when switching.
 With no space, the entire switch fails. Remove the offhand before going unarmed.
 
-All ten slots contribute to a single character. Increasing maximum HP or Mana
+All ten slots contribute to a single character. Increasing maximum HP or resource capacity
 leaves the current amount unchanged. Reducing either maximum clamps the current
 amount. The separate life upgrade still grants its own heal. Salvaging a pack item awards iron.
 
@@ -122,9 +122,17 @@ Death or abandonment loses unprotected finds and stacks. Extraction and
 completion keep all carried finds. Run levels, upgrades and skills reset.
 Development sandbox runs are isolated from profiles.
 
+## Milestones 9.2–9.3 • Character classes and advanced specializations
+
+[Class balance and progression](docs/CLASSES.md) defines starting attributes,
+resource economies, all 18 primary powers and their branches. A class changes
+starting advantages while keeping weapons, skills and shared passives open.
+Choose primary and secondary paths in Haven at permanent levels 3 and 8.
+Each saved profile can hold eight heroes. Shared storage supports transfers.
+
 ## Permanent progression
 
-Wayfarers start at level 1 with one base point in each attribute, Fireball,
+Legacy Wayfarers start at level 1 with one base point in each attribute, Fireball,
 Chain Lightning, three starter weapons, 80 gold and six iron. Gear and
 allocation contribute to the same totals. Temporary Vigor gives six Vitality.
 
@@ -134,8 +142,8 @@ allocation contribute to the same totals. Temporary Vigor gives six Vitality.
 | Dexterity | +1% attack speed |
 | Intelligence | +1% elemental damage |
 | Vitality | +5 HP |
-| Wisdom | +3 mana |
-| Willpower | +1 mana per second |
+| Wisdom | +3 primary resource capacity |
+| Willpower | +1 primary resource per second |
 
 Permanent XP is separate from orb XP. Early extraction gives 100 plus one
 per kill up to 100 kills. Completing either format gives 200 plus the same
@@ -143,10 +151,10 @@ kill bonus. Veteran doubles enemy contact damage and successful XP. Death
 gives one XP per kill up to 25. Abandonment gives zero. Each level requires
 100 + 40 × (level − 1) XP. Carry excess through multiple levels until the
 provisional cap of 30, then discard it. Each level grants three attribute
-points and one passive point. Gear requirements use permanent level.
+points, one shared passive point and one path point. Gear requirements use permanent level.
 
 Whirlwind, Blade Orbit, Frost Nova and Healing Aura unlock at levels 2–5
-respectively. Assign skills to compatible manual or automatic slots in
+respectively unless already granted by class. Assign skills to compatible manual or automatic slots in
 Haven. Run-only learning never changes these choices. Nine one-point
 passives form three branches. Edge leads to Tempo then Focus. Spark opens
 Flood and Impact. Heart opens Steel and Stride. Refunds are currently free.

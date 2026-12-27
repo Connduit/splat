@@ -121,14 +121,14 @@ public partial class EnemyArena : Node2D
         void UpdateGear(GearBonuses gear)
         {
             _player.Body.SetGear(gear);
-            Skills.Mana.Resize(SkillSystem.BaseMana + gear[GearStat.Mana]);
+            Skills.Resource.Resize(Skills.Rule.Capacity + gear[GearStat.Mana]);
         }
         _player.Gear.Changed += UpdateGear;
         if (_player.Gear.Character != null)
         {
             UpdateGear(_player.Gear.Bonuses());
             _player.Body.Restore();
-            Skills.Mana.Recover(Skills.Mana.Maximum);
+            Skills.Configure(_player.Gear);
         }
         Combat.HitResolved += (hit, _) =>
         {
@@ -228,6 +228,7 @@ public partial class EnemyArena : Node2D
             Simulation.Step(target, (float)delta);
         }
         if (Run != null) Skills.RunBonuses = Run.Upgrades.Bonuses;
+        Skills.Dodge(_player.Dodging, target);
         Skills.Step(target, _player.Facing, _player.SkillRequests, (float)delta);
         Combat.Step(new(target, _player.Facing, _player.Attacking), Equipped(), (float)delta, !Paused);
         Skills.Triggers.Flush((float)delta);

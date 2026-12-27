@@ -14,6 +14,7 @@ public sealed partial class CombatSystem(EnemySimulation enemies, CryptBounds bo
     private readonly List<long> _dead = new();
     private readonly List<(float Distance, long Id)> _contacts = new();
     private readonly List<Projectile> _shots = new();
+    internal SkillSystem? Specialist { get; set; }
     private float _cooldown;
     public IReadOnlyList<Projectile> Shots => _shots;
     public long Dealt { get; private set; }
@@ -26,7 +27,7 @@ public sealed partial class CombatSystem(EnemySimulation enemies, CryptBounds bo
     public void Launch(Vector2 origin, Vector2 direction, ShotSpec spec, Damage payload, bool hostile = false, HashSet<long>? volley = null)
     {
         _shots.Add(new(origin, direction.Normalized(), spec, payload, spec.Lifetime, spec.Range,
-            volley ?? (spec.MaxHits > 1 && spec.Blast <= 0 ? new HashSet<long>() : null), hostile));
+            volley ?? (spec.MaxHits > 1 ? new HashSet<long>() : null), hostile));
     }
 
     public bool Visible(Vector2 from, Vector2 to) => bounds.Trace(from, to) >= 1;
@@ -42,12 +43,13 @@ public sealed partial class CombatSystem(EnemySimulation enemies, CryptBounds bo
     public void Step(AttackCommand command, Weapon weapon, float delta, bool enemyAttacks = true)
     {
         _cooldown = Mathf.Max(0, _cooldown - delta);
-        float rate = weapon.Rate * player.Stats.AttackSpeed.Value;
+        float rate = weapon.Rate * player.Stats.AttackSpeed.Value * (1 + (Specialist?.SpeedBonus ?? 0));
         if (!player.Dead && command.Attack && !command.Aim.IsZeroApprox() && rate > 0 && _cooldown <= .00001f)
         {
             _cooldown = 1 / rate;
             Attacked?.Invoke();
             var payload = player.Attack(weapon.Type, Random.Shared.Next(weapon.MinDamage, weapon.MaxDamage + 1));
+            if (Specialist != null) payload = Specialist.Attack(command.Origin, payload);
             var aim = command.Aim.Normalized();
             if (weapon.Behavior == AttackBehavior.Arc)
             {
@@ -56,7 +58,7 @@ public sealed partial class CombatSystem(EnemySimulation enemies, CryptBounds bo
             }
             else
                 Launch(command.Origin, aim, new(weapon.Type, weapon.Range, weapon.Speed,
-                    weapon.Lifetime, weapon.Blast, weapon.MaxHits), payload);
+                    weapon.Lifetime, weapon.Blast, weapon.MaxHits + (Specialist?.Pierce ?? 0)), payload);
         }
 
         for (int i = _shots.Count - 1; i >= 0; i--)
@@ -93,11 +95,14 @@ public sealed partial class CombatSystem(EnemySimulation enemies, CryptBounds bo
 
     internal void Strike(Enemy enemy, Damage payload, Vector2 direction, StatusPayload? status = null)
     {
+        if (Specialist != null) payload = Specialist.Against(enemy, payload);
         if (enemy.Body.Receive(payload, Random.Shared.NextSingle()) is not Hit hit) return;
+        if (hit.Amount > 0 && payload.Contact != null) Specialist?.WeaponHit(payload.Contact);
         Dealt += hit.Amount;
         if (hit.Killed) _dead.Add(enemy.Id);
         else if (hit.Amount > 0) enemies.KnockBack(enemy.Id, direction * 190);
         HitResolved?.Invoke(hit, enemy.Position);
+        if (!hit.Killed && payload.Decay) Specialist?.ApplyDecay(enemy.Id);
         if (!hit.Killed && status.HasValue) Afflicted?.Invoke(enemy.Id, status.Value);
     }
 

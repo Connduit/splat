@@ -82,7 +82,7 @@ Four physical actions are bound by default. Additional manual slots need
 input mappings. SkillView draws the HUD, lightning and orbit blades.
 
 EnemyArena runs SkillSystem after crowd movement and before CombatSystem.
-Each tick updates cooldowns, statuses, Mana and moving fields. It then
+Each tick updates cooldowns, statuses, the active resource and moving fields. It then
 processes the manual request mask followed by ready automatic slots at
 150 ms scan intervals. Automatic casts use the same validation and execution
 as manual casts. The nearest visible target comes from the enemy grid.
@@ -90,7 +90,7 @@ Chain selection excludes visited IDs. Healing requires missing HP.
 
 A valid projectile launch, started field, executed pulse, chain with a
 target or effective heal commits a cast. Manual casts may miss. Failed
-validation spends nothing. The system commits Mana and cooldown after
+validation spends nothing. The system commits the resource cost and cooldown after
 execution and queues activation reactions. Changing slots does not reset
 timers. Toggling automatic skills off leaves existing effects running.
 Death blocks new casts and stops attached fields on the next skill tick.
@@ -217,9 +217,8 @@ slot assignments. GearBonuses combines hero, passive, item and temporary
 contributions and derives secondary effects once. Combatant and SkillSystem
 still resolve attacks, resources and tagged skill damage.
 
-Profile owns the active hero, pack, stash, overflow, shared balances,
-account unlocks and committed run IDs. The MVP supports one hero per profile.
-The account pack carries shared stack balances. Dungeon copies start with
+Profile indexes packs by hero GUID. Each pack carries its own balances and
+hero. Stash, overflow, unlocks and committed run IDs are account-wide. Dungeon copies start with
 zero run balances. Begin clones items with the same IDs into a disposable
 loadout, marks previously owned instances through SessionVault and builds
 fresh skill instances. The saved hub loadout stays intact across run swaps.
@@ -228,7 +227,7 @@ extracted and protected rewards, applies XP and records the ID together.
 ProfileStore saves this single snapshot. Death and explicit abandonment
 retain secured equipment. An interrupted run never commits or resumes.
 
-ProfileData v2 stores plain JSON records with GUIDs, stable item, stat,
+ProfileData v3 stores plain JSON records with GUIDs, stable item, stat,
 skill and passive identifiers, rolled ranges, values and temper ranks.
 ItemData adapts the previous main branch's SavedGear capture and restore
 pattern. The old game's files have a different schema. Migration from v1
@@ -281,3 +280,32 @@ for previews and casts. SkillSystem adds bonuses to the local cast snapshot
 once, without modifying saved skills or scheduling extra triggers. Existing
 fields and shots retain their snapshot. Combatant consumes temporary shield
 after mitigation. No changes to save data or the enemy update loop are needed.
+
+## Milestones 9.2–9.3 • Classes, paths and roster
+
+Calling, ResourceRule and PathRule in Scripts/Profile/Classes.cs hold content.
+Hero stores class and path IDs, a set of purchased nodes and one optional
+favorite skill. An available point balance is derived from permanent level,
+explicit development grants and purchased costs. Hero.Bonuses emits each
+learned modifier once into GearBonuses. Hero.CreateSlots applies the favorite
+to its skill instance. All classes use the existing player controller.
+
+SkillSystem owns a single ResourcePool. The Mana property is retained for
+standalone callers. Mana and ManaRegen remain stable gear IDs for capacity
+and recovery. A WeaponContact follows each player weapon attack through
+the existing Damage payload so hits pay once across multiple victims.
+Reactive damage has no contact. HitResolved drives damage and kill income.
+ClassCombat handles bounded companion scans, a single trap and conditional
+cast modifiers. Holy and Shadow use the existing mitigation path.
+BuildCondition can match class, paths, passive ID, weapon, paid skill
+resource and skill status. RunUpgrades builds the class pair once from its
+loadout. No class data is copied back from a run.
+
+Version 3 retains the active Pack, Gold and Iron fields. Others maps each
+inactive hero GUID to the same pack format and its balances. Restore validates
+each hero, all path requirements, every bag and the shared stash and overflow
+against a common item ID set. Roster changes are blocked during an active run.
+Versions 1 and 2 map the Wayfarer to Mage with a legacy flag, preserving the
+original one-point attributes, Mana, weapon, skills and progression. Loading
+alone does not rewrite the file. The next distinct save uses the existing
+backup and atomic replacement process. Earlier builds cannot read version 3.

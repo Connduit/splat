@@ -116,20 +116,17 @@ public partial class GameShell : Node
         Button(440, 252, 400, "Continue", () => Load(false), _store.Exists);
         if (!_store.Exists)
         {
-            var name = new LineEdit { Position = new(440, 307), Size = new(400,42), Text = "Aster",
-                PlaceholderText = "Character name", MaxLength = 24 };
-            _panel.AddChild(name);
-            Button(440, 360, 400, "New game    /    Wayfarer", () =>
-            {
-                if (string.IsNullOrWhiteSpace(name.Text)) { _message = "Enter a name"; MainMenu(); return; }
-                Account = new Profile(name.Text);
-                if (!Save(true)) { MainMenu(); return; }
-                Return();
-            });
+            Button(440, 312, 400, "New game   /   Choose class", () => Creation(true,Calling.All[0],""));
         }
         else
         {
-            Text(440, 317, "Choose an empty slot for a new game.");
+            Button(440, 305, 400, "Characters   /   Create or switch", () =>
+            {
+                var profile = _store.Read();
+                if (profile == null) { _message = _store.Error; MainMenu(); return; }
+                Account = profile;
+                Roster();
+            });
             Button(440, 360, 400, "Inspect backup", () =>
             {
                 var old = _store.Read(true);

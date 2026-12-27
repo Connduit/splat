@@ -234,7 +234,8 @@ public partial class InventoryView : CanvasLayer
         var a = s.Attributes;
         var g = body.Gear;
         var w = Arena?.Equipped() ?? Gear.Main;
-        int mana = Arena?.Skills.Mana.Maximum ?? SkillSystem.BaseMana + g[GearStat.Mana];
+        var rule = Gear.Character?.Resource ?? Arena?.Skills.Rule;
+        int mana = Arena?.Skills.Resource.Maximum ?? (rule?.Capacity ?? SkillSystem.BaseMana) + g[GearStat.Mana];
         var hero = Gear.Character;
         Text(40,25, hero == null ? "Training character" : $"{hero.Name}   /   {hero.Archetype}    •    Level {hero.Level}",25,Colors.Wheat);
         Button(875,16,190,$"{GameShell.Binding("inventory")}   Inventory",()=>_character=false);
@@ -245,14 +246,19 @@ public partial class InventoryView : CanvasLayer
             Text(x,192,content,17);
         }
         Group(40,"Attributes",$"Strength   {a.Strength}\nDexterity   {a.Dexterity}\nIntelligence   {a.Intelligence}\nVitality   {a.Vitality}\nWisdom   {a.Wisdom}\nWillpower   {a.Willpower}\nMovement   {s.MoveSpeed.Value:F0}");
-        Group(302,"Offense",$"{w.Name}   {w.MinDamage}–{w.MaxDamage}\nAttacks   {w.Rate*s.AttackSpeed.Value:F2}/s\nCritical   {Math.Clamp(s.CritChance.Value,0,1):P0} ×{s.CritMultiplier.Value:F2}\nPhysical   +{g[GearStat.PhysicalDamage]}%\nElemental   +{g[GearStat.ElementalDamage]}%\nArea damage   +{g[GearStat.AreaDamage]}%");
+        Group(302,"Offense",$"{w.Name}   {w.MinDamage}–{w.MaxDamage}\nAttacks   {w.Rate*s.AttackSpeed.Value*(1+(Arena?.Skills.SpeedBonus ?? 0)):F2}/s\nCritical   {Math.Clamp(s.CritChance.Value,0,1):P0} ×{s.CritMultiplier.Value:F2}\nPhysical   +{g[GearStat.PhysicalDamage]}%\nElemental   +{g[GearStat.ElementalDamage]}%\nArea damage   +{g[GearStat.AreaDamage]}%");
         Group(608,"Defense",$"Armor   {s.Armor.Value}\nPhysical   {s.Physical.Value:P0}\nFire   {s.Fire.Value:P0}\nCold   {s.Cold.Value:P0}\nLightning   {s.Lightning.Value:P0}\nPoison   {s.Poison.Value:P0}");
-        Group(890,"Resources & casting",$"Health   {body.Health}/{body.Maximum}\nEnergy shield   {body.Shield}/{body.MaxShield}\nMana   {Arena?.Skills.Mana.Current ?? mana}/{mana}\nMana recovery   {(Arena?.Skills.RegenPerSecond ?? 10)+g[GearStat.ManaRegen]}/s\nInstant casts\nCooldown reduction   {Math.Min(.9f,g.Percent(GearStat.Cooldown)+(Arena?.Run?.Upgrades.Bonuses.CooldownReduction ?? 0)):P0}\nSkill damage   +{Arena?.Run?.Upgrades.Bonuses.Damage ?? 0:P0}");
+        Group(890,"Resources & casting",$"Health   {body.Health}/{body.Maximum}\nEnergy shield   {body.Shield}/{body.MaxShield}\n{rule?.Name}   {Arena?.Skills.Resource.Current ?? (rule?.Start == rule?.Capacity ? mana : rule?.Start)}/{mana}\nRecovery   {(rule?.Regen ?? 10)+g[GearStat.ManaRegen]}/s\nInstant casts\nCooldown reduction   {Math.Min(.9f,g.Percent(GearStat.Cooldown)+(Arena?.Run?.Upgrades.Bonuses.CooldownReduction ?? 0)):P0}\nSkill damage   +{Arena?.Run?.Upgrades.Bonuses.Damage ?? 0:P0}");
         Button(40,408,305,_advanced ? "Hide gear and attribute bonuses" : "Show gear and attribute bonuses",()=>_advanced=!_advanced);
+        if (hero != null)
+        {
+            Text(365,412,$"{hero.Class.Name}   •   {hero.Path?.Name ?? "No primary"}   /   {hero.Secondary?.Name ?? "No secondary"}     {hero.Resource.Sources}",15,Colors.Wheat);
+            Text(40,467,$"{(hero.Legacy ? "Legacy Wayfarer" : hero.Class.Innate.ToString())}     {hero.Path?.Innate}    {hero.Path?.Effect}",16);
+        }
         if (_advanced)
         {
             var lines = Enum.GetValues<GearStat>().Where(k => g[k] != 0).Select(k => new Bonus(k, g[k]).ToString()).Chunk(4);
-            Text(40,472,string.Join("\n", lines.Select(line => string.Join("    ", line))),16,Colors.LightSkyBlue);
+            Text(40,510,string.Join("\n", lines.Select(line => string.Join("    ", line))),16,Colors.LightSkyBlue);
         }
     }
 

@@ -134,7 +134,7 @@ public partial class SurvivalMode : Node
             var lines = Run.Upgrades.History.Distinct().Select(item =>
                 $"{item.Name} ×{Run.Upgrades.Stacks(item)}");
             _inspect.Text = $"Seed {Run.Seed}   •   Level {Run.Level}   •   Tab to close\n" +
-                string.Join("\n", Synergy.All.Select(Run.Upgrades.Explain)) + "\n" +
+                string.Join("\n", Run.Upgrades.Links.Select(Run.Upgrades.Explain)) + "\n" +
                 string.Join("\n", lines.Chunk(2).Select(pair => string.Join("    |    ", pair)));
         }
         if (_shown == Run.State) return;

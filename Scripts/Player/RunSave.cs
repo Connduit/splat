@@ -54,7 +54,7 @@ internal sealed record BuildSave(int Level, int Experience, int[] Passives, Save
     Dictionary<GearSlot,WornSave> Equipped, Dictionary<GearSlot,SavedGear> Reserve, bool SecondSet,
     Dictionary<Currency,int> Funds, Dictionary<Currency,int> Stored,
     SavedGem[] Gems, Skill?[] Bar, Dictionary<Skill,double> Timers, SavedGem[]? StoredGems = null,
-    Atlas PlannedAtlas = 0, Atlas ActiveAtlas = 0, string[]? SoldBases = null, WorldBuff Buffs = 0, double[]? TrinketTimers = null, Skill[]? EnabledAuras = null, string[]? KnownBases = null, int[]? SkillTalents = null);
+    Atlas PlannedAtlas = 0, Atlas ActiveAtlas = 0, string[]? SoldBases = null, WorldBuff Buffs = 0, double[]? TrinketTimers = null, Skill[]? EnabledAuras = null, string[]? KnownBases = null, int[]? SkillTalents = null, int PackUpgrades = 0, bool FieldKit = false);
 
 public sealed partial class CharacterBuild
 {
@@ -73,13 +73,15 @@ public sealed partial class CharacterBuild
             gems.Select(SavedGem.From).ToArray(), Enumerable.Range(0, SkillBook.SlotCount).Select(i => Skills[i]).ToArray(),
             Enum.GetValues<Skill>().Where(Skills.Known).ToDictionary(s => s, Skills.Remaining),
             _storedGems.Select(SavedGem.From).ToArray(), PlannedAtlas, ActiveAtlas, _sold.ToArray(), Buffs, _trinketTimers.ToArray(),
-            SkillBook.SortedSkills.Where(Skills.AuraEnabled).ToArray(), _knownBases.ToArray(), ExpeditionMode ? [.. _ranks] : null);
+            SkillBook.SortedSkills.Where(Skills.AuraEnabled).ToArray(), _knownBases.ToArray(), ExpeditionMode ? [.. _ranks] : null, PackUpgrades, FieldKit);
     }
 
     // Called once on a freshly configured player before the HUD is bound.
     internal void Restore(BuildSave state, int clearedWaves = 0)
     {
         UpdateWaveProgress(clearedWaves, announce: false);
+        PackUpgrades = Math.Clamp(state.PackUpgrades, 0, 2);
+        FieldKit = state.FieldKit;
         Buffs = state.Buffs;
         if (state.TrinketTimers is { Length: 3 } timers) timers.CopyTo(_trinketTimers, 0);
         PlannedAtlas = state.PlannedAtlas;
@@ -158,7 +160,7 @@ public sealed partial class CharacterBuild
         Skills.RestoreBar(state.Bar.Select(s => s.HasValue && Skills.Source(s.Value) == null ? null : s).ToArray(), state.Timers);
         // Old runs allowed unlimited loose gems and a fourth shield socket.
         // Keep overflow accessible without hiding it beyond the inventory grid.
-        foreach (var gem in LooseGems.Skip(System.Math.Max(0, Capacity - PackedSlots)).ToArray())
+        foreach (var gem in LooseGems.Skip(System.Math.Max(0, PackSize - PackedSlots)).ToArray())
             MoveGem(gem, true);
         ApplyPassives();
     }

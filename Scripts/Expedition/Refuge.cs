@@ -157,7 +157,20 @@ public partial class Refuge : Node
         Text($"{_hero.Points} passive points available", 287, 312, 18, Ice);
         Button($"Vitality  {_hero.Vitality}    +10 life", 287, 355, 335, () => Commit(_hero with { Vitality = _hero.Vitality + 1 }, Guide)).Disabled = _hero.Points <= 0;
         Button($"Focus  {_hero.Focus}    +2 damage", 650, 355, 330, () => Commit(_hero with { Focus = _hero.Focus + 1 }, Guide)).Disabled = _hero.Points <= 0;
-        Text($"Clear each chamber, then press {Keybinds.Label(Command.Interact)} at the gate to secure your haul.", 287, 447);
+        bool full = Build.PackSize == CharacterBuild.MaxPack;
+        Button(full ? "Backpack full size · 36 slots" : $"+6 slots · {Build.UpgradePrice} gold", 287, 417, 335, () =>
+        {
+            if (Build.ExpandPack()) Commit(Snapshot(_hero with { Gold = Build.Gold }), Guide);
+        }).Disabled = full || Build.Funds < Build.UpgradePrice;
+        var kit = Button(Build.FieldKit ? "Field kit owned" : "Buy field kit · Level 20", 650, 417, 330, () =>
+        {
+            if (Build.BuyFieldKit()) Commit(Snapshot(_hero with { Gold = Build.Gold }), Guide);
+        });
+        kit.TooltipText = "Clear The Vigil and reach level 20. Opens Mara and bank withdrawals from expedition inventory. Sell portal gear for unsecured gold. Unavailable in the Gauntlet.";
+        kit.Disabled = Build.FieldKit || !_hero.Maps || Build.Level < 20 || Build.Funds < 1500 ||
+            Build.Supplies.Iron < 50 || Build.Supplies.Dust < 25 || Build.AvailableOrbs(Orb.Chaos) < 3;
+        Text($"Backpack · {Build.PackSize} slots", 287, 478);
+        Text("1,500 gold · 50 iron · 25 dust · 3 Chaos", 650, 478, 16);
         Button("Skill Tree", 245, 553, 244, () => Edit(() => _character.Open(Key.P)));
         Button("Class & stats", 515, 553, 244, () => Edit(() => _character.Open(Key.C)));
         Button("World buffs", 785, 553, 244, () => Edit(() => _services.Open(Service.Portal))).Disabled = !Build.WorldBuffsUnlocked;

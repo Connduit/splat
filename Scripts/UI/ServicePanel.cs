@@ -83,13 +83,16 @@ public partial class ServicePanel : ColorRect
 
     }
 
-    internal void Open(Service role)
+    private bool _remoteBank;
+    internal void Open(Service role) => Open(role, false);
+    internal void Open(Service role, bool bank)
     {
         if (Visible || _crypt?.Finished == true || (_crypt == null && role == Service.Caller)) return;
         _quick = false;
         _supportQuery = "";
         _group = TradeGroup.Weapons;
-        _shared = _crypt?.BossCleared ?? _vault.GauntletOpen;
+        _remoteBank = bank;
+        _shared = bank || (_crypt?.BossCleared ?? _vault.GauntletOpen);
         _gemPage = 0;
         _single = false;
         _staged.Clear();
@@ -124,7 +127,7 @@ public partial class ServicePanel : ColorRect
         _hovered = null;
         _ranges.Hide();
         _message.Text = message;
-        _balance.Text = $"Available   ·   {Build.Funds} gold     ·     Pack {Build.UsedSlots}/{CharacterBuild.Capacity}     ·     {Build.Supplies}";
+        _balance.Text = $"Available   ·   {Build.Funds} gold     ·     Pack {Build.UsedSlots}/{Build.PackSize}     ·     {Build.Supplies}";
         _frame.RemoveChild(_page);
         _page.QueueFree();
         _page = new Control();
@@ -519,7 +522,7 @@ public partial class ServicePanel : ColorRect
             _mode = Mode.Gear;
             Refresh();
         });
-        swap.Visible = !_vault.GauntletOpen;
+        swap.Visible = !_vault.GauntletOpen && !(_crypt == null && _remoteBank);
         swap.Text = _shared ? "View chest" : "View bank";
         if (_shared)
         {
@@ -709,11 +712,11 @@ public partial class ServicePanel : ColorRect
         _page.AddChild(new Label { Position = new(35,114), Text = _quick
             ? $"Quick {_mode} is active. One click commits immediately."
             : "Click or drag backpack gear here. Click an offered item to take it back." });
-        for (int i = 0; i < CharacterBuild.Capacity; i++)
+        for (int i = 0; i < Build.PackSize; i++)
         {
             var item = _staged.ElementAtOrDefault(i);
-            var socket = new ItemSocket { Name = "Offer" + i, Position = new(40 + i%8*94, 160 + i/8*82),
-                Size = new(76,76), Flat = true, Stage = Stage, TooltipText = item?.Details ?? "" };
+            var socket = new ItemSocket { Name = "Offer" + i, Position = new(40 + i%12*62, 155 + i/12*58),
+                Size = new(54,54), Flat = true, Stage = Stage, TooltipText = item?.Details ?? "" };
             _page.AddChild(socket);
             socket.Display(item, false);
             if (item != null) socket.Pressed += () => { _staged.Remove(item); Refresh(); };

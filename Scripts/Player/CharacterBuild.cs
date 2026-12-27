@@ -168,6 +168,26 @@ public sealed class Gear(string name, GearSlot slot, Bonus bonus, Quality qualit
 public sealed partial class CharacterBuild
 {
     public const int Capacity = 16;
+    internal const int MaxPack = 36;
+    internal int PackUpgrades { get; private set; }
+    internal bool FieldKit { get; private set; }
+    internal int PendingGear { get; set; }
+    internal int PackSize => ExpeditionMode ? 24 + 6 * PackUpgrades : Capacity;
+    internal int UpgradePrice => PackUpgrades == 0 ? 100 : 350;
+    internal bool ExpandPack()
+    {
+        if (!ExpeditionMode || PackSize >= MaxPack || !SpendGold(UpgradePrice)) return false;
+        PackUpgrades++;
+        return true;
+    }
+
+    internal bool BuyFieldKit()
+    {
+        if (!ExpeditionMode || FieldKit || Level < 20 || !_expeditionBuffs ||
+            !Spend((Currency.Gold, 1500), (Currency.Iron, 50), (Currency.Dust, 25), (Currency.Chaos, 3))) return false;
+        FieldKit = true;
+        return true;
+    }
     public IReadOnlyList<Gear> Items => _items;
     private static GearRoll StarterRoll(GearStat stat, int min, int max) =>
         GearRoll.Roll(System.Random.Shared, stat, min, max);
@@ -386,13 +406,13 @@ public sealed partial class CharacterBuild
     {
         if (!item.Identified || !_items.Contains(item) || !MeetsRequirements(item)) return false;
         int returned = ReturnSlots(Worn(slot)) + (item.TwoHanded ? ReturnSlots(Worn(GearSlot.Offhand)) : 0);
-        if (UsedSlots - 1 + returned > Capacity && returned > 0) return false;
+        if (UsedSlots - 1 + returned > PackSize && returned > 0) return false;
         if (slot == GearSlot.Offhand)
             return !HandsFull && (item.Slot == GearSlot.Offhand || item.Slot == GearSlot.Weapon && !item.TwoHanded);
         return Crafting.Base(item.Slot) == Crafting.Base(slot);
     }
 
-    public bool CanUnequip(Gear item) => Equipped(item) && UsedSlots + ReturnSlots(item) <= Capacity;
+    public bool CanUnequip(Gear item) => Equipped(item) && UsedSlots + ReturnSlots(item) <= PackSize;
 
     public bool Toggle(Gear item, GearSlot? destination = null)
     {

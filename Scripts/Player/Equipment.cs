@@ -95,12 +95,12 @@ public sealed partial class CharacterBuild
 
     public IEnumerable<Gem> LooseGems => Skills.Owned.Where(g => !Skills.Socketed(g)).OrderBy(g => g.Attribute);
     public Gem? GemAt(int slot) => slot < PackedSlots ? null : LooseGems.ElementAtOrDefault(slot - PackedSlots);
-    public int UsedSlots => PackedSlots + LooseGems.Count();
+    public int UsedSlots => PendingGear + PackedSlots + LooseGems.Count();
     public const int ShardsPerOrb = 20;
     private int _alterationShards, _chaosShards;
     private int PackedSlots => (_alterationShards > 0 ? 1 : 0) + (_chaosShards > 0 ? 1 : 0) +
         _items.Count + (Scrolls > 0 ? 1 : 0) + _orbs.Count(n => n > 0);
-    public bool BagFull => UsedSlots >= Capacity;
+    public bool BagFull => UsedSlots >= PackSize;
     public bool CanCarry(Currency type, int count = 1)
     {
         if (type is Currency.Gold or Currency.Iron or Currency.Dust) return true;
@@ -110,7 +110,7 @@ public sealed partial class CharacterBuild
         long total = (long)held + count;
         int needed = total % ShardsPerOrb == 0 ? 0 : 1;
         if (total >= ShardsPerOrb && Count(orb) == 0) needed++;
-        return UsedSlots - (held > 0 ? 1 : 0) + needed <= Capacity;
+        return UsedSlots - (held > 0 ? 1 : 0) + needed <= PackSize;
     }
     public bool CanCarry(Orb orb) => Count(orb) > 0 || !BagFull;
 

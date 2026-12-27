@@ -62,6 +62,7 @@ public partial class Refuge
 
     private void ShowRunLoot()
     {
+        _runLoot?.Hide();
         _runLoot?.QueueFree();
         _runLoot = null;
         var bag = _character.Backpack;
@@ -74,9 +75,21 @@ public partial class Refuge
         InventoryView.TextLine(panel, "Portal loot", 16, 21);
         InventoryView.TextLine(panel, "Extract to keep and use", 52, 14);
         InventoryView.TextLine(panel, $"{run.Gold} gold   ·   {run.Gear.Count} gear", 82, 15);
+        bool portable = Build.FieldKit && run.Route != Route.Gauntlet;
+        if (portable)
+        {
+            void OpenService(Service role)
+            {
+                _services.Open(role, role == Service.Chest);
+                _character.Hide();
+            }
+            MenuStyle.ActionButton(panel, "Mara", 8, 114, 102, () => OpenService(Service.Merchant));
+            MenuStyle.ActionButton(panel, "Bank", 118, 114, 102, () => OpenService(Service.Chest));
+            InventoryView.TextLine(panel, "Click gear to sell · Gold at risk", 165, 13);
+        }
         var scroll = new ScrollContainer
         {
-            Position = new(12, 120), Size = new(208, 550),
+            Position = new(12, portable ? 200 : 120), Size = new(208, portable ? 470 : 550),
             HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled
         };
         panel.AddChild(scroll);
@@ -95,6 +108,19 @@ public partial class Refuge
             icon.Display(gear, false);
             icon.MouseDefaultCursorShape = Control.CursorShape.Arrow;
             icon.TooltipText = gear.Details;
+            if (portable)
+            {
+                icon.MouseDefaultCursorShape = Control.CursorShape.PointingHand;
+                icon.TooltipText += $"\nSell for {Trade.Value(gear)} portal gold";
+                icon.Pressed += () =>
+                {
+                    if (!run.Gear.Remove(gear)) return;
+                    run.Gold += Trade.Value(gear);
+                    Build.PendingGear = run.Gear.Count;
+                    bag.Refresh();
+                    ShowRunLoot();
+                };
+            }
         }
         foreach (var (currency, count) in run.CurrencyDrops)
         {
@@ -150,6 +176,7 @@ public partial class Refuge
     {
         _active = _visiting = false;
         _world!.ProcessMode = ProcessModeEnum.Disabled;
+        Build.PendingGear = _battle?.Run is { Secured: false } run ? run.Gear.Count : 0;
         _editing = true;
         open();
     }
@@ -157,6 +184,7 @@ public partial class Refuge
     private void EndEdit()
     {
         if (!_editing || _closing || _services.Visible || _character.Visible || !IsInsideTree() || IsQueuedForDeletion()) return;
+        Build.PendingGear = 0;
         _editing = false;
         bool leavingBank = _bank.GauntletOpen;
         _bank.CloseGauntlet();

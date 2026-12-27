@@ -15,6 +15,7 @@ public partial class ExpeditionTest : Node
     {
         try
         {
+            Upgrades();
             Movement();
             Combat();
             Automation();
@@ -27,6 +28,32 @@ public partial class ExpeditionTest : Node
             GetTree().Quit();
         }
         catch (Exception ex) { GD.PushError(ex.ToString()); GetTree().Quit(1); }
+    }
+
+    private static void Upgrades()
+    {
+        var pack = new CharacterBuild();
+        var hero = new Profile { XP = 570 };
+        pack.SyncExpedition(20, 570, 0, true, hero.Stats);
+        Check(pack.PackSize == 24 && !pack.ExpandPack(), "Starting pack");
+        pack.CollectGold(1950);
+        Check(pack.ExpandPack() && pack.PackSize == 30 && pack.ExpandPack() && !pack.ExpandPack(), "Pack upgrades");
+        int gold = pack.Gold;
+        Check(!pack.BuyFieldKit() && pack.Gold == gold, "Kit needs materials");
+        pack.ChangeCurrency(Currency.Iron, 50);
+        pack.ChangeCurrency(Currency.Dust, 25);
+        pack.ChangeCurrency(Currency.Chaos, 3);
+        Check(pack.BuyFieldKit() && pack.Gold == gold - 1500 && !pack.BuyFieldKit(), "Kit purchase");
+        var restored = new CharacterBuild();
+        restored.SyncExpedition(20, 570, 0, true, hero.Stats);
+        restored.Restore(pack.Capture());
+        Check(restored.PackSize == 36 && restored.FieldKit, "Saved upgrades");
+        var low = new Battle(new(31, Route.Vigil), new());
+        var high = new Battle(new(31, Route.Vigil), hero);
+        low.Hurt(10);
+        high.Hurt(10);
+        Check(high.Enemies[0].Maximum > low.Enemies[0].Maximum &&
+            high.Life.Maximum - high.Life.Current > low.Life.Maximum - low.Life.Current, "Mob level scaling");
     }
 
     private static void Movement()

@@ -13,7 +13,7 @@ public partial class RefugeTest : Node
     public override void _Ready()
     {
         ProcessMode = ProcessModeEnum.Always;
-        new Profile { XP = 22 }.Save(_save);
+        new Profile { XP = 22, Loadout = new CharacterBuild().Capture() with { FieldKit = true } }.Save(_save);
         _game = new Refuge { SavePath = _save, Bindings = _save + ".keys", ProcessMode = ProcessModeEnum.Pausable };
         AddChild(_game);
     }
@@ -123,15 +123,32 @@ public partial class RefugeTest : Node
                     fight.Run.Collect(36);
                     var drop = new Gear("Portal ring", GearSlot.Ring, new());
                     fight.Run.Gear.Add(drop);
+                    var sale = new Gear("Spare ring", GearSlot.Ring, new());
+                    fight.Run.Gear.Add(sale);
+                    fight.Run.Gold -= Trade.Value(sale);
                     fight.Run.CurrencyDrops[Currency.Chaos] = 1;
                     fight.Run.CurrencyDrops[Currency.AlterationShard] = 20;
                     _game._UnhandledKeyInput(new InputEventKey { Keycode = Key.I, Pressed = true });
                     var loot = _game.FindChildren("RunLoot", owned: false).OfType<Panel>().Single(p => p.IsVisibleInTree());
                     var icons = loot.FindChildren("*", owned: false).OfType<ItemSocket>().ToArray();
                     if (!icons.Any(i => i.Item == drop) || !icons.Any(i => i.StackOrb == Orb.Chaos) ||
-                        icons.Length != 3 || sheet.Build.Items.Contains(drop))
+                        icons.Length != 4 || sheet.Build.Items.Contains(drop))
                         throw new InvalidOperationException("Missing or prematurely secured portal loot");
-                    Find<CharacterPanel>()!.Hide();
+                    icons.Single(i => i.Item == sale).EmitSignal(Button.SignalName.Pressed);
+                    if (fight.Run.Gold != 40 || sheet.Build.Gold != 0 || sheet.Build.PendingGear != 1)
+                        throw new InvalidOperationException("Unsecured sale");
+                    loot = _game.FindChildren("*", owned: false).OfType<Panel>()
+                        .Single(p => p.IsVisibleInTree() && p.HasNode("Bank") && p.HasNode("Mara"));
+                    loot.GetNode<Button>("Bank").EmitSignal(Button.SignalName.Pressed);
+                    var service = Find<ServicePanel>()!;
+                    if (!service.Visible || sheet.Build.Bank!.CanDeposit || Find<CharacterPanel>()!.Visible)
+                        throw new InvalidOperationException("Remote bank access");
+                    service.Hide();
+                    _game._UnhandledKeyInput(new InputEventKey { Keycode = Key.I, Pressed = true });
+                    var remote = _game.FindChildren("*", owned: false).OfType<Panel>().Single(p => p.IsVisibleInTree() && p.HasNode("Mara"));
+                    remote.GetNode<Button>("Mara").EmitSignal(Button.SignalName.Pressed);
+                    if (!service.Visible || sheet.Build.PendingGear != 1) throw new InvalidOperationException("Remote trade");
+                    service.Hide();
                     if (Profile.Load(_save).XP != 22) throw new InvalidOperationException("Premature XP");
 
                     Find<Walker>()!.Position = fight.Map.Gate;

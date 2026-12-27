@@ -5,7 +5,7 @@ using static MenuStyle;
 
 public partial class InventoryView : Panel
 {
-    private readonly ItemSocket[] _bag = new ItemSocket[CharacterBuild.Capacity];
+    private readonly ItemSocket[] _bag = new ItemSocket[CharacterBuild.MaxPack];
     private readonly ItemSocket[] _rack = new ItemSocket[Enum.GetValues<GearSlot>().Length];
     private readonly Panel _card = new() { Size = new(442,322), Position = new(-458,346), Visible = false };
     private Player _player = null!;
@@ -82,7 +82,7 @@ public partial class InventoryView : Panel
         _stats = TextLine(this, "", 351, 15);
         _space = TextLine(this, "", 382, 15);
         for (int i = 0; i < _bag.Length; i++)
-            _bag[i] = Socket((deposit == null ? "Gear" : "Deposit") + i, 22 + i%8*62, 420 + i/8*62, 58);
+            _bag[i] = Socket((deposit == null ? "Gear" : "Deposit") + i, 22 + i%12*41, 420 + i/12*44, 39);
 
         if (passives != null)
         {
@@ -324,7 +324,7 @@ public partial class InventoryView : Panel
         if (Build.BlockedReserve is Gear blocked) _swap.TooltipText += $"\n{blocked.Name} requires {blocked.Requirements}";
         _level.Text = $"{hero.Name}   ·   {hero.Class}   ·   {Build.Progress}";
         _stats.Text = $"Phys dmg {Build.PhysicalDamage} · Spell dmg {Build.SpellDamage} · Armor {Build.Armor} · Move speed {_player.MovementSpeed:0} · HP {_player.Health.Current}/{_player.Health.Maximum}";
-        _space.Text = $"B A C K P A C K     {Build.UsedSlots} / {_bag.Length}    ·    {Build.Gold} gold    ·    {Build.Materials}";
+        _space.Text = $"B A C K P A C K     {Build.UsedSlots} / {Build.PackSize}    ·    {Build.Gold} gold    ·    {Build.Materials}";
         if (_selectedOrb is Orb selected)
             _space.Text = $"{selected}   ·   Left-click {Crafting.Requires(selected)} gear in your bag   ·   Esc cancels";
         if (_scroll != null)
@@ -343,6 +343,7 @@ public partial class InventoryView : Panel
         _rack[(int)GearSlot.Offhand].Text = Build.HandsFull ? "2H" : "";
         for (int i = 0; i < _bag.Length; i++)
         {
+            _bag[i].Visible = i < Build.PackSize - Build.PendingGear;
             var item = Build.Items.ElementAtOrDefault(i);
             _bag[i].Display(item, false);
             _bag[i].TooltipText = item?.HasGems == true ? string.Join("\n", item.Sockets.OfType<Gem>()

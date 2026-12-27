@@ -110,3 +110,11 @@ Right-click an orb in inventory, then left-click eligible unequipped gear.
 - [Skills, auras and supports](../Scripts/Combat/SkillBook.cs)
 - [Monster drops](../Scripts/Expedition/Battle.cs) and [extraction](../Scripts/Expedition/Refuge.cs)
 - [Portal currency and progression](../Scripts/Expedition/Progress.cs)
+
+## Expedition upgrades from Vey
+
+Characters start with 24 backpack slots. Two permanent expansions add six slots each for 100 and 350 gold respectively.
+
+The **Field kit** costs 1,500 gold, 50 iron, 25 dust and 3 Chaos orbs. Reach level 20 and extract from The Vigil to buy it. It stays with the character through death and takes no backpack space.
+
+Open inventory during The Vigil, Ash Vault or Eclipse to trade with Mara or withdraw from the bank. Click a gear icon under Portal loot to sell it immediately. The proceeds remain at risk until extraction. Pending gear reserves backpack space, including while buying or withdrawing items. The kit is disabled in the Gauntlet. Bank deposits still require a successful Gauntlet exit.

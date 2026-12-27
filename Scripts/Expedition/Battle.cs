@@ -37,7 +37,7 @@ public sealed partial class Battle
     public readonly List<Missile> Shots = [];
     public readonly List<Vector2> Drops = [];
     public readonly List<(Vector2 Point, Gear Item, float Delay)> GroundGear = [];
-    public bool PackFull => (_build?.UsedSlots ?? 0) + Run.Gear.Count >= CharacterBuild.Capacity;
+    public bool PackFull => (_build?.UsedSlots ?? 0) + Run.Gear.Count >= (_build?.PackSize ?? 24);
     public bool Included(Gear item) => Filter?.Includes(item.Quality, Crafting.Base(item.Slot)) ?? true;
     public readonly ResourcePool Life;
     private readonly Random _rng;
@@ -104,7 +104,7 @@ public sealed partial class Battle
                 health += Hard ? 12 : 0;
                 health = health * (100 + (int)Hero.Difficulty * 20 + Plan.Bonus(Atlas.Ransom, 25)
                     + Plan.Bonus(Atlas.Oath, 35) + (kind == Kind.Warden ? Plan.Bonus(Atlas.Regicide, 50) : 0)) / 100;
-                var foe = new Foe(p, kind, health);
+                var foe = new Foe(p, kind, ScaleByLevel(health, 8));
                 if (kind == Kind.Hexer)
                     foe.Special = Specialists[(int)(((uint)Run.Seed + Run.Room + _specialist++) % Specialists.Length)];
                 Enemies.Add(foe);
@@ -246,12 +246,16 @@ public sealed partial class Battle
             attack == EnemyAbility.MendPack ? 6 : 4;
     }
 
+    private int ScaleByLevel(int value, int percent) =>
+        value + (value * (MobLevel - 1) * percent + 99) / 100;
+
     public void Hurt(int amount, IncomingDamage type = IncomingDamage.Physical)
     {
         if (Run.Dead || Run.Secured || _grace > 0) return;
         _grace = .45f;
         int hit = Math.Max(1, amount * (Hard ? 150 : 100) / 100);
         hit += (int)Hero.Difficulty * 2 + Plan.Bonus(Atlas.Crucible, 2) + Plan.Bonus(Atlas.Siege, 1);
+        hit = ScaleByLevel(hit, 5);
         if (ReceiveHit != null) ReceiveHit(hit, type);
         else Life.SetCurrent(Life.Current - (_build?.Mitigate(hit, type) ?? hit));
         if (Life.Current == 0) Run.Die();

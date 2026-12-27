@@ -138,8 +138,12 @@ public partial class ItemSocket : Button
         QueueRedraw();
     }
 
-    public Vector2 GemPosition(int index) => new(index % 2 == 0 ? 10 : Size.X - 10,
-        10 + index / 2 * (Size.Y - 20) / Mathf.Max(1, (Item!.SocketCount - 1) / 2));
+    public Vector2 GemPosition(int index)
+    {
+        float inset = Size.X < 42 ? 6 : 10;
+        return new(index % 2 == 0 ? inset : Size.X - inset,
+            inset + index / 2 * (Size.Y - 2 * inset) / Mathf.Max(1, (Item!.SocketCount - 1) / 2));
+    }
 
     public override void _Draw()
     {
@@ -276,8 +280,8 @@ public partial class ItemSocket : Button
                 }
                 var center = GemPosition(i);
                 var color = SupportGrid.Tint(gem.Attribute);
-                DrawCircle(center, 9, new Color("0b0912"), antialiased: true);
-                DrawCircle(center, 7, color, gem.Active != null, gem.Active != null ? -1 : 2, true);
+                DrawCircle(center, Size.X < 42 ? 6 : 9, new Color("0b0912"), antialiased: true);
+                DrawCircle(center, Size.X < 42 ? 5 : 7, color, gem.Active != null, gem.Active != null ? -1 : 2, true);
                 DrawCircle(center - new Vector2(2,2), 2, Colors.White);
             }
         }

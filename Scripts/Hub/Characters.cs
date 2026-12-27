@@ -7,6 +7,8 @@ public partial class GameShell
     private void Roster()
     {
         Clear();
+        _back = MainMenu;
+        Ui.Surface(_panel,42,114,1178,466);
         Text(65,38,"CHARACTERS     /     PROFILE " + _slot,28,"f1cf8f");
         Text(65,84,"Each hero keeps their own pack and balances. The stash and pending rewards are shared.");
         int row = 0;
@@ -19,6 +21,7 @@ public partial class GameShell
             Button(992,y,208,"Delete…",() =>
             {
                 Clear();
+                _back = Roster;
                 Text(160,215,$"Delete {h.Name}   /   {h.Class.Name}   •   Level {h.Level}?",25,"ffac91");
                 Text(160,276,"This removes this hero, equipped items, pack, gold and iron. Shared stash items remain.");
                 Button(160,345,300,"Cancel",Roster);
@@ -37,14 +40,16 @@ public partial class GameShell
     private void Creation(bool first, Calling c, string value)
     {
         Clear();
+        _back = first ? MainMenu : Roster;
+        Ui.Surface(_panel,460,26,776,552);
         Text(60,36,"CHOOSE YOUR CLASS",28,"f1cf8f");
         var name = new LineEdit { Position = new(60,98), Size = new(360,44), MaxLength = 24,
             Text = value, PlaceholderText = "Character name" };
         _panel.AddChild(name);
         int row = 0;
         foreach (var entry in Calling.All)
-            Button(60,175+row++*64,360,$"{entry.Name}    /    {entry.Resource.Name}",
-                () => Creation(first,entry,name.Text),selected:entry == c,glyph:entry.Icon);
+            Button(60+row%2*188,177+row++/2*130,176,entry.Name+"\n"+entry.Resource.Name,
+                () => Creation(first,entry,name.Text),selected:entry == c,glyph:entry.Icon).Size = new(176,112);
 
         var preview = new Profile("Preview",calling:c);
         var gear = preview.Pack;
@@ -82,12 +87,13 @@ public partial class GameShell
         foreach (var p in h.Class.Paths)
         {
             int x = 42 + column++ * 401;
+            Ui.Surface(_panel,x-6,164,394,354,h.Path == p ? Ui.Brass : Ui.Edge);
             bool primary = h.Path == p;
             bool secondary = h.Secondary == p;
             bool available = h.Path == null ? h.Level >= h.Class.PrimaryLevel :
                 !primary && h.Secondary == null && h.Level >= h.Class.SecondaryLevel;
             Button(x,175,382,p.Name + (primary ? "   •   Primary" : secondary ? "   •   Secondary" :
-                h.Path == null ? "   /   Choose primary" : "   /   Secondary"),
+                !available ? "   •   Locked" : h.Path == null ? "   /   Choose primary" : "   /   Secondary"),
                 () => Change(h.ChoosePath(p.Id,h.Path != null)),available,selected:primary || secondary,glyph:p.Icon);
             var description = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart,
                 Position = new(x,233), Size = new(370,80), Text = p.Effect };

@@ -21,6 +21,8 @@ public partial class GameShell : Node
     private bool _hard;
     private int _seed;
     private Key _page;
+    private Action? _back;
+    private bool _main;
 
     public override void _Ready()
     {
@@ -34,6 +36,8 @@ public partial class GameShell : Node
         ApplyOptions(true);
         AddChild(_ui);
         _ui.AddChild(_hint);
+        _panel.Theme = Ui.Theme;
+        _panel.Color = new(Ui.Ink);
         _ui.AddChild(_panel);
         _hint.AddThemeStyleboxOverride("normal", new StyleBoxFlat
         {
@@ -58,29 +62,34 @@ public partial class GameShell : Node
             _panel.RemoveChild(child);
             child.QueueFree();
         }
+        _main = false;
+        _back = null;
+        if (!_panel.Visible) Ui.Reveal(_panel);
         _panel.Show();
         GetTree().Paused = true;
     }
 
-    private void Text(int x, int y, string value, int size = 17, string tint = "d7e3f6")
+    private void Text(int x, int y, string value, int size = 17, string tint = Ui.Paper)
     {
         var label = new Label { Position = new(x,y), Text = value, Modulate = new Color(tint) };
         label.AddThemeFontSizeOverride("font_size", size);
         _panel.AddChild(label);
     }
 
-    private void Button(int x, int y, int width, string name, Action action, bool enabled = true,
+    private Button Button(int x, int y, int width, string name, Action action, bool enabled = true,
         Item? item = null, bool selected = false, int glyph = -1)
     {
-        var b = new Button { Text = name, Position = new(x,y), Size = new(width,42), Disabled = !enabled,
-            FocusMode = Control.FocusModeEnum.None, ClipText = true,
-            TooltipText = item == null ? "" : InventoryView.Describe(item) };
+        var b = new ItemSlot { Item = item, Text = name, Position = new(x,y), Size = new(width,42), Disabled = !enabled,
+            FocusMode = Control.FocusModeEnum.All, ClipText = true,
+            TooltipText = item == null ? "" : "Equipment" };
         b.AddThemeFontSizeOverride("font_size", 16);
         b.AddThemeColorOverride("font_color", item == null ? Colors.AliceBlue : LootView.Tint(item));
-        Art.Dress(b, selected, item != null ? Art.Icon(Art.Glyph(item.Definition.Id)) : glyph >= 0 ? Art.Icon(glyph) : null);
+        if (item != null) Ui.Slot(b,item,selected);
+        else Art.Dress(b,selected,glyph >= 0 ? Art.Icon(glyph) : null);
         b.Pressed += () => Sound.Play(Cue.Click);
         b.Pressed += () => Callable.From(() => { if (IsInstanceValid(b) && b.IsInsideTree()) action(); }).CallDeferred();
         _panel.AddChild(b);
+        return b;
     }
 
     private void MainMenu()
@@ -88,64 +97,91 @@ public partial class GameShell : Node
         Clear();
         _hint.Hide();
         _store = new ProfileStore(Path.Combine(_directory, $"slot-{_slot}"));
-        var mural = new Control { MouseFilter = Control.MouseFilterEnum.Ignore };
+        _main = true;
+        var mural = new Control { MouseFilter = Control.MouseFilterEnum.Ignore, Size = new(1280,720) };
         mural.Draw += () =>
         {
-            foreach (int side in new[] {-1,1})
+            var center = new Vector2(843,323);
+            mural.DrawRect(new(0,0,1280,720),new Color("090f17"));
+            mural.DrawTextureRect(Art.Halo,new(281,-226,1124,1124),false,new Color("467080cc"));
+            for (int j = 0; j < 4; j++)
             {
-                var p = new Vector2(640 + side * 406,350);
-                var metal = new Color("806145");
-                mural.DrawLine(p + new Vector2(0,-310),p + new Vector2(0,310),metal,1);
-                for (int j = 0; j < 3; j++)
-                    mural.DrawArc(p,139+5*j,-1.36f,4.48f,80,metal,j==1 ? 3 : 1);
-                mural.DrawTextureRectRegion(Art.Actors,new(p-new Vector2(128,160),new Vector2(256,320)),
-                    new(0,side<0 ? 0 : 400,32,40));
-                mural.DrawTextureRect(Art.Icon(23),new(p+new Vector2(-24,-227),new Vector2(48,48)),false);
+                float r = 244 + j*34;
+                mural.DrawArc(center,r,Mathf.Pi,Mathf.Tau,64,new Color("101925"),27);
+                mural.DrawArc(center,r+14,Mathf.Pi,Mathf.Tau,64,new Color("49505a"),1);
+                for (int i = 0; i <= 20; i++)
+                {
+                    var dir = Vector2.Left.Rotated(i*Mathf.Pi/20);
+                    mural.DrawLine(center+dir*(r-14),center+dir*(r+14),new Color("090e17"),3);
+                }
+                foreach (int sign in new[]{-1,1})
+                {
+                    var pillar = center+Vector2.Right*sign*r;
+                    mural.DrawLine(pillar,pillar+Vector2.Down*415,new Color("101925"),27);
+                    for (int k = 0; k < 3; k++)
+                        mural.DrawRect(new(pillar.X-17,324+k*125,34,12),new Color("25303b"));
+                }
             }
+            for (int step = 0; step < 8; step++)
+            {
+                float w = 190+30*step;
+                mural.DrawRect(new(center.X-w,498+step*31,2*w,31),new Color("111b26"));
+                mural.DrawLine(new(center.X-w,498+step*31),new(center.X+w,498+step*31),new Color("394553"),3);
+            }
+            mural.DrawTextureRect(Art.Halo,new(570,40,546,546),false,new Color("f3ae563d"));
+            for (int i = 0; i < 12; i++)
+            {
+                float angle = i*Mathf.Pi/6;
+                mural.DrawArc(center,165,angle+.035f,angle+.49f,20,new Color("c79858"),4);
+                mural.DrawCircle(center + Vector2.Up.Rotated(angle)*184,3,new Color(Ui.Brass));
+            }
+            mural.DrawArc(center,175,0,Mathf.Tau,100,new Color("936f42"),1);
+            mural.DrawTextureRectRegion(Art.Actors,new(715,195,256,320),new(0,0,32,40));
+            var rng = new Random(17);
+            for (int i = 0; i < 63; i++)
+                mural.DrawCircle(new(rng.Next(537,1170),rng.Next(58,590)),rng.Next(1,3),new Color("edbc7777"));
+            mural.DrawLine(new(91,196),new(420,196),new Color("987547"),1);
         };
         _panel.AddChild(mural);
-        Text(440, 58, "S P L A T", 50, "f1cf8f");
-        Text(440, 139, "THE WAYFARER'S REST", 19, "8de6d0");
-        Button(440, 199, 400, $"Profile slot {_slot} / 3     •     Next", () =>
+        Ui.Reveal(mural);
+        Text(88,72,"S P L A T",66,Ui.Brass);
+        Text(94,158,"THE WAYFARER’S REST",18,Ui.Muted);
+        Button(92,554,320,$"Profile {_slot} of 3     ›", () =>
         {
             _slot = _slot % 3 + 1;
             Preferences();
             _message = "";
             MainMenu();
         });
-        Button(440, 252, 400, "Continue", () => Load(false), _store.Exists);
+        Button(92,245,320,"Continue", () => Load(false), _store.Exists,selected:_store.Exists);
         if (!_store.Exists)
         {
-            Button(440, 312, 400, "New game   /   Choose class", () => Creation(true,Calling.All[0],""));
+            Button(92,305,320,"New character", () => Creation(true,Calling.All[0],""));
         }
         else
         {
-            Button(440, 305, 400, "Characters   /   Create or switch", () =>
+            Button(92,305,320,"Characters", () =>
             {
                 var profile = _store.Read();
                 if (profile == null) { _message = _store.Error; MainMenu(); return; }
                 Account = profile;
                 Roster();
             });
-            Button(440, 360, 400, "Inspect backup", () =>
+            Button(92,606,320,"Inspect backup", () =>
             {
                 var old = _store.Read(true);
                 if (old == null) { _message = _store.Error; MainMenu(); return; }
                 Clear();
+                _back = MainMenu;
                 Text(330, 225, $"Backup    /    {old.Hero.Name}    Level {old.Hero.Level}    {old.Pack.Gold} gold", 23);
                 Text(330, 285, "Restore this older version? The current file will be archived.");
                 Button(330, 353, 290, "Restore backup", () => Load(true));
                 Button(636, 353, 290, "Cancel", MainMenu);
             }, File.Exists(_store.Backup));
         }
-        Button(440, 416, 400, "Settings", Settings);
-        Button(440, 470, 400, "Exit", _sound.Close);
-        if (OS.IsDebugBuild()) Button(440, 524, 400, "Development   /   Standalone modes", () =>
-        {
-            GetTree().Paused = false;
-            GetTree().ChangeSceneToFile("res://Scenes/Survival.tscn");
-        });
-        Text(95, 615, Short(_message), 16, "ffb28d");
+        Button(92,365,320, "Settings", Settings);
+        Button(92,425,320, "Exit", _sound.Close);
+        Text(92,666,Short(_message),Ui.Small,"ffb28d");
     }
 
     private static string Short(string value) => value.Length <= 110 ? value : value[..107] + "...";

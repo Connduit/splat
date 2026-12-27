@@ -51,6 +51,8 @@ public partial class AttackTest : Node
         player._PhysicsProcess(3);
         if (player.Shield.Current != 0) throw new Exception("Shield recharged during pursuit");
         hunter.ResetPatrol();
+        player._PhysicsProcess(2);
+        if (player.Shield.Current != 0) throw new Exception("Shield skipped post-combat delay");
         player._PhysicsProcess(1);
         if (player.Shield.Current != 40) throw new Exception("Shield recharge failed");
     }

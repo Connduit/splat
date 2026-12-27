@@ -41,6 +41,7 @@ public partial class Refuge : Node
 
     private void Screen(bool dim = true)
     {
+        StopTouch();
         _active = false;
         _visiting = false;
         if (_world != null) _world.ProcessMode = ProcessModeEnum.Disabled;
@@ -248,6 +249,28 @@ public partial class Refuge : Node
         ApplyDisplay();
     }
 
+    private MovementInput? _mobile;
+    private TouchControls? _controls;
+    private bool _secondary;
+    private bool Secondary => _secondary || Input.IsKeyPressed(Key.Ctrl);
+
+    private void StopTouch()
+    {
+        if (_controls == null) return;
+        _controls.ResetTouches();
+        _controls.Hide();
+        _controls = null;
+        _input.Destination = null;
+    }
+
+    private Vector2 TouchAim(Battle fight, int slot)
+    {
+        var drag = _mobile!.TouchOffset(slot);
+        if (drag.LengthSquared() > 256) return (drag * 4).LimitLength(560);
+        return fight.FindTarget(_walker.Position, 560, out var offset) && !offset.IsZeroApprox()
+            ? offset : _walker.Facing * 400;
+    }
+
     private void PlayerHud()
     {
         var run = _battle?.Run;
@@ -289,6 +312,17 @@ public partial class Refuge : Node
         _goal = Text("", 400, 514, 17, Ice);
         _goal.Size = new(480, 26);
         _goal.HorizontalAlignment = HorizontalAlignment.Center;
+        if (TouchControls.Enabled)
+        {
+            _panel.MouseFilter = Control.MouseFilterEnum.Ignore;
+            _input = _walker.GetNode<WalkerInput>("WalkerInput");
+            _mobile = _sheet.GetNode<MovementInput>("MovementInput");
+            _input.Touch = _mobile;
+            _controls = new TouchControls();
+            _panel.AddChild(_controls);
+            _controls.BindExpedition(_mobile, _skillSlots, command => HandleCommand(command, false, Secondary),
+                () => { _secondary = !_secondary; SelectSkillBar(Secondary); });
+        }
     }
 
     private static void DrawSkill(Control bar, Vector2 center, BasicAttack basic)
@@ -342,7 +376,7 @@ public partial class Refuge : Node
     public override void _PhysicsProcess(double delta)
     {
         if (!_active) return;
-        SelectSkillBar(Input.IsKeyPressed(Key.Ctrl));
+        SelectSkillBar(Secondary);
         if (_home != null)
         {
             _sheet.Mana.SetCurrent(_sheet.Mana.Maximum);
@@ -354,8 +388,11 @@ public partial class Refuge : Node
         var b = _battle;
         var r = b.Run;
         _walker.Speed = _sheet.MovementSpeed;
-        b.Tick((float)delta, _walker.Position, _walker.AimDirection, Keybinds.Held(Command.Attack));
-        if (!r.Dead) _sheet.RechargeShield(delta, b.Enemies.Count > 0);
+        bool touching = _mobile?.ConsumeAttack() == true;
+        var aim = touching && b.AttackReady((float)delta) ? TouchAim(b, -1).Normalized() : _walker.AimDirection;
+        bool engaged = b.Enemies.Count > 0;
+        b.Tick((float)delta, _walker.Position, aim, touching || Keybinds.Held(Command.Attack));
+        if (!r.Dead) _sheet.RechargeShield(delta, engaged || b.Enemies.Count > 0);
         if (!r.Dead) TickSkills(b, delta);
         if (r.Dead)
         {

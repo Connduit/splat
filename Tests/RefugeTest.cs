@@ -86,7 +86,25 @@ public partial class RefugeTest : Node
                 case -1:
                     if (Find<FieldView>() != null || Find<Hideout>() == null)
                         throw new InvalidOperationException("Portal entered without interaction");
-                    Interact("Vigil");
+                    if (TouchControls.Enabled)
+                    {
+                        var pad = Find<TouchControls>()!;
+                        void Finger(int index, Vector2 point, bool down) => GetViewport().PushInput(
+                            new InputEventScreenTouch { Index = index, Position = point, Pressed = down }, true);
+                        var input = Find<Walker>()!.GetNode<WalkerInput>("WalkerInput");
+                        Finger(0, new(700, 310), true);
+                        Finger(0, new(700, 310), false);
+                        if (input.Destination == null) throw new InvalidOperationException("Ground tap");
+                        Finger(0, new(228, 556), true);
+                        Finger(1, new(1120, 556), true);
+                        GetViewport().PushInput(new InputEventScreenDrag { Index = 1, Position = new(1120, 476) }, true);
+                        if (input.Movement.X < .99f || input.Touch?.ConsumeAttack() != true ||
+                            input.Touch.TouchOffset(-1).Y != -80) throw new InvalidOperationException("Touch movement and aim");
+                        pad.GetNode<Button>("Interact").EmitSignal(Button.SignalName.Pressed);
+                        if (input.Touch.ConsumeAttack() || !input.Touch.Stick.IsZeroApprox())
+                            throw new InvalidOperationException("Touch leaked through portal");
+                    }
+                    else Interact("Vigil");
                     _stage = 1;
                     break;
                 case 1:
@@ -107,7 +125,9 @@ public partial class RefugeTest : Node
                     int damaged = sheet.Shield.Current;
                     sheet.RechargeShield(4, true);
                     if (sheet.Shield.Current != damaged) throw new InvalidOperationException("Recharge during combat");
-                    sheet.RechargeShield(4, false);
+                    sheet.RechargeShield(2, false);
+                    if (sheet.Shield.Current != damaged) throw new InvalidOperationException("Early shield recharge");
+                    sheet.RechargeShield(1, false);
                     if (sheet.Shield.Current <= damaged) throw new InvalidOperationException("Out of combat recharge");
                     var flask = new Gear("Life flask", GearSlot.Flask, new()) { Flask = FlaskKind.Life };
                     sheet.Build.Pickup(flask);
@@ -190,7 +210,13 @@ public partial class RefugeTest : Node
                     if (book.Reservation != 0 || owner.Mana.Maximum != total)
                         throw new InvalidOperationException("Socketing enabled an aura");
                     book.Equip(Skill.IronWard, 4);
-                    _game._UnhandledKeyInput(new InputEventKey { Keycode = Key.Q, CtrlPressed = true, Pressed = true });
+                    if (TouchControls.Enabled)
+                    {
+                        Find<TouchControls>()!.GetNode<Button>("Swapbar").EmitSignal(Button.SignalName.Pressed);
+                        foreach (bool down in new[] { true, false })
+                            GetViewport().PushInput(new InputEventScreenTouch { Index = 2, Position = new(555, 650), Pressed = down }, true);
+                    }
+                    else _game._UnhandledKeyInput(new InputEventKey { Keycode = Key.Q, CtrlPressed = true, Pressed = true });
                     _game._UnhandledKeyInput(new InputEventKey { Keycode = Key.Q, CtrlPressed = true, Pressed = true, Echo = true });
                     if (owner.Mana.Maximum != total * 75 / 100 || !globe.TooltipText.Contains("25%") ||
                         globe.GetChild<Label>(0).Text != "MANA" ||

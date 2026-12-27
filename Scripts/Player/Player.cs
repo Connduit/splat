@@ -118,17 +118,18 @@ public partial class Player : CharacterBody2D
 
     internal void RechargeShield(double delta, bool? engaged = null)
     {
+        if (engaged == null && Build.Effects[Trait.Wardsmith] == 0)
+            foreach (var child in GetParent().GetChildren())
+                if (child is Hollow { Engaged: true }) { engaged = true; break; }
+        if (engaged == true)
+        {
+            _rechargeDelay = 2;
+            return;
+        }
         double waiting = System.Math.Min(delta, _rechargeDelay);
         _rechargeDelay -= waiting;
         delta -= waiting;
         if (delta <= 0 || Shield.Current == Shield.Maximum) return;
-        if (Build.Effects[Trait.Wardsmith] == 0)
-        {
-            if (engaged == true) return;
-            if (engaged == null)
-                foreach (var child in GetParent().GetChildren())
-                    if (child is Hollow { Engaged: true }) return;
-        }
         _shieldCredit += delta * Shield.Maximum / 5;
         int amount = (int)_shieldCredit;
         Shield.SetCurrent(Shield.Current + amount);

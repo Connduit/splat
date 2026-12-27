@@ -114,6 +114,8 @@ public sealed partial class Battle
         }
     }
 
+    internal bool AttackReady(float dt) => _manual <= dt * _manualRate;
+
     public void Tick(float dt, Vector2 player, Vector2 aim, bool fire)
     {
         if (Run.Dead || Run.Secured) return;

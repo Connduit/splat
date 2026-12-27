@@ -192,7 +192,7 @@ public partial class Main : Node
                 GetViewport().PushInput(new InputEventKey { Keycode = Key.Escape, PhysicalKeycode = Key.Escape, Pressed = down }, true);
         }
         if ((what == NotificationApplicationPaused || what == NotificationApplicationFocusOut) &&
-            _crypt != null && !_crypt.Finished && !GetTree().Paused) _pause.OpenSettings();
+            _crypt != null && !_crypt.Finished && !GetTree().Paused) _pause.Open();
     }
 
     public override void _Input(InputEvent input)

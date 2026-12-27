@@ -33,6 +33,38 @@ public partial class TouchControls : Control
         Tab("Loot", 5, filter.ToggleVisibility);
         Tab("Filter", 6, pause.OpenFilter);
 
+        BindPads();
+        for (int i = 0; i < SkillBook.Keys.Length; i++)
+            _targets[i] = hud.GetNode<SkillSlot>("Bar/Slot" + SkillBook.Keys[i]);
+    }
+
+    private Action<int>? _skillTapped;
+    internal void BindExpedition(MovementInput input, SkillSlot[] slots, Action<Command> command, Action swap)
+    {
+        Name = "TouchControls";
+        MouseFilter = MouseFilterEnum.Ignore;
+        SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        _input = input;
+        BindPads();
+        for (int i = 0; i < slots.Length; i++) _targets[i] = slots[i];
+        _skillTapped = i => command(Command.Skill1 + i);
+        void Tab(string title, int index, Command action) =>
+            ActionButton(this, title, 368 + index * 111, 18, 104, () => command(action));
+        Tab("Menu", 0, Command.Pause);
+        Tab("Bag", 1, Command.Inventory);
+        Tab("Stats", 2, Command.Stats);
+        Tab("Tree", 3, Command.Passives);
+        Tab("Gems", 4, Command.Gems);
+        Tab("Loot", 5, Command.Loot);
+        Tab("Filter", 6, Command.Filter);
+        ActionButton(this, "Swap bar", 1145, 18, 112, swap);
+        ActionButton(this, "Interact", 1030, 394, 180, () => command(Command.Interact));
+        ActionButton(this, "Trinket 1", 990, 652, 124, () => command(Command.Trinket1));
+        ActionButton(this, "Trinket 2", 1120, 652, 124, () => command(Command.Trinket2));
+    }
+
+    private void BindPads()
+    {
         var pad = new Control { Name = "Stick", Position = new(50,446), Size = new(220,220) };
         AddChild(pad);
         _targets[Move] = pad;
@@ -52,12 +84,11 @@ public partial class TouchControls : Control
             attack.DrawArc(new(90,90), 86, 0, Mathf.Tau, 64, new Color("edbc82"), 3, true);
             attack.DrawString(ThemeDB.FallbackFont, new(0,98), "Attack", HorizontalAlignment.Center, 180, 25);
         };
-        for (int i = 0; i < SkillBook.Keys.Length; i++)
-            _targets[i] = hud.GetNode<SkillSlot>("Bar/Slot" + SkillBook.Keys[i]);
     }
 
     public override void _Input(InputEvent input)
     {
+        if (!IsVisibleInTree()) return;
         if (input is InputEventScreenTouch touch)
         {
             if (touch.Pressed && !touch.Canceled && !_input.MenuOpen)
@@ -65,12 +96,15 @@ public partial class TouchControls : Control
                 foreach (var (action, control) in _targets)
                 {
                     if (!control.GetGlobalRect().HasPoint(touch.Position)) continue;
+                    if (_skillTapped != null && control is SkillSlot slot && slot.Player.Build.Skills[slot.Index] == null)
+                        return; // Allow the assignment popup via emulated mouse input.
                     foreach (var finger in _fingers.Values)
                         if (finger.Action == action) return;
                     _fingers[touch.Index] = (action, touch.Position);
                     if (action == Move) Steer(touch.Position);
                     else
                     {
+                        if (action >= 0) _skillTapped?.Invoke(action);
                         _input.TouchAction(action, true);
                         control.Modulate = new Color("ffdb99");
                     }
@@ -105,6 +139,12 @@ public partial class TouchControls : Control
     public override void _Notification(int what)
     {
         if ((what != NotificationPaused && what != NotificationApplicationFocusOut) || _fingers.Count == 0) return;
+        ResetTouches();
+    }
+
+    internal void ResetTouches()
+    {
+        _input.Stop();
         _fingers.Clear();
         foreach (var control in _targets.Values) control.Modulate = Colors.White;
         Steer(_targets[Move].GetGlobalRect().GetCenter());

@@ -148,12 +148,12 @@ public partial class Refuge
     {
         if (_world == null) return;
         _walker.GetNode<Camera2D>("Camera2D").Zoom = Vector2.One * _pause.Zoom;
-        if (_active) _panel.Visible = _pause.ShowHud;
+        if (_active) _panel.Visible = TouchControls.Enabled || _pause.ShowHud;
         if (_active && GodotObject.IsInstanceValid(_attackKey))
         {
             _refreshFlasks?.Invoke();
             _attackKey!.Text = Keybinds.Label(Command.Attack);
-            SelectSkillBar(Input.IsKeyPressed(Key.Ctrl), true);
+            SelectSkillBar(Secondary, true);
         }
     }
 
@@ -174,6 +174,7 @@ public partial class Refuge
 
     private void Edit(Action open)
     {
+        StopTouch();
         _active = _visiting = false;
         _world!.ProcessMode = ProcessModeEnum.Disabled;
         Build.PendingGear = _battle?.Run is { Secured: false } run ? run.Gear.Count : 0;
@@ -202,6 +203,11 @@ public partial class Refuge
 
     public override void _Notification(int what)
     {
+        if (TouchControls.Enabled && what == NotificationWMGoBackRequest)
+            foreach (bool down in new[] { true, false })
+                GetViewport().PushInput(new InputEventKey { Keycode = Key.Escape, PhysicalKeycode = Key.Escape, Pressed = down }, true);
+        if (TouchControls.Enabled && (what == NotificationApplicationFocusOut || what == NotificationApplicationPaused) && _active && !GetTree().Paused)
+            HandleCommand(Command.Pause, false, false);
         if (what != NotificationWMCloseRequest) return;
         _closing = true;
         if (_editing) Snapshot(_hero with { Gold = Build.Gold }).Save(SavePath);
@@ -214,6 +220,8 @@ public partial class Refuge
         if (!_active) return;
         if (escape || command == Command.Pause)
         {
+            _controls?.ResetTouches();
+            if (_mobile != null) _input.Destination = null;
             _pause.InRun = _battle != null;
             _pause.Open();
             return;
@@ -244,6 +252,8 @@ public partial class Refuge
 
     public override void _UnhandledInput(InputEvent input)
     {
+        if (_controls != null && _active && input is InputEventScreenTouch { Pressed: true, Canceled: false } tap)
+            _input.Destination = _walker.GetCanvasTransform().AffineInverse() * tap.Position;
         if (input is InputEventMouseButton { Pressed: true }) HandleCommand(Keybinds.Resolve(input), false, ((InputEventMouseButton)input).CtrlPressed);
     }
 }

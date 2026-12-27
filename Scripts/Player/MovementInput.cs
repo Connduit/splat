@@ -32,6 +32,8 @@ public partial class MovementInput : Node
         }
     }
 
+    internal Vector2 TouchOffset(int slot) => _touchAim[slot + 1] ?? Vector2.Zero;
+
     public void TouchAim(int slot, Vector2 offset) => _touchAim[slot + 1] = offset;
 
     // Only resolve targets when an attack is ready. A dragged finger overrides auto-aim.

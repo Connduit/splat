@@ -21,10 +21,14 @@ public partial class Refuge
         }
         for (int i = 0; i < SkillBook.Keys.Length; i++)
         {
+            bool touched = _mobile?.ConsumeSkill(i) == true;
             if (book[_skillOffset + i] is not Skill skill) continue;
             var command = Command.Skill1 + i;
-            if (Keybinds.Held(command) && book.TrySpend(skill, _sheet.Mana))
-                Cast(skill, _input.AimFrom(_walker), _walker.AimDirection);
+            if ((touched || Keybinds.Held(command)) && book.TrySpend(skill, _sheet.Mana))
+            {
+                var offset = touched ? TouchAim(battle, i) : _input.AimFrom(_walker);
+                Cast(skill, offset, touched ? offset.Normalized() : _walker.AimDirection);
+            }
         }
         for (int i = 0; i < SkillBook.SlotCount; i++)
         {
@@ -76,6 +80,12 @@ public sealed partial class Battle
         if (!_automated.Contains(skill) || book.Remaining(skill) > 0) return false;
         var shape = Shape(skill);
         float range = skill == Skill.Frost ? shape.Radius : shape.Range;
+        return FindTarget(start, range, out offset) && book.TrySpend(skill, mana);
+    }
+
+    internal bool FindTarget(Vector2 start, float range, out Vector2 offset)
+    {
+        offset = Vector2.Zero;
         float best = range * range;
         bool found = false;
         foreach (var foe in Enemies)
@@ -86,7 +96,7 @@ public sealed partial class Battle
             offset = foe.Point - start;
             found = true;
         }
-        return found && book.TrySpend(skill, mana);
+        return found;
     }
 
     internal (BasicAttack Shape, Vector2 End) Cast(Skill skill, Vector2 start, Vector2 cursor, Vector2 direction)

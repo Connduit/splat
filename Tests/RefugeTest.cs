@@ -81,7 +81,13 @@ public partial class RefugeTest : Node
                     if (Find<FieldView>() != null) throw new InvalidOperationException("Bypassed map lock");
                     Input.ParseInputEvent(new InputEventKey { Keycode = Key.Ctrl, Pressed = true });
                     home.Player.Position = home.GetNode<Waygate>("Vigil").Position;
-                    _stage++;
+                    _stage = -1;
+                    break;
+                case -1:
+                    if (Find<FieldView>() != null || Find<Hideout>() == null)
+                        throw new InvalidOperationException("Portal entered without interaction");
+                    Interact("Vigil");
+                    _stage = 1;
                     break;
                 case 1:
                     Input.ParseInputEvent(new InputEventKey { Keycode = Key.Ctrl, Pressed = false });

@@ -47,6 +47,16 @@ public partial class AttackEffect : Node2D
         canvas.DrawSetTransform(Vector2.Zero);
     }
 
+    internal static void DrawBlade(CanvasItem canvas, Vector2 tip, float angle, float scale, Color tint)
+    {
+        canvas.DrawSetTransform(tip, angle, Vector2.One * scale);
+        canvas.DrawLine(new(-47, 0), new(-34, 0), tint, 5, true);
+        canvas.DrawColoredPolygon([new(0, 0), new(-13, -4), new(-35, -3), new(-35, 3), new(-13, 4)], tint);
+        canvas.DrawColoredPolygon([new(0, 0), new(-13, -4), new(-35, -3), new(-35, 0)], Colors.Ivory);
+        canvas.DrawLine(new(-35, -8), new(-35, 8), tint, 3, true);
+        canvas.DrawSetTransform(Vector2.Zero);
+    }
+
     public override void _Draw()
     {
         if (Attack == BasicAttack.Bolt)
@@ -73,7 +83,15 @@ public partial class AttackEffect : Node2D
             }
             return;
         }
-        if (Attack == BasicAttack.Swing || Attack == BasicAttack.Cleave)
+        if (Attack == BasicAttack.Swing)
+        {
+            // Extend rapidly along the aim line, then pull the blade back.
+            float reach = _age < .35f ? Mathf.SmoothStep(0, .35f, _age) : 1 - Mathf.SmoothStep(.35f, 1, _age);
+            var tip = Vector2.Up * 16 + Offset * Mathf.Lerp(.46f, 1, reach);
+            DrawBlade(this, tip, Offset.Angle(), 1, EffectColor("ffa947"));
+            return;
+        }
+        if (Attack == BasicAttack.Cleave)
         {
             float from = Offset.Angle() - BasicAttack.HalfArc;
             float to = from + BasicAttack.HalfArc * 2 * Mathf.Min(1, .25f + _age * 2);

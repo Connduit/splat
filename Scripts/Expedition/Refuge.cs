@@ -117,14 +117,10 @@ public partial class Refuge : Node
         var target = _home!.Target();
         if (target is Waygate gate)
         {
-            if (gate.Route == Route.Gauntlet)
-            {
-                _goal.Text = $"[{Keybinds.Label(Command.Interact)}] {gate.Hint}";
-                if (interact) ConfirmGauntlet();
-                return;
-            }
-            _goal.Text = gate.Locked ? gate.Hint : "";
-            if (!gate.Locked && (interact || gate.Position.DistanceTo(_walker.Position) < 28))
+            _goal.Text = gate.Locked ? gate.Hint : $"[{Keybinds.Label(Command.Interact)}] {gate.Hint}";
+            if (gate.Locked || !interact) return;
+            if (gate.Route == Route.Gauntlet) ConfirmGauntlet();
+            else
             {
                 _sound.Play("gate");
                 _home = null;
@@ -291,7 +287,7 @@ public partial class Refuge : Node
         if (basic == BasicAttack.Arrow)
             AttackEffect.DrawArrow(bar, center + d * 17, d.Angle(), .75f);
         else if (basic == BasicAttack.Swing)
-            bar.DrawArc(center, 17, -1.85f, .25f, 32, tint, 4, true);
+            AttackEffect.DrawBlade(bar, center + d * 19, d.Angle(), .8f, tint);
         else
         {
             bar.DrawLine(center - d * 13, center + d * 10, tint, 3, true);

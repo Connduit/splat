@@ -16,7 +16,7 @@ public partial class SkillView : Node2D
         _skills = skills;
         ZIndex = 4;
         skills.Arc += (a, b) => { _arcs.Add((a, b)); _arcTime = .24f; };
-        var panel = new PanelContainer { Position = new(842, 175) };
+        var panel = new PanelContainer { Position = new(842, 194) };
         hud.AddChild(panel);
         panel.AddChild(_label);
         _label.Draw += DrawSkills;

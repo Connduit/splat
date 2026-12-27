@@ -19,3 +19,10 @@ boots, accessory and iron. Indices 10–15 follow the skill catalog. The last
 eight are upgrade, coin, gloves, flame, book, chest, anvil and seal.
 Variants are representative. Dagger and sword share a blade glyph and differ
 in held scale. Ground and portrait artwork is still prototype resolution.
+
+## Interface redesign
+
+GameShell draws the title arch and steps in code with existing project sprites.
+Equipment, class choices, actions and cards reuse the project's actor and relic art.
+Ui and Art build frames and colours in Godot using the bundled fallback font.
+No external art or fonts were added. Class portraits and some equipment glyphs still share placeholder art.

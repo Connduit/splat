@@ -292,3 +292,11 @@ This benchmark uses the standalone loadout. Individual path frame rates,
 Windows, all equipment combinations and full unassisted runs remain unchecked.
 Next compare class survivability, resource starvation and boss times using
 the same seeds before adding new abilities.
+
+## Milestone 9.1 interface follow-up after classes
+
+Implemented the [shared interface](docs/UI_DESIGN.md), run HUD, item comparisons, progression and service views, map, pause and settings. Added Winter Gale and revised [run XP](docs/PROGRESSION.md).
+
+- Godot 4.5.1 .NET on Linux, debug build and import, eight headless regression scenes and startup smoke check passed. Mixed fixed-step headless simulation measured 0.75, 1.18 and 2.37 ms at 200, 500 and 1,000 enemies with half as many items. These timings exclude GPU rendering.
+- Isolated 960 × 540 playtest covered Warrior creation, equipment comparison, skill library, gate, Whirlwind, movement, dodge, debug XP, Fireball selection, Infernal Orbit, pause, settings, cancellation, death, merchant preview and save. At 1280 × 720 checked Continue, equipment icons, passive links, map discovery and extraction with debug travel and gate override.
+- Final notification, map subtitle and debug skill shortcut edits received build and headless checks only. Still need a rendered sweep of the remaining classes, specialization purchases, stash, forge, remapping, full-length runs and high-resolution layouts. Measure natural pacing before further balance changes.

@@ -40,3 +40,5 @@ character={"deadzone":0.5,"events":[Object(InputEventKey,"physical_keycode":85)]
 skills={"deadzone":0.5,"events":[Object(InputEventKey,"physical_keycode":74)]}
 passives={"deadzone":0.5,"events":[Object(InputEventKey,"physical_keycode":67)]}
 debug_hud={"deadzone":0.5,"events":[Object(InputEventKey,"physical_keycode":47)]}
+dungeon_map={"deadzone":0.5,"events":[Object(InputEventKey,"physical_keycode":76)]}
+pause_game={"deadzone":0.5,"events":[Object(InputEventKey,"physical_keycode":4194305)]}

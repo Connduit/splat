@@ -51,21 +51,26 @@ public partial class GameShell
 
     private void Gate()
     {
-        Text(80, 110, "Dungeon gate", 32);
+        Ui.Surface(_panel,50,96,550,363);
+        Ui.Surface(_panel,636,96,575,363);
+        Text(80,120,"I    /    THE CRYPT",24,Ui.Brass);
+        Text(666,120,"II    /    SUNKEN VAULT",24,Ui.Jade);
+        foreach (var (x,glyph) in new[]{(510,0),(1120,23)})
+            _panel.AddChild(new TextureRect { Position = new(x,119),Size = new(48,48),Texture = Art.Icon(glyph) });
         Text(80, 180, "Survival    /    Arena", 22, "86e5cb");
         Text(80, 224, "Survive ten minutes and slay the Ash King.\nVictory keeps carried equipment, gold and iron.\nComplete for 200 XP plus up to 100 kills.");
-        Text(666, 180, "Sunken Vault    /    Exploration", 22, "86e5cb");
+        Text(666, 180, "Exploration    /    Extraction", 22, "86e5cb");
         Text(666, 224, "Clear a battle, then extract at X or finish at F.\nKeep carried loot. Fight deeper for rarer equipment.\n100 XP on exit or 200 on completion plus kills.");
-        var seed = new SpinBox { Position = new(666,325), Size = new(455,45),
+        var seed = new SpinBox { Position = new(666,332), Size = new(455,45),
             Prefix = "Seed", Suffix = "(0 random)", MinValue = 0, MaxValue = int.MaxValue, Value = _seed };
         seed.ValueChanged += value => _seed = (int)value;
         _panel.AddChild(seed);
-        Button(80, 325, 455, _hard ? "Veteran    /    Double mob damage and win XP" :
-            "Standard    /    Click for Veteran", () => { _hard = !_hard; Render(); });
+        Button(80, 470, 555, _hard ? "Veteran    /    Both dungeons • Double mob damage and win XP" :
+            "Both dungeons   •   Standard    /    Change difficulty", () => { _hard = !_hard; Render(); });
         Button(80, 410, 455, "Enter Survival", () => Enter(DungeonType.Survival), Account.Unlocks.Contains("crypt"));
         Button(666, 410, 455, "Enter Sunken Vault", () => { seed.Apply(); Enter(DungeonType.Exploration); },
             Account.Unlocks.Contains("vault"));
-        Text(80, 510, "Death keeps owned gear, one secured find and up to 25 kill XP.\nUse I to secure an item. Shift+N abandons the run.\nClosing during a run restores your last hub save.", 18);
+        Text(80, 546, $"Death keeps owned gear, one secured find and up to 25 kill XP.\nUse {Binding("inventory")} to secure an item. Shift+N abandons the run.\nClosing during a run restores your last hub save.", 18);
     }
 
     private void Enter(DungeonType format)
@@ -102,7 +107,13 @@ public partial class GameShell
         {
             int x = 478 + column*246;
             Text(x,148,schools[column],20,Ui.Brass);
-            Ui.Surface(_panel,x+107,205,2,284,Ui.Brass);
+            Ui.Surface(_panel,x+107,205,2,column == 0 ? 284 : 126,Ui.Brass);
+            if (column > 0)
+            {
+                Ui.Surface(_panel,x+218,235,10,2,Ui.Brass);
+                Ui.Surface(_panel,x+226,235,2,254,Ui.Brass);
+                Ui.Surface(_panel,x+218,487,10,2,Ui.Brass);
+            }
         }
         for (int i = 0; i < Hero.Tree.Length; i++)
         {
@@ -173,16 +184,33 @@ public partial class GameShell
 
     private SkillDefinition _preview = SkillCatalog.Fireball;
 
+    private Quality _minimum;
+    private bool _selling;
+
+    private void Confirm(string title,string details,Action action)
+    {
+        Clear();
+        _back = Render;
+        Ui.Surface(_panel,310,86,660,549);
+        Text(351,126,title,24,Ui.Brass);
+        Text(351,192,details,16);
+        Button(351,550,264,"Cancel",Render);
+        Button(636,550,284,"Confirm",action,selected:true);
+    }
+
     private void Items(Loadout pack)
     {
-        Text(42, 100, "Character pack", 22);
+        static string Space(Loadout bag) => $"{Enumerable.Range(0,bag.Capacity).Count(i=>bag.At(i)!=null)}/{bag.Capacity}";
+        Ui.Surface(_panel,25,80,598,400);
+        Ui.Surface(_panel,633,80,618,552);
+        Text(42, 100, $"Character pack    •    {Space(pack)}", 22,Ui.Brass);
         Grid(pack, false, 42, 0);
         Button(42, 420, 178, "Sort pack", () => { pack.Sort(); Change(true); });
         Button(230, 420, 326, $"Claim pending reward ({Account.Overflow.Count})",
             () => Change(Account.Claim()), Account.Overflow.Count > 0);
         if (_page == Key.B)
         {
-            Text(644, 100, $"Shared stash    •    Page {_stashPage + 1}", 22);
+            Text(644, 100, $"Shared stash    {Space(Account.Stash)}    •    Page {_stashPage + 1}", 22);
             Grid(Account.Stash, true, 644, _stashPage);
             Button(644, 420, 200, "Sort stash", () => { Account.Stash.Sort(); Change(true); });
             if (Account.Stash.Capacity > 20)
@@ -191,37 +219,59 @@ public partial class GameShell
                     _stashPage = (_stashPage + 1) % ((Account.Stash.Capacity + 19) / 20);
                     Render();
                 });
-            Text(42, 510, "Select an item and click its destination to move or swap. Starter weapons stay with you.\nGold and iron are shared account balances. Hover for item details.");
+            Button(644,490,315,$"Highlight ≥ {_minimum}",()=>{
+                _minimum = (Quality)(((int)_minimum+1)%ItemCatalog.Qualities.Count);
+                Render();
+            });
+            Text(42,510,"Select an item and then its destination to move or swap.\nStarter weapons stay with you. Gold and iron belong to this hero.");
+            Text(644,555,"Items below the threshold are dimmed.\nAll spaces remain available for transfers.",16,Ui.Muted);
             return;
         }
         var chosen = pack.At(_selected);
         if (_page == Key.M)
         {
-            Text(644, 100, "Merchant    /    Unlimited stock", 22);
-            int row = 0;
-            foreach (var id in Commerce.Stock)
+            void Switch(bool sell) { _selling = sell; _selected = -1; Render(); }
+            Button(656,102,263,"Buy",()=>Switch(false),selected:!_selling);
+            Button(935,102,263,"Sell",()=>Switch(true),selected:_selling);
+            if (!_selling)
             {
-                var def = ItemCatalog.Items.Single(d => d.Id == id);
-                Button(644, 155 + row++ * 50, 535, $"Buy   {def.Name}    /    {Commerce.Price(def)} gold",
-                    () => Change(pack.Buy(id), "Purchased"), item: ItemGenerator.Fixed(def));
+                int row = 0;
+                foreach (var id in Commerce.Stock)
+                {
+                    var def = ItemCatalog.Items.Single(d=>d.Id==id);
+                    var stock = ItemGenerator.Fixed(def);
+                    int price = Commerce.Price(def);
+                    Button(656,172+row++*58,542,$"{def.Name}     /     {price} gold    •    {def.Description}",
+                        ()=>Confirm($"Buy {def.Name}   /   {price} gold",InventoryView.Describe(stock,pack),
+                            ()=>Change(pack.Buy(id),"Purchased")),pack.Gold >= price && pack.Free >= 0 &&
+                            pack.Level >= def.RequiredLevel,item:stock);
+                }
+                Text(656,548,pack.Free < 0 ? "Pack full" : "Choose stock to review the purchase.",17,Ui.Muted);
             }
-            if (chosen is { Starter: false })
-                Button(42, 511, 515, $"Sell {chosen.Definition.Name} for {Commerce.Offer(chosen)} gold",
-                    () => Change(pack.Sell(_selected, chosen), "Sold"));
-            else Text(42, 511, "Select a non-starter item to sell.");
+            else if (chosen is { Starter:false })
+            {
+                Text(656,166,InventoryView.Describe(chosen),16,LootView.Tint(chosen).ToHtml(false));
+                string sale = $"Sell {chosen.Definition.Name} for {Commerce.Offer(chosen)} gold";
+                Button(656,544,520,sale,()=>Confirm(sale,InventoryView.Describe(chosen),
+                    ()=>Change(pack.Sell(_selected,chosen),"Sold")));
+            }
+            else Text(656,177,"Choose a non-starter item in your pack.");
+            return;
         }
-        else
-        {
-            var recipe = Commerce.Temper;
-            Text(644, 100, "Forge    /    Temper equipment", 22);
-            Text(644, 156, $"Select an unequipped non-starter item.\nEach rank costs {recipe.Gold} gold and {recipe.Iron} iron.\nAffixes and item identity stay unchanged.");
-            if (chosen is not { Starter: false }) return;
-            Text(644, 265, $"{chosen.Definition.Name}    •    Rank {chosen.Upgrade}/{recipe.Limit}\n{chosen.Base}    →    {chosen.Base with { Value = chosen.Base.Value + recipe.Increase }}", 19);
-            Button(644, 340, 450, "Temper selected item", () => Change(pack.UpgradeItem(_selected, chosen)),
-                chosen.Upgrade < recipe.Limit);
-            Button(644, 410, 450, $"Salvage permanently    /    +{ItemCatalog.Qualities[(int)chosen.Quality].Salvage} iron",
-                () => Change(pack.Salvage(_selected, chosen), "Salvaged"));
-        }
+        var recipe = Commerce.Temper;
+        Text(658,104,"Temper equipment",22,Ui.Brass);
+        Text(658,151,$"Each rank costs {recipe.Gold} gold and {recipe.Iron} iron. Affixes stay unchanged.");
+        if (chosen is not { Starter: false }) { Text(658,204,"Choose a non-starter item in your pack."); return; }
+        string description = InventoryView.Describe(chosen);
+        Text(658,193,description,14,LootView.Tint(chosen).ToHtml(false));
+        string preview = chosen.Upgrade >= recipe.Limit ? "Maximum rank" :
+            $"{chosen.Base}   →   {chosen.Base with { Value = chosen.Base.Value + recipe.Increase }}";
+        Text(658,470,$"Rank {chosen.Upgrade}/{recipe.Limit}   •   {preview}",16,Ui.Jade);
+        Button(658,520,520,"Temper selected item",()=>Confirm("Confirm tempering",description+"\n"+preview+
+            $"\nCost    {recipe.Gold} gold   {recipe.Iron} iron",()=>Change(pack.UpgradeItem(_selected,chosen))),
+            chosen.Upgrade < recipe.Limit && pack.Gold >= recipe.Gold && pack.Iron >= recipe.Iron);
+        string salvage = $"Salvage permanently    /    +{ItemCatalog.Qualities[(int)chosen.Quality].Salvage} iron";
+        Button(658,573,520,salvage,()=>Confirm(salvage,description,()=>Change(pack.Salvage(_selected,chosen),"Salvaged")));
     }
 
     private void Grid(Loadout bag, bool stash, int x, int page)
@@ -231,7 +281,7 @@ public partial class GameShell
             int index = i + page * 20;
             if (index >= bag.Capacity) break;
             var item = bag.At(index);
-            Button(x + i % 4 * 143, 155 + i / 4 * 49, 138, item?.Definition.Name ?? $"· {index + 1}", () =>
+            var cell = Button(x + i % 4 * 143, 155 + i / 4 * 49, 138, item?.Definition.Name ?? $"· {index + 1}", () =>
             {
                 if (_page == Key.B && _selected >= 0)
                 {
@@ -242,9 +292,11 @@ public partial class GameShell
                 {
                     _selected = item == null ? -1 : index;
                     _fromStash = stash;
+                    if (_page == Key.M) _selling = true;
                     Render();
                 }
             }, item: item, selected: _fromStash == stash && _selected == index);
+            if (stash && item != null && item.Quality < _minimum) cell.Modulate = new Color(1,1,1,.38f);
         }
     }
 

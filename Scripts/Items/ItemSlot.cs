@@ -8,6 +8,7 @@ public partial class ItemSlot : Button
 
     public override Control _MakeCustomTooltip(string text)
     {
+        if (Item is not { } current) return new Label { Text = text, Theme = Ui.Theme };
         var row = new HBoxContainer { Theme = Ui.Theme, MouseFilter = MouseFilterEnum.Ignore };
         row.AddThemeConstantOverride("separation",Ui.Gap);
         void Card(Item item,string heading)
@@ -37,7 +38,6 @@ public partial class ItemSlot : Button
                 Line(value,tint,i == 0 ? 19 : 14);
             }
         }
-        if (Item is not { } current) return row;
         Card(current,text);
         if (Gear != null)
             foreach (var slot in Enum.GetValues<GearSlot>())

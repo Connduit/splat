@@ -5,8 +5,8 @@ using System.Linq;
 public partial class GameShell
 {
     private static readonly string[] Actions = ["move_up","move_left","move_down","move_right","dodge",
-        "skill_1","skill_2","skill_3","skill_4","attack","inventory","character","skills","passives","debug_hud"];
-    private static readonly Key[] WindowKeys = [Key.I, Key.U, Key.J, Key.C, Key.Slash, Key.Period, Key.Apostrophe, Key.Minus, Key.Y, Key.Key0];
+        "skill_1","skill_2","skill_3","skill_4","attack","inventory","character","skills","passives","debug_hud","dungeon_map","pause_game"];
+    private static readonly Key[] WindowKeys = [Key.I, Key.U, Key.J, Key.C, Key.Slash, Key.Period, Key.Apostrophe, Key.Minus, Key.Y, Key.Key0, Key.L, Key.Key9, Key.Key8];
     private bool _windowKeys;
 
     private static bool Occupied(Key code, string? except) =>
@@ -20,7 +20,7 @@ public partial class GameShell
         return (key.PhysicalKeycode == Key.None ? key.Keycode : key.PhysicalKeycode) == binding.PhysicalKeycode;
     }
 
-    private static readonly Vector2I[] Sizes = [new(960, 540), new(1280, 720), new(1600, 900), new(1920, 1080)];
+    private static readonly Vector2I[] Sizes = [new(960, 540), new(1280, 720), new(1600, 900), new(1920, 1080), new(2560,1440), new(3840,2160)];
     private string? _capture;
     public static bool Lighting = true;
     public static bool Numbers = true, Flashes = true;
@@ -32,6 +32,7 @@ public partial class GameShell
 
     private void ApplyOptions(bool display)
     {
+        Ui.Reduced = Option("Reduced motion",0,1) == 1;
         Lighting = Option("Atmospheric light", 1, 1) > 0;
         Numbers = Option("Damage numbers", 1, 1) > 0;
         Flashes = Option("Hit flashes", 1, 1) > 0;
@@ -77,7 +78,7 @@ public partial class GameShell
             // Keep interface and debug shortcuts available.
             if (_windowKeys)
             {
-                if (!WindowKeys.Contains(code)) return;
+                if (!WindowKeys.Contains(code) || code == Key.L && _capture != "dungeon_map") return;
             }
             else if (code is not (Key.W or Key.A or Key.S or Key.D or Key.Z or Key.X or Key.V or Key.B or
                 Key.Space or Key.Left or Key.Right or Key.Up or Key.Down or Key.Slash or Key.Period or
@@ -92,44 +93,72 @@ public partial class GameShell
         Settings();
     }
 
+    private int _category;
     private void Settings()
     {
         Clear();
-        Text(54, 24, "Preferences", 32, "f1cf8f");
+        _back = _mode == null && _haven == null ? MainMenu : Pause;
+        Text(54, 24, "Settings", 32, Ui.Brass);
+        Ui.Surface(_panel,364,86,856,512);
+        string[] categories = ["Gameplay","Graphics","Audio","Controls","Interface","Accessibility"];
+        for (int i=0;i<categories.Length;i++)
+        {
+            int tab = i;
+            Button(54,98+i*60,280,categories[i],()=>{ _category=tab; Settings(); },selected:i==_category);
+        }
         int row = 0;
         void Cycle(string name, int fallback, params string[] values)
         {
-            int current = Option(name, fallback, values.Length - 1);
-            Button(54 + row / 9 * 394, 92 + row % 9 * 53, 376, $"{name}     {values[current]}", () =>
+            int current = Option(name,fallback,values.Length-1);
+            var control = Button(397,114 + row++ * 62,786,$"{name}     ‹   {values[current]}   ›",()=>{});
+            control.Pressed += () =>
             {
-                _preferences.SetValue("options", name, (current + 1) % values.Length);
+                current = (current+1)%values.Length;
+                _preferences.SetValue("options",name,current);
                 ApplyOptions(name is "Resolution" or "Fullscreen");
                 Preferences();
-                Settings();
-            });
-            row++;
+                control.Text = $"{name}     ‹   {values[current]}   ›";
+            };
         }
-        Cycle("Resolution", 2, Sizes.Select(s => $"{s.X} × {s.Y}").ToArray());
-        Cycle("Fullscreen", 0, "Off", "On");
-        Cycle("FPS limit", 1, "Free", "60", "90", "120", "144");
-        foreach (string bus in new[] { "Master", "Music", "Effects", "Ambient", "UI" })
-            Cycle(bus, bus is "Master" or "Effects" ? 4 : bus == "UI" ? 3 : 2, "Muted", "20%", "40%", "60%", "80%", "100%");
-        bool hints = (bool)_preferences.GetValue("game", "hints", true);
-        Button(54, 516, 376, $"Hub hints    {(hints ? "On" : "Off")}", () =>
+        switch (_category)
         {
-            _preferences.SetValue("game", "hints", !hints);
-            Preferences();
-            Settings();
-        });
-        row++;
-        Cycle("Screen shake", 1, "Off", "Low", "Full");
-        Cycle("Damage numbers", 1, "Off", "On");
-        Cycle("Hit flashes", 1, "Off", "On");
-        Cycle("Particles", 1, "Off", "Reduced", "Full");
-        Cycle("Effect opacity", 2, "25%", "50%", "75%", "100%");
-        Cycle("Camera zoom", 1, "75%", "100%", "125%", "150%", "175%", "200%");
-        Cycle("Atmospheric light", 1, "Off", "On");
-        Button(448, 516, 376, "Reset controls", () =>
+            case 0:
+                Cycle("Camera zoom",1,"75%","100%","125%","150%","175%","200%");
+                bool hints = (bool)_preferences.GetValue("game","hints",true);
+                Button(397,176,786,$"Hub hints    {(hints ? "On" : "Off")}",()=>{
+                    _preferences.SetValue("game","hints",!hints); Preferences(); Settings();
+                });
+                break;
+            case 1:
+                Cycle("Resolution",2,Sizes.Select(s=>$"{s.X} × {s.Y}").ToArray());
+                Cycle("Fullscreen",0,"Off","On");
+                Cycle("FPS limit",1,"Free","60","90","120","144");
+                Cycle("Atmospheric light",1,"Off","On");
+                Cycle("Particles",1,"Off","Reduced","Full");
+                Cycle("Effect opacity",2,"25%","50%","75%","100%");
+                break;
+            case 2:
+                foreach (string bus in new[]{"Master","Music","Effects","Ambient","UI"})
+                    Cycle(bus,bus is "Master" or "Effects" ? 4 : bus == "UI" ? 3 : 2,"Muted","20%","40%","60%","80%","100%");
+                break;
+            case 3: Controls(); break;
+            case 4:
+                Cycle("Damage numbers",1,"Off","On");
+                Text(397,201,"The interface scales with the window. Change shortcuts in Controls.",16,Ui.Muted);
+                break;
+            case 5:
+                Cycle("Screen shake",1,"Off","Low","Full");
+                Cycle("Hit flashes",1,"Off","On");
+                Cycle("Reduced motion",0,"Off","On");
+                break;
+        }
+        Button(54,610,280,"Esc    Back",_back);
+        Text(397,624,"Changes save automatically.",16,Ui.Muted);
+    }
+
+    private void Controls()
+    {
+        Button(397, 515, 376, "Reset controls", () =>
         {
             if (_preferences.HasSection("keys")) _preferences.EraseSection("keys");
             ApplyOptions(false);
@@ -137,20 +166,18 @@ public partial class GameShell
             Settings();
         });
         int index = 0;
-        Button(842, 28, 380, _windowKeys ? "Show combat bindings" : "Show window bindings", () =>
+        Button(795, 515, 380, _windowKeys ? "Show combat bindings" : "Show window bindings", () =>
         {
             _windowKeys = !_windowKeys;
             Settings();
         });
         foreach (string action in _windowKeys ? Actions.Skip(10) : Actions.Take(10))
-            Button(842, 92 + index++ * 48, 380, $"{action.Replace('_', ' ')}     {Binding(action)}", () =>
+            Button(397 + index/5*398, 118 + index++ % 5 * 67, 380, $"{action.Replace('_', ' ')}     {Binding(action)}", () =>
             {
                 _capture = action;
                 Clear();
                 Text(150, 285, $"Choose a free key for {action}    •    Esc cancels", 26);
-                Text(150, 348, _windowKeys ? "I U J C   /   .   '   -   Y   0    •    Occupied keys stay reserved" : "W A S D   Z X V B   Space   arrows   /   .   '   -   Y     •     Occupied keys stay reserved");
+                Text(150, 348, _windowKeys ? "I U J C   /   .   '   -   Y   0 8 9    •    Occupied keys stay reserved" : "W A S D   Z X V B   Space   arrows   /   .   '   -   Y     •     Occupied keys stay reserved");
             });
-        Button(54, 608, 376, "Back", MainMenu);
-        Text(448, 617, _message.Length == 0 ? "Changes save automatically. Click a binding to change it." : _message);
     }
 }

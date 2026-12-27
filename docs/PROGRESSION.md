@@ -2,7 +2,7 @@
 
 ## Temporary experience
 
-For current level L, let n = L − 1. The next level costs **60 + 24n + 2n²**.
+For current level L, let n = L − 1. The next level costs **80 + 32n + 3n²**.
 Tune InitialXp, XpGrowth and XpAcceleration on SurvivalMode. Surplus XP
 carries across levels and each level queues one choice while upgrades remain.
 Permanent XP comes from settlement and keeps its own curve.
@@ -10,10 +10,10 @@ Permanent XP comes from settlement and keeps its own curve.
 Awakening offers up to 6 enemies every 2 seconds. Last stand offers 18 every
 0.85 seconds before the King phase slows to 10 every 1.4 seconds. The live
 caps rise from 65 to 700 and then 760. At five XP per common enemy the first
-choice needs 12 pickups instead of six. At full clearance of common enemies
-the opening 90 seconds could supply about 1,350 XP, enough for seven choices
-instead of twelve. Level 20 costs 1,238 XP, about 248 common enemies, or
-roughly 12 seconds at peak spawn throughput. These are supply estimates.
+choice needs 16 pickups, previously 12. At full clearance of common enemies
+the opening 90 seconds could supply about 1,350 XP, enough for six choices
+under the new curve and seven under the previous 60 + 24n + 2n² curve. Level 20 costs 1,771 XP, about 355 common enemies, or
+roughly 17 seconds at peak spawn throughput. These are supply estimates.
 Travel, kill speed, tougher enemies, full rooms and missed orbs change timing.
 Runner, knight and King rewards stay at 8, 30 and 150 so priority kills still
 matter. Compare time between choices across weak and strong builds before
@@ -21,36 +21,36 @@ adjusting rewards, especially in the Vault with limited room populations.
 
 | Current level | XP to next | Total XP to reach current level |
 |---:|---:|---:|
-| 1 | 60 | 0 |
-| 2 | 86 | 60 |
-| 3 | 116 | 146 |
-| 4 | 150 | 262 |
-| 5 | 188 | 412 |
-| 6 | 230 | 600 |
-| 7 | 276 | 830 |
-| 8 | 326 | 1106 |
-| 9 | 380 | 1432 |
-| 10 | 438 | 1812 |
-| 11 | 500 | 2250 |
-| 12 | 566 | 2750 |
-| 13 | 636 | 3316 |
-| 14 | 710 | 3952 |
-| 15 | 788 | 4662 |
-| 16 | 870 | 5450 |
-| 17 | 956 | 6320 |
-| 18 | 1046 | 7276 |
-| 19 | 1140 | 8322 |
-| 20 | 1238 | 9462 |
-| 21 | 1340 | 10700 |
-| 22 | 1446 | 12040 |
-| 23 | 1556 | 13486 |
-| 24 | 1670 | 15042 |
-| 25 | 1788 | 16712 |
-| 26 | 1910 | 18500 |
-| 27 | 2036 | 20410 |
-| 28 | 2166 | 22446 |
-| 29 | 2300 | 24612 |
-| 30 | 2438 | 26912 |
+| 1 | 80 | 0 |
+| 2 | 115 | 80 |
+| 3 | 156 | 195 |
+| 4 | 203 | 351 |
+| 5 | 256 | 554 |
+| 6 | 315 | 810 |
+| 7 | 380 | 1125 |
+| 8 | 451 | 1505 |
+| 9 | 528 | 1956 |
+| 10 | 611 | 2484 |
+| 11 | 700 | 3095 |
+| 12 | 795 | 3795 |
+| 13 | 896 | 4590 |
+| 14 | 1003 | 5486 |
+| 15 | 1116 | 6489 |
+| 16 | 1235 | 7605 |
+| 17 | 1360 | 8840 |
+| 18 | 1491 | 10200 |
+| 19 | 1628 | 11691 |
+| 20 | 1771 | 13319 |
+| 21 | 1920 | 15090 |
+| 22 | 2075 | 17010 |
+| 23 | 2236 | 19085 |
+| 24 | 2403 | 21321 |
+| 25 | 2576 | 23724 |
+| 26 | 2755 | 26300 |
+| 27 | 2940 | 29055 |
+| 28 | 3131 | 31995 |
+| 29 | 3328 | 35126 |
+| 30 | 3531 | 38454 |
 
 ## Run effects
 
@@ -62,6 +62,8 @@ brought from Haven. All current rules require rank one.
 |---|---|---|
 | Elemental Convergence | Fireball and Frost Nova | +15% additive damage for both skills |
 | Storm Engine | Chain Lightning and two Quick hands stacks | Up to two more distinct targets |
+| Winter Gale | Frost Nova and Whirlwind | Whirlwind applies Chill |
+| Class training | Class starter pair and matching training passive | +20% manual starter damage |
 | Infernal Orbit | Fireball and Blade Orbit | Blades apply the existing Burn status |
 
 Each bonus applies once. Extra Quick hands stacks still improve attack speed.

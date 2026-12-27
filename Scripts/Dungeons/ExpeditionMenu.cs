@@ -30,14 +30,14 @@ public partial class SurvivalMode
 
     private void ExpeditionHud(Exploration trip)
     {
-        var gear = _crypt.GetNode<Player>("Player").Gear;
+        var gear = Actor.Gear;
         string pending = string.Join("  •  ", trip.Definition.Goals.Where(g => !trip.Done.Contains(g)).Select(g => g switch
         {
             Goal.ClearCombat => "Clear C", Goal.ReachGate => "Find X", Goal.CollectSeal => "Take seal at S",
             Goal.DefeatElite => "Kill warden at E", _ => "Clear F"
         }));
         _clock.Text = Clock(trip.Elapsed);
-        _hud.Text = $"{trip.Definition.Name}   •   Pressure {trip.Pressure}\n{trip.Prompt}\n" +
+        _hud.Text = $"{trip.Definition.Name}   •   Pressure {trip.Pressure}   •   {GameShell.Binding("dungeon_map")} Map\n{trip.Prompt}\n" +
             (trip.Ready ? "Return to F to complete the vault" : pending.Replace("  •  ","  ·  "));
     }
 
@@ -51,11 +51,7 @@ public partial class SurvivalMode
         }, 32);
         Text($"{Clock(trip.Elapsed)}   •   {Run.Kills} kills   •   {trip.Seen.Count} rooms   •   Level {trip.FinalLevel}   •   Seed {Run.Seed}", 17);
         Text($"{trip.Done.Count}/{trip.Definition.Goals.Count} objectives   •   {trip.Cleared.Count} encounters cleared", 16);
-        static string Names(System.Collections.Generic.IReadOnlyList<Item> items) =>
-            string.Join("\n", items.Select(i => $"{i.Quality} {i.Definition.Name}").Chunk(4)
-                .Select(row => string.Join("   /   ", row)));
-        Text($"Extracted {result.Extracted.Count}    {Names(result.Extracted)}\nProtected {result.Protected.Count}    {Names(result.Protected)}\nLost {result.Lost.Count}    {Names(result.Lost)}", 14);
-        Text($"Kept {result.Gold} gold and {result.Iron} iron   •   Lost {result.LostGold} gold and {result.LostIron} iron", 16);
+        RewardColumns(result);
         if (Game != null) Commit(result);
         else
         {

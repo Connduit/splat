@@ -156,7 +156,7 @@ public partial class InventoryView : CanvasLayer
             bool match = selected != null && Fits(selected,slot,Gear) && selected.Definition.RequiredLevel <= Gear.Level;
             Text(x,y-22,slot == GearSlot.Off && Gear.Main.TwoHanded ? "Two hands" : slot.ToString(),14,
                 match ? Colors.Aquamarine : Colors.LightSteelBlue);
-            Button(x,y,104,item?.Definition.Name ?? "—", () =>
+            Button(x,y,104,item == null ? "—" : "", () =>
             {
                 bool ok = selected == null ? Gear.Unequip(slot) : Gear.Equip(_selected, slot);
                 Reset(ok ? "Loadout updated" : "Check slot, level, hand restrictions and free space.");

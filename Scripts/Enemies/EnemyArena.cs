@@ -87,6 +87,7 @@ public partial class EnemyArena : Node2D
     private int _lastPhase = -1;
     private readonly ProgressBar _bar = new() { Position = new(0,34), Size = new(400,7), ShowPercentage = false };
     private readonly CanvasLayer _debug = new() { Visible = false, Layer = 3 };
+    private readonly PanelContainer _metrics = new() { Position = new(12,194) };
     public bool DebugVisible => _debug.Visible;
     private readonly Label _boss = new() { Position = new(440,72), Size = new(400,40),
         HorizontalAlignment = HorizontalAlignment.Center, Visible = false };
@@ -161,7 +162,7 @@ public partial class EnemyArena : Node2D
         AddChild(_debug);
         skillView.Bind(Skills, _debug);
         AddChild(skillView);
-        var panel = new PanelContainer { Position = new(12, 175) };
+        var panel = _metrics;
         _debug.AddChild(panel);
         panel.AddChild(_stats);
         panel.AddThemeStyleboxOverride("panel", new StyleBoxFlat
@@ -177,6 +178,13 @@ public partial class EnemyArena : Node2D
         if (GameShell.Shortcut(key,"debug_hud") || (key.CtrlPressed && key.Keycode == Key.F))
         {
             _debug.Visible = !_debug.Visible;
+            GetViewport().SetInputAsHandled();
+            return;
+        }
+        if (_debug.Visible && key.CtrlPressed && key.Keycode is Key.Key1 or Key.Key2)
+        {
+            var panel = key.Keycode == Key.Key1 ? _metrics : _debug.GetChild<Control>(0);
+            panel.Visible = !panel.Visible;
             GetViewport().SetInputAsHandled();
             return;
         }

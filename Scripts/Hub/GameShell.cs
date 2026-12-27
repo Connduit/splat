@@ -62,6 +62,7 @@ public partial class GameShell : Node
             _panel.RemoveChild(child);
             child.QueueFree();
         }
+        _mapOpen = false;
         _main = false;
         _back = null;
         if (!_panel.Visible) Ui.Reveal(_panel);
@@ -255,7 +256,7 @@ public partial class GameShell : Node
         var h = Account.Hero;
         var key = _haven.Nearest();
         string hints = (bool)_preferences.GetValue("game","hints", true)
-            ? $"{Binding("inventory")} pack    {Binding("character")} stats    {Binding("passives")} training    {Binding("skills")} skills    B stash    M merchant    K forge    G gate    Esc menu" : "";
+            ? $"{Binding("inventory")} pack    {Binding("character")} stats    {Binding("passives")} training    {Binding("skills")} skills    B stash    M merchant    K forge    G gate    Esc pause" : "";
         _hint.Text = $"HAVEN    /    {h.Name}    Lv {h.Level}      {Account.Pack.Gold} gold    {Account.Pack.Iron} iron\n" +
             hints + "\n" + (key == Key.None ? "" : $"F   {Haven.Stations.First(s => s.Key == key).Name}") +
             (_unsaved ? "\n" + Short(_message) : "");
@@ -264,23 +265,40 @@ public partial class GameShell : Node
     public override void _Input(InputEvent input)
     {
         if (_capture != null && input is InputEventKey { Pressed: true, Echo: false } pressed) { Capture(pressed); return; }
-        if (_haven == null || input is not InputEventKey { Pressed: true, Echo: false } key) return;
+        if (input is not InputEventKey { Pressed:true, Echo:false } key) return;
         if (_panel.Visible)
         {
-            if (key.Keycode == Key.Escape) { Resume(); GetViewport().SetInputAsHandled(); }
+            if (_main && OS.IsDebugBuild() && key.CtrlPressed && key.Keycode == Key.P)
+            {
+                GetTree().Paused = false;
+                GetTree().ChangeSceneToFile("res://Scenes/Survival.tscn");
+            }
+            else if (key.Keycode == Key.Escape || _mode != null && (Shortcut(key,"pause_game") ||
+                _mapOpen && Shortcut(key,"dungeon_map")))
+            {
+                if (_back != null) _back();
+                else if (_haven != null) Resume();
+            }
+            else return;
+            GetViewport().SetInputAsHandled();
             return;
         }
         if (GetTree().Paused) return;
+        if (_mode != null)
+        {
+            if (_mode.Run.State != RunState.Active) return;
+            if (key.Keycode == Key.Escape || Shortcut(key,"pause_game")) Pause();
+            else if (!_mode.DebugVisible && Shortcut(key,"skills")) RunSkills(_mode);
+            else if (Shortcut(key,"dungeon_map") && _mode.Trip != null) Map(_mode.Trip);
+            else return;
+            GetViewport().SetInputAsHandled();
+            return;
+        }
+        if (_haven == null) return;
         Key page = key.Keycode == Key.F ? _haven.Nearest() :
             Shortcut(key,"skills") ? Key.J : Shortcut(key,"passives") ? Key.C :
             key.Keycode is Key.C or Key.J ? Key.None : key.Keycode;
-        if (page == Key.Escape)
-        {
-            if (!Save()) return;
-            LeaveHub();
-            _message = "";
-            MainMenu();
-        }
+        if (page == Key.Escape || Shortcut(key,"pause_game")) Pause();
         else if (page is Key.G or Key.B or Key.M or Key.C or Key.K or Key.J ||
             (OS.IsDebugBuild() && key.CtrlPressed && page == Key.P))
         {

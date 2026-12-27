@@ -19,6 +19,13 @@ public partial class SurvivalMode : Node
     private bool _settled;
     private readonly PackedScene _scene = GD.Load<PackedScene>("res://Scenes/Environment/Crypt.tscn");
     private Crypt _crypt = null!;
+    internal bool DebugVisible => _arena.DebugVisible;
+    private readonly Label _unlockNotice = new()
+    {
+        Position = new(380,112), Size = new(520,32), Visible = false,
+        HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center
+    };
+    private double _noticeTime;
     private EnemyArena _arena = null!;
     public SurvivalRun Run { get; private set; } = null!;
     private readonly Label _hud = new();
@@ -35,6 +42,9 @@ public partial class SurvivalMode : Node
         ProcessPhysicsPriority = 100;
         var ui = new CanvasLayer { Layer = 10 };
         AddChild(ui);
+        _unlockNotice.AddThemeStyleboxOverride("normal",Art.Frame(Ui.Ink,Ui.Brass));
+        _unlockNotice.AddThemeColorOverride("font_color",new(Ui.Jade));
+        ui.AddChild(_unlockNotice);
         var bar = new PanelContainer { Position = new(16, 16), CustomMinimumSize = new(335, 52) };
         bar.AddThemeStyleboxOverride("panel", Art.Frame("101827ee"));
         ui.AddChild(bar);
@@ -109,6 +119,8 @@ public partial class SurvivalMode : Node
     public override void _PhysicsProcess(double delta)
     {
         if ((_settled || _trip?.Result != null) && _shown == Run.State) return;
+        if (_unlockNotice.Visible && !GetTree().Paused && (_noticeTime -= delta) <= 0)
+            _unlockNotice.Hide();
         _refresh -= delta;
         if (_shown != Run.State || _refresh <= 0) Refresh();
     }
@@ -190,8 +202,8 @@ public partial class SurvivalMode : Node
             _inspect.GetParent<Control>().Hide();
             Text(reason.ToString().ToUpperInvariant(), 32);
             Text($"{Clock(director.Elapsed)}   •   {Run.Kills} kills   •   Run level {Run.Level}", 18);
-            Text($"Equipment    •    Kept {result.Extracted.Count}    Secured {result.Protected.Count}    Lost {result.Lost.Count}", 17);
-            Text($"Kept {result.Gold} gold and {result.Iron} iron   •   Lost {result.LostGold} gold and {result.LostIron} iron", 17);
+            Text($"Objectives    •    {(director.Slain ? "King slain" : "King alive")}    •    Phase {director.Index+1}",16);
+            RewardColumns(result);
             Commit(result);
         }
         else
@@ -203,6 +215,34 @@ public partial class SurvivalMode : Node
             Button("Enter    Start another run", () => NewRun(true));
             Button("Y    Open training sandbox", Sandbox);
         }
+    }
+
+    private void RewardColumns(RewardResult result)
+    {
+        var columns = new HBoxContainer();
+        columns.AddThemeConstantOverride("separation",Ui.Gap);
+        _menu.AddChild(columns);
+        void Column(string title,System.Collections.Generic.IReadOnlyList<Item> items,string tint,string balance)
+        {
+            var panel = new PanelContainer { CustomMinimumSize = new(304,162) };
+            var frame = Art.Frame(Ui.Ink,tint);
+            frame.SetContentMarginAll(Ui.Gap);
+            panel.AddThemeStyleboxOverride("panel",frame);
+            columns.AddChild(panel);
+            var content = new VBoxContainer();
+            panel.AddChild(content);
+            content.AddChild(new Label { Text = $"{title}   •   {items.Count}", Modulate = new(tint) });
+            content.AddChild(new Label { Text = balance });
+            var scroll = new ScrollContainer { CustomMinimumSize = new(274,82) };
+            content.AddChild(scroll);
+            var list = new VBoxContainer();
+            scroll.AddChild(list);
+            foreach (var item in items)
+                list.AddChild(new Label { Text = $"{item.Quality}   {item.Definition.Name}", Modulate = LootView.Tint(item) });
+        }
+        Column("Retained",result.Extracted,Ui.Jade,$"{result.Gold} gold   {result.Iron} iron");
+        Column("Protected",result.Protected,Ui.Brass,"Secure slots");
+        Column("Lost",result.Lost,"e59085",$"{result.LostGold} gold   {result.LostIron} iron");
     }
 
     private void Commit(RewardResult result)
@@ -221,6 +261,7 @@ public partial class SurvivalMode : Node
     {
         var label = new Label { Text = text, HorizontalAlignment = HorizontalAlignment.Center };
         label.AddThemeFontSizeOverride("font_size", size);
+        if (size >= 28) label.Modulate = new(Ui.Brass);
         _menu.AddChild(label);
     }
 
@@ -248,10 +289,32 @@ public partial class SurvivalMode : Node
 
     private void Select(System.Collections.Generic.IReadOnlyList<Upgrade> offer, int index)
     {
-        if (Time.GetTicksMsec() < _unlock || !Run.Choose(offer, index)) return;
-        _unlock = Time.GetTicksMsec() + 200;
+        if (Time.GetTicksMsec() < _unlock || (uint)index >= offer.Count) return;
+        var upgrades = Run.Upgrades;
+        var pending = upgrades.Links.Where(rule => upgrades.Progress(rule) < rule.Needed).ToArray();
+        if (!Run.Choose(offer, index)) return;
+        var unlocked = pending.Where(rule => upgrades.Progress(rule) == rule.Needed).Select(rule => rule.Name);
+        string names = string.Join("  •  ", unlocked);
+        if (names.Length > 0)
+        {
+            _unlockNotice.Text = "Activated   /   " + names;
+            _unlockNotice.Show();
+            _noticeTime = 2;
+        }
+        _unlock = Time.GetTicksMsec() + 250;
+        Sound.Play(Cue.Click);
         _shown = null;
         Refresh();
+    }
+
+    internal SkillSystem Skills => _arena.Skills;
+    internal Exploration? Trip => _trip;
+    internal Player Actor => _crypt.GetNode<Player>("Player");
+
+    internal void Abandon()
+    {
+        if (_trip != null) _trip.Abandon();
+        else { _abandoned = true; Run.Finish(false); }
     }
 
     public override void _Input(InputEvent input)
@@ -269,8 +332,7 @@ public partial class SurvivalMode : Node
             {
                 if (key.ShiftPressed)
                 {
-                    if (_trip != null) _trip.Abandon();
-                    else { _abandoned = true; Run.Finish(false); }
+                    Game.ConfirmAbandon();
                 }
                 GetViewport().SetInputAsHandled();
                 return;
@@ -282,7 +344,7 @@ public partial class SurvivalMode : Node
             field.ReleaseFocus();
         }
         if (Run.State == RunState.Active && GetTree().Paused) return;
-        if (Game != null && !OS.IsDebugBuild() && Run.State == RunState.Active &&
+        if (Game != null && (!OS.IsDebugBuild() || !_arena.DebugVisible) && Run.State == RunState.Active &&
             (key.Keycode is Key.O or Key.Equal or Key.Bracketright or Key.Bracketleft or Key.Semicolon
                 or Key.Comma or Key.End or Key.Backslash or Key.H or Key.M or Key.P or Key.G
                 or Key.Key1 or Key.Key2 or Key.Key3 or Key.Key4 or Key.Key5 || (key.Keycode is Key.I or Key.C && key.ShiftPressed)))

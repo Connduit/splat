@@ -5,10 +5,12 @@ public partial class DungeonMap : Node2D
 {
     public Exploration Run { get; init; } = null!;
     public Player Player { get; init; } = null!;
+    public bool Expanded { get; init; }
     private double _delay;
 
     public override void _Process(double delta)
     {
+        if (Expanded) return;
         _delay -= delta;
         if (_delay > 0) return;
         _delay = .1;
@@ -22,9 +24,11 @@ public partial class DungeonMap : Node2D
         int minX = rooms.Min(r => r.Cell.X), minY = rooms.Min(r => r.Cell.Y);
         var span = new Vector2(rooms.Max(r => r.Cell.X) - minX, rooms.Max(r => r.Cell.Y) - minY);
         float scale = Mathf.Min(40, Mathf.Min(172 / Mathf.Max(1, span.X), 104 / Mathf.Max(1, span.Y)));
+        if (Expanded) scale *= 3.5f;
         Vector2 At(Vector2 cell) => (cell - new Vector2(minX,minY) - span / 2) * scale;
-        DrawRect(new Rect2(-120,-82,240,164), new Color("0c101de0"));
-        DrawRect(new Rect2(-120,-82,240,164), new Color("886843"),false,2);
+        var rect = Expanded ? new Rect2(-475,-222,950,444) : new Rect2(-120,-82,240,164);
+        DrawRect(rect,new Color(Ui.Ink));
+        DrawRect(rect,new Color(Ui.Edge),false,2);
         foreach (var r in rooms)
         {
             if (r.Parent < 0) continue;
@@ -35,7 +39,7 @@ public partial class DungeonMap : Node2D
         foreach (var r in rooms)
         {
             var p = At(r.Cell);
-            DrawCircle(p, 12, Run.Cleared.Contains(r.Index) ? new Color("215857") : new Color("534037"));
+            DrawCircle(p, Expanded ? 21 : 12, Run.Cleared.Contains(r.Index) ? new Color("215857") : new Color("534037"));
             string tag = r.Template.Kind switch
             {
                 RoomKind.Extraction => "X", RoomKind.Elite => "E", RoomKind.Final => "F",
@@ -45,6 +49,6 @@ public partial class DungeonMap : Node2D
                 tag == "X" ? Colors.Aquamarine : Colors.White);
         }
         var here = At(Player.Position / new Vector2(768,576));
-        DrawArc(here, 14, 0, Mathf.Tau, 24, Colors.Gold, 3);
+        DrawArc(here, Expanded ? 25 : 14, 0, Mathf.Tau, 24, Colors.Gold, 3);
     }
 }

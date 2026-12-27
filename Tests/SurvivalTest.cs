@@ -146,6 +146,9 @@ public partial class SurvivalTest : Node
         }
         Check(Mathf.IsEqualApprox(Fireball(), .15f) && Mathf.IsEqualApprox(Fireball(), .15f),
             "convergence applies once per cast");
+        skills.Clear();
+        Check(skills.TryCast(1, Vector2.Zero, Vector2.Right) &&
+            skills.Fields[0].Status?.Definition == StatusDefinition.Chill, "Winter Gale chills on contact");
         slots.Equip(6, null);
         Check(Fireball() == 0, "convergence deactivates");
         Check(upgrades.Apply(Find("ward")) && body.Shield == 45, "ward");

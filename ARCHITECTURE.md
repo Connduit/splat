@@ -309,3 +309,12 @@ Versions 1 and 2 map the Wayfarer to Mage with a legacy flag, preserving the
 original one-point attributes, Mana, weapon, skills and progression. Loading
 alone does not rewrite the file. The next distinct save uses the existing
 backup and atomic replacement process. Earlier builds cannot read version 3.
+
+## Interface ownership
+
+[UI design](docs/UI_DESIGN.md) describes the shared Godot theme and layout rules.
+GameShell owns profile navigation, pause, settings, skill inspection and the expanded map.
+InventoryView keeps its own selection and renders ItemSlot comparisons. BattleHud reads combat state.
+SurvivalMode owns offers and settlement views. It compares synergy progress around a successful choice for feedback.
+SkillSystem applies the actual effects on cast. Both map sizes use DungeonMap and the same discovery state.
+No extra per-enemy UI nodes or save schema changes are required.

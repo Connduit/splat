@@ -55,16 +55,16 @@ Haven is safe. Move with WASD and use **F** near a station, or use a shortcut.
 | M | Buy stock or select an item to sell |
 | K | Preview and temper equipment or salvage it for iron |
 | G | Choose Standard or Veteran and start Survival or Sunken Vault |
-| Esc | Close a service or save and return to the main menu |
+| Esc | Close a service or pause. Save and return to title from Haven pause |
 
-In Settings, choose **Show window bindings** to rebind I, U, J, C and /.
+In Settings → Controls, choose **Show window bindings** to rebind I, U, J, C, /, L and pause.
+During a run J inspects skills and L opens the Vault map. Esc also backs out of menus.
 Conflicting keys stay reserved. I and U pause gameplay and switch between
 windows. Press the current shortcut or Esc to resume. Configure skills and
 passives in Haven. See [run XP and synergies](docs/PROGRESSION.md).
 
 Both formats use your saved equipment and skills. Use **I** to protect one
-new item. Equipped finds are still at risk. **Shift+N** abandons an active
-run. Enter or Esc on results returns to Haven. Rewards fill your pack, then
+new item. Equipped finds are still at risk. **Shift+N** asks for confirmation before abandoning a profile run. Enter or Esc on results returns to Haven. Rewards fill your pack, then
 stash, then a saved overflow queue. Free a pack slot and claim pending rewards
 from B. In-run equipment swaps and temporary upgrades end with the run.
 
@@ -79,8 +79,7 @@ Saved on results. Retry save failures via Esc in Haven before quitting.
 In debug builds **Ctrl+P** in Haven opens profile tools for granting XP,
 points, both path tiers, the roster, path resets, skills, money, materials and equipment, inspecting IDs, saving and
 reloading. These edits affect the selected save. Use
-`godot-mono --path . -- --playtest` for separate debug saves. Development
-→ Standalone modes opens the original transient menu with Enter for Survival,
+`godot-mono --path . -- --playtest` for separate debug saves. **Ctrl+P** at the title opens the original transient menu with Enter for Survival,
 D for exploration and Y for training. N restart and standalone menu controls
 below apply to that sandbox. Gameplay debugging keys can affect debug saves.
 
@@ -90,7 +89,7 @@ Choose Enter Survival at the gate. Survive ten minutes and kill the red
 Ash King, who arrives at nine minutes. If time runs out first, finish the
 fight against the remaining enemies. Use WASD, Space to dodge, the mouse
 to aim, and hold left click to attack. Q/E/R switch sword, bow and staff.
-You start with Fireball (Z) and automatic Chain Lightning.
+Standalone Survival starts with Fireball (Z) and automatic Chain Lightning. Profile runs use the character loadout.
 
 Collect green and gold XP orbs. At each level, the game pauses until you
 click a choice or press its number. Any additional levels are offered in
@@ -99,6 +98,8 @@ are Z/X/V/B. Tab shows upgrades, synergy requirements and the seed when diagnost
 returns to Haven for profiles or restarts in standalone Survival.
 
 ### Survival development controls
+
+In a debug profile run, show diagnostics with / before using developer shortcuts. Hide them again to restore normal skill inspection. See [UI design](docs/UI_DESIGN.md).
 
 | Key | Action |
 | --- | --- |

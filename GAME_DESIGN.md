@@ -75,7 +75,7 @@ the Ash King slain. After ten minutes scheduled waves stop. The King has 1,800 H
 
 Common enemies drop 5 XP, blue runners 8, gold knights 30 and the King
 150. Default pickup and attraction radii are 40 and 130 units. Each level
-costs 60 + 24n + 2n² XP where n is the current level minus one. Three choices are rolled without replacement.
+costs 80 + 32n + 3n² XP where n is the current level minus one. Three choices are rolled without replacement.
 See [temporary progression](docs/PROGRESSION.md) for the curve, cast bonuses
 and energy shield rules. Cards show the next stack and any synergy progress.
 Common, rare and epic entries have per-entry weights 10, 6 and 4. Run-only
@@ -192,3 +192,5 @@ The broken brass halo links the Wayfarer, royal enemies and Waygate.
 Warm Haven and the cold Vault share stone and metal motifs. Silhouettes,
 timed outlines and shape differences carry combat information in addition
 to color. See [art direction](docs/ART_DIRECTION.md) for production rules.
+
+See [interface design](docs/UI_DESIGN.md) and [run progression](docs/PROGRESSION.md) for HUD priorities, synergy conditions and level costs.

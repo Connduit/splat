@@ -14,10 +14,11 @@ public sealed partial class Loadout
     public Weapon Main { get; private set; } = Weapon.Sword;
     public event Action<GearBonuses>? Changed;
 
-    public Loadout(int capacity = 20)
+    public Loadout(int capacity = 20, bool starters = true)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(capacity, 2);
         _bag = new Item[capacity];
+        if (!starters) { Main = Weapon.Unarmed; return; }
         Item Starter(Weapon weapon) => ItemGenerator.Fixed(ItemCatalog.Items.Single(d => d.Weapon == weapon), true);
         var sword = Starter(Weapon.Sword);
         sword.Owner = this;
@@ -120,6 +121,6 @@ public sealed partial class Loadout
             MinDamage = weapon.MinDamage + extra + (second == null ? 0 : Secondary(second.MinDamage)),
             MaxDamage = weapon.MaxDamage + extra + (second == null ? 0 : Secondary(second.MaxDamage))
         };
-        Changed?.Invoke(new GearBonuses(_worn.Values));
+        Changed?.Invoke(Bonuses());
     }
 }

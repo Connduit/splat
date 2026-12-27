@@ -132,7 +132,8 @@ public sealed class SkillSystem
             Area: _player.Gear.Percent(GearStat.Area)).Compatible(def.Tags);
         mod = mod with
         {
-            Damage = mod.Damage + bonus.Damage,
+            Damage = mod.Damage + bonus.Damage +
+                (def.Tags.HasFlag(SkillTags.Area) ? _player.Gear.Percent(GearStat.AreaDamage) : 0),
             CooldownReduction = Math.Min(.9f, mod.CooldownReduction + bonus.CooldownReduction + gear.CooldownReduction),
             Area = mod.Area + bonus.Area + gear.Area,
             ExtraShots = mod.ExtraShots + bonus.ExtraShots,

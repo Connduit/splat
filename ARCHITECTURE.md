@@ -113,7 +113,7 @@ Events deeper than four reaction levels are suppressed. Venom uses 250 ms.
 
 ## Survival ownership
 
-Scenes/Survival.tscn is the entry point. SurvivalMode stays active while the
+Scenes/Survival.tscn is the standalone development entry point. SurvivalMode stays active while the
 tree is paused and instantiates a pausable Crypt. Preparing, upgrade selection
 and results pause the tree. Only Active advances the run. Restart marks the
 previous run Completed, retains its outcome on that instance and replaces
@@ -200,10 +200,41 @@ and Step checks run state, death, position and objectives before settlement.
 The old SharedChest separated retained assets from transient equipment.
 SessionVault follows that boundary without importing CharacterBuild or save
 files. Loadout tracks borrowed instances by reference across slot changes.
-Storage lends up to eight items with the default pack, keeping overflow
+Standalone storage lends up to eight items with the default pack, keeping overflow
 available for rotation. Only fresh pack gear can enter secure storage.
 SessionVault.Finish accepts only the active loadout and closes it once.
 RewardResult identifies the run and separates extracted, protected and
-lost items and stacks. A future save layer can consume that result keyed
-by run ID. Previous holdings return separately and never count as new loot.
-The session vault is in memory. Survival and training remain isolated.
+lost items and stacks. Profile runs use an isolated vault per run.
+
+## Profiles and Haven
+
+Scenes/Game.tscn starts GameShell. It switches between the menu, Haven and
+a profile-bound SurvivalMode. Haven inherits crypt geometry and uses the
+existing player, camera and inventory view without an enemy arena. Service
+menus call the same Loadout operations as gameplay. Hero holds permanent
+progression, starting archetype, point allocation, unlocked skill IDs and
+slot assignments. GearBonuses combines hero, passive, item and temporary
+contributions and derives secondary effects once. Combatant and SkillSystem
+still resolve attacks, resources and tagged skill damage.
+
+Profile owns the active hero, pack, stash, overflow, shared balances,
+account unlocks and committed run IDs. The MVP supports one hero per profile.
+The account pack carries shared stack balances. Dungeon copies start with
+zero run balances. Begin clones items with the same IDs into a disposable
+loadout, marks previously owned instances through SessionVault and builds
+fresh skill instances. The saved hub loadout stays intact across run swaps.
+Commit requires the active run ID, validates new identities, transfers only
+extracted and protected rewards, applies XP and records the ID together.
+ProfileStore saves this single snapshot. Death and explicit abandonment
+retain secured equipment. An interrupted run never commits or resumes.
+
+ProfileData v2 stores plain JSON records with GUIDs, stable item, stat,
+skill and passive identifiers, rolled ranges, values and temper ranks.
+ItemData adapts the previous main branch's SavedGear capture and restore
+pattern. The old game's files have a different schema. Migration from v1
+of this schema initializes the committed-run list. Invalid versions, missing
+definitions and duplicate IDs block loading. Settings use a separate
+preferences.cfg. Writes validate data, flush a sibling temporary file,
+then atomically replace the primary while retaining a backup. Restore keeps
+the previous primary under a unique archive name. Concurrent writers to
+one slot are unsupported. Errors remain visible for retry.

@@ -11,6 +11,11 @@ public partial class SurvivalMode : Node
     [Export] public float PickupRadius { get; set; } = 40;
     [Export] public float AttractionRadius { get; set; } = 130;
 
+    public GameShell? Game { get; init; }
+    public DungeonType Format { get; init; }
+    public bool Hard { get; init; }
+    private bool _abandoned;
+    private bool _settled;
     private readonly PackedScene _scene = GD.Load<PackedScene>("res://Scenes/Environment/Crypt.tscn");
     private Crypt _crypt = null!;
     private EnemyArena _arena = null!;
@@ -42,12 +47,12 @@ public partial class SurvivalMode : Node
         center.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         center.AddChild(_menu);
         _menu.AddThemeConstantOverride("separation", 12);
-        NewRun(false);
+        NewRun(Game != null, Format);
     }
 
     public void NewRun(bool start, DungeonType type = DungeonType.Survival, int? seed = null)
     {
-        if (_trip is { Result: null }) return;
+        if (_trip is { Result: null } || (Game != null && _crypt != null)) return;
         _teleport = 0;
         if (_crypt != null)
         {
@@ -59,7 +64,15 @@ public partial class SurvivalMode : Node
         _crypt.ProcessMode = ProcessModeEnum.Pausable;
         int actualSeed = seed ?? (FixedSeed == 0 ? Random.Shared.Next() : FixedSeed);
         var enemies = _crypt.GetNode<EnemyArena>("Enemies");
-        var definition = DungeonDefinition.Create(enemies.BaseEnemy(), type);
+        Guid? runId = null;
+        var player = _crypt.GetNode<Player>("Player");
+        if (Game != null)
+        {
+            runId = Guid.NewGuid();
+            player.Gear = Game.Account.Begin(runId.Value);
+            if (Hard && type == DungeonType.Survival) enemies.AttackDamage *= 2;
+        }
+        var definition = DungeonDefinition.Create(enemies.BaseEnemy(), type) with { Difficulty = Hard ? 2 : 1 };
         if (definition.Layout is { } config)
         {
             _crypt.Bounds.Layout = DungeonLayout.Generate(config, actualSeed);
@@ -67,7 +80,8 @@ public partial class SurvivalMode : Node
         }
         AddChild(_crypt);
         _arena = enemies;
-        _arena.PrepareRun(actualSeed, definition, Vault);
+        if (Game != null && type == DungeonType.Survival) Vault.Begin(player.Gear, 1);
+        _arena.PrepareRun(actualSeed, definition, Vault, runId);
         _trip = _arena.Expedition;
         Run = _arena.Run!;
         Run.ChoiceCount = Math.Clamp(ChoiceCount, 1, 6);
@@ -84,7 +98,7 @@ public partial class SurvivalMode : Node
 
     public override void _PhysicsProcess(double delta)
     {
-        if (_trip?.Result != null && _shown == Run.State) return;
+        if ((_settled || _trip?.Result != null) && _shown == Run.State) return;
         _refresh -= delta;
         if (_shown != Run.State || _refresh <= 0) Refresh();
     }
@@ -143,6 +157,17 @@ public partial class SurvivalMode : Node
             }
         }
         else if (_trip != null) Results(_trip);
+        else if (Game != null)
+        {
+            var reason = _abandoned ? ExitReason.Abandoned :
+                Run.State == RunState.Victory ? ExitReason.Completed : ExitReason.Death;
+            var result = Vault.Finish(Run.Id, _crypt.GetNode<Player>("Player").Gear, reason)!;
+            Text(reason.ToString().ToUpperInvariant(), 32);
+            Text($"{Clock(director.Elapsed)}   •   {Run.Kills} kills   •   Run level {Run.Level}", 18);
+            Text($"Kept {result.Extracted.Count} items + {result.Protected.Count} secured   •   Lost {result.Lost.Count} items", 17);
+            Text($"+{result.Gold} gold   +{result.Iron} iron", 17);
+            Commit(result);
+        }
         else
         {
             Text(Run.State == RunState.Victory ? "VICTORY" : "DEFEAT", 34);
@@ -152,6 +177,18 @@ public partial class SurvivalMode : Node
             Button("Enter    Start another run", () => NewRun(true));
             Button("Y    Open training sandbox", Sandbox);
         }
+    }
+
+    private void Commit(RewardResult result)
+    {
+        if (_settled || Game == null) return;
+        _settled = true;
+        int xp = Game.Account.Commit(result, Run.Kills, Hard);
+        if (xp < 0) { Text("Invalid result. Original save preserved.", 16); return; }
+        var hero = Game.Account.Hero;
+        Text($"+{xp} permanent XP    •    {hero.Name}    Level {hero.Level}", 18);
+        Text(Game.Save() ? "Saved" : "Save failed. Return to hub to retry.", 16);
+        Button("Enter    Return to hub", Game.Return);
     }
 
     private void Text(string text, int size)
@@ -192,12 +229,39 @@ public partial class SurvivalMode : Node
     public override void _Input(InputEvent input)
     {
         if (input is not InputEventKey { Pressed: true, Echo: false } key) return;
+        if (Game != null)
+        {
+            if (_settled)
+            {
+                if (key.Keycode is Key.Enter or Key.Escape) Callable.From(Game.Return).CallDeferred();
+                GetViewport().SetInputAsHandled();
+                return;
+            }
+            if (key.Keycode == Key.N && Run.State == RunState.Active && !GetTree().Paused)
+            {
+                if (key.ShiftPressed)
+                {
+                    if (_trip != null) _trip.Abandon();
+                    else { _abandoned = true; Run.Finish(false); }
+                }
+                GetViewport().SetInputAsHandled();
+                return;
+            }
+        }
         if (Run.State == RunState.Preparing && GetViewport().GuiGetFocusOwner() is LineEdit field)
         {
             if (key.Keycode != Key.D) return;
             field.ReleaseFocus();
         }
         if (Run.State == RunState.Active && GetTree().Paused) return;
+        if (Game != null && !OS.IsDebugBuild() && Run.State == RunState.Active &&
+            (key.Keycode is Key.O or Key.Equal or Key.Bracketright or Key.Bracketleft or Key.Semicolon
+                or Key.Comma or Key.End or Key.Backslash or Key.H or Key.M or Key.C or Key.P or Key.G
+                or Key.Key1 or Key.Key2 or Key.Key3 or Key.Key4 or Key.Key5 || (key.Keycode == Key.I && key.ShiftPressed)))
+        {
+            GetViewport().SetInputAsHandled();
+            return;
+        }
         if (_trip != null && ExpeditionInput(key, _trip))
         {
             GetViewport().SetInputAsHandled();

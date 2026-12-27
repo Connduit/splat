@@ -12,6 +12,7 @@ godot --headless --fixed-fps 60 Tests/CombatTest.tscn
 godot --headless --fixed-fps 60 Tests/SurvivalTest.tscn
 godot --headless --fixed-fps 60 Tests/ItemTest.tscn
 godot --headless --fixed-fps 60 Tests/DungeonTest.tscn
+godot --headless --fixed-fps 60 Tests/ProfileTest.tscn
 godot
 ```
 
@@ -19,9 +20,50 @@ In this cloud workspace, first run `source /workspace/sdk/activate` and
 substitute `"$GODOT"` for `godot`. The local SDK uses the engine's bundled
 NuGet packages. These tools live outside the checkout.
 
+## Start a profile
+
+Choose an empty slot, enter a character name and select New game. Continue
+loads the selected slot. The three slots are independent. Each has one
+Wayfarer. Settings toggles control hints and remembers the selected slot.
+
+Haven is safe. Move with WASD and use **F** near a station, or use a shortcut.
+
+| Key | In Haven |
+| --- | --- |
+| I | Manage equipment, inventory and salvage |
+| C | Spend points or refund attributes and passives |
+| J | Select a slot, then assign an unlocked skill or clear the slot |
+| B | Move or swap gear between pack and shared stash |
+| M | Buy stock or select an item to sell |
+| K | Preview and temper equipment or salvage it for iron |
+| G | Choose Standard or Veteran and start Survival or Sunken Vault |
+| Esc | Close a service or save and return to the main menu |
+
+Both formats use your saved equipment and skills. Use **I** to protect one
+new item. Equipped finds are still at risk. **Shift+N** abandons an active
+run. Enter or Esc on results returns to Haven. Rewards fill your pack, then
+stash, then a saved overflow queue. Free a pack slot and claim pending rewards
+from B. In-run equipment swaps and temporary upgrades end with the run.
+
+Each slot saves to `user://slot-N/profile.json` under Godot's application
+data directory. On Linux this is normally under
+`~/.local/share/godot/app_userdata/Splat/`. The last distinct version is
+`profile.json.bak`. Inspect backup, then confirm to restore it. The replaced
+file is archived. Closing during a dungeon restores the last hub save on
+Continue and forfeits the unfinished run, including secured finds. Wait for
+Saved on results. Retry save failures via Esc in Haven before quitting.
+
+In debug builds **Ctrl+P** in Haven opens profile tools for granting XP,
+points, skills, money, materials and equipment, inspecting IDs, saving and
+reloading. These edits affect the selected save. Use
+`godot-mono --path . -- --playtest` for separate debug saves. Development
+→ Standalone modes opens the original transient menu with Enter for Survival,
+D for exploration and Y for training. N restart and standalone menu controls
+below apply to that sandbox. Gameplay debugging keys can affect debug saves.
+
 ## Play Survival
 
-Press **Enter** or click Survival. Survive ten minutes and kill the red
+Choose Enter Survival at the gate. Survive ten minutes and kill the red
 Ash King, who arrives at nine minutes. If time runs out first, finish the
 fight against the remaining enemies. Use WASD, Space to dodge, the mouse
 to aim, and hold left click to attack. Q/E/R switch sword, bow and staff.
@@ -31,8 +73,7 @@ Collect green and gold XP orbs. At each level, the game pauses until you
 click a choice or press its number. Any additional levels are offered in
 sequence. Learned skills fill the first appropriate free slot. Manual keys
 are Z/X/V/B. Tab shows current bonuses and the seed. Enter on results
-starts another run. Y at the menu or results opens the original training
-sandbox with all skills and its previous development controls.
+returns to Haven for profiles or restarts in standalone Survival.
 
 ### Survival development controls
 
@@ -194,11 +235,11 @@ on the ground. **I** pauses play and opens the inventory. I or Esc resumes.
 - For development, press Y at the menu and I in training. Cycle category
   and rarity, then use Add or Drop. Equipment and Random allow any category
   and weighted rarity. Clear pack requires confirmation and salvages all
-  non-starter pack items. Training uses level 20. Survival uses the run level.
+  non-starter pack items. Training uses level 20. Profiles use permanent level for gear.
 
 ## Explore the Sunken Vault
 
-Choose **D** or click Sunken Vault. Set a positive seed in the menu for
+Choose Enter Sunken Vault at the gate. Set a positive seed in the menu for
 repeatable rooms or use zero for a random layout. Tab shows the running seed.
 Follow the corridors. The gold ring on the minimap tracks you.
 
@@ -216,7 +257,7 @@ anything you want before leaving. The game keeps only carried items and stacks.
 
 In **I**, select a fresh pack item and choose Protect. One item can be secured.
 Release returns it to the pack at risk. Hover to distinguish owned gear from
-fresh finds. The next vault run brings up to eight retained items into the
+fresh finds. In standalone development mode only, the next vault run brings up to eight retained items into the
 pack. If more remain, select an owned non-starter pack item and use Swap with
 next stored item to cycle through them. Quitting the game clears session storage.
 

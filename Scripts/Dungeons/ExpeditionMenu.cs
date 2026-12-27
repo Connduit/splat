@@ -4,7 +4,9 @@ using System.Linq;
 
 public partial class SurvivalMode
 {
-    private static readonly SessionVault Vault = new();
+    private static readonly SessionVault SandboxVault = new();
+    private readonly SessionVault _instance = new();
+    private SessionVault Vault => Game == null ? SandboxVault : _instance;
     private Exploration? _trip;
     private int _selectedSeed;
     private int _teleport;
@@ -53,9 +55,13 @@ public partial class SurvivalMode
             string.Join("\n", items.Select(i => $"{i.Quality} {i.Definition.Name}").Chunk(4)
                 .Select(row => string.Join("   /   ", row)));
         Text($"Extracted {result.Extracted.Count}    {Names(result.Extracted)}\nProtected {result.Protected.Count}    {Names(result.Protected)}\nLost {result.Lost.Count}    {Names(result.Lost)}", 14);
-        Text($"Kept {result.Gold} gold and {result.Iron} iron   •   Lost {result.LostGold} gold and {result.LostIron} iron\nSession vault   •   {Vault.Count} items   {Vault.Gold} gold   {Vault.Iron} iron", 16);
-        Button("Enter    New random vault", () => Explore(0));
-        Button("Esc    Dungeon selection", () => NewRun(false));
+        Text($"Kept {result.Gold} gold and {result.Iron} iron   •   Lost {result.LostGold} gold and {result.LostIron} iron", 16);
+        if (Game != null) Commit(result);
+        else
+        {
+            Button("Enter    New random vault", () => Explore(0));
+            Button("Esc    Dungeon selection", () => NewRun(false));
+        }
         _hud.Text = "";
         _inspect.GetParent<Control>().Hide();
         _crypt.Hide();

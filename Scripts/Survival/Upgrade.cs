@@ -17,6 +17,7 @@ public sealed record Upgrade(string Id, string Name, string Description, Upgrade
     {
         var items = new List<Upgrade>
         {
+            new("vigor", "Vigor", "+6 Vitality for this run", UpgradeCategory.Stat, 6),
             new("life", "Iron heart", "+50 maximum HP and heal 50", UpgradeCategory.Stat, 50),
             new("move", "Fleet feet", "+8% movement speed", UpgradeCategory.Stat, .08f),
             new("power", "Might", "+15% damage to attacks and skills", UpgradeCategory.Stat, .15f),
@@ -49,6 +50,7 @@ public sealed record Upgrade(string Id, string Name, string Description, Upgrade
 
 public sealed class RunUpgrades
 {
+    internal Loadout? Gear { get; set; }
     private readonly Random _random;
     private readonly Combatant _body;
     private readonly SkillLoadout _slots;
@@ -85,6 +87,7 @@ public sealed class RunUpgrades
 
     public bool Eligible(Upgrade item)
     {
+        if (item.Id == "vigor" && Gear?.Character == null) return false;
         if (Stacks(item) >= item.Limit ||
             item.Prerequisite != null && !_stacks.ContainsKey(item.Prerequisite) ||
             item.Excludes != null && _stacks.ContainsKey(item.Excludes)) return false;
@@ -126,6 +129,7 @@ public sealed class RunUpgrades
         Stat Increase(Stat stat) => stat with { Added = stat.Added + value };
         switch (item.Id)
         {
+            case "vigor": Gear!.Boost(new(GearStat.Vitality, (int)value)); break;
             case "life":
                 _body.UpdateStats(stats with { MaxHealth = stats.MaxHealth.Value + value });
                 _body.Heal((int)value);

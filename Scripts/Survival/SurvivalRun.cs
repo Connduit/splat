@@ -7,7 +7,7 @@ public enum RunState { Preparing, Active, UpgradeSelection, Victory, Defeat, Com
 public sealed class SurvivalRun
 {
     public DungeonDefinition Definition { get; }
-    public Guid Id { get; } = Guid.NewGuid();
+    public Guid Id { get; }
     public int Seed { get; }
     public RunState State { get; private set; } = RunState.Preparing;
     public RunState? Outcome { get; private set; }
@@ -29,8 +29,9 @@ public sealed class SurvivalRun
     private readonly SkillDefinition?[] _initialSkills;
     private float _healing;
 
-    public SurvivalRun(int seed, Combatant body, SkillLoadout slots, EnemyDefinition common, DungeonDefinition? definition = null)
+    public SurvivalRun(int seed, Combatant body, SkillLoadout slots, EnemyDefinition common, DungeonDefinition? definition = null, Guid? runId = null)
     {
+        Id = runId ?? Guid.NewGuid();
         Seed = seed;
         Definition = definition ?? DungeonDefinition.Create(common, DungeonType.Survival);
         _body = body;
@@ -39,6 +40,8 @@ public sealed class SurvivalRun
         _initialSkills = new SkillDefinition?[slots.Count];
         for (int i = 0; i < slots.Count; i++) _initialSkills[i] = slots[i]?.Definition;
         Director = new(seed, common);
+        if (Definition.Type == DungeonType.Survival && Definition.Difficulty != 1)
+            Director.Guardian = Director.Guardian with { Damage = (int)(Director.Guardian.Damage * Definition.Difficulty) };
         Upgrades = new(seed, body, slots, Drops);
     }
 

@@ -60,6 +60,7 @@ public sealed partial class Loadout
     public IReadOnlyList<Item> Secure => _secure.AsReadOnly();
     public bool Owned(Item item) => item.Starter || _owned.Contains(item);
     public int RiskCount => Carried().Count(i => !Owned(i));
+    internal IEnumerable<Item> Items() => Carried();
     private IEnumerable<Item> Carried() => _bag.OfType<Item>().Concat(_worn.Values);
 
     internal void Begin(int slots)
@@ -120,6 +121,7 @@ public sealed partial class Loadout
             success ? Gold : 0, success ? Iron : 0, success ? 0 : Gold, success ? 0 : Iron);
         _closed = true;
         Array.Clear(_bag);
+        _temporary.Clear();
         _owned.Clear();
         _worn.Clear();
         _secure.Clear();

@@ -29,7 +29,7 @@ public sealed class EncounterDirector
     public long GuardianId { get; private set; }
     public bool Slain { get; private set; }
     public bool Won => Slain && Elapsed >= Duration;
-    public EnemyDefinition Guardian { get; init; } = new("Ash King", 76, 1800, 20, 46, 1, 150, EnemyRank.Guardian);
+    public EnemyDefinition Guardian { get; internal set; } = new("Ash King", 76, 1800, 20, 46, 1, 150, EnemyRank.Guardian);
 
     public EncounterDirector(int seed, EnemyDefinition common, IReadOnlyList<Phase>? phases = null, int duration = 600)
     {

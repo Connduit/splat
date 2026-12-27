@@ -1,0 +1,70 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+public sealed record Recipe(int Gold, int Iron, int Increase, int Limit);
+public static class Commerce
+{
+    public static readonly Recipe Temper = new(15, 3, 2, 3);
+    public static readonly string[] Stock = ["sword", "dagger", "shield", "boots", "ring", "amulet"];
+    public static int Price(ItemDefinition d) => 20 + d.Base.Value;
+    public static int Offer(Item i) => Price(i.Definition) / 3 + 3 * (int)i.Quality + i.Upgrade * 2;
+}
+
+public sealed partial class Loadout
+{
+    public Hero? Character { get; internal set; }
+    private readonly List<Bonus> _temporary = new();
+    public GearBonuses Bonuses() => new(_worn.Values, Character, _temporary);
+    public void Boost(Bonus bonus)
+    {
+        if (!InDungeon || _closed) return;
+        _temporary.Add(bonus);
+        Refresh();
+    }
+
+    public bool Transfer(int index, Loadout destination, int slot)
+    {
+        if (InDungeon || destination.InDungeon || _closed || destination._closed ||
+            At(index) is not { Starter: false } item || item.Owner != this ||
+            (uint)slot >= destination.Capacity || destination.At(slot) is { Starter: true }) return false;
+        var previous = destination.At(slot);
+        _bag[index] = previous;
+        destination._bag[slot] = item;
+        item.Owner = destination;
+        if (previous != null) previous.Owner = this;
+        return true;
+    }
+
+    public bool Buy(string id)
+    {
+        if (InDungeon || !Commerce.Stock.Contains(id) || Free < 0) return false;
+        var d = ItemCatalog.Items.Single(i => i.Id == id);
+        int cost = Commerce.Price(d);
+        if (Gold < cost || !Add(ItemGenerator.Fixed(d))) return false;
+        Gold -= cost;
+        return true;
+    }
+
+    public bool Sell(int index, Item item)
+    {
+        if (InDungeon || item.Starter || At(index) != item) return false;
+        _bag[index] = null;
+        Gold += Commerce.Offer(item);
+        item.Salvaged = true;
+        item.Owner = null;
+        return true;
+    }
+
+    public bool UpgradeItem(int index, Item item)
+    {
+        var recipe = Commerce.Temper;
+        if (InDungeon || item.Starter || At(index) != item || item.Upgrade >= recipe.Limit ||
+            Iron < recipe.Iron || Gold < recipe.Gold) return false;
+        item.Base = item.Base with { Value = item.Base.Value + recipe.Increase };
+        item.Upgrade++;
+        Gold -= recipe.Gold;
+        Iron -= recipe.Iron;
+        return true;
+    }
+}

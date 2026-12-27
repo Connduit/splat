@@ -10,7 +10,7 @@ Start single-player and leave room for future cooperation.
 Long-term character building includes permanent progression, temporary run
 upgrades, flexible classes and specializations, main-hand and offhand gear,
 randomized items, skill customization and crafting. Extraction protects loot.
-The exploration prototype applies these rules within the current session.
+Profile runs apply these rules in both dungeon formats.
 
 ## Current prototype
 
@@ -24,12 +24,9 @@ defaults. No final balance, combat controls or encounter rules are implied.
 Mouse-directed basic attacks repeat while held. The sword cleaves, the bow
 fires single-target physical shots and the staff bursts on enemy contact.
 Two-handed weapons reserve the offhand.
-Health reaching zero disables movement and new attacks until debug revival.
-Survival loot lasts for the current run. Dodge currently grants no immunity.
+Health reaching zero ends a profile run. Dodge currently grants no immunity.
 
-Strength, Dexterity, Intelligence, Vitality, Wisdom and Willpower are planned
-primary attributes. No conversion to secondary stats is decided. The current
-player has 300 HP, 25 armor, +4 flat damage, 15% crit chance and double crits.
+Before character and gear bonuses, the player has 300 HP, 25 armor, +4 flat damage, 15% crit chance and double crits.
 Default Hollows have 30 HP and deal 5 physical damage once per second within
 38 units. These values and the mitigation curve are prototype tuning.
 
@@ -58,7 +55,7 @@ Venom trigger ignores poison crits to avoid self-refresh.
 
 The development boost adds 50% damage, 25% cooldown reduction, 25% radius,
 two projectiles, two chain targets and 50% duration where tags permit.
-These are examples for tuning. Permanent unlocks and skill tree rules remain open.
+These are examples for tuning. Advanced skill trees remain open.
 
 ## Survival prototype
 
@@ -66,7 +63,7 @@ A fresh run starts with the sword, Fireball and Chain Lightning. The other
 skills can be acquired within the run. Training keeps the full starting kit.
 Defeat ends the attempt. Victory requires both ten minutes survived and
 the Ash King slain. After ten minutes reinforcements stop. The King is a
-strengthened Hollow with 1,800 HP. No permanent rewards are granted.
+strengthened Hollow with 1,800 HP. Profile victories grant completion rewards.
 
 | Start | Phase | Active cap | Batch / interval | Runners | Elite interval |
 | --- | --- | ---: | --- | ---: | --- |
@@ -98,10 +95,7 @@ With no space, the entire switch fails. Remove the offhand before going unarmed.
 
 All ten slots contribute to a single character. Increasing maximum HP or Mana
 leaves the current amount unchanged. Reducing either maximum clamps the current
-amount. The separate life upgrade still grants its own heal. Primary attributes
-are displayed without derived effects. Salvaging a pack item awards iron.
-Survival resets on restart. The prototype has no permanent inventory,
-consumable effects or crafting recipes.
+amount. The separate life upgrade still grants its own heal. Salvaging a pack item awards iron.
 
 ## Sunken Vault
 
@@ -125,4 +119,41 @@ the pack. Secured items grant no bonuses. Gold, iron and salvage proceeds
 are at risk until extraction. Owned and secured items cannot be salvaged.
 Death or abandonment loses unprotected finds and stacks. Extraction and
 completion keep all carried finds. Run levels, upgrades and skills reset.
-Session ownership does not cross into Survival or training.
+Development sandbox runs are isolated from profiles.
+
+## Permanent progression
+
+Wayfarers start at level 1 with one base point in each attribute, Fireball,
+Chain Lightning, three starter weapons, 80 gold and six iron. Gear and
+allocation contribute to the same totals. Temporary Vigor gives six Vitality.
+
+| Per point | Effect |
+| --- | --- |
+| Strength | +1% physical damage |
+| Dexterity | +1% attack speed |
+| Intelligence | +1% elemental damage |
+| Vitality | +5 HP |
+| Wisdom | +3 mana |
+| Willpower | +1 mana per second |
+
+Permanent XP is separate from orb XP. Early extraction gives 100 plus one
+per kill up to 100 kills. Completing either format gives 200 plus the same
+kill bonus. Veteran doubles enemy contact damage and successful XP. Death
+gives one XP per kill up to 25. Abandonment gives zero. Each level requires
+100 + 40 × (level − 1) XP. Carry excess through multiple levels until the
+provisional cap of 30, then discard it. Each level grants three attribute
+points and one passive point. Gear requirements use permanent level.
+
+Whirlwind, Blade Orbit, Frost Nova and Healing Aura unlock at levels 2–5
+respectively. Assign skills to compatible manual or automatic slots in
+Haven. Run-only learning never changes these choices. Nine one-point
+passives form three branches. Edge leads to Tempo then Focus. Spark opens
+Flood and Impact. Heart opens Steel and Stride. Refunds are currently free.
+
+The merchant sells unlimited fixed common gear for 20 gold plus its base
+value. Sale value is one third of list price rounded down plus three per
+rarity above Common and two per temper rank. The forge increases an item's
+rolled base by two per rank for 15 gold and three iron, up to three times.
+Affixes and item identity survive tempering. The pack and stash default
+to 20 slots each. Gold and iron use shared balances. Starter weapons
+cannot be sold, stored, tempered or salvaged.

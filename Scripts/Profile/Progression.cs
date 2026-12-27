@@ -1,0 +1,125 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text.Json.Serialization;
+using static GearStat;
+
+public sealed record Passive(string Id, string Name, string Description, Bonus Bonus, string? Requires = null, int Cost = 1);
+
+public sealed record LevelRules(int Cap = 30, int First = 100, int Growth = 40, int Attributes = 3, int Passives = 1)
+{
+    public int Required(int level) => First + (level - 1) * Growth;
+    public int Reward(ExitReason reason, int kills, bool hard) => reason switch
+    {
+        ExitReason.Completed => (200 + Math.Clamp(kills, 0, 100)) * (hard ? 2 : 1),
+        ExitReason.Extracted => (100 + Math.Clamp(kills, 0, 100)) * (hard ? 2 : 1),
+        ExitReason.Death => Math.Clamp(kills, 0, 25),
+        _ => 0
+    };
+}
+
+public sealed class Hero
+{
+    public static readonly LevelRules Rules = new();
+    public static readonly GearStat[] Primary = [Strength, Dexterity, Intelligence, Vitality, Wisdom, Willpower];
+    public static readonly Passive[] Tree =
+    [
+        new("edge", "Edge", "+12% physical damage", new(PhysicalDamage, 12)),
+        new("tempo", "Tempo", "+8% attack speed", new(AttackSpeed, 8), "edge"),
+        new("focus", "Focus", "+5% critical chance", new(CritChance, 5), "tempo"),
+        new("spark", "Spark", "+12% elemental damage", new(ElementalDamage, 12)),
+        new("flood", "Flood", "+3 mana per second", new(ManaRegen, 3), "spark"),
+        new("impact", "Impact", "+15% area skill damage", new(AreaDamage, 15), "spark"),
+        new("heart", "Heart", "+40 health", new(Health, 40)),
+        new("steel", "Steel", "+20 armor", new(Armor, 20), "heart"),
+        new("stride", "Stride", "+7% move speed", new(Speed, 7), "heart")
+    ];
+    public static int UnlockAt(string id) => id switch
+    {
+        "fireball" or "lightning" => 1, "whirlwind" => 2, "orbit" => 3, "nova" => 4, "aura" => 5,
+        _ => int.MaxValue
+    };
+
+    [JsonRequired] public Guid Id { get; init; } = Guid.NewGuid();
+    [JsonRequired] public string Name { get; init; } = "Aster";
+    [JsonRequired] public string Archetype { get; init; } = "Wayfarer";
+    [JsonRequired] public int Level { get; set; } = 1;
+    [JsonRequired] public int Experience { get; set; }
+    [JsonRequired] public int AttributePoints { get; set; }
+    [JsonRequired] public int PassivePoints { get; set; }
+    [JsonRequired] public Dictionary<GearStat, int> Allocated { get; init; } = new();
+    [JsonRequired] public HashSet<string> Learned { get; init; } = new();
+    [JsonRequired] public HashSet<string> Unlocked { get; init; } = ["fireball", "lightning"];
+    [JsonRequired] public int Manual { get; init; } = 4;
+    [JsonRequired] public string?[] Skills { get; init; } = ["fireball", null, null, null, "lightning", null, null, null];
+
+    public void Grant(int amount)
+    {
+        if (amount <= 0) return;
+        long total = (long)Experience + amount;
+        while (Level < Rules.Cap && total >= Rules.Required(Level))
+        {
+            total -= Rules.Required(Level++);
+            AttributePoints += Rules.Attributes;
+            PassivePoints += Rules.Passives;
+        }
+        Experience = Level == Rules.Cap ? 0 : (int)total;
+        foreach (var skill in SkillCatalog.All)
+            if (UnlockAt(skill.Id) <= Level) Unlocked.Add(skill.Id);
+    }
+
+    public bool Allocate(GearStat stat)
+    {
+        if (AttributePoints <= 0 || !Primary.Contains(stat)) return false;
+        Allocated[stat] = Allocated.GetValueOrDefault(stat) + 1;
+        AttributePoints--;
+        return true;
+    }
+
+    public bool Learn(Passive node)
+    {
+        if (!Tree.Contains(node) || PassivePoints < node.Cost ||
+            (node.Requires != null && !Learned.Contains(node.Requires)) || !Learned.Add(node.Id)) return false;
+        PassivePoints -= node.Cost;
+        return true;
+    }
+
+    public void Refund()
+    {
+        AttributePoints += Allocated.Values.Sum();
+        PassivePoints += Tree.Where(p => Learned.Contains(p.Id)).Sum(p => p.Cost);
+        Allocated.Clear();
+        Learned.Clear();
+    }
+
+    public bool Assign(int index, string? id)
+    {
+        if ((uint)index >= Skills.Length) return false;
+        if (id != null)
+        {
+            var def = SkillCatalog.All.FirstOrDefault(s => s.Id == id);
+            if (def == null || !Unlocked.Contains(id) || (index < Manual) != (def.Activation == Activation.Manual))
+                return false;
+            int previous = Array.IndexOf(Skills, id);
+            if (previous >= 0) Skills[previous] = Skills[index];
+        }
+        Skills[index] = id;
+        return true;
+    }
+
+    public SkillLoadout CreateSlots()
+    {
+        var slots = new SkillLoadout(Manual, Skills.Length - Manual);
+        for (int i = 0; i < slots.Count; i++) slots.Equip(i, null);
+        for (int i = 0; i < slots.Count; i++)
+            if (Skills[i] is { } id) slots.Equip(i, SkillCatalog.All.Single(s => s.Id == id));
+        return slots;
+    }
+
+    public IEnumerable<Bonus> Bonuses()
+    {
+        foreach (var stat in Primary) yield return new(stat, 1 + Allocated.GetValueOrDefault(stat));
+        foreach (var node in Tree)
+            if (Learned.Contains(node.Id)) yield return node.Bonus;
+    }
+}

@@ -9,11 +9,21 @@ public sealed class GearBonuses
     public int this[GearStat stat] => _values[(int)stat];
     public float Percent(GearStat stat) => this[stat] * .01f;
 
-    public GearBonuses(IEnumerable<Item> items)
+    public GearBonuses(IEnumerable<Item> items, Hero? hero = null, IEnumerable<Bonus>? temporary = null)
     {
         foreach (var item in items)
             foreach (var bonus in item.Bonuses())
                 if (bonus.Stat != WeaponDamage) _values[(int)bonus.Stat] += bonus.Value;
+        if (hero == null) return;
+        foreach (var bonus in hero.Bonuses()) _values[(int)bonus.Stat] += bonus.Value;
+        if (temporary != null)
+            foreach (var bonus in temporary) _values[(int)bonus.Stat] += bonus.Value;
+        _values[(int)PhysicalDamage] += this[Strength];
+        _values[(int)AttackSpeed] += this[Dexterity];
+        _values[(int)ElementalDamage] += this[Intelligence];
+        _values[(int)Health] += this[Vitality] * 5;
+        _values[(int)Mana] += this[Wisdom] * 3;
+        _values[(int)ManaRegen] += this[Willpower];
     }
 
     public float DamageBonus(DamageType type) => type switch

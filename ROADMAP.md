@@ -10,6 +10,7 @@
 | 5 | Implemented and playtested | Survival, encounter phases, XP pickups, run upgrades and results |
 | 6 | Implemented and playtested | Run equipment, weighted affixes, drops, inventory and salvage |
 | 7 | Implemented and playtested | Sunken Vault, connected rooms, pressure, extraction, secure gear and session rewards |
+| 8 | Implemented and playtested | Persistent profiles, Haven, permanent progression, stash, trade and tempering |
 
 ## Milestone 2 evidence
 
@@ -128,8 +129,30 @@ restart and temporary cleanup. It teleports between rooms and deals lethal
 combat hits to verify all five goals without the objective shortcut.
 All seven regression scenes passed. Windows and disk persistence are untested.
 
+## Milestone 8 evidence
+
+Linux cloud desktop, Godot 4.5.1 .NET debug, isolated playtest slot. Created
+Aster, walked to the merchant, bought and sold gear, tempered a Signet from
+2% to 4% crit, salvaged a dagger, deposited and withdrew the Signet and
+equipped it. Entered seed 548210083 through Haven, cleared eight enemies,
+chose temporary Vigor, extracted an Ash Bow and three gold, then returned
+with 108 permanent XP. Health reset from 335 to 305. Spent Strength and
+Vitality points, learned Heart, assigned Whirlwind and stashed the bow.
+
+Exited and reopened Splat. Continue restored the bow, level, currency,
+ring and 350 maximum health. Cast Whirlwind in a new dungeon. Teleport
+and simulated death checks retained secured rare Treads and lost an
+unprotected rare Silk Coat in separate runs. Entered Survival and checked
+its defeat result. Restored a valid backup through the menu.
+
+All eight regression scenes passed. ProfileTest separately checks corrupt
+JSON, missing content, backup recovery, migration, identity and roll
+preservation, transaction failures, interruption, duplicate settlement,
+overflow, cap and refunds. Windows, power loss during file replacement and
+a full persistent Survival victory remain unverified.
+
 ## Proposed next step
 
-Build a small hub and versioned character stash. Start with an atomic
-save and reload of retained equipment, gold and iron, including duplicate
-run-result protection and recovery from an interrupted write.
+Add a telegraphed elite attack with a visible windup, dodge window and
+recovery. Use the existing Warden encounter to test readability and
+balance with both fresh and progressed characters.

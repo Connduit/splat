@@ -19,7 +19,7 @@ public enum GearStat
 {
     Health, Speed, PhysicalDamage, ElementalDamage, AttackSpeed, CritChance, CritMultiplier,
     Armor, Resistance, Strength, Dexterity, Intelligence, Vitality, Wisdom, Willpower,
-    Mana, ManaRegen, Cooldown, Area, WeaponDamage
+    Mana, ManaRegen, Cooldown, Area, WeaponDamage, AreaDamage
 }
 [Flags]
 public enum AffixKind { Prefix = 1, Suffix = 2 }
@@ -31,7 +31,7 @@ public readonly record struct Bonus(GearStat Stat, int Value)
     {
         bool percent = Stat is GearStat.Speed or GearStat.PhysicalDamage or GearStat.ElementalDamage
             or GearStat.AttackSpeed or GearStat.CritChance or GearStat.CritMultiplier
-            or GearStat.Resistance or GearStat.Cooldown or GearStat.Area;
+            or GearStat.Resistance or GearStat.Cooldown or GearStat.Area or GearStat.AreaDamage;
         return $"+{Value}{(percent ? "%" : "")} {Stat}";
     }
 }
@@ -51,11 +51,12 @@ public readonly record struct GearRoll(Affix Definition, int Tier, int Minimum, 
 
 public sealed class Item
 {
-    public Guid Id { get; } = Guid.NewGuid();
+    public Guid Id { get; internal init; } = Guid.NewGuid();
     public ItemDefinition Definition { get; }
     public int Level { get; }
     public Quality Quality { get; }
-    public Bonus Base { get; }
+    public Bonus Base { get; internal set; }
+    public int Upgrade { get; internal set; }
     public IReadOnlyList<GearRoll> Rolls { get; }
     public bool Starter { get; }
     public bool Salvaged { get; internal set; }

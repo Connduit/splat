@@ -22,17 +22,18 @@ public partial class EnemyArena : Node2D
     private int _upgradeCount = -1;
 
     public Exploration? Expedition { get; private set; }
-    public void PrepareRun(int seed, DungeonDefinition? definition = null, SessionVault? vault = null)
+    public void PrepareRun(int seed, DungeonDefinition? definition = null, SessionVault? vault = null, System.Guid? runId = null)
     {
         Spawner.Seed(seed);
         Loot = new(seed ^ 0x2849);
-        _player.Gear.Level = 1;
+        _player.Gear.Level = _player.Gear.Character?.Level ?? 1;
         Skills.Training = false;
         var slots = Skills.Slots;
         for (int i = 0; i < slots.Count; i++)
-            if (slots[i]?.Definition != SkillCatalog.Fireball && slots[i]?.Definition != SkillCatalog.Lightning)
+            if (_player.Gear.Character == null && slots[i]?.Definition != SkillCatalog.Fireball && slots[i]?.Definition != SkillCatalog.Lightning)
                 slots.Equip(i, null);
-        Run = new(seed, _player.Body, slots, Hollow, definition);
+        Run = new(seed, _player.Body, slots, Hollow, definition, runId);
+        Run.Upgrades.Gear = _player.Gear;
         Loot.Tables[EnemyRank.Common] = Run.Definition.Rewards;
         if (GetParent<Crypt>().Bounds.Layout is { } map)
         {
@@ -98,13 +99,20 @@ public partial class EnemyArena : Node2D
         YSortEnabled = true;
         var hud = new CanvasLayer();
         AddChild(hud);
-        Skills = new(Simulation, Combat, _player.Body);
+        Skills = new(Simulation, Combat, _player.Body, _player.Gear.Character?.CreateSlots());
         _player.Gear.Level = 20;
-        _player.Gear.Changed += gear =>
+        void UpdateGear(GearBonuses gear)
         {
             _player.Body.SetGear(gear);
             Skills.Mana.Resize(SkillSystem.BaseMana + gear[GearStat.Mana]);
-        };
+        }
+        _player.Gear.Changed += UpdateGear;
+        if (_player.Gear.Character != null)
+        {
+            UpdateGear(_player.Gear.Bonuses());
+            _player.Body.Restore();
+            Skills.Mana.Recover(Skills.Mana.Maximum);
+        }
         Combat.HitResolved += (hit, _) =>
         {
             if (!hit.Killed || !Simulation.TryGet(hit.Target, out var enemy)) return;
@@ -187,7 +195,7 @@ public partial class EnemyArena : Node2D
         Loot.Sweep(target, _player.Gear);
         Expedition?.Step((float)delta);
         Run?.AfterCombat(target, (float)delta);
-        _player.Gear.Level = Run?.Level ?? 20;
+        _player.Gear.Level = _player.Gear.Character?.Level ?? Run?.Level ?? 20;
         SimulationMs = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
     }
 

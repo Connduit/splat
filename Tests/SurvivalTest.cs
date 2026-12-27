@@ -43,6 +43,15 @@ public partial class SurvivalTest : Node
                 case 1:
                     Check(run.State == RunState.Active && !GetTree().Paused, "start");
                     arena.Skills.Automatic = false;
+                    var player = _mode.GetNode<Player>("Crypt/Player");
+                    var shield = ItemGenerator.Fixed(ItemCatalog.Items.Single(d => d.Id == "shield"));
+                    Check(arena.Loot.Place(shield, player.Position), "run drop");
+                    Press(Key.F);
+                    Check(player.Gear.At(2) == shield && player.Gear.Equip(2, GearSlot.Off), "run pickup");
+                    Press(Key.I);
+                    Press(Key.N);
+                    Check(GetTree().Paused && _mode.Run == run, "inventory blocks restart");
+                    Press(Key.I);
                     Press(Key.O);
                     _pausedAt = run.Director.Elapsed;
                     Check(run.Pending == 2 && run.Level == 3 && run.Experience == 25, "overflow");
@@ -62,6 +71,8 @@ public partial class SurvivalTest : Node
                     Press(Key.N);
                     break;
                 case 10:
+                    Check(_mode.GetNode<Player>("Crypt/Player").Gear.Worn(GearSlot.Off) == null &&
+                        arena.Loot.Drops.Length == 0, "reset run equipment");
                     Check(_old.State == RunState.Completed && _old.Id != run.Id && run.Level == 1 &&
                         run.Upgrades.History.Count == 0 && run.Drops.Active.Count == 0 &&
                         arena.Combat.Shots.Count == 0 && arena.Skills.Mana.Current == 100 &&

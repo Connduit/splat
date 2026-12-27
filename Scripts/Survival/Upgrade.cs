@@ -122,7 +122,7 @@ public sealed class RunUpgrades
     {
         if (!Eligible(item)) return false;
         float value = item.Value;
-        var stats = _body.Stats;
+        var stats = _body.BaseStats;
         Stat Increase(Stat stat) => stat with { Added = stat.Added + value };
         switch (item.Id)
         {

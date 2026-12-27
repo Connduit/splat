@@ -10,6 +10,7 @@ godot --headless --import
 godot --headless --fixed-fps 60 Tests/MovementTest.tscn
 godot --headless --fixed-fps 60 Tests/CombatTest.tscn
 godot --headless --fixed-fps 60 Tests/SurvivalTest.tscn
+godot --headless --fixed-fps 60 Tests/ItemTest.tscn
 godot
 ```
 
@@ -45,7 +46,7 @@ sandbox with all skills and its previous development controls.
 | C / P | Clear enemies and attacks / freeze enemies and the director clock |
 | H / M | Restore health / Mana |
 
-F and K/L/U are training-only. The director handles waves during Survival.
+Shift+F and K/L/U are training-only. The director handles waves during Survival.
 P leaves player actions and XP collection enabled. Level-up pauses the entire
 arena. Clearing the King with C does not count as defeating him.
 
@@ -109,7 +110,7 @@ Tune the Enemies node in Crypt.tscn before launch. Defaults are 90 speed,
 | 1 / 2 / 3 / 4 / 5 | Add 50 / 100 / 200 / 500 / 1,000 up to the cap |
 | C | Clear and turn continuous spawning off |
 | P | Freeze or resume enemies and their timer while retaining player control |
-| F | Toggle continuous spawning, initially 10 per second when enabled |
+| Shift+F | Toggle continuous spawning, initially 10 per second when enabled |
 | G | Toggle grid lines |
 
 Try 50, move around a pillar, pause and walk away, then resume. Clear and
@@ -164,7 +165,7 @@ or no missing HP on the last check.
 | U | Toggle compatible boosts on the selected skill, marked + |
 | M | Restore Mana |
 | T | Toggle new automatic casts |
-| I | Toggle Venom, poison on eligible player critical hits |
+| Shift+I | Toggle Venom, poison on eligible player critical hits |
 | C | Also clear timed skills, statuses and cooldowns. Use H and M to refill |
 
 For example, press J twice, then K to move Fireball to V. Press U and V
@@ -176,3 +177,20 @@ Run the skill checks with the same Godot .NET binary as above.
 ```sh
 godot --headless --fixed-fps 60 Tests/SkillTest.tscn
 ```
+
+## Equipment and loot
+
+Press **F** to pick up the nearest visible equipment within 96 world units.
+Gold and iron collect automatically in that radius. A full pack leaves gear
+on the ground. **I** pauses play and opens the inventory. I or Esc resumes.
+
+- Hover for details. Click a pack item and then an equipment slot to equip,
+  or a second pack slot to move or swap. Click the same item to cancel.
+- Click worn gear with nothing selected to unequip. Q/E/R switch back to
+  the protected starters. Leave a spare slot when stowing an offhand.
+- Sort by rarity and name. Cycle Show to set the minimum ground rarity.
+  Select a non-starter pack item and confirm salvage to turn it into iron.
+- For development, press Y at the menu and I in training. Cycle category
+  and rarity, then use Add or Drop. Equipment and Random allow any category
+  and weighted rarity. Clear pack requires confirmation and salvages all
+  non-starter pack items. Training uses level 20. Survival uses the run level.

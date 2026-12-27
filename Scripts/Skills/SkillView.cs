@@ -39,7 +39,7 @@ public partial class SkillView : Node2D
             case Key.L: slots.Equip(_selected, null); break;
             case Key.M: _skills.Mana.SetCurrent(_skills.Mana.Maximum); break;
             case Key.T: _skills.Automatic = !_skills.Automatic; break;
-            case Key.I: _skills.Venom = !_skills.Venom; break;
+            case Key.I when key.ShiftPressed: _skills.Venom = !_skills.Venom; break;
             case Key.U:
                 if (slots[_selected] is { } skill)
                     skill.Modify(skill.Modifiers == default ? new(.5f, .25f, .25f, 2, 2, .5f) : default);
@@ -75,7 +75,7 @@ public partial class SkillView : Node2D
         }
         text.AppendLine(slots[_selected]?.Definition.Description ?? "Empty slot");
         text.AppendLine(_skills.Training ? "J select   K cycle   L remove   U boost" : "J inspect skill    •    Learn by leveling up");
-        text.Append($"T auto {(_skills.Automatic ? "on" : "off")}   I venom {(_skills.Venom ? "on" : "off")}   Last  {_skills.LastCast}");
+        text.Append($"T auto {(_skills.Automatic ? "on" : "off")}   Shift+I venom {(_skills.Venom ? "on" : "off")}   Last  {_skills.LastCast}");
         _label.Text = text.ToString();
     }
 

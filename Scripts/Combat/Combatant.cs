@@ -32,6 +32,8 @@ public readonly record struct Hit(long Source, long Target, DamageType Type, int
 public sealed class Combatant
 {
     public long Id { get; }
+    public CharacterStats BaseStats { get; private set; }
+    public GearBonuses Gear { get; private set; } = GearBonuses.Empty;
     public CharacterStats Stats { get; private set; }
     private readonly ResourcePool _health;
     public float SpeedFactor { get; internal set; } = 1;
@@ -43,14 +45,21 @@ public sealed class Combatant
     public Combatant(long id, CharacterStats stats)
     {
         Id = id;
-        Stats = stats;
+        BaseStats = Stats = stats;
         _health = new(Math.Max(1, (int)stats.MaxHealth.Value));
+    }
+
+    public void SetGear(GearBonuses gear)
+    {
+        Gear = gear;
+        UpdateStats(BaseStats);
     }
 
     public void UpdateStats(CharacterStats stats)
     {
-        Stats = stats;
-        _health.Resize(Math.Max(1, (int)stats.MaxHealth.Value));
+        BaseStats = stats;
+        Stats = Gear.Apply(stats);
+        _health.Resize(Math.Max(1, (int)Stats.MaxHealth.Value));
     }
 
     public void Heal(int amount)
@@ -61,7 +70,8 @@ public sealed class Combatant
     public void Restore() => _health.Reset(Maximum);
 
     public Damage Attack(DamageType type, int weaponRoll = 0) =>
-        new(Id, type, Stats.Damage with { Base = Stats.Damage.Base + weaponRoll },
+        new(Id, type, Stats.Damage with { Base = Stats.Damage.Base + weaponRoll,
+            Added = Stats.Damage.Added + Gear.DamageBonus(type) },
             Stats.CritChance.Value, Stats.CritMultiplier.Value);
 
     public Hit? Receive(Damage damage, float roll)

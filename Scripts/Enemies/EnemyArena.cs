@@ -16,6 +16,7 @@ public partial class EnemyArena : Node2D
     [Export] public float AttackRange { get; set; } = 38;
     [Export] public float AttackRate { get; set; } = 1;
     [Export] public float FeedbackSeconds { get; set; } = .38f;
+    public WorldLoot Loot { get; private set; } = new(System.Random.Shared.Next());
     public SurvivalRun? Run { get; private set; }
     private Weapon? _original, _enhanced;
     private int _upgradeCount = -1;
@@ -23,20 +24,18 @@ public partial class EnemyArena : Node2D
     public void PrepareRun(int seed)
     {
         Spawner.Seed(seed);
+        Loot = new(seed ^ 0x2849);
+        _player.Gear.Level = 1;
         Skills.Training = false;
         var slots = Skills.Slots;
         for (int i = 0; i < slots.Count; i++)
             if (slots[i]?.Definition != SkillCatalog.Fireball && slots[i]?.Definition != SkillCatalog.Lightning)
                 slots.Equip(i, null);
         Run = new(seed, _player.Body, slots, Hollow);
-        Combat.HitResolved += (hit, _) =>
-        {
-            if (hit.Killed && Simulation.TryGet(hit.Target, out var enemy)) Run.Kill(enemy);
-        };
         AddChild(new PickupView { Drops = Run.Drops, ZIndex = 1 });
     }
 
-    private Weapon Equipped()
+    internal Weapon Equipped()
     {
         var weapon = _player.Gear.Main;
         if (Run == null) return weapon;
@@ -89,6 +88,22 @@ public partial class EnemyArena : Node2D
         var hud = new CanvasLayer();
         AddChild(hud);
         Skills = new(Simulation, Combat, _player.Body);
+        _player.Gear.Level = 20;
+        _player.Gear.Changed += gear =>
+        {
+            _player.Body.SetGear(gear);
+            Skills.Mana.Resize(SkillSystem.BaseMana + gear[GearStat.Mana]);
+        };
+        Combat.HitResolved += (hit, _) =>
+        {
+            if (!hit.Killed || !Simulation.TryGet(hit.Target, out var enemy)) return;
+            Run?.Kill(enemy);
+            Loot.Reward(enemy.Type.Rank, enemy.Position, Run?.Level ?? 20);
+        };
+        var hint = new Label { Position = new(20, 645) };
+        hud.AddChild(hint);
+        AddChild(new LootView { Arena = this, Player = _player, Hint = hint, ZIndex = 2 });
+        AddChild(new InventoryView { Arena = this, Player = _player });
         Skills.Ring += feedback.Ring;
         var skillView = new SkillView();
         skillView.Bind(Skills, hud);
@@ -108,9 +123,9 @@ public partial class EnemyArena : Node2D
         if (input is not InputEventKey { Pressed: true, Echo: false } key) return;
         switch (key.Keycode)
         {
-            case Key.Q: _player.Gear.Equip(Weapon.Sword); break;
-            case Key.E: _player.Gear.Equip(Weapon.Bow); break;
-            case Key.R: _player.Gear.Equip(Weapon.Staff); break;
+            case Key.Q: _player.Gear.Switch(Weapon.Sword); break;
+            case Key.E: _player.Gear.Switch(Weapon.Bow); break;
+            case Key.R: _player.Gear.Switch(Weapon.Staff); break;
             case Key.H: _player.Body.Restore(); break;
             case Key.N when Run == null:
                 GetTree().ChangeSceneToFile("res://Scenes/Survival.tscn");
@@ -122,6 +137,7 @@ public partial class EnemyArena : Node2D
                 Simulation.Clear();
                 break;
             case Key.P: Paused = !Paused; break;
+            case Key.F when !key.ShiftPressed: Loot.Pickup(_player.Position, _player.Gear); break;
             case Key.F when Run == null: Spawner.Continuous = !Spawner.Continuous; break;
             case Key.G:
                 _grid = !_grid;
@@ -156,6 +172,8 @@ public partial class EnemyArena : Node2D
         Combat.Step(new(target, _player.Facing, _player.Attacking), Equipped(), (float)delta, !Paused);
         Skills.Triggers.Flush((float)delta);
         Run?.AfterCombat(target, (float)delta);
+        _player.Gear.Level = Run?.Level ?? 20;
+        Loot.Sweep(target, _player.Gear);
         SimulationMs = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
     }
 
@@ -190,7 +208,7 @@ public partial class EnemyArena : Node2D
             $"Enemies  {count} / {ActiveLimit}    {(_frames / _elapsed):F0} FPS    {_elapsed * 1000 / _frames:F1} ms/frame\n" +
             $"Sim {SimulationMs:F2} ms    AI {(Paused ? 0 : Simulation.AiMilliseconds):F3} ms    Heap {System.GC.GetTotalMemory(false) / 1048576f:F1} MiB\n" +
             "1–5   +50 / 100 / 200 / 500 / 1000     C  clear\n" +
-            (Run == null ? $"P pause   F auto {(Spawner.Continuous ? "ON" : "OFF")}   G grid   N survival" :
+            (Run == null ? $"P pause   Shift+F auto {(Spawner.Continuous ? "ON" : "OFF")}   G grid   N survival" :
                 $"P enemies {(Paused ? "paused" : "active")}    G grid    Tab upgrades");
         _frames = 0;
         _elapsed = 0;

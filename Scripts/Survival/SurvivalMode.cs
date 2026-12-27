@@ -181,6 +181,7 @@ public partial class SurvivalMode : Node
     public override void _Input(InputEvent input)
     {
         if (input is not InputEventKey { Pressed: true, Echo: false } key) return;
+        if (Run.State == RunState.Active && GetTree().Paused) return;
         if (key.Keycode == Key.N) NewRun(true);
         else if (Run.State == RunState.UpgradeSelection)
             Select(Run.Choices, (int)key.Keycode - (int)Key.Key1);

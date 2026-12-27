@@ -10,7 +10,7 @@ Start single-player and leave room for future cooperation.
 Long-term character building includes permanent progression, temporary run
 upgrades, flexible classes and specializations, main-hand and offhand gear,
 randomized items, skill customization and crafting. Extraction protects loot.
-Death costs unprotected loot. These systems are future work.
+Extraction and death penalties remain future work.
 
 ## Current prototype
 
@@ -23,9 +23,9 @@ defaults. No final balance, combat controls or encounter rules are implied.
 
 Mouse-directed basic attacks repeat while held. The sword cleaves, the bow
 fires single-target physical shots and the staff bursts on enemy contact.
-Two-handed weapons reserve the offhand. No offhand attacks or inventory yet.
+Two-handed weapons reserve the offhand.
 Health reaching zero disables movement and new attacks until debug revival.
-No loot or persistent penalty applies. Dodge currently grants no immunity.
+Loot lasts for the current run. Dodge currently grants no immunity.
 
 Strength, Dexterity, Intelligence, Vitality, Wisdom and Willpower are planned
 primary attributes. No conversion to secondary stats is decided. The current
@@ -84,3 +84,21 @@ Common, rare and epic entries have per-entry weights 10, 6 and 4. Run-only
 upgrades affect stats, pickup range, skills and all equipped weapon types.
 Glass cannon requires Might and excludes Bastion, which requires Stone skin.
 The curve, encounter schedule, cap and values are provisional.
+
+## Equipment prototype
+
+Each run starts with an equipped sword and a bow and staff in the pack.
+These protected weapons preserve the original combat values. Looted swords
+and daggers fit either hand. A second blade contributes 40% of its rolled
+weapon damage, rounded down at each end, to the main attack and contributes
+its full modifiers. The main weapon determines speed and behavior. A shield
+needs a one-handed weapon and a Sword Knot needs a sword. A bow or staff
+uses both hands. Incompatible offhands move to a free slot when switching.
+With no space, the entire switch fails. Remove the offhand before going unarmed.
+
+All ten slots contribute to a single character. Increasing maximum HP or Mana
+leaves the current amount unchanged. Reducing either maximum clamps the current
+amount. The separate life upgrade still grants its own heal. Primary attributes
+are displayed without derived effects. Salvaging a pack item awards iron.
+Everything resets on restart. The prototype has no permanent inventory,
+extraction rules, consumable effects or crafting recipes.

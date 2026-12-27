@@ -1,0 +1,85 @@
+using Godot;
+using System;
+using System.Collections.Generic;
+
+public sealed record LootTable(float Equipment, float Gold, float Iron, int Amount = 1,
+    int LevelBonus = 0, ItemCategory Categories = ItemCategory.Equipment, IReadOnlyList<int>? Weights = null);
+
+public readonly record struct Drop(Vector2 Position, Item? Item, int Gold, int Iron);
+
+public sealed class WorldLoot(int seed)
+{
+    private readonly Random _random = new(seed);
+    private readonly ItemGenerator _generator = new(seed ^ 0x41352);
+    private readonly List<Drop> _drops = new();
+    public ReadOnlySpan<Drop> Drops => System.Runtime.InteropServices.CollectionsMarshal.AsSpan(_drops);
+    public float Radius { get; set; } = 96;
+    public Quality Minimum { get; set; }
+    public Dictionary<EnemyRank, LootTable> Tables { get; } = new()
+    {
+        [EnemyRank.Common] = new(.055f, .35f, .09f),
+        [EnemyRank.Runner] = new(.08f, .4f, .12f),
+        [EnemyRank.Elite] = new(.55f, 1, .6f, 4, 1, Weights: [100, 350, 350, 150, 45, 5]),
+        [EnemyRank.Guardian] = new(1, 1, 1, 20, 3, Weights: [0, 0, 400, 400, 175, 25])
+    };
+
+    public void Reward(EnemyRank rank, Vector2 position, int level)
+    {
+        var table = Tables[rank];
+        if (_random.NextSingle() < table.Equipment &&
+            _generator.Generate(level + table.LevelBonus, table.Categories, weights: table.Weights) is { } item)
+            Place(item, position);
+        int gold = _random.NextSingle() < table.Gold ? table.Amount : 0;
+        int iron = _random.NextSingle() < table.Iron ? table.Amount : 0;
+        if (gold + iron > 0) _drops.Add(new(position, null, gold, iron));
+    }
+
+    public bool Place(Item item, Vector2 position)
+    {
+        if (item.Owner != null || item.Salvaged) return false;
+        item.Owner = this;
+        _drops.Add(new(position, item, 0, 0));
+        return true;
+    }
+
+    private void Remove(int index)
+    {
+        _drops[index] = _drops[^1];
+        _drops.RemoveAt(_drops.Count - 1);
+    }
+
+    public void Sweep(Vector2 position, Loadout gear)
+    {
+        for (int i = _drops.Count - 1; i >= 0; i--)
+        {
+            var drop = _drops[i];
+            if (drop.Item != null || position.DistanceSquaredTo(drop.Position) > Radius * Radius) continue;
+            gear.Collect(drop.Gold, drop.Iron);
+            Remove(i);
+        }
+    }
+
+    public int Nearest(Vector2 position)
+    {
+        float best = Radius * Radius;
+        int index = -1;
+        for (int i = 0; i < _drops.Count; i++)
+        {
+            var drop = _drops[i];
+            if (drop.Item == null || drop.Item.Quality < Minimum) continue;
+            float distance = position.DistanceSquaredTo(drop.Position);
+            if (distance > best) continue;
+            best = distance;
+            index = i;
+        }
+        return index;
+    }
+
+    public bool Pickup(Vector2 position, Loadout gear)
+    {
+        int index = Nearest(position);
+        if (index < 0 || !gear.Store(_drops[index].Item!, this)) return false;
+        Remove(index);
+        return true;
+    }
+}

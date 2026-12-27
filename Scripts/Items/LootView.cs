@@ -1,0 +1,49 @@
+using Godot;
+
+public partial class LootView : Node2D
+{
+    public EnemyArena Arena { get; init; } = null!;
+    public Player Player { get; init; } = null!;
+    public Label Hint { get; init; } = null!;
+    private double _delay;
+
+    public static Color Tint(Item item) => new(ItemCatalog.Qualities[(int)item.Quality].Color);
+
+    public override void _Process(double delta)
+    {
+        _delay -= delta;
+        if (_delay > 0) return;
+        _delay = .08;
+        var loot = Arena.Loot;
+        var gear = Player.Gear;
+        int index = loot.Nearest(Player.Position);
+        string action = index < 0 ? "F  Pick up" : gear.Free < 0 ? "Pack full" :
+            $"F  {loot.Drops[index].Item!.Definition.Name}";
+        Hint.Text = $" I  Inventory    {action} \n {gear.Gold} gold    {gear.Iron} iron";
+        QueueRedraw();
+    }
+
+    public override void _Draw()
+    {
+        var loot = Arena.Loot;
+        var font = ThemeDB.FallbackFont;
+        int labels = 0;
+        foreach (var drop in loot.Drops)
+        {
+            var p = drop.Position;
+            if (drop.Item is not { } item)
+            {
+                DrawCircle(p, 4, drop.Gold > 0 ? Colors.Gold : Colors.Silver);
+                continue;
+            }
+            if (item.Quality < loot.Minimum) continue;
+            var color = Tint(item);
+            DrawCircle(p, 7, Colors.Black);
+            DrawCircle(p, 5, color);
+            if (Player.Position.DistanceSquaredTo(p) > 360 * 360 || labels++ >= 8) continue;
+            var origin = p + new Vector2(-80, -14);
+            DrawRect(new Rect2(origin - new Vector2(0, 16), new Vector2(160, 21)), new Color("101321cf"));
+            DrawString(font, origin, item.Definition.Name, HorizontalAlignment.Center, 160, 15, color);
+        }
+    }
+}

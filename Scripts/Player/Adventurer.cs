@@ -43,7 +43,7 @@ public partial class Adventurer : Node2D
             DrawLine(hand, tip, brass, 3, true);
             DrawCircle(tip, 5, Colors.Cyan);
         }
-        else
+        else if (_weapon.Category != WeaponCategory.Unarmed)
         {
             var blade = new Vector2(side * 12, -24);
             DrawLine(hand, hand + blade, new Color("e2e1dc"), 4, true);

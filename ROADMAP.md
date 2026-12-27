@@ -8,6 +8,7 @@
 | 3 | Implemented and playtested | Shared damage, weapons, projectiles, enemy attacks and defeat |
 | 4 | Implemented and playtested | Manual and automatic skills, Mana, statuses, modifiers and triggers |
 | 5 | Implemented and playtested | Survival, encounter phases, XP pickups, run upgrades and results |
+| 6 | Implemented and playtested | Run equipment, weighted affixes, drops, inventory and salvage |
 
 ## Milestone 2 evidence
 
@@ -79,6 +80,29 @@ Verified the timer alone did not win, then used a debug lethal hit to
 check victory. A normal uninterrupted ten-minute run remains unverified.
 SurvivalTest exercises the timer in both objective orders, seeded choices,
 pickup consolidation, pause, overflow, stale offers and restart isolation.
+
+## Milestone 6 evidence
+
+Linux cloud debug build, Godot 4.5.1 .NET. Manually generated a rare
+buckler, checked its tooltip, equipped and removed it, collected another
+drop, stowed the shield by switching to a bow, checked invalid offhand
+rejection and salvaged one for four iron. Filled the 20-slot pack from
+enemy drops, saw the full warning, equipped two daggers and an epic helmet,
+then entered Survival and chose a level-up. Training controls were absent
+and the pack and materials reset.
+
+During a 1,000-enemy training fight, the HUD showed 14 FPS and 2.70 ms
+simulation at 923 enemies, then 22 FPS and 1.50 ms at 613. Labels can overlap
+in a pile. Headless ItemTest measured 16.62 ms for 1,000 lethal strikes
+with duplicate attempts and guaranteed gear and stack drops, including
+XP and combat callbacks. Scanning 1,000 remaining items for automatic
+collection averaged 0.0184 ms over 600 sweeps. These are individual samples.
+The burst excludes rendering and dead enemy cleanup. Long-run accumulation
+and Windows remain unmeasured.
+
+All six regression scenes passed. ItemTest checks 3,000 seeded pairs,
+eligibility, capacity, ownership, salvage, repeated swaps, skill area and
+cooldown stacking. SurvivalTest also checks pickup, pause and restart isolation.
 
 ## Proposed next step
 

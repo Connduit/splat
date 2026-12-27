@@ -142,3 +142,31 @@ Survival root exposes XP curve, choice count, pickup distances and FixedSeed.
 Nonzero seeds reproduce rolls with identical eligible pools and call order.
 Combat crits and weapon rolls still use Random.Shared, so this is not a
 deterministic replay system.
+
+## Run items
+
+Scripts/Items/ItemCatalog.cs holds immutable definitions, rarity rules and
+affix data. Item instances reference definitions and carry a GUID, level,
+quality, rolled base, read-only explicit rolls and mutable ownership. Fixed
+instances bypass rolling. ItemGenerator adapts the old GearRoll tier idea.
+A seeded stream chooses eligible bases, then rarity by weight. Common through
+Mythic allow zero through five explicit rolls. Weighted prefixes and suffixes
+must match category, allowed kind and level. Each pick removes its family.
+T4 is available immediately. T3, T2 and T1 unlock at levels 5, 9 and 13,
+subject to the rarity cap. Inclusive ranges scale by five minus tier.
+
+EnemyArena routes lethal HitResolved events before batch removal. WorldLoot
+rolls equipment, gold and iron independently using rank tables. Base equipment
+chances are 5.5%, 8%, 55% and 100% for common, runner, elite and guardian.
+Elite and guardian tables increase item level and bias quality upward.
+Loot rolls use separate seeded streams from upgrade choices and spawning.
+One list stores drops. LootView draws markers and up to eight nearby labels.
+Only a successful transfer removes an item. Loadout owns both bag and worn
+slots, preflights hand changes and retires salvaged instances. A fresh crypt
+owns a fresh loadout and world list.
+
+Run upgrades change Combatant.BaseStats. GearBonuses rebuilds from worn
+items after each successful change. Weapon rolls enter the existing Weapon
+record, typed damage enters Combatant.Attack and skill bonuses use tagged
+SkillModifiers. Existing snapshots keep their original damage. This adapts
+the earlier Equipment and Loot rules without importing CharacterBuild.

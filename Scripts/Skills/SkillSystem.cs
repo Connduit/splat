@@ -14,7 +14,8 @@ public sealed class SkillSystem
 
     public SkillModifiers RunBonuses { get; set; }
     public SkillLoadout Slots { get; }
-    public ResourcePool Mana { get; } = new(100);
+    public const int BaseMana = 100;
+    public ResourcePool Mana { get; } = new(BaseMana);
     public float RegenPerSecond { get; set; } = 10;
     public bool Defeated => _player.Dead;
     public bool Training { get; set; } = true;
@@ -71,7 +72,7 @@ public sealed class SkillSystem
             return;
         }
 
-        Mana.Regenerate(RegenPerSecond, delta);
+        Mana.Regenerate(RegenPerSecond + _player.Gear[GearStat.ManaRegen], delta);
         for (int i = _fields.Count - 1; i >= 0; i--)
             if (!UpdateField(_fields[i], origin, delta)) _fields.RemoveAt(i);
 
@@ -127,11 +128,13 @@ public sealed class SkillSystem
         var effect = def.Effect;
         var mod = skill.Modifiers;
         var bonus = RunBonuses.Compatible(def.Tags);
+        var gear = new SkillModifiers(CooldownReduction: _player.Gear.Percent(GearStat.Cooldown),
+            Area: _player.Gear.Percent(GearStat.Area)).Compatible(def.Tags);
         mod = mod with
         {
             Damage = mod.Damage + bonus.Damage,
-            CooldownReduction = Math.Min(.9f, mod.CooldownReduction + bonus.CooldownReduction),
-            Area = mod.Area + bonus.Area,
+            CooldownReduction = Math.Min(.9f, mod.CooldownReduction + bonus.CooldownReduction + gear.CooldownReduction),
+            Area = mod.Area + bonus.Area + gear.Area,
             ExtraShots = mod.ExtraShots + bonus.ExtraShots,
             ExtraChains = mod.ExtraChains + bonus.ExtraChains,
             StatusDuration = mod.StatusDuration + bonus.StatusDuration

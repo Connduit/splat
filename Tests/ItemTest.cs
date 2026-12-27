@@ -1,0 +1,144 @@
+using Godot;
+using System;
+using System.Diagnostics;
+using System.Linq;
+
+public partial class ItemTest : Node
+{
+    private static void Check(bool ok, string test)
+    {
+        if (!ok) throw new InvalidOperationException(test);
+    }
+
+    public override void _Ready()
+    {
+        try
+        {
+            Generation();
+            Ownership();
+            var player = GetNode<Player>("Crypt/Player");
+            var arena = GetNode<EnemyArena>("Crypt/Enemies");
+            arena.PrepareRun(42);
+            arena.Run!.Start();
+            arena.Skills.Slots.Equip(1, SkillCatalog.Whirlwind);
+            Bonuses(player, arena);
+            Encounter(player, arena);
+            GD.Print("PASS items, ownership, equipment, skill and run modifiers, death loot");
+            GetTree().Quit();
+        }
+        catch (Exception error)
+        {
+            GD.PushError(error.ToString());
+            GetTree().Quit(1);
+        }
+    }
+
+    private static Item Fixed(string id) => ItemGenerator.Fixed(ItemCatalog.Items.Single(d => d.Id == id));
+
+    private static void Generation()
+    {
+        var first = new ItemGenerator(83);
+        var second = new ItemGenerator(83);
+        foreach (var quality in Enum.GetValues<Quality>())
+        for (int i = 0; i < 500; i++)
+        {
+            int level = 1 + i % 20;
+            var a = first.Generate(level, quality: quality)!;
+            var b = second.Generate(level, quality: quality)!;
+            var rule = ItemCatalog.Qualities[(int)quality];
+            Check(a.Id != b.Id && a.Definition == b.Definition && a.Base == b.Base &&
+                a.Rolls.SequenceEqual(b.Rolls), "reproducible rolls with unique identities");
+            Check(a.Quality == quality && a.Rolls.Count == rule.Count && a.Definition.RequiredLevel <= level &&
+                a.Rolls.Select(r => r.Definition.Family).Distinct().Count() == rule.Count, "count and families");
+            foreach (var r in a.Rolls)
+            {
+                var d = r.Definition;
+                Check((a.Definition.Category & d.Categories) != 0 && (a.Definition.Allowed & d.Kind) != 0 &&
+                    d.Level <= level && r.Tier >= Math.Max(rule.BestTier, 4 - (level - 1) / 4) && r.Tier <= 4 &&
+                    r.Value >= d.Min * (5 - r.Tier) && r.Value <= d.Max * (5 - r.Tier), "affix eligibility");
+            }
+        }
+        Check(first.Generate(10, ItemCategory.Material) == null, "no eligible equipment");
+    }
+
+    private static void Ownership()
+    {
+        var gear = new Loadout(3);
+        var world = new WorldLoot(41);
+        var shield = Fixed("shield");
+        var ring = Fixed("ring");
+        Check(gear.Add(shield) && !gear.Equip(2, GearSlot.Main) && gear.Equip(2, GearSlot.Off), "shield");
+        Check(!gear.Add(shield) && !new Loadout().Add(shield) && gear.Add(ring), "one owner");
+        Check(!gear.Switch(Weapon.Bow) && gear.Worn(GearSlot.Off) == shield && gear.Main == Weapon.Sword,
+            "atomic rejection at capacity");
+        var dagger = Fixed("dagger");
+        Check(world.Place(dagger, default) && !gear.Add(dagger) && !world.Place(dagger, default) &&
+            !world.Pickup(default, gear) && world.Drops.Length == 1, "retain full pickup");
+        Check(gear.Move(2, 0) && !gear.Salvage(2, ring) && gear.Salvage(0, ring) && !gear.Salvage(0, ring)
+            && !gear.Add(ring) && gear.Iron == 1, "stale and repeated salvage");
+        Check(gear.Switch(Weapon.Bow) && gear.At(0) == shield && !gear.Equip(0, GearSlot.Off), "auto stow");
+        Check(gear.Switch(Weapon.Sword) && gear.Equip(0, GearSlot.Off), "restore");
+        world.Minimum = Quality.Rare;
+        Check(!world.Pickup(default, gear), "filtered");
+        world.Minimum = Quality.Common;
+        Check(!world.Pickup(new(999, 0), gear) && world.Pickup(default, gear) && !world.Pickup(default, gear),
+            "distance and single pickup");
+        Check(gear.Equip(0, GearSlot.Off) && gear.Main.MinDamage > Weapon.Sword.MinDamage, "dual wield");
+        Check(gear.Salvage(0, shield) && gear.Add(Fixed("guard")) && gear.Equip(0, GearSlot.Off) &&
+            !gear.Equip(0, GearSlot.Main), "knot stow needs room");
+        Check(!gear.Unequip(GearSlot.Off) && gear.Salvage(0, dagger) && gear.Add(Fixed("heavy")) &&
+            !gear.Equip(0, GearSlot.Chest), "level requirement");
+    }
+
+    private static void Bonuses(Player player, EnemyArena arena)
+    {
+        var gear = player.Gear;
+        var body = player.Body;
+        var skills = arena.Skills;
+        var upgrades = arena.Run!.Upgrades;
+        Check(gear.Add(Fixed("belt")) && gear.Equip(2, GearSlot.Belt) &&
+            body.Maximum == 330 && body.Health == 300, "no free healing");
+        Check(upgrades.Apply(Upgrade.Pool.Single(u => u.Id == "life")), "upgrade with gear");
+        for (int i = 0; i < 25; i++)
+            Check(gear.Unequip(GearSlot.Belt) && body.Maximum == 350 && gear.Equip(2, GearSlot.Belt)
+                && body.Maximum == 380, "independent health layers");
+        Check(gear.Add(Fixed("amulet")) && gear.Equip(2, GearSlot.Amulet) &&
+            skills.Mana.Maximum == 120 && skills.Mana.Current == 100, "mana capacity");
+        skills.Mana.Recover(20);
+        Check(gear.Unequip(GearSlot.Amulet) && skills.Mana.Current == 100, "clamp mana");
+        var generator = new ItemGenerator(22);
+        var ring = Enumerable.Range(0, 1000).Select(_ => generator.Generate(20, ItemCategory.Accessory, Quality.Mythic)!)
+            .First(i => i.Definition.Id == "ring" && i.Rolls.Any(r => r.Definition.Stat == GearStat.Area)
+                && i.Rolls.Any(r => r.Definition.Stat == GearStat.Cooldown));
+        Check(gear.Add(ring) && gear.Equip(3, GearSlot.Ring2), "second ring");
+        skills.RunBonuses = new(Area: .1f, CooldownReduction: .1f);
+        Check(skills.TryCast(1, default, Vector2.Right) &&
+            Mathf.IsEqualApprox(skills.Fields[0].Radius, 115 * (1.1f + body.Gear.Percent(GearStat.Area))) &&
+            Mathf.IsEqualApprox(skills.Slots[1]!.Remaining, 4 * (.9f - body.Gear.Percent(GearStat.Cooldown))),
+            "skill modifiers");
+    }
+
+    private static void Encounter(Player player, EnemyArena arena)
+    {
+        arena.Loot.Tables[EnemyRank.Common] = new(1, 1, 1);
+        int count = arena.Spawner.Spawn(arena.Hollow, player.Position, 1000);
+        Check(count == 1000, "stress setup");
+        var damage = new Damage(0, DamageType.Physical, 10000, 0, 1);
+        var timer = Stopwatch.StartNew();
+        foreach (var enemy in arena.Simulation.Active)
+        {
+            arena.Combat.Strike(enemy, damage, default);
+            arena.Combat.Strike(enemy, damage, default);
+        }
+        double burst = timer.Elapsed.TotalMilliseconds;
+        Check(arena.Run!.Kills == count && arena.Loot.Drops.Length == 2 * count, "single death reward");
+        arena.Loot.Radius = 10000;
+        arena.Loot.Sweep(player.Position, player.Gear);
+        Check(player.Gear.Gold == count && player.Gear.Iron == count && arena.Loot.Drops.Length == count,
+            "auto pickup");
+        timer.Restart();
+        for (int i = 0; i < 600; i++) arena.Loot.Sweep(player.Position, player.Gear);
+        GD.Print($"1000 forced kills with guaranteed equipment and stacks {burst:F2} ms, " +
+            $"1000 remaining items sweep mean {timer.Elapsed.TotalMilliseconds / 600:F4} ms");
+    }
+}

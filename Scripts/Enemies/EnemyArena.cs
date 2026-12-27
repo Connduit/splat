@@ -61,9 +61,9 @@ public partial class EnemyArena : Node2D
         if (input is not InputEventKey { Pressed: true, Echo: false } key) return;
         switch (key.Keycode)
         {
-            case Key.F1: _player.Gear.Equip(Weapon.Sword); break;
-            case Key.F2: _player.Gear.Equip(Weapon.Bow); break;
-            case Key.F3: _player.Gear.Equip(Weapon.Staff); break;
+            case Key.Q: _player.Gear.Equip(Weapon.Sword); break;
+            case Key.E: _player.Gear.Equip(Weapon.Bow); break;
+            case Key.R: _player.Gear.Equip(Weapon.Staff); break;
             case Key.H: _player.Body.Restore(); break;
             case Key.C:
                 Combat.Clear();
@@ -124,7 +124,7 @@ public partial class EnemyArena : Node2D
         string health = body.Dead ? "DEFEATED   H to revive" : $"HP  {body.Health} / {body.Maximum}";
         _stats.Text = $"{health}     Damage dealt  {Combat.Dealt}     Shots  {Combat.Shots.Count}\n" +
             $"{weapon.Name}   {weapon.MinDamage}–{weapon.MaxDamage} {weapon.Type}   {weapon.Rate * body.Stats.AttackSpeed.Value:F1}/s   Range {weapon.Range}\n" +
-            "F1 Sword    F2 Bow    F3 Staff    H Heal    LMB Attack\n" +
+            "Q Sword    E Bow    R Staff    H Heal    LMB Attack\n" +
             $"Enemies  {count} / {ActiveLimit}    {(_frames / _elapsed):F0} FPS    {_elapsed * 1000 / _frames:F1} ms/frame\n" +
             $"Sim {SimulationMs:F2} ms    AI {(Paused ? 0 : Simulation.AiMilliseconds):F3} ms    Heap {System.GC.GetTotalMemory(false) / 1048576f:F1} MiB\n" +
             "1–5   +50 / 100 / 200 / 500 / 1000     C  clear\n" +

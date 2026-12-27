@@ -19,6 +19,14 @@ public partial class MovementTest : Node
                     CheckBinding("move_left", Key.A, Key.Left);
                     CheckBinding("move_up", Key.W, Key.Up);
                     CheckBinding("move_down", Key.S, Key.Down);
+                    void CheckWeapon(Key key, Weapon expected)
+                    {
+                        GetViewport().PushInput(new InputEventKey { Keycode = key, Pressed = true });
+                        Check(player.Gear.Main == expected, $"equip {expected.Name} with {key}");
+                    }
+                    CheckWeapon(Key.E, Weapon.Bow);
+                    CheckWeapon(Key.R, Weapon.Staff);
+                    CheckWeapon(Key.Q, Weapon.Sword);
                     var state = new MovementState();
                     var idleDodge = new MovementCommand(Vector2.Zero, Vector2.Left, true);
                     Check(state.Step(idleDodge, .01f).X < -240, "idle dodge toward aim");

@@ -102,9 +102,9 @@ damage type, attacks per second, range, active shots, health and damage dealt.
 
 | Key | Action |
 | --- | --- |
-| F1 | Sword, a 120-degree physical cleave |
-| F2 | Bow, a fast single-target arrow |
-| F3 | Staff, a fire bolt with an 85-unit blast on enemy contact |
+| Q | Sword, a 120-degree physical cleave |
+| E | Bow, a fast single-target arrow |
+| R | Staff, a fire bolt with an 85-unit blast on enemy contact |
 | H | Restore full health or revive |
 | C | Also clear shots, damage total and attack cooldown |
 | P | Freeze enemy movement, attacks and spawning. Player attacks still work |

@@ -146,7 +146,31 @@ public partial class DungeonTest : Node
         mode.Explore(77);
         var fresh = mode.GetNode<EnemyArena>("Crypt/Enemies").Expedition!;
         Check(fresh.Done.Count == 0 && fresh.Seen.Count == 0 && mode.Run.Level == 1, "isolation");
+        if (OS.GetCmdlineUserArgs().Contains("--endurance"))
+        {
+            arena = mode.GetNode<EnemyArena>("Crypt/Enemies");
+            player = mode.GetNode<Player>("Crypt/Player");
+            player.Position = fresh.Map.Rooms.Single(r => r.Template.Kind == RoomKind.Final).Center;
+            arena.Skills.Automatic = false;
+            int guards = 0;
+            arena.Combat.Summoned += (_, _) => guards++;
+            var timer = Stopwatch.StartNew();
+            for (int i = 0; i < 36000; i++)
+            {
+                player.Body.Restore();
+                arena._PhysicsProcess(1.0 / 60);
+                if (i is 1200 or 2400)
+                {
+                    var boss = arena.Simulation.Active.ToArray().Single(e => e.Type.Boss != null);
+                    arena.Combat.Strike(boss, new(0, DamageType.Physical, 285, 0, 1), default);
+                }
+            }
+            Check(fresh.Pressure == fresh.Definition.Pressure.Cap && guards is > 0 and <= 4 &&
+                fresh.Remaining == arena.Simulation.Count, "sustained boss and tracked guards");
+            GD.Print($"Keeper 36000 ticks in {timer.Elapsed.TotalSeconds:F2}s, {guards} guards, {fresh.Remaining} alive");
+        }
         fresh.Abandon();
+        Check(mode.GetNode<EnemyArena>("Crypt/Enemies").Combat.Warnings.Count == 0, "cancel hazards");
         Check(fresh.Result?.Reason == ExitReason.Abandoned, "abandon");
     }
 }

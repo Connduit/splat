@@ -8,6 +8,7 @@ public partial class GameShell : Node
     public Profile Account { get; private set; } = null!;
     private ProfileStore _store = null!;
     private string _directory = "";
+    private readonly Sound _sound = new();
     private readonly ConfigFile _preferences = new();
     private readonly CanvasLayer _ui = new() { Layer = 15 };
     private readonly ColorRect _panel = new() { Size = new(1280,720), Color = new Color("101728fa") };
@@ -29,6 +30,8 @@ public partial class GameShell : Node
         Directory.CreateDirectory(_directory);
         _preferences.Load(Path.Combine(_directory, "preferences.cfg"));
         _slot = Math.Clamp((int)_preferences.GetValue("game","slot", 1), 1, 3);
+        AddChild(_sound);
+        ApplyOptions(true);
         AddChild(_ui);
         _ui.AddChild(_hint);
         _ui.AddChild(_panel);
@@ -75,6 +78,7 @@ public partial class GameShell : Node
         b.AddThemeFontSizeOverride("font_size", 16);
         b.AddThemeColorOverride("font_color", item == null ? Colors.AliceBlue : LootView.Tint(item));
         b.AddThemeStyleboxOverride("normal", new StyleBoxFlat { BgColor = new Color(selected ? "516b9c" : "2a405a") });
+        b.Pressed += () => Sound.Play(Cue.Click);
         b.Pressed += () => Callable.From(() => { if (IsInstanceValid(b) && b.IsInsideTree()) action(); }).CallDeferred();
         _panel.AddChild(b);
     }
@@ -122,7 +126,7 @@ public partial class GameShell : Node
             }, File.Exists(_store.Backup));
         }
         Button(440, 416, 400, "Settings", Settings);
-        Button(440, 470, 400, "Exit", () => GetTree().Quit());
+        Button(440, 470, 400, "Exit", _sound.Close);
         if (OS.IsDebugBuild()) Button(440, 524, 400, "Development   /   Standalone modes", () =>
         {
             GetTree().Paused = false;
@@ -132,20 +136,6 @@ public partial class GameShell : Node
     }
 
     private static string Short(string value) => value.Length <= 110 ? value : value[..107] + "...";
-
-    private void Settings()
-    {
-        Clear();
-        Text(420, 165, "Settings", 32);
-        bool hints = (bool)_preferences.GetValue("game", "hints", true);
-        Button(420, 243, 440, $"Hub control hints    {(hints ? "On" : "Off")}", () =>
-        {
-            _preferences.SetValue("game", "hints", !hints);
-            Preferences();
-            Settings();
-        });
-        Button(420, 301, 440, "Back", MainMenu);
-    }
 
     private void Load(bool backup)
     {
@@ -224,6 +214,7 @@ public partial class GameShell : Node
 
     public override void _Input(InputEvent input)
     {
+        if (_capture != null && input is InputEventKey { Pressed: true, Echo: false } pressed) { Capture(pressed); return; }
         if (_haven == null || input is not InputEventKey { Pressed: true, Echo: false } key) return;
         if (_panel.Visible)
         {

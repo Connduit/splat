@@ -33,11 +33,14 @@ public partial class EnemyArena : Node2D
             if (_player.Gear.Character == null && slots[i]?.Definition != SkillCatalog.Fireball && slots[i]?.Definition != SkillCatalog.Lightning)
                 slots.Equip(i, null);
         Run = new(seed, _player.Body, slots, Hollow, definition, runId);
+        Run.Leveled += () => Sound.Play(Cue.Level);
+        Loot.Collected += () => Sound.Play(Cue.Pickup);
         Run.Upgrades.Gear = _player.Gear;
         Loot.Tables[EnemyRank.Common] = Run.Definition.Rewards;
         if (GetParent<Crypt>().Bounds.Layout is { } map)
         {
             Expedition = new(map, this, _player, vault!);
+            Combat.Summoned += Expedition.TrackGuard;
             var layer = new CanvasLayer();
             AddChild(layer);
             layer.AddChild(new DungeonMap { Run = Expedition, Player = _player, Position = new(1130, 593) });
@@ -76,6 +79,9 @@ public partial class EnemyArena : Node2D
     private Player _player = null!;
     private readonly List<HollowView> _views = new();
     private Texture2D _texture = null!;
+    private bool _details;
+    private readonly Label _boss = new() { Position = new(440,120), Size = new(400,40),
+        HorizontalAlignment = HorizontalAlignment.Center, Visible = false };
     private readonly Label _stats = new();
     private bool _grid;
     private double _elapsed;
@@ -93,6 +99,7 @@ public partial class EnemyArena : Node2D
         Spawner = new(Simulation) { Batch = SpawnCount, Interval = SpawnInterval };
         Hollow = BaseEnemy();
         Combat = new(Simulation, crypt.Bounds, _player.Body);
+        Combat.Attacked += () => Sound.Play(Cue.Attack);
         var feedback = new CombatView { Duration = FeedbackSeconds };
         feedback.Bind(Combat);
         AddChild(feedback);
@@ -100,7 +107,7 @@ public partial class EnemyArena : Node2D
         var hud = new CanvasLayer();
         AddChild(hud);
         Skills = new(Simulation, Combat, _player.Body, _player.Gear.Character?.CreateSlots());
-        _player.Gear.Level = 20;
+        _player.Gear.Level = _player.Gear.Character?.Level ?? 20;
         void UpdateGear(GearBonuses gear)
         {
             _player.Body.SetGear(gear);
@@ -118,12 +125,17 @@ public partial class EnemyArena : Node2D
             if (!hit.Killed || !Simulation.TryGet(hit.Target, out var enemy)) return;
             Run?.Kill(enemy);
             Expedition?.Killed(enemy);
-            Loot.Reward(enemy.Type.Rank, enemy.Position, Run?.Level ?? 20);
+            Loot.Reward(enemy.Type.Rank, enemy.Position, Run?.Level ?? 20, enemy.Type.Boss?.Reward,
+                enemy.Type.Boss != null && Expedition == null && _player.Gear.InDungeon ? _player.Gear : null);
         };
         var hint = new Label { Position = new(20, 645) };
         hud.AddChild(hint);
+        hud.AddChild(_boss);
+        _boss.AddThemeStyleboxOverride("normal",new StyleBoxFlat { BgColor = new Color("21152eee") });
+        AddChild(new ThreatView { Combat = Combat, Actor = _player });
         AddChild(new LootView { Arena = this, Player = _player, Hint = hint, ZIndex = 2 });
         AddChild(new InventoryView { Arena = this, Player = _player });
+        Skills.Cast += () => Sound.Play(Cue.Cast);
         Skills.Ring += feedback.Ring;
         var skillView = new SkillView();
         skillView.Bind(Skills, hud);
@@ -143,6 +155,7 @@ public partial class EnemyArena : Node2D
         if (input is not InputEventKey { Pressed: true, Echo: false } key) return;
         switch (key.Keycode)
         {
+            case Key.F when key.CtrlPressed: _details = !_details; break;
             case Key.Q: _player.Gear.Switch(Weapon.Sword); break;
             case Key.E: _player.Gear.Switch(Weapon.Bow); break;
             case Key.R: _player.Gear.Switch(Weapon.Staff); break;
@@ -210,12 +223,19 @@ public partial class EnemyArena : Node2D
         }
         for (int i = count; i < _visibleCount; i++) _views[i].Hide();
         for (int i = _visibleCount; i < count; i++) _views[i].Show();
+        bool hasBoss = false;
         for (int i = 0; i < count; i++)
         {
             ref readonly var enemy = ref Simulation.Active[i];
             _views[i].Position = enemy.Position;
-            _views[i].SetRank(enemy.Type.Rank);
+            _views[i].Present(enemy);
+            if (enemy.Type.Boss != null)
+            {
+                hasBoss = true;
+                _boss.Text = $"{enemy.Type.Name}    •    Phase {enemy.Phase+1}    •    {enemy.Body.Health} / {enemy.Body.Maximum}";
+            }
         }
+        _boss.Visible = hasBoss;
         _visibleCount = count;
 
         _frames++;
@@ -232,6 +252,8 @@ public partial class EnemyArena : Node2D
             "1–5   +50 / 100 / 200 / 500 / 1000     C  clear\n" +
             (Run == null ? $"P pause   Shift+F auto {(Spawner.Continuous ? "ON" : "OFF")}   G grid   N survival" :
                 $"P enemies {(Paused ? "paused" : "active")}    G grid    Tab upgrades");
+        if (Run != null && !_details)
+            _stats.Text = $"{health}    •    {weapon.Name}    •    {count} foes\n{GameShell.Binding("attack")} attack    Q/E/R switch    {GameShell.Binding("dodge")} dodge    Ctrl+F stats";
         _frames = 0;
         _elapsed = 0;
     }

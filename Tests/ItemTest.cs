@@ -16,6 +16,13 @@ public partial class ItemTest : Node
         {
             Generation();
             Ownership();
+            var full = new Loadout(2);
+            var vault = new SessionVault();
+            vault.Begin(full, 1);
+            new WorldLoot(5).Reward(EnemyRank.Guardian, default, 1, BossPlan.King.Reward, full);
+            var id = Guid.NewGuid();
+            Check(vault.Finish(id, full, ExitReason.Completed) is { Extracted.Count: 1, Gold: 20, Iron: 20 }
+                && vault.Finish(id, full, ExitReason.Completed) == null, "full-pack prize exactly once");
             var player = GetNode<Player>("Crypt/Player");
             var arena = GetNode<EnemyArena>("Crypt/Enemies");
             arena.PrepareRun(42);

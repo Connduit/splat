@@ -5,7 +5,8 @@ using System.Diagnostics;
 
 public enum EnemyRank { Common, Runner, Elite, Guardian }
 public sealed record EnemyDefinition(string Name, float Speed, int MaxHealth,
-    int Damage = 5, float AttackRange = 38, float AttackRate = 1, int Experience = 5, EnemyRank Rank = EnemyRank.Common)
+    int Damage = 5, float AttackRange = 38, float AttackRate = 1, int Experience = 5, EnemyRank Rank = EnemyRank.Common,
+    Role Role = Role.Melee, float Preferred = 0, BossPlan? Boss = null)
 {
     public CharacterStats Stats => new(MaxHealth, Speed, Damage, AttackRate);
 }
@@ -17,7 +18,8 @@ public struct Enemy
     public EnemyDefinition Type;
     public Vector2 Position;
     public Combatant Body;
-    internal float Cooldown;
+    internal float Cooldown, Windup, Flash;
+    public int Phase, Turn;
     internal Vector2 Impulse;
     public EnemyState State;
     internal Vector2 Heading;
@@ -76,7 +78,18 @@ public sealed class EnemySimulation(int capacity, CryptBounds bounds)
 
     public void KnockBack(long id, Vector2 impulse)
     {
-        if (_indices.TryGetValue(id, out int i)) _enemies[i].Impulse += impulse;
+        if (!_indices.TryGetValue(id, out int i)) return;
+        ref var e = ref _enemies[i];
+        e.Flash = .09f;
+        e.Impulse += impulse * (e.Type.Boss != null ? .12f : e.Type.Role == Role.Heavy ? .4f : 1);
+    }
+
+    public void CommitAttack(long id, float duration)
+    {
+        ref var e = ref _enemies[_indices[id]];
+        e.Windup = duration;
+        e.Turn++;
+        if (e.Type.Boss is { } boss) e.Cooldown = boss.Phases[e.Phase].Interval;
     }
 
     public bool ReadyToAttack(long id)
@@ -84,7 +97,7 @@ public sealed class EnemySimulation(int capacity, CryptBounds bounds)
         if (!_indices.TryGetValue(id, out int i)) return false;
         ref var enemy = ref _enemies[i];
         float rate = enemy.Body.Stats.AttackSpeed.Value;
-        if (enemy.Cooldown > .00001f || rate <= 0 || enemy.Body.Dead) return false;
+        if (enemy.Windup > 0 || enemy.Cooldown > .00001f || rate <= 0 || enemy.Body.Dead) return false;
         enemy.Cooldown = 1 / rate;
         return true;
     }
@@ -120,6 +133,7 @@ public sealed class EnemySimulation(int capacity, CryptBounds bounds)
     {
         System.Array.Clear(_enemies, 0, Count);
         Count = 0;
+        MaxAttackRange = 0;
         _indices.Clear();
         _grid.Clear();
     }
@@ -139,6 +153,14 @@ public sealed class EnemySimulation(int capacity, CryptBounds bounds)
             ref var enemy = ref _enemies[i];
             var offset = player - enemy.Position;
             float stop = Mathf.Min(36, enemy.Type.AttackRange);
+            if (enemy.Type.Preferred > 0 && offset.LengthSquared() < enemy.Type.AttackRange * enemy.Type.AttackRange &&
+                bounds.Trace(enemy.Position, player) >= 1)
+            {
+                float error = offset.Length() - enemy.Type.Preferred;
+                enemy.Heading = Mathf.Abs(error) < 28 ? Vector2.Zero : offset.Normalized() * Mathf.Sign(error);
+                enemy.State = enemy.Heading.IsZeroApprox() ? EnemyState.Holding : EnemyState.Pursuing;
+                continue;
+            }
             enemy.State = offset.LengthSquared() < stop * stop ? EnemyState.Holding : EnemyState.Pursuing;
             enemy.Heading = enemy.State == EnemyState.Holding ? Vector2.Zero : enemy.Position.DirectionTo(bounds.Layout?.Aim(enemy.Position, player) ?? player);
         }
@@ -171,9 +193,18 @@ public sealed class EnemySimulation(int capacity, CryptBounds bounds)
         for (int i = 0; i < Count; i++)
         {
             ref var enemy = ref _enemies[i];
+            enemy.Flash -= delta;
+            enemy.Windup -= delta;
+            if (enemy.Type.Boss is { } boss && enemy.Phase + 1 < boss.Phases.Length &&
+                enemy.Body.Health <= enemy.Body.Maximum * boss.Phases[enemy.Phase + 1].Threshold)
+            {
+                enemy.Phase++;
+                enemy.Turn = 0;
+            }
             enemy.Cooldown = Mathf.Max(0, enemy.Cooldown - delta);
             float speed = enemy.Body.Stats.MoveSpeed.Value * enemy.Body.SpeedFactor * Mathf.Max(0, 1 - _pressure[i] / 8);
-            var velocity = enemy.Impulse + enemy.Heading * speed + _push[i] * SeparationStrength;
+            var velocity = enemy.Impulse + enemy.Heading * (enemy.Windup > 0 ? 0 : speed) +
+                _push[i] * SeparationStrength * (enemy.Type.Role == Role.Heavy ? .6f : 1);
             enemy.Impulse = enemy.Impulse.MoveToward(Vector2.Zero, 1600 * delta);
             var point = enemy.Position + (velocity * delta).LimitLength(6);
             var away = point - player;

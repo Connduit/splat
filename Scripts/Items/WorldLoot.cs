@@ -9,6 +9,7 @@ public readonly record struct Drop(Vector2 Position, Item? Item, int Gold, int I
 
 public sealed class WorldLoot(int seed)
 {
+    public event Action? Collected;
     private readonly Random _random = new(seed);
     private readonly ItemGenerator _generator = new(seed ^ 0x41352);
     private readonly List<Drop> _drops = new();
@@ -18,20 +19,24 @@ public sealed class WorldLoot(int seed)
     public Dictionary<EnemyRank, LootTable> Tables { get; } = new()
     {
         [EnemyRank.Common] = new(.055f, .35f, .09f),
-        [EnemyRank.Runner] = new(.08f, .4f, .12f),
+        [EnemyRank.Runner] = new(.045f, .35f, .09f),
         [EnemyRank.Elite] = new(.55f, 1, .6f, 4, 1, Weights: [100, 350, 350, 150, 45, 5]),
-        [EnemyRank.Guardian] = new(1, 1, 1, 20, 3, Weights: [0, 0, 400, 400, 175, 25])
+        [EnemyRank.Guardian] = BossPlan.King.Reward
     };
 
-    public void Reward(EnemyRank rank, Vector2 position, int level)
+    public void Reward(EnemyRank rank, Vector2 position, int level, LootTable? reward = null, Loadout? recipient = null)
     {
-        var table = Tables[rank];
+        var table = reward ?? Tables[rank];
         if (_random.NextSingle() < table.Equipment &&
             _generator.Generate(level + table.LevelBonus, table.Categories, weights: table.Weights) is { } item)
-            Place(item, position);
+        {
+            if (recipient != null) recipient.Award(item);
+            else Place(item, position);
+        }
         int gold = _random.NextSingle() < table.Gold ? table.Amount : 0;
         int iron = _random.NextSingle() < table.Iron ? table.Amount : 0;
-        if (gold + iron > 0) _drops.Add(new(position, null, gold, iron));
+        if (recipient != null) recipient.Collect(gold, iron);
+        else if (gold + iron > 0) _drops.Add(new(position, null, gold, iron));
     }
 
     internal void Clear() => _drops.Clear();
@@ -46,6 +51,7 @@ public sealed class WorldLoot(int seed)
 
     private void Remove(int index)
     {
+        Collected?.Invoke();
         _drops[index] = _drops[^1];
         _drops.RemoveAt(_drops.Count - 1);
     }

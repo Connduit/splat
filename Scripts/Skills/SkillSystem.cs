@@ -24,6 +24,7 @@ public sealed class SkillSystem
     public SkillTriggers Triggers { get; } = new();
     public StatusSystem Statuses { get; }
     public IReadOnlyList<Field> Fields => _fields;
+    public event Action? Cast;
     public event Action<Vector2, Vector2>? Arc;
     public event Action<Vector2, float, Color>? Ring;
     public string LastCast { get; private set; } = "—";
@@ -187,6 +188,7 @@ public sealed class SkillSystem
         Mana.Spend(def.Cost);
         skill.Remaining = def.Cooldown * (1 - mod.CooldownReduction);
         LastCast = def.Name;
+        Cast?.Invoke();
         Triggers.Publish(new(TriggerKind.Activated, _player.Id, target.Id, def.Id));
         return true;
     }

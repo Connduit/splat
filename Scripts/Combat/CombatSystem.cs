@@ -6,9 +6,9 @@ public readonly record struct AttackCommand(Vector2 Origin, Vector2 Aim, bool At
 public readonly record struct ShotSpec(DamageType Type, float Range, float Speed, float Lifetime,
     float Blast, int MaxHits = 1, StatusPayload? Status = null);
 public readonly record struct Projectile(Vector2 Position, Vector2 Direction, ShotSpec Spec,
-    Damage Payload, float TimeLeft, float RangeLeft, HashSet<long>? Pierced);
+    Damage Payload, float TimeLeft, float RangeLeft, HashSet<long>? Pierced, bool Hostile);
 
-public sealed class CombatSystem(EnemySimulation enemies, CryptBounds bounds, Combatant player)
+public sealed partial class CombatSystem(EnemySimulation enemies, CryptBounds bounds, Combatant player)
 {
     private readonly List<long> _near = new();
     private readonly List<long> _dead = new();
@@ -17,15 +17,16 @@ public sealed class CombatSystem(EnemySimulation enemies, CryptBounds bounds, Co
     private float _cooldown;
     public IReadOnlyList<Projectile> Shots => _shots;
     public long Dealt { get; private set; }
+    public event Action? Attacked;
     public event Action<Hit, Vector2>? HitResolved;
     public event Action<Vector2, Vector2, Weapon>? Swing;
     public event Action<Vector2, ShotSpec>? Impact;
     public event Action<long, StatusPayload>? Afflicted;
 
-    public void Launch(Vector2 origin, Vector2 direction, ShotSpec spec, Damage payload)
+    public void Launch(Vector2 origin, Vector2 direction, ShotSpec spec, Damage payload, bool hostile = false, HashSet<long>? volley = null)
     {
         _shots.Add(new(origin, direction.Normalized(), spec, payload, spec.Lifetime, spec.Range,
-            spec.MaxHits > 1 && spec.Blast <= 0 ? new HashSet<long>() : null));
+            volley ?? (spec.MaxHits > 1 && spec.Blast <= 0 ? new HashSet<long>() : null), hostile));
     }
 
     public bool Visible(Vector2 from, Vector2 to) => bounds.Trace(from, to) >= 1;
@@ -33,6 +34,7 @@ public sealed class CombatSystem(EnemySimulation enemies, CryptBounds bounds, Co
     public void Clear(bool resetDamage = true)
     {
         _shots.Clear();
+        _warnings.Clear();
         if (resetDamage) Dealt = 0;
         _cooldown = 0;
     }
@@ -44,6 +46,7 @@ public sealed class CombatSystem(EnemySimulation enemies, CryptBounds bounds, Co
         if (!player.Dead && command.Attack && !command.Aim.IsZeroApprox() && rate > 0 && _cooldown <= .00001f)
         {
             _cooldown = 1 / rate;
+            Attacked?.Invoke();
             var payload = player.Attack(weapon.Type, Random.Shared.Next(weapon.MinDamage, weapon.MaxDamage + 1));
             var aim = command.Aim.Normalized();
             if (weapon.Behavior == AttackBehavior.Arc)
@@ -56,19 +59,22 @@ public sealed class CombatSystem(EnemySimulation enemies, CryptBounds bounds, Co
                     weapon.Lifetime, weapon.Blast, weapon.MaxHits), payload);
         }
 
-        for (int i = _shots.Count - 1; i >= 0; i--) Advance(i, delta);
+        for (int i = _shots.Count - 1; i >= 0; i--)
+            if (!_shots[i].Hostile || enemyAttacks) Advance(i, delta, command.Origin);
         enemies.RemoveDead(_dead);
         _dead.Clear();
         if (!enemyAttacks || player.Dead) return;
 
+        ResolveWarnings(command.Origin, delta);
         enemies.QueryRadius(command.Origin, enemies.MaxAttackRange, _near);
         foreach (long id in _near)
         {
             if (!enemies.TryGet(id, out var enemy) ||
                 enemy.Position.DistanceTo(command.Origin) > enemy.Type.AttackRange ||
                 bounds.Trace(enemy.Position, command.Origin) < 1 || !enemies.ReadyToAttack(id)) continue;
-            if (player.Receive(enemy.Body.Attack(DamageType.Physical), Random.Shared.NextSingle()) is Hit hit)
-                HitResolved?.Invoke(hit, command.Origin);
+            if (enemy.Type.Boss != null || enemy.Type.Role != Role.Melee)
+                Prepare(enemy, command.Origin);
+            else Hurt(enemy.Body.Attack(DamageType.Physical), command.Origin);
             if (player.Dead) break;
         }
     }
@@ -95,7 +101,7 @@ public sealed class CombatSystem(EnemySimulation enemies, CryptBounds bounds, Co
         if (!hit.Killed && status.HasValue) Afflicted?.Invoke(enemy.Id, status.Value);
     }
 
-    private void Advance(int index, float delta)
+    private void Advance(int index, float delta, Vector2 target)
     {
         var shot = _shots[index];
         var spec = shot.Spec;
@@ -104,6 +110,23 @@ public sealed class CombatSystem(EnemySimulation enemies, CryptBounds bounds, Co
         var end = start + shot.Direction * travel;
         float wall = bounds.Trace(start, end);
         float limit = wall * travel;
+        if (shot.Hostile)
+        {
+            var closest = Geometry2D.GetClosestPointToSegment(target, start, start + shot.Direction * limit);
+            if (target.DistanceTo(closest) <= 13 && Visible(start, target))
+            {
+                // A point-blank fan can overlap, but deals damage only once.
+                if (shot.Pierced?.Add(player.Id) != false) Hurt(shot.Payload, target);
+            }
+            else if (wall == 1 && shot.TimeLeft > delta && shot.RangeLeft > travel)
+            {
+                _shots[index] = shot with { Position = end, TimeLeft = shot.TimeLeft - delta,
+                    RangeLeft = shot.RangeLeft - travel };
+                return;
+            }
+            _shots.RemoveAt(index);
+            return;
+        }
         _contacts.Clear();
         const float radius = 13;
         enemies.QueryRadius((start + end) / 2, travel / 2 + radius, _near);

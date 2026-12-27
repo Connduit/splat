@@ -80,8 +80,8 @@ public sealed class Combatant
         bool critical = roll < Math.Clamp(damage.CritChance, 0, 1);
         float raw = damage.Amount.Value * (critical ? Math.Max(1, damage.CritMultiplier) : 1);
         if (damage.Type == DamageType.Physical) raw *= 100 / (100 + Math.Max(0, Stats.Armor.Value));
-        raw *= 1 - Math.Clamp(Stats.Resistance(damage.Type), 0, 1);
-        int amount = (int)Math.Clamp(MathF.Round(raw), 0, Health);
+        raw *= 1 - Math.Clamp(Stats.Resistance(damage.Type), 0, .8f);
+        int amount = (int)Math.Clamp(MathF.Round(raw), Id == 0 && raw > 0 ? 1 : 0, Health);
         _health.SetCurrent(Health - amount);
         var hit = new Hit(damage.Source, Id, damage.Type, amount, critical, Dead);
         if (Dead) Died?.Invoke(hit);

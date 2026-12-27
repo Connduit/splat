@@ -14,6 +14,7 @@ public sealed class SurvivalRun
     public EncounterDirector Director { get; }
     public ExperienceDrops Drops { get; } = new();
     public RunUpgrades Upgrades { get; private set; }
+    public event Action? Leveled;
     public int Level { get; private set; } = 1;
     public int Experience { get; private set; }
     public int Pending { get; private set; }
@@ -80,6 +81,7 @@ public sealed class SurvivalRun
         {
             Experience -= Required;
             Level++;
+            Leveled?.Invoke();
             Pending++;
         }
         if (Pending > 0) Offer();

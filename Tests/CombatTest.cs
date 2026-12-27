@@ -14,6 +14,7 @@ public partial class CombatTest : Node
         {
             CheckDamage();
             CheckAttacks();
+            CheckBoss();
             GD.Print("PASS stats, mitigation, healing, death, arc, cooldowns, swept shots, piercing, blast and cover");
             GetTree().Quit();
         }
@@ -22,6 +23,39 @@ public partial class CombatTest : Node
             GD.PushError(error.ToString());
             GetTree().Quit(1);
         }
+    }
+
+    private static void CheckBoss()
+    {
+        var bounds = new CryptBounds(10);
+        var sim = new EnemySimulation(12,bounds);
+        var player = new Combatant(0, new CharacterStats(300,240,0,1));
+        var combat = new CombatSystem(sim,bounds,player);
+        var king = new EncounterDirector(1,new("Hollow",90,30)).Guardian;
+        Check(sim.TrySpawn(king, new(36,0), default), "king spawn");
+        var idle = new AttackCommand(default, Vector2.Right, false);
+        combat.Step(idle, Weapon.Sword, .01f);
+        Check(combat.Warnings[0].Move == Pattern.Slam && player.Health == 300, "windup");
+        combat.Step(idle with { Origin = new(-190,0) }, Weapon.Sword, 1);
+        Check(player.Health == 300, "avoid slam");
+        var body = sim.Active[0].Body;
+        body.Receive(new(0,DamageType.Physical,750,0,1),1);
+        sim.Step(default, 3);
+        combat.Step(idle, Weapon.Sword, .01f);
+        Check(sim.Active[0].Phase == 1 && combat.Warnings[0].Move == Pattern.Fan && sim.Count > 1, "reinforcements");
+        combat.Step(idle, Weapon.Sword, .65f);
+        Check(combat.Shots.Count == 5, "volley");
+        combat.Step(idle, Weapon.Sword, .2f);
+        Check(player.Health == 280, "single fan hit");
+        body.Receive(new(0,DamageType.Physical,600,0,1),1);
+        sim.Step(default, 3);
+        combat.Step(idle, Weapon.Sword, .01f);
+        Check(sim.Active[0].Phase == 2 && combat.Warnings[0].Move == Pattern.Mortar, "final phase");
+        combat.Strike(sim.Active[0], new(0,DamageType.Physical,999,0,1), default);
+        combat.Step(idle, Weapon.Sword, 1);
+        Check(combat.Warnings.Count == 0 && player.Health == 280, "cancel on kill");
+        combat.Clear();
+        Check(combat.Shots.Count == 0, "cleanup");
     }
 
     private static void CheckDamage()

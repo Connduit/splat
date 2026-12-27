@@ -85,6 +85,12 @@ public sealed class Exploration
         if (Done.Add(goal)) Notify($"Complete • {goal}");
     }
 
+    public void TrackGuard(long owner, long guard)
+    {
+        foreach (var battle in _battles)
+            if (battle.Leader == owner) battle.Alive.Add(guard);
+    }
+
     public void Killed(Enemy enemy)
     {
         foreach (var battle in _battles)
@@ -125,6 +131,8 @@ public sealed class Exploration
             var rank = leader ? wave.Leader : battle.Spawned <= wave.Runners ||
                 (battle.Reinforced && Pressure >= 2) ? EnemyRank.Runner : EnemyRank.Common;
             var type = Definition.Pool[rank];
+            if (!leader && rank == EnemyRank.Common && battle.Spawned == wave.Runners + 1)
+                type = EnemyTactics.Specialist(type, (Role)(1 + room.Index % 3));
             if (Definition.Difficulty != 1) type = type with { Damage = (int)(type.Damage * Definition.Difficulty) };
             if (!_arena.Simulation.TrySpawn(type, p, _player.Position)) continue;
             long id = _arena.Simulation.Active[^1].Id;

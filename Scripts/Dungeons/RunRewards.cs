@@ -54,6 +54,15 @@ public sealed partial class Loadout
 {
     private readonly HashSet<Item> _owned = new();
     private readonly List<Item> _secure = new();
+    private Item? _prize;
+    internal void Award(Item item)
+    {
+        if (Add(item)) return;
+        // A full pack still settles the single arena prize through normal overflow.
+        if (_prize != null || item.Owner != null || !InDungeon) throw new InvalidOperationException();
+        item.Owner = this;
+        _prize = item;
+    }
     private bool _closed;
     public int SecureCapacity { get; private set; }
     public bool InDungeon { get; private set; }
@@ -109,9 +118,9 @@ public sealed partial class Loadout
     internal RewardResult Settle(Guid id, ExitReason reason, SessionVault vault, List<Item> storage)
     {
         bool success = reason is ExitReason.Completed or ExitReason.Extracted;
-        var risk = Carried().Where(i => !Owned(i)).ToArray();
+        var risk = Carried().Append(_prize).OfType<Item>().Where(i => !Owned(i)).ToArray();
         var safe = _secure.ToArray();
-        foreach (var item in Carried().Concat(safe))
+        foreach (var item in Carried().Append(_prize).OfType<Item>().Concat(safe))
         {
             if (item.Starter || !(success || Owned(item) || _secure.Contains(item))) continue;
             item.Owner = vault;
@@ -119,6 +128,7 @@ public sealed partial class Loadout
         }
         var result = new RewardResult(id, reason, success ? risk : [], safe, success ? [] : risk,
             success ? Gold : 0, success ? Iron : 0, success ? 0 : Gold, success ? 0 : Iron);
+        _prize = null;
         _closed = true;
         Array.Clear(_bag);
         _temporary.Clear();

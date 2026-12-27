@@ -3,18 +3,38 @@ using Godot;
 public partial class HollowView : Sprite2D
 {
     private EnemyRank _rank;
-    public void SetRank(EnemyRank rank)
+    private Role _role;
+    private bool _flash;
+    public void Present(in Enemy enemy)
     {
-        if (_rank == rank) return;
+        var rank = enemy.Type.Rank;
+        var role = enemy.Type.Role;
+        bool flash = GameShell.Flashes && enemy.Flash > 0;
+        if (_rank == rank && _role == role && flash == _flash) return;
+        _role = role;
+        _flash = flash;
+        QueueRedraw();
         _rank = rank;
-        Modulate = rank switch
+        Modulate = flash ? new Color(2,2,2) : rank switch
         {
             EnemyRank.Runner => Colors.LightSkyBlue,
             EnemyRank.Elite => Colors.Gold,
             EnemyRank.Guardian => Colors.Tomato,
-            _ => Colors.White
+            _ => role switch { Role.Mage => Colors.Plum, Role.Archer => Colors.PaleGreen, Role.Heavy => Colors.SandyBrown, _ => Colors.White }
         };
-        Scale = Vector2.One * (rank switch { EnemyRank.Guardian => 2.4f, EnemyRank.Elite => 1.4f, _ => 1 });
+        Scale = Vector2.One * (rank switch { EnemyRank.Guardian => 2.4f, EnemyRank.Elite => 1.4f, EnemyRank.Runner => .84f, _ => role == Role.Heavy ? 1.25f : 1 });
+    }
+
+    public override void _Draw()
+    {
+        if (_rank is EnemyRank.Guardian or EnemyRank.Elite)
+            DrawPolyline([new(-8,-28),new(-6,-22),new(6,-22),new(8,-28)], Colors.White, 3);
+        else if (_role == Role.Archer)
+            DrawArc(new(10,-10),10,-1.4f,1.4f,8,Colors.White,3);
+        else if (_role == Role.Mage)
+            DrawCircle(new(0,-32),5,Colors.White);
+        else if (_role == Role.Heavy)
+            DrawRect(new(-16,-17,32,7),Colors.White);
     }
 
     // Rasterize the old Hollow silhouette once for all Y-sorted sprites.

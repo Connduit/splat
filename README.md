@@ -24,7 +24,18 @@ NuGet packages. These tools live outside the checkout.
 
 Choose an empty slot, enter a character name and select New game. Continue
 loads the selected slot. The three slots are independent. Each has one
-Wayfarer. Settings toggles control hints and remembers the selected slot.
+Wayfarer. Settings remembers the selected slot and stores controls, video,
+sound, effects and hints in preferences.cfg separately from character data.
+Click an option to cycle it. Choose a binding, then press an unused key
+from the displayed list. Esc cancels and Reset controls restores defaults.
+Movement, dodge, attack and four manual skills support keyboard reassignment.
+UI shortcuts stay fixed. Mouse wheel zoom is temporary within each scene.
+
+During combat, Ctrl+F expands diagnostics. Leave marked circles before the
+inner ring meets the edge. Step across aiming lines to evade square bolts.
+A crown marks elites and bosses. Keep moving when the phase changes.
+The King's prize joins the run automatically. The Keeper drops loot on the
+Vault floor, so collect it before leaving.
 
 Haven is safe. Move with WASD and use **F** near a station, or use a shortcut.
 
@@ -279,3 +290,19 @@ Use I to inspect ownership and secure contents. Results list retained,
 protected and lost items plus gold and iron. Existing spawn, grid, skill
 and performance tools remain available. Debug actions can affect session
 rewards. Avoid using shortcuts for balance measurements.
+
+
+## Mixed combat and endurance checks
+
+Run these from the repository root with the Godot .NET executable.
+
+```sh
+godot --resolution 960x540 Tests/CrowdTest.tscn -- --mixed
+godot --headless --fixed-fps 60 Tests/DungeonTest.tscn -- --endurance
+```
+
+Mixed combat uses 200, 500 and 1,000 durable targets in succession. It
+samples 300 physics ticks after each 60-tick warmup. Use a rendered run
+without fixed FPS for frame timing. Endurance advances the Keeper battle
+for 36,000 ticks with restored player health and forced damage thresholds.
+See ROADMAP.md for measured results and playtest limitations.

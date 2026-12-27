@@ -104,7 +104,7 @@ public partial class GameShell
         {
             int index = i;
             string name = SkillCatalog.All.FirstOrDefault(s => s.Id == h.Skills[index])?.Name ?? "Empty";
-            string slot = i < h.Manual ? $"Manual   {"ZXVB"[i]}" : $"Auto   {i - h.Manual + 1}";
+            string slot = i < h.Manual ? $"Manual   {GameShell.Binding($"skill_{i+1}")}" : $"Auto   {i - h.Manual + 1}";
             Button(42, 160 + i * 52, 400, $"{slot}     /     {name}",
                 () => { _selected = index; Render(); }, selected: i == _selected);
         }

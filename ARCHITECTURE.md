@@ -157,7 +157,7 @@ subject to the rarity cap. Inclusive ranges scale by five minus tier.
 
 EnemyArena routes lethal HitResolved events before batch removal. WorldLoot
 rolls equipment, gold and iron independently using rank tables. Base equipment
-chances are 5.5%, 8%, 55% and 100% for common, runner, elite and guardian.
+chances in Survival are 2.5%, 4.5%, 55% and 100% for common, runner, elite and guardian. The Vault uses 14% for common enemies.
 Elite and guardian tables increase item level and bias quality upward.
 Loot rolls use separate seeded streams from upgrade choices and spawning.
 One list stores drops. LootView draws markers and up to eight nearby labels.
@@ -238,3 +238,21 @@ preferences.cfg. Writes validate data, flush a sibling temporary file,
 then atomically replace the primary while retaining a backup. Restore keeps
 the previous primary under a unique archive name. Concurrent writers to
 one slot are unsupported. Errors remain visible for retry.
+
+## Encounter presentation and ownership
+
+EnemyDefinition carries role, range and an optional BossPlan. Dense Enemy
+entries retain phase, pattern index, windup and flash timers across swaps.
+EnemyTactics adapts the specialist pacing and warning geometry ideas from
+main's EnemyAbility. CombatSystem snapshots positions at windup, cancels on
+owner death and advances hostile shots in its existing projectile list.
+The fan shares a hit set. Exploration registers summoned IDs with the
+leader's encounter. Arena prizes enter Loadout directly, with one reserved
+overflow prize if full. SessionVault settles it once through Profile.Commit.
+
+ThreatView draws above the actor and cosmetic effects. The brief critical
+swing hold affects visuals only. GameShell loads options separately from
+profile data and applies InputMap changes before gameplay. Sound synthesizes
+short original tones and two looping PCM streams once per shell. Cue events
+use a pool of twelve players and a 100 ms per-cue limit. Main menu and hub
+audio continue while gameplay is paused. Headless runs skip playback.

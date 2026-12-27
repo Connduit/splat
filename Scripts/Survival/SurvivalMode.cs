@@ -162,10 +162,15 @@ public partial class SurvivalMode : Node
             var reason = _abandoned ? ExitReason.Abandoned :
                 Run.State == RunState.Victory ? ExitReason.Completed : ExitReason.Death;
             var result = Vault.Finish(Run.Id, _crypt.GetNode<Player>("Player").Gear, reason)!;
+            _crypt.Hide();
+            foreach (var node in _arena.GetChildren())
+                if (node is CanvasLayer layer) layer.Hide();
+            _hud.Text = "";
+            _inspect.GetParent<Control>().Hide();
             Text(reason.ToString().ToUpperInvariant(), 32);
             Text($"{Clock(director.Elapsed)}   •   {Run.Kills} kills   •   Run level {Run.Level}", 18);
-            Text($"Kept {result.Extracted.Count} items + {result.Protected.Count} secured   •   Lost {result.Lost.Count} items", 17);
-            Text($"+{result.Gold} gold   +{result.Iron} iron", 17);
+            Text($"Equipment    •    Kept {result.Extracted.Count}    Secured {result.Protected.Count}    Lost {result.Lost.Count}", 17);
+            Text($"Kept {result.Gold} gold and {result.Iron} iron   •   Lost {result.LostGold} gold and {result.LostIron} iron", 17);
             Commit(result);
         }
         else
@@ -201,6 +206,7 @@ public partial class SurvivalMode : Node
     private void Button(string text, Action action)
     {
         var button = new Button { Text = text, CustomMinimumSize = new(650, 66), FocusMode = Control.FocusModeEnum.None };
+        button.Pressed += () => Sound.Play(Cue.Click);
         button.Pressed += () => Callable.From(action).CallDeferred();
         _menu.AddChild(button);
     }

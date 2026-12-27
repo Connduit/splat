@@ -33,7 +33,7 @@ Default Hollows have 30 HP and deal 5 physical damage once per second within
 ## Skill prototype
 
 Four manual and four automatic slots coexist with weapons and universal
-dodge. The first two manual slots and all automatic slots start populated.
+dodge. Training populates the first two manual slots and all automatic slots.
 Current tuning lives in Scripts/Skills/SkillCatalog.cs. Mana starts at 100
 and recovers 10 per second while alive. Automatic examples cost no Mana.
 
@@ -59,11 +59,10 @@ These are examples for tuning. Advanced skill trees remain open.
 
 ## Survival prototype
 
-A fresh run starts with the sword, Fireball and Chain Lightning. The other
+A new character starts with the sword, Fireball and Chain Lightning. The other
 skills can be acquired within the run. Training keeps the full starting kit.
 Defeat ends the attempt. Victory requires both ten minutes survived and
-the Ash King slain. After ten minutes reinforcements stop. The King is a
-strengthened Hollow with 1,800 HP. Profile victories grant completion rewards.
+the Ash King slain. After ten minutes scheduled waves stop. The King has 1,800 HP. Profile victories grant completion rewards.
 
 | Start | Phase | Active cap | Batch / interval | Runners | Elite interval |
 | --- | --- | ---: | --- | ---: | --- |
@@ -72,7 +71,7 @@ strengthened Hollow with 1,800 HP. Profile victories grant completion rewards.
 | 3:30 | Flood | 260 | 11 / 1.2 s | 30% | 24 s |
 | 6:00 | Siege | 480 | 15 / 1 s | 35% | 16 s |
 | 8:00 | Last stand | 700 | 18 / 0.85 s | 40% | 12 s |
-| 9:00 | Ash King | 1,000 | 20 / 0.75 s | 45% | 9 s |
+| 9:00 | Ash King | 760 | 10 / 1.4 s | 25% | 24 s |
 
 Common enemies drop 5 XP, blue runners 8, gold knights 30 and the King
 150. Default pickup and attraction radii are 40 and 130 units. Each level
@@ -84,7 +83,7 @@ The curve, encounter schedule, cap and values are provisional.
 
 ## Equipment prototype
 
-Each run starts with an equipped sword and a bow and staff in the pack.
+A new character starts with an equipped sword and a bow and staff in the pack.
 These protected weapons preserve the original combat values. Looted swords
 and daggers fit either hand. A second blade contributes 40% of its rolled
 weapon damage, rounded down at each end, to the main attack and contributes
@@ -157,3 +156,22 @@ rolled base by two per rank for 15 gold and three iron, up to three times.
 Affixes and item identity survive tempering. The pack and stash default
 to 20 slots each. Gold and iron use shared balances. Starter weapons
 cannot be sold, stored, tempered or salvaged.
+
+## Threats and counterplay
+
+Pursuit introduces slow Breakers alongside fast runners. Flood adds Slingers,
+then Siege adds Hexers. One specialist takes a normal batch slot. The final
+minute reduces wave density so the King's patterns remain visible. Vault
+rooms mix a specialist into the first group. Pressure adds reinforcements.
+
+Breakers and elite Knights or Wardens brace for a 0.9 second slam. Slingers
+and Hexers seek clear shots at about 245 and 210 units respectively. Dodge
+across the bolt line or leave a marked mortar circle. A moving ring shows
+time to impact. Positive damage to the hero has a one-point floor after
+armor and capped 80% resistance. Dodge still relies on displacement.
+
+The Ash King and 780 HP Keeper alternate slams and targeted mortars. Below
+66% health a five-bolt fan joins the rotation. Below 30% the sequence speeds
+up again. Attack intervals are 2.4, 2 and 1.55 seconds. Each later phase
+attempts up to two reinforcements. A single fan can hit a character once.
+The King's guaranteed item and currency remain at risk until victory.

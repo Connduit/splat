@@ -3,13 +3,13 @@ using System.Collections.Generic;
 
 public partial class CombatView : Node2D
 {
-    private readonly record struct Effect(Vector2 Point, Color Color, float Radius, string Text, float End);
+    private readonly record struct Effect(Vector2 Point, Color Color, float Radius, string Text, float End, bool Death);
     private readonly List<Effect> _effects = new();
     private CombatSystem _combat = null!;
     private float _time;
     private float _swingEnd;
     private Vector2 _origin;
-    private float _angle;
+    private float _angle, _impactHold;
     private Weapon _weapon = Weapon.Sword;
     public float Duration { get; set; } = .38f;
 
@@ -27,9 +27,11 @@ public partial class CombatView : Node2D
         combat.Impact += (point, weapon) => Add(point, Tint(weapon), Mathf.Max(10, weapon.Blast), "");
         combat.HitResolved += (hit, point) =>
         {
+            Sound.Play(hit.Target == 0 ? Cue.Hurt : hit.Killed ? Cue.Death : Cue.Hit);
+            if (hit.Target != 0 && hit.Critical && _time < _swingEnd) _impactHold = .04f;
             Color color = hit.Target == 0 ? Colors.Tomato : hit.Critical ? Colors.Gold : Colors.White;
             Add(point, color, hit.Killed ? 24 : 8, $"{(hit.Critical ? "CRIT " : "")}-{hit.Amount}");
-            if (hit.Killed) Add(point, Colors.OrangeRed, 30, "");
+            if (hit.Killed) Add(point, Colors.OrangeRed, 30, "", death: true);
         };
     }
 
@@ -42,13 +44,18 @@ public partial class CombatView : Node2D
 
     public void Ring(Vector2 point, float radius, Color color) => Add(point, color, radius, "");
 
-    private void Add(Vector2 point, Color color, float radius, string text)
+    private void Add(Vector2 point, Color color, float radius, string text, bool death = false)
     {
-        if (_effects.Count < 128) _effects.Add(new(point, color, radius, text, _time + Duration));
+        if (text.Length == 0 && GameShell.Effects == 0) return;
+        if (_effects.Count < (GameShell.Effects == 0 ? 32 : GameShell.Effects)) _effects.Add(new(point, color, radius, text, _time + Duration, death));
     }
 
     public override void _Process(double delta)
     {
+        // Briefly hold only the weapon animation. Simulation and warnings keep moving.
+        float hold = Mathf.Min((float)delta, _impactHold);
+        _impactHold -= hold;
+        _swingEnd += hold;
         _time += (float)delta;
         for (int i = _effects.Count - 1; i >= 0; i--)
             if (_time >= _effects[i].End) _effects.RemoveAt(i);
@@ -60,6 +67,9 @@ public partial class CombatView : Node2D
         if (_time < _swingEnd)
         {
             float arc = _weapon.HalfArc;
+            float sweep = Mathf.Clamp(1 - (_swingEnd - _time) / .17f, 0, 1);
+            var tip = Vector2.FromAngle(_angle + arc * (2 * sweep - 1)) * _weapon.Range;
+            DrawLine(_origin + tip * .4f, _origin + tip, Colors.White, 4);
             DrawArc(_origin, _weapon.Range, _angle - arc, _angle + arc, 32, Colors.Wheat, 4);
             var edge = new Color("ffd99188");
             DrawLine(_origin, _origin + Vector2.FromAngle(_angle - arc) * _weapon.Range, edge, 2);
@@ -68,14 +78,24 @@ public partial class CombatView : Node2D
         for (int i = 0; i < _combat.Shots.Count; i++)
         {
             var shot = _combat.Shots[i];
+            if (shot.Hostile) continue;
             DrawLine(shot.Position, shot.Position - shot.Direction * 22, Tint(shot.Spec), 3);
             DrawCircle(shot.Position, shot.Spec.Blast > 0 ? 7 : 3, Tint(shot.Spec));
         }
         foreach (var fx in _effects)
         {
             float progress = 1 - (fx.End - _time) / Duration;
-            DrawArc(fx.Point, fx.Radius * (.4f + progress), 0, Mathf.Tau, 24, new Color(fx.Color, 1 - progress), 3);
-            if (fx.Text.Length == 0) continue;
+            if (GameShell.Effects > 0) DrawArc(fx.Point, fx.Radius * (.4f + progress), 0, Mathf.Tau, 24, new Color(fx.Color, GameShell.Opacity * (1 - progress)), 3);
+            if (GameShell.Effects > 0 && fx.Death)
+            {
+                for (int i = 0; i < 5; i++)
+                {
+                    var shard = Vector2.FromAngle(i * Mathf.Tau / 5);
+                    var position = fx.Point + shard * progress * 34;
+                    DrawLine(position, position + shard * 6, new Color(fx.Color, GameShell.Opacity * (1 - progress)), 3);
+                }
+            }
+            if (!GameShell.Numbers || fx.Text.Length == 0) continue;
             var point = fx.Point + new Vector2(-12, -30 - 36 * progress);
             DrawStringOutline(ThemeDB.FallbackFont, point, fx.Text, fontSize: 17, size: 4, modulate: Colors.Black);
             DrawString(ThemeDB.FallbackFont, point, fx.Text, fontSize: 17, modulate: fx.Color);

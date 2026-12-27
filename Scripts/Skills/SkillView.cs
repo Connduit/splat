@@ -61,11 +61,12 @@ public partial class SkillView : Node2D
         var slots = _skills.Slots;
         var mana = _skills.Mana;
         var text = new StringBuilder();
-        text.AppendLine($"Mana  {mana.Current}/{mana.Maximum}    M refill    Statuses  {_skills.Statuses.Count}");
+        text.AppendLine($"Mana  {mana.Current}/{mana.Maximum}    Statuses  {_skills.Statuses.Count}");
         for (int i = 0; i < slots.Count; i++)
         {
             bool auto = i >= slots.ManualCount;
-            string key = auto ? $"A{i - slots.ManualCount + 1}" : (i < 4 ? "ZXVB"[i].ToString() : "—");
+            string key = auto ? $"A{i - slots.ManualCount + 1}" : (i < 4 ? GameShell.Binding($"skill_{i+1}") : "—");
+            if (!_skills.Training && slots[i] == null && i != _selected) continue;
             text.Append(i == _selected ? "›  " : "   ").Append(key).Append("   ");
             if (slots[i] is not { } skill) { text.AppendLine("—"); continue; }
             string state = _skills.Defeated ? "defeated" : auto && !_skills.Automatic ? "off" :
@@ -75,7 +76,7 @@ public partial class SkillView : Node2D
         }
         text.AppendLine(slots[_selected]?.Definition.Description ?? "Empty slot");
         text.AppendLine(_skills.Training ? "J select   K cycle   L remove   U boost" : "J inspect skill    •    Learn by leveling up");
-        text.Append($"T auto {(_skills.Automatic ? "on" : "off")}   Shift+I venom {(_skills.Venom ? "on" : "off")}   Last  {_skills.LastCast}");
+        text.Append($"T auto {(_skills.Automatic ? "on" : "off")}   Last  {_skills.LastCast}");
         _label.Text = text.ToString();
     }
 

@@ -10,6 +10,75 @@ public partial class CrowdTest : Node
     private float _initial;
     private readonly List<long> _near = new();
 
+    private readonly bool _mixed = Array.Exists(OS.GetCmdlineUserArgs(), arg => arg == "--mixed");
+    private long _allocated;
+    private int _frames;
+    private double _frameTime;
+    private int _shots, _fields, _statuses;
+
+    public override void _Process(double delta)
+    {
+        _frames++;
+        _frameTime += delta;
+    }
+
+    private void Stress(EnemyArena arena, Player player)
+    {
+        var sim = arena.Simulation;
+        int count = (_tick / 360) switch { 0 => 200, 1 => 500, _ => 1000 };
+        int tick = _tick % 360;
+        if (tick == 0)
+        {
+            arena.Combat.Clear();
+            arena.Skills.Clear();
+            arena.Loot.Clear();
+            sim.Clear();
+            var common = arena.Hollow with { MaxHealth = 20000 };
+            int specialists = count / 50;
+            foreach (var role in new[] { Role.Mage, Role.Archer, Role.Heavy })
+                arena.Spawner.Spawn(EnemyTactics.Specialist(common, role), player.Position, specialists);
+            arena.Spawner.Spawn(new EncounterDirector(42, common).Guardian, player.Position, 1);
+            arena.Spawner.Spawn(common, player.Position, count - sim.Count);
+            Check(sim.Count == count, "mixed spawn");
+            var items = new ItemGenerator(45);
+            foreach (var enemy in sim.Active)
+            {
+                arena.Skills.Statuses.Apply(enemy.Id, new(StatusDefinition.Poison, player.Body.Attack(DamageType.Poison), 7));
+                if (enemy.Id % 2 == 0) arena.Loot.Place(items.Generate(10)!, enemy.Position);
+            }
+        }
+        player.Body.Restore();
+        if (tick % 60 == 0)
+        {
+            arena.Skills.Mana.Recover(100);
+            arena.Skills.TryCast(0, player.Position, Vector2.Up);
+            arena.Skills.TryCast(1, player.Position, Vector2.Up);
+            for (int i = 0; i < 96; i++)
+                arena.Combat.Launch(player.Position, Vector2.FromAngle(i * Mathf.Tau / 96),
+                    new(DamageType.Fire, 600, 350, 2, 0), player.Body.Attack(DamageType.Fire));
+        }
+        if (tick == 60)
+        {
+            _allocated = GC.GetAllocatedBytesForCurrentThread();
+            _frames = _shots = _fields = _statuses = 0;
+            _total = _frameTime = 0;
+        }
+        if (tick >= 60)
+        {
+            _total += arena.SimulationMs;
+            _shots = Math.Max(_shots, arena.Combat.Shots.Count);
+            _fields = Math.Max(_fields, arena.Skills.Fields.Count);
+            _statuses = Math.Max(_statuses, arena.Skills.Statuses.Count);
+        }
+        if (tick == 359)
+        {
+            long bytes = GC.GetAllocatedBytesForCurrentThread() - _allocated;
+            GD.Print($"Mixed {count} foes, {arena.Loot.Drops.Length} items, peaks {_shots} shots {_fields} fields {_statuses} statuses, " +
+                $"sim {_total / 300:F2} ms, frame {_frameTime * 1000 / _frames:F2} ms, heap {GC.GetTotalMemory(false) / 1048576f:F1} MiB, {bytes / 300} B/tick");
+        }
+        if (++_tick == 1080) GetTree().Quit();
+    }
+
     public override void _PhysicsProcess(double delta)
     {
         var crypt = GetNode<Crypt>("Crypt");
@@ -18,6 +87,11 @@ public partial class CrowdTest : Node
         var sim = arena.Simulation;
         try
         {
+            if (_mixed)
+            {
+                Stress(arena, crypt.GetNode<Player>("Player"));
+                return;
+            }
             float distance = 0;
             foreach (var enemy in sim.Active)
             {

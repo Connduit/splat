@@ -8,7 +8,11 @@ public partial class Adventurer : Node2D
     private Weapon _weapon = Weapon.Sword;
     private static readonly Color Mantle = new("bf4651");
 
-    public override void _Ready() => _player = GetParent<Player>();
+    public override void _Ready()
+    {
+        _player = GetParent<Player>();
+        ZIndex = 7;
+    }
 
     public override void _Process(double delta)
     {

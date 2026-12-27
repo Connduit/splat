@@ -14,7 +14,7 @@ public sealed class EncounterDirector
         new("Flood", 210, 260, 1.2f, 11, 1.3f, 1.2f, 30, 24),
         new("Siege", 360, 480, 1, 15, 1.5f, 1.4f, 35, 16),
         new("Last stand", 480, 700, .85f, 18, 1.7f, 1.6f, 40, 12),
-        new("Ash King", 540, 1000, .75f, 20, 2, 1.8f, 45, 9)
+        new("Ash King", 540, 760, 1.4f, 10, 1.7f, 1.6f, 25, 24)
     });
 
     private readonly Random _random;
@@ -29,7 +29,7 @@ public sealed class EncounterDirector
     public long GuardianId { get; private set; }
     public bool Slain { get; private set; }
     public bool Won => Slain && Elapsed >= Duration;
-    public EnemyDefinition Guardian { get; internal set; } = new("Ash King", 76, 1800, 20, 46, 1, 150, EnemyRank.Guardian);
+    public EnemyDefinition Guardian { get; internal set; } = new("Ash King", 76, 1800, 20, 420, 1, 150, EnemyRank.Guardian, Boss: BossPlan.King);
 
     public EncounterDirector(int seed, EnemyDefinition common, IReadOnlyList<Phase>? phases = null, int duration = 600)
     {
@@ -74,12 +74,17 @@ public sealed class EncounterDirector
         if (phase.EliteInterval > 0 && Elapsed >= _nextElite)
         {
             var elite = common with { Name = "Knight", MaxHealth = common.MaxHealth * 5,
-                Damage = common.Damage * 2, Experience = 30, Rank = EnemyRank.Elite };
+                Damage = common.Damage * 2, Experience = 30, Role = Role.Heavy, AttackRange = 75, AttackRate = .5f, Rank = EnemyRank.Elite };
             if (spawner.Spawn(elite, player, 1) > 0)
             {
                 budget--;
                 _nextElite = Elapsed + phase.EliteInterval;
             }
+        }
+        if (budget > 0 && Index > 0 && !FinalPhase)
+        {
+            var role = (Role)_random.Next(1, Math.Min(3, Index) + 1);
+            budget -= spawner.Spawn(EnemyTactics.Specialist(common, role), player, 1);
         }
         int runners = 0;
         for (int i = 0; i < budget; i++)

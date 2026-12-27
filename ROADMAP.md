@@ -151,8 +151,62 @@ preservation, transaction failures, interruption, duplicate settlement,
 overflow, cap and refunds. Windows, power loss during file replacement and
 a full persistent Survival victory remain unverified.
 
-## Proposed next step
+## Milestone 9 readiness
 
-Add a telegraphed elite attack with a visible windup, dodge window and
-recovery. Use the existing Warden encounter to test readability and
-balance with both fresh and progressed characters.
+The core profile loop is playable for internal MVP testing. At entry, enemies
+shared contact damage, bosses lacked phase mechanics, diagnostics dominated
+the HUD and settings offered hints alone. Existing movement, spatial queries,
+skill triggers, inventory, procedural layouts, settlement and save version 2
+remain in use. The new roles, boss patterns, feedback and settings address
+the biggest gaps. Balance is provisional. Preserve the bow's single-target
+advantage and the staff's splash until more builds have been compared.
+
+### Playtest evidence
+
+On the Linux cloud desktop with isolated saves, created Aster in slot 2,
+bought Treads, tempered them from +7% to +9% movement, transferred them
+through the stash and equipped them with a staff. Rebound Fireball to Y.
+Fought an elite with manual attacks, Fireball and automatic Chain Lightning,
+chose Surge and Healing Aura and died with 30 kills for 25 permanent XP.
+Used wave skips. The player could be obscured by crowded slams, so the
+actor now draws above ordinary effects and warning fills are lighter.
+
+In Vault seed 1573485273, used debug room travel, fought the Gallery with
+staff and bow, took Honed Edge, collected Uncommon Grips and extracted
+through the Waygate with four gold and 108 XP. Equipped Whirlwind at level
+two. Skipped waves, cleared surrounding mobs and used healing to isolate
+the King. Saw all three phases and defeated him with normal attacks and
+skills for 211 XP. Reloaded at level three with bindings and skills intact.
+
+Immediate victory initially stranded the boss item on the ground. After
+the fix a debug lethal hit granted a Sun Stone, 20 gold and 20 iron.
+Verified the Grips and Sun Stone together in the pack. Full-pack settlement,
+duplicate prevention, fan damage, warning cancellation and phase changes
+also have regression coverage. Menu Exit stopped the audio leak warning.
+Godot used dummy audio, so audible mix and latency remain unverified.
+
+### Performance
+
+Debug build on Mesa llvmpipe with a requested 960×540 window. Means cover
+300 ticks per population. Frame time includes rendering and engine overhead.
+Allocation is managed main-thread bytes per tick, including presentation.
+Heap samples are snapshots before any forced collection.
+
+| Foes | Loot | Sim ms | Frame ms | Heap MiB | B/tick |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 200 | 100 | 0.55 | 51.06 | 5.3 | 4457 |
+| 500 | 250 | 1.08 | 67.37 | 7.0 | 2759 |
+| 1000 | 500 | 2.01 | 76.77 | 10.8 | 7687 |
+
+The mixed benchmark peaked at 108 shots, two persistent fields and 1,097
+statuses. Fixed-step headless simulation averaged 0.79, 1.45 and 2.67 ms.
+A simulated ten-minute Keeper encounter tracked two guards and 18 living
+enemies before abandonment. The synthetic test restores HP and forces phases.
+
+### Next priorities
+
+Measure on a hardware GPU and Windows with working audio. Play uninterrupted
+ten-minute runs and full Vault clears on fresh and progressed profiles.
+Compare melee survivability, healing builds and rewards per minute before
+adjusting skills or prices. Improve readability where dense warnings
+overlap. Remaining art and sound are provisional. No release certification.

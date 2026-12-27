@@ -38,8 +38,8 @@ public sealed record DungeonDefinition(string Id, string Name, DungeonType Type,
         {
             [EnemyRank.Common] = common,
             [EnemyRank.Runner] = new("Scout", 148, 22, 4, Rank: EnemyRank.Runner),
-            [EnemyRank.Elite] = new("Warden", 95, 220, 12, Experience: 40, Rank: EnemyRank.Elite),
-            [EnemyRank.Guardian] = new("Keeper", 80, 540, 16, Experience: 100, Rank: EnemyRank.Guardian)
+            [EnemyRank.Elite] = new("Warden", 95, 220, 12, 75, .5f, Role: Role.Heavy, Experience: 40, Rank: EnemyRank.Elite),
+            [EnemyRank.Guardian] = new("Keeper", 80, 780, 16, 400, Experience: 100, Rank: EnemyRank.Guardian, Boss: BossPlan.Keeper)
         }.AsReadOnly();
         var encounters = new Dictionary<RoomKind, Encounter>
         {
@@ -49,7 +49,7 @@ public sealed record DungeonDefinition(string Id, string Name, DungeonType Type,
         }.AsReadOnly();
         if (type == DungeonType.Survival)
             return new("crypt", "Survival", type, "Crypt", null, pool, encounters, [], 1,
-                new(.055f, .35f, .09f), new(0, 0, false, false), new(0, 0, 0));
+                new(.025f, .28f, .06f), new(0, 0, false, false), new(0, 0, 0));
         return new("vault", "Sunken Vault", type, "Slate", Rooms, pool, encounters,
             Array.AsReadOnly(Enum.GetValues<Goal>()), 1, new(.14f, .55f, .2f),
             new(2, 1, true, true), new(45, 3, 5));

@@ -2,6 +2,8 @@ using Godot;
 
 public partial class FollowCamera : Camera2D
 {
+    public override void _Ready() => Zoom = Vector2.One * GameShell.CameraScale;
+
     public override void _UnhandledInput(InputEvent input)
     {
         if (input is not InputEventMouseButton { Pressed: true } mouse) return;

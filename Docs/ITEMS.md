@@ -102,16 +102,6 @@ Right-click an orb in inventory, then left-click eligible unequipped gear.
 | Regal | Magic → Rare, adding resistance |
 | Chaos | Reroll Rare modifiers |
 
-## Expedition relics
-
-The **Expedition relics** menus at Mara, Bram and the chest manage a separate wand slot. The Apprentice focus is the fallback when this slot is empty. Relics can drop from monsters and are secured at extraction.
-
-- **Cinder wand** adds rolled spell damage. Extract one to unlock buying and forging more.
-- **Twin Sun** is a unique boss drop that adds 100% basic attack damage.
-- **Shards** come from salvaging relics. A Cinder wand yields one and Twin Sun yields two. Forge a wand for 3 shards or 25 gold.
-
-A relic can link one of Faster Casting or Spell Power through its own menu. Remove the link and unequip the wand before salvaging it.
-
 ## Source references
 
 - [Starting gear, sockets and sets](../Scripts/Player/CharacterBuild.cs)
@@ -119,4 +109,4 @@ A relic can link one of Faster Casting or Spell Power through its own menu. Remo
 - [Mara's stock](../Scripts/Player/Trade.cs)
 - [Skills, auras and supports](../Scripts/Combat/SkillBook.cs)
 - [Monster drops](../Scripts/Expedition/Battle.cs) and [extraction](../Scripts/Expedition/Refuge.cs)
-- [Relics and shards](../Scripts/Expedition/Progress.cs)
+- [Portal currency and progression](../Scripts/Expedition/Progress.cs)

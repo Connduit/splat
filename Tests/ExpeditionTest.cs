@@ -223,7 +223,6 @@ public partial class ExpeditionTest : Node
     {
         var path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".json");
         var rng = new Random(9);
-        var unique = Relic.Make(rng, 8, true);
         Check(new Profile { XP = 52 }.OnDeath().XP == 49, "Death penalty");
         Check(new Profile { XP = 31 }.OnDeath().OnDeath().XP == 30, "Level floor");
         var currency = new Journey(7, Route.Vigil);
@@ -260,34 +259,30 @@ public partial class ExpeditionTest : Node
         Check(resumed.KnownBase(boots) && resumed.KnownBase(Stock.Blade) &&
             !resumed.KnownBase(new Stock(GearSlot.Boots)) && !resumed.KnownBase(Stock.Greatsword), "Saved discoveries");
         var pending = new Journey(5, Route.Vigil) { Gold = 55, Kills = 12 };
-        pending.Loot.Add(unique);
         var hero = new Profile { XP = 22 };
-        Check(hero.Extract(pending) == hero && hero.Forge(rng) == hero, "Premature transfer");
+        Check(hero.Extract(pending) == hero, "Premature transfer");
         pending.Finish();
         hero = hero.Extract(pending);
-        hero = hero with { Focus = 1, Equipped = unique.Id };
+        hero = hero with { Focus = 1, Loadout = crafter.Capture() };
         hero.Save(path);
         File.WriteAllText(path + ".tmp", "interrupted");
         var loaded = Profile.Load(path);
         Check(loaded.Extract(pending) == loaded && loaded.Gold == 55 && loaded.Maps, "Replay receipt");
-        Check(loaded.Stats == hero.Stats && loaded.XP == 30 && loaded.Level == 2 && loaded.Mastery == 1 && loaded.Weapon == unique, "Profile");
-        Check(loaded.Forge(rng) == loaded && loaded.Buy(Relic.Make(rng, 1)) == loaded, "Unique unlock leaked");
-        var stored = (loaded.Move(unique.Id, true) with { WandDiscovered = true }).Forge(rng);
-        Check(stored.Gold == 30 && stored.Damage == 19 && stored.Bank.Single() == unique, "Bank and forge");
-        stored = stored with { Equipped = stored.Pack.Single().Id };
-        Check(stored.Damage == 19 + stored.Weapon!.Roll.Value, "Rolled equip");
-        stored = stored.Move(unique.Id, false) with { Equipped = unique.Id };
-        var linked = stored.Link(Support.SpellPower);
-        Check(linked.Damage == stored.Damage * 125 / 100 && linked.Gold == stored.Gold - 6, "Support cost and power");
-        linked.Move(unique.Id, true).Save(path);
-        Check(Profile.Load(path).Bank.Single().Socket == Support.SpellPower, "Stored links");
-        stored.Save(path);
+        Check(loaded.Stats == hero.Stats && loaded.XP == 30 && loaded.Level == 2 && loaded.Mastery == 1, "Profile");
+        // Old saves can still contain a separate wand, its support and its bank.
+        string json = File.ReadAllText(path);
+        File.WriteAllText(path, json.Insert(1, """
+            "Pack":[{"Unique":true,"Socket":1}],"Equipped":"00000000-0000-0000-0000-000000000001","Bank":[],"Shards":4,
+            """));
         var restored = Profile.Load(path);
-        Check(restored.Damage == hero.Damage && restored.Pack.Length == 2 && restored.Bank.Length == 0, "Ownership");
+        Check(restored.Damage == 19 && restored.Gold == 55 && restored.Loadout!.Bag.Length == crafter.Items.Count,
+            "Legacy save kept ordinary gear and ignored obsolete bonuses");
+        restored.Save(path);
+        Check(!File.ReadAllText(path).Contains("\"Shards\""), "Obsolete currency persisted");
         var loss = new Journey(65, Route.Eclipse) { Gold = 500 };
         loss.Die();
         loss.Finish();
-        Check(restored.Extract(loss) == restored, "Death preserves bank");
+        Check(restored.Extract(loss) == restored, "Death preserves profile");
         File.Delete(path);
     }
 
@@ -312,7 +307,7 @@ public partial class ExpeditionTest : Node
                 Check(!b.EnterGate(Vector2.Zero) && b.EnterGate(b.Map.Gate), "Gate proximity");
             }
 
-            Check(run.Secured && run.Loot.Count > 0, "Boss reward");
+            Check(run.Secured && run.Gold > 0, "Boss reward");
         }
     }
 }

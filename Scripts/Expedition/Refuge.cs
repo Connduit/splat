@@ -20,9 +20,7 @@ public partial class Refuge : Node
     private Label _xpText = null!;
     private Hideout? _home;
     private bool _visiting;
-    private Relic? _stock;
     private bool _active;
-    private int _page;
     private const string Gold = "f1c887", Ice = "86e4d4";
 
     public override void _Ready()
@@ -102,7 +100,6 @@ public partial class Refuge : Node
         _world = _home;
         AddChild(_home);
         _walker = _home.Player;
-        _stock = Relic.Make(Random.Shared, _hero.Level);
         Explore();
     }
 
@@ -112,7 +109,6 @@ public partial class Refuge : Node
         _home!.ProcessMode = ProcessModeEnum.Inherit;
         _active = true;
         PlayerHud();
-        _page = 0;
         ApplyDisplay();
     }
 
@@ -145,7 +141,7 @@ public partial class Refuge : Node
         Screen();
         _visiting = true;
         Text(title, 115, 44, 32, Gold);
-        Text($"{_hero.Gold} gold    ·    {_hero.Shards} shards", 450, 57, 16, Ice);
+        Text($"{_hero.Gold} gold", 450, 57, 16, Ice);
         Button("Close    [Esc]", 910, 45, 240, Explore);
     }
 
@@ -164,87 +160,6 @@ public partial class Refuge : Node
         Button("Skill Tree", 245, 553, 244, () => Edit(() => _character.Open(Key.P)));
         Button("Class & stats", 515, 553, 244, () => Edit(() => _character.Open(Key.C)));
         Button("World buffs", 785, 553, 244, () => Edit(() => _services.Open(Service.Portal))).Disabled = !Build.WorldBuffsUnlocked;
-    }
-
-    private void Shop(bool sell)
-    {
-        ServiceScreen(sell ? "Mara   /   Trade" : "Bram   /   Forge");
-        if (!_hero.KnowsWand)
-            Text("Extract a Cinder wand to unlock buying and forging it.", 115, 100, 16, Gold);
-        if (sell)
-        {
-            var offer = _stock!;
-            Text(offer.ToString(), 115, 143, 18, Ice);
-            Button($"Buy    {Profile.Price(offer)}g", 910, 130, 240, () => Commit(_hero.Buy(offer), () =>
-            {
-                _stock = Relic.Make(Random.Shared, _hero.Level);
-                Shop(true);
-            }), true).Disabled = !_hero.KnowsWand || _hero.Gold < Profile.Price(offer);
-        }
-        else
-        {
-            Button("Forge a wand   ·   25 gold", 115, 130, 500, () => Commit(_hero.Forge(Random.Shared), () => Shop(false)), true).Disabled = !_hero.KnowsWand || _hero.Gold < 25;
-            Button("Forge a wand   ·   3 shards", 650, 130, 500, () => Commit(_hero.Forge(Random.Shared, true), () => Shop(false))).Disabled = !_hero.KnowsWand || _hero.Shards < 3;
-        }
-        Text(sell ? "SELL FROM PACK" : "RECYCLE FROM PACK", 115, 218, 16, Gold);
-        Text("Equipped and socketed gear is protected.", 465, 218, 16);
-        _page = Math.Clamp(_page, 0, Math.Max(0, (_hero.Pack.Length - 1) / 5));
-        int y = 261;
-        foreach (var item in _hero.Pack.Skip(_page * 5).Take(5))
-        {
-            Box(115, y, 1035, 62);
-            Text(item.ToString(), 135, y + 18, 17, item.Unique ? Gold : Ice);
-            bool locked = item.Id == _hero.Equipped || item.Socket != Support.None;
-            string action = sell ? $"Sell   +{Profile.Price(item) / 2}g" : $"Recycle   +{(item.Unique ? 2 : 1)} shard";
-            Button(locked ? "Protected" : action, 910, y + 5, 220, () => Commit(_hero.Salvage(item.Id, sell), () => Shop(sell))).Disabled = locked;
-            y += 66;
-        }
-        if (_hero.Pack.Length == 0) Text("Your pack is empty.", 115, 280);
-        Button("Previous", 115, 617, 220, () => { _page--; Shop(sell); }).Disabled = _page == 0;
-        Button("Next", 930, 617, 220, () => { _page++; Shop(sell); }).Disabled = _hero.Pack.Length <= 5 * (_page + 1);
-    }
-
-    private void Inventory(bool bank)
-    {
-        ServiceScreen(bank ? "Bank" : "Armory");
-        var items = bank ? _hero.Bank : _hero.Pack;
-        _page = Math.Clamp(_page, 0, Math.Max(0, (items.Length - 1) / 7));
-        Text(_hero.Weapon is Relic held ? $"Equipped   •   {held}   /   Socket   {held.Socket}" : "Equipped   •   Apprentice focus", 115, 101, 15, Ice);
-        Button(bank ? "Show pack" : "Show bank", 680, 45, 205, () => { _page = 0; Inventory(!bank); });
-
-        int y = 137;
-        foreach (var item in items.Skip(_page * 7).Take(7))
-        {
-            Box(115, y, 1035, 62);
-            Text(item.ToString(), 135, y + 18, 17, item.Unique ? Gold : Ice);
-            if (!bank)
-                Button(item.Id == _hero.Equipped ? "Unequip" : "Equip", 720, y + 5, 175,
-                    () => Commit(_hero with { Equipped = item.Id == _hero.Equipped ? null : item.Id }, () => Inventory(false)));
-            Button(bank ? "Withdraw" : "Deposit", 910, y + 5, 220, () => Commit(_hero.Move(item.Id, !bank), () => Inventory(bank)));
-            y += 66;
-        }
-        if (items.Length == 0) Text("Empty. Extract gear from a run or forge a wand.", 118, 154);
-        Button("Previous", 115, 617, 220, () => { _page--; Inventory(bank); }).Disabled = _page == 0;
-        if (_hero.Weapon is Relic wand)
-        {
-            Text("Equipped socket  /  Replace support for gold", 370, 604, 14, Gold);
-            int x = 370;
-            foreach (var support in new[] { Support.SpellPower, Support.FasterCasting, Support.None })
-            {
-                int price = support == Support.None ? 0 : SkillBook.Price(support);
-                var option = Button(price == 0 ? "Clear" : $"{SkillBook.SupportName(support)}  {price}g", x, 630, 170,
-                    () => Commit(_hero.Link(support), () => Inventory(bank)));
-                option.Disabled = _hero.Gold < price || wand.Socket == support;
-                option.TooltipText = support switch
-                {
-                    Support.SpellPower => "25% more base attack damage",
-                    Support.FasterCasting => "20% faster manual fire",
-                    _ => "Destroy the support and leave the socket empty"
-                };
-                x += 177;
-            }
-        }
-        Button("Next", 930, 617, 220, () => { _page++; Inventory(bank); }).Disabled = items.Length <= 7 * (_page + 1);
     }
 
     private void Start(Route route)
@@ -385,7 +300,7 @@ public partial class Refuge : Node
         var r = b.Run;
         if (_shownXP != r.ShardXP) SetExperience(r);
         var filter = _pause.Filter;
-        int shown = r.Loot.Count + r.Gear.Count(g => filter.Includes(g.Quality, Crafting.Base(g.Slot)));
+        int shown = r.Gear.Count(g => filter.Includes(g.Quality, Crafting.Base(g.Slot)));
         var loot = filter.Hidden ? "" : (filter.ShowGold ? $"   •   {r.Gold}g" : "") + $"   •   {shown} gear";
         _status.Text = $"{r.Kills} slain{loot}";
         if (!b.Cleared) return;
@@ -428,7 +343,7 @@ public partial class Refuge : Node
         Screen();
         Box(325, 220, 630, 270);
         Text("The vigil ends", 365, 252, 33, Gold);
-        Text($"Lost {lost} character XP, {r.Gold} gold and {r.Loot.Count + r.Gear.Count} gear.", 365, 320);
+        Text($"Lost {lost} character XP, {r.Gold} gold and {r.Gear.Count} gear.", 365, 320);
         Button("Retry", 365, 392, 255, () => Start(r.Route), true);
         Button("Refuge", 640, 392, 260, Town);
     }
@@ -479,7 +394,7 @@ public partial class Refuge : Node
         foreach (var (currency, count) in r.CurrencyDrops)
             if (!Build.CollectCurrency(currency, count)) overflow = true;
         Build.Skills.AwardExperience(r.Kills * 10);
-        int gearCount = r.Loot.Count + r.Gear.Count;
+        int gearCount = r.Gear.Count;
         if (!Build.BagFull && Build.Store(Build.GuardianDrop(next.Level))) gearCount++;
         Commit(Snapshot(next), () =>
         {

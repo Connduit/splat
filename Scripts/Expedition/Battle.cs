@@ -54,8 +54,8 @@ public sealed partial class Battle
     public LootFilter? Filter { get; init; }
     public void RefreshStats()
     {
-        _manualRate = (Hero.Weapon?.Socket == Support.FasterCasting ? 1.2f : 1) *
-            ((Basic == BasicAttack.Bolt ? _build?.CastRate : _build?.AttackRate) ?? SkillBook.BaseRate) / SkillBook.BaseRate;
+        int rate = (Basic == BasicAttack.Bolt ? _build?.CastRate : _build?.AttackRate) ?? SkillBook.BaseRate;
+        _manualRate = (float)rate / SkillBook.BaseRate;
         Life.Resize(Hero.Health + (_build == null ? 0 : _build.Effects.MaxHealth(_build.Stats) - (_build.ExpeditionStats ?? Attributes.For(_build.Origin)).MaxHealth));
     }
 
@@ -261,8 +261,7 @@ public sealed partial class Battle
     private void Launch(Vector2 p, Vector2 dir)
     {
         int damage = Hero.Damage + Run.Rank(Gift.Ember) * 6 + (_build?.Damage ?? 10) - 10;
-        // Extra strikes amplify one hit so upgrades never split the basic attack.
-        damage *= 1 + (Hero.Weapon?.Unique == true ? 1 : 0) + (Run.Evolved ? 2 : 0);
+        if (Run.Evolved) damage *= 3;
         if (Basic == BasicAttack.Swing)
         {
             var offset = dir * Basic.Range;
@@ -317,8 +316,6 @@ public sealed partial class Battle
         int gold = (Hard ? 4 : 2) + (int)Hero.Difficulty + Plan.Bonus(Atlas.Toll, 2);
         Run.Gold += Plan.Has(Atlas.Ransom) ? 2 * gold : gold;
         bool boss = hit.Kind == Kind.Warden;
-        if (boss || _rng.Next(8) == 0)
-            Run.Loot.Add(Relic.Make(_rng, MobLevel, boss && _rng.Next(3) == 0));
         if (_build == null) return;
         if (hit.Kind != Kind.Shade) Run.ExperienceBonus += 4 * Plan.Bonus(Atlas.Hunt, 20);
         if (_loot.Next(100) < Plan.Bonus(Atlas.Mint, 15)) Run.Gold++;

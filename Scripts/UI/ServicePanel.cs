@@ -79,12 +79,6 @@ public partial class ServicePanel : ColorRect
         _frame.AddChild(_balance);
         _frame.AddChild(_message);
         _frame.AddChild(_page);
-        if (_crypt == null)
-            ActionButton(this, "Expedition relics", 18, 50, 224, () =>
-            {
-                Close();
-                Relics?.Invoke(_role);
-            });
         ActionButton(_frame, "Leave", 650, 470, 135, Close);
 
     }
@@ -758,7 +752,6 @@ public partial class ServicePanel : ColorRect
         _page.AddChild(label);
     }
 
-    internal Action<Service>? Relics;
     private void Close()
     {
         _shift = false;

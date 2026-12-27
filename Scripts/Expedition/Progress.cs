@@ -10,19 +10,6 @@ namespace Expedition;
 public enum Route { Vigil, Vault, Eclipse }
 public enum Gift { Ember, Echo, Haste, Harvest, Ward }
 
-public sealed record Relic(Guid Id, GearRoll Roll, bool Unique, Support Socket = Support.None)
-{
-    public static Relic Make(Random rng, int level, bool unique = false)
-    {
-        int tier = GearRoll.RollTier(rng, level);
-        int power = 6 - tier;
-        return new(Guid.NewGuid(), GearRoll.Roll(rng, GearStat.SpellDamage, power, power + 3, tier), unique);
-    }
-
-    public override string ToString() =>
-        $"{(Unique ? "Twin Sun  •  +100% basic damage" : "Cinder wand")}   T{Roll.Tier}   +{Roll.Value} spell";
-}
-
 public sealed class Journey(int seed, Route route)
 {
     public readonly Guid Id = Guid.NewGuid();
@@ -63,7 +50,6 @@ public sealed class Journey(int seed, Route route)
     }
 
     public int ExperienceBonus;
-    public readonly List<Relic> Loot = [];
     public readonly Dictionary<Gift, int> Gifts = [];
     private readonly Random _draft = new(seed);
     public int Gold, XP, Choices, Kills, Room;
@@ -120,16 +106,12 @@ public sealed record Profile
     public int Focus { get; init; }
     public bool Maps { get; init; }
     public Guid[] Receipts { get; init; } = [];
-    public Relic[] Pack { get; init; } = [];
-    public Relic[] Bank { get; init; } = [];
-    public Guid? Equipped { get; init; }
     public const int LevelXP = 30;
     [JsonIgnore] public int Level => LevelAt(XP);
     public static int LevelAt(int xp) => Math.Min(CharacterBuild.MaxLevel, 1 + xp / LevelXP);
     public int WithExperience(int amount) => Math.Min((CharacterBuild.MaxLevel - 1) * LevelXP, XP + amount);
     public Profile OnDeath() => this with { XP = XP - Math.Min(XP % LevelXP, LevelXP / 10) };
     [JsonIgnore] public int Points => Level - 1 - Vitality - Focus;
-    [JsonIgnore] public Relic? Weapon => Pack.FirstOrDefault(x => x.Id == Equipped);
     [JsonIgnore]
     public Attributes Stats
     {
@@ -146,8 +128,7 @@ public sealed record Profile
         _ => Stats.Intelligence
     };
     [JsonIgnore]
-    public int Damage => (12 + Primary / 2 + (Weapon?.Roll.Value ?? 0)) *
-        (Weapon?.Socket == Support.SpellPower ? 125 : 100) / 100;
+    public int Damage => 12 + Primary / 2;
     [JsonIgnore] public int Health => Stats.MaxHealth + Vitality * 7;
 
     public Profile Extract(Journey j)
@@ -156,68 +137,10 @@ public sealed record Profile
         return this with
         {
             Receipts = [.. Receipts, j.Id],
-            WandDiscovered = KnowsWand || j.Loot.Any(r => !r.Unique),
-            Pack = [.. Pack, .. j.Loot],
             Gold = Gold + j.Gold,
             XP = WithExperience(j.RewardXP),
             Mastery = Mastery + 1,
             Maps = Maps || j.Route == Route.Vigil
-        };
-    }
-
-    public Profile Move(Guid id, bool deposit)
-    {
-        var source = deposit ? Pack : Bank;
-        var item = source.FirstOrDefault(x => x.Id == id);
-        if (item == null) return this;
-        var rest = source.Where(x => x.Id != id).ToArray();
-        return deposit
-            ? this with { Pack = rest, Bank = [.. Bank, item], Equipped = Equipped == id ? null : Equipped }
-            : this with { Pack = [.. Pack, item], Bank = rest };
-    }
-
-    public Profile Link(Support support)
-    {
-        if (Weapon is not Relic wand || wand.Socket == support ||
-            support is not (Support.None or Support.FasterCasting or Support.SpellPower)) return this;
-        int cost = support == Support.None ? 0 : SkillBook.Price(support);
-        if (Gold < cost) return this;
-        return this with
-        {
-            Gold = Gold - cost,
-            Pack = Pack.Select(item =>
-            item.Id == wand.Id ? item with { Socket = support } : item).ToArray()
-        };
-    }
-
-    public bool WandDiscovered { get; init; }
-    [JsonIgnore] public bool KnowsWand => WandDiscovered || Pack.Concat(Bank).Any(r => !r.Unique);
-    public int Shards { get; init; }
-    public Profile Forge(Random rng, bool useShards = false)
-    {
-        if (!KnowsWand || (useShards ? Shards < 3 : Gold < 25)) return this;
-        return this with
-        {
-            Gold = Gold - (useShards ? 0 : 25),
-            Shards = Shards - (useShards ? 3 : 0),
-            Pack = [.. Pack, Relic.Make(rng, Level)]
-        };
-    }
-
-    public static int Price(Relic item) => item.Unique ? 20 : 9 + item.Roll.Value;
-    public Profile Buy(Relic item) => !KnowsWand || item.Unique || Gold < Price(item) || Pack.Concat(Bank).Any(x => x.Id == item.Id)
-        ? this : this with { Gold = Gold - Price(item), Pack = [.. Pack, item] };
-
-    public Profile Salvage(Guid id, bool sell)
-    {
-        var item = Pack.FirstOrDefault(x => x.Id == id);
-        if (item == null || Equipped == id || item.Socket != Support.None) return this;
-        return this with
-        {
-            Pack = Pack.Where(x => x.Id != id).ToArray(),
-            WandDiscovered = KnowsWand,
-            Gold = Gold + (sell ? Price(item) / 2 : 0),
-            Shards = Shards + (sell ? 0 : item.Unique ? 2 : 1)
         };
     }
 

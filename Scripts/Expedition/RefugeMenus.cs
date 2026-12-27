@@ -44,12 +44,6 @@ public partial class Refuge
         _character.Backpack.VisibilityChanged += ShowRunLoot;
         menus.AddChild(_services);
         _services.BindInventory(_sheet, _bank);
-        _services.Relics = role =>
-        {
-            if (!_active) return;
-            if (role == Service.Chest) Inventory(false);
-            else Shop(role == Service.Merchant);
-        };
         _character.VisibilityChanged += EndEdit;
         _services.VisibilityChanged += EndEdit;
         _pause.BindingPath = Bindings;
@@ -103,13 +97,6 @@ public partial class Refuge
             var icon = Icon();
             icon.DisplayStack(currency, count);
             if (icon.StackOrb is Orb orb) icon.TooltipText += "\n" + Crafting.OrbEffect(orb);
-        }
-        foreach (var relic in run.Loot)
-        {
-            var icon = Icon();
-            icon.Text = "Relic";
-            icon.Modulate = new Color("e4bd80");
-            icon.TooltipText = relic.ToString();
         }
     }
 

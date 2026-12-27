@@ -45,7 +45,7 @@ public partial class RefugeTest : Node
         {
             if (++_ticks > 120) throw new InvalidOperationException($"Timeout at {_stage}");
             if (_ticks % 3 != 0) return;
-            if (_stage is 0 or 1 or 3 or 5 or 19)
+            if (_stage is 0 or 1 or 3 or 5 or 7)
             {
                 var xp = _game.FindChildren("Experience", owned: false).OfType<ProgressBar>().Single(b => b.IsVisibleInTree());
                 if (xp.Value != (_stage >= 5 ? 6 : 22) || xp.MaxValue != 30)
@@ -112,7 +112,6 @@ public partial class RefugeTest : Node
                     fight.Enemies.Clear();
                     fight.Tick(4, Vector2.Zero, Vector2.Up, false);
                     fight.Enemies.Clear();
-                    fight.Run.Loot.Add(Relic.Make(new Random(33), 1));
                     fight.Run.Gold = 40;
                     fight.Run.Kills = 12;
                     fight.Run.Collect(36);
@@ -125,7 +124,7 @@ public partial class RefugeTest : Node
                     var loot = _game.FindChildren("RunLoot", owned: false).OfType<Panel>().Single(p => p.IsVisibleInTree());
                     var icons = loot.FindChildren("*", owned: false).OfType<ItemSocket>().ToArray();
                     if (!icons.Any(i => i.Item == drop) || !icons.Any(i => i.StackOrb == Orb.Chaos) ||
-                        !icons.Any(i => i.Text == "Relic") || sheet.Build.Items.Contains(drop))
+                        icons.Length != 3 || sheet.Build.Items.Contains(drop))
                         throw new InvalidOperationException("Missing or prematurely secured portal loot");
                     Find<CharacterPanel>()!.Hide();
                     if (Profile.Load(_save).XP != 22) throw new InvalidOperationException("Premature XP");
@@ -147,62 +146,16 @@ public partial class RefugeTest : Node
                     break;
                 case 6:
                     ClosePanel();
-                    Interact("Chest");
-                    Press("Expedition relics");
-                    break;
-                case 7: Press("Equip"); break;
-                case 8: Press("Spell Power"); break;
-                case 9:
-                    if (Profile.Load(_save).Weapon?.Socket != Support.SpellPower)
-                        throw new InvalidOperationException("Socket failed");
-                    Press("Deposit");
-                    break;
-                case 10: Press("Show bank"); break;
-                case 11:
                     var loaded = Profile.Load(_save);
-                    if (!loaded.Maps || loaded.Vitality != 1 || loaded.Gold != 34 ||
-                        loaded.Weapon != null || loaded.Bank.Single().Socket != Support.SpellPower)
-                        throw new InvalidOperationException("Bank transfer failed");
-                    Press("Withdraw");
-                    break;
-                case 12:
-                    if (Profile.Load(_save).Pack.Single().Socket != Support.SpellPower)
-                        throw new InvalidOperationException("Withdrawal failed");
-                    ClosePanel();
-                    Interact("Mara");
-                    Press("Expedition relics");
-                    break;
-                case 13:
-                    Press("Buy");
-                    break;
-                case 14:
-                    Press("Sell");
-                    break;
-                case 15:
-                    var sale = Profile.Load(_save);
-                    if (sale.Pack.Length != 1 || sale.Pack[0].Socket != Support.SpellPower || sale.Gold >= 34 || sale.Gold < 25)
-                        throw new InvalidOperationException("Merchant transaction failed");
-                    ClosePanel();
-                    Interact("Bram");
-                    Press("Expedition relics");
-                    break;
-                case 16:
-                    Press("Forge a wand");
-                    break;
-                case 17:
-                    Press("Recycle");
-                    break;
-                case 18:
-                    var smith = Profile.Load(_save);
-                    if (smith.Shards != 1 || smith.Pack.Single().Socket != Support.SpellPower)
-                        throw new InvalidOperationException("Recycling failed");
-                    ClosePanel();
+                    if (!loaded.Maps || loaded.Vitality != 1 || loaded.Gold != 40 ||
+                        loaded.Loadout?.Bag.Any(item => item.Name == "Portal ring") != true)
+                        throw new InvalidOperationException("Secured gear or progression lost");
                     Interact("Eclipse");
                     if (Find<FieldView>()?.Fight.Run.Route != Route.Eclipse)
                         throw new InvalidOperationException("Map entry failed");
                     _stage++;
                     break;
-                case 19:
+                case 7:
                     var owner = Find<Player>()!;
                     var gear = owner.Build.Items[2];
                     var book = owner.Build.Skills;
@@ -223,7 +176,7 @@ public partial class RefugeTest : Node
                         throw new InvalidOperationException("Missing mana reservation");
                     _stage++;
                     break;
-                case 20:
+                case 8:
                     var hero = Find<Player>()!;
                     var auras = hero.Build.Skills;
                     auras.Learn(Skill.Windstep);
@@ -235,12 +188,12 @@ public partial class RefugeTest : Node
                     if (hero.Mana.Maximum != hero.Build.TotalMana) throw new InvalidOperationException("Mana still reserved");
                     _stage++;
                     break;
-                case 21:
+                case 9:
                     // Let the portal sound finish before shutting down the audio server.
                     if (Find<Feedback>()!.GetChildren().OfType<AudioStreamPlayer>().Any(p => p.Playing)) return;
                     File.Delete(_save);
                     File.Delete(_save + ".keys.display");
-                    GD.Print("PASS hideout, portals, trade, recycling, pause, gate, extraction, passive, equip, socket, bank and reload");
+                    GD.Print("PASS hideout, portals, pause, gate, extraction, passive, equip, socket and reload");
                     GetTree().Quit();
                     break;
             }

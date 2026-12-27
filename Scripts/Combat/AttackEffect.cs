@@ -7,7 +7,7 @@ public partial class AttackEffect : Node2D
     public Vector2 Offset { get; init; }
     private float _age;
 
-    private bool IsArrow => Attack == BasicAttack.Pierce && Tint == null;
+    private bool IsArrow => Attack == BasicAttack.Arrow;
 
     public override void _Process(double delta)
     {
@@ -73,7 +73,7 @@ public partial class AttackEffect : Node2D
             }
             return;
         }
-        if (Attack == BasicAttack.Cleave)
+        if (Attack == BasicAttack.Swing || Attack == BasicAttack.Cleave)
         {
             float from = Offset.Angle() - BasicAttack.HalfArc;
             float to = from + BasicAttack.HalfArc * 2 * Mathf.Min(1, .25f + _age * 2);

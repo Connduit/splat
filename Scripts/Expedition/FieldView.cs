@@ -62,7 +62,7 @@ public partial class FieldView : Node2D
         foreach (var s in Fight.Shots)
         {
             var p = s.Point + Vector2.Up * 16;
-            if (Fight.Basic == BasicAttack.Pierce)
+            if (Fight.Basic == BasicAttack.Arrow)
             {
                 AttackEffect.DrawArrow(this, p, s.Direction.Angle(), 1);
                 continue;

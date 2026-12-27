@@ -4,22 +4,23 @@ public enum DamageType { MeleePhysical, RangedPhysical, Spell }
 
 public sealed record BasicAttack(DamageType Type, string Name, string Description, double Cooldown, float Range, float Radius)
 {
-    public static readonly BasicAttack Sweep = new(DamageType.MeleePhysical, "Sweep", "Melee physical · nearby foes.", .4, 0, 78);
+    public static readonly BasicAttack Swing = new(DamageType.MeleePhysical, "Swing", "Melee physical · one foe in front.", .4, 78, 78);
+    public static readonly BasicAttack Arrow = new(DamageType.RangedPhysical, "Bow Shot", "Physical arrow · hits the first enemy.", .45, 560, 23);
     public static readonly BasicAttack Pierce = new(DamageType.RangedPhysical, "Piercing Shot", "Bow · physical piercing arrow.", .45, 560, 23);
     public static readonly BasicAttack Bolt = new(DamageType.Spell, "Arcane Bolt", "Wand · hits the first enemy in its path.", .65, 420, 18);
     public static readonly BasicAttack Burst = new(DamageType.Spell, "Arcane Burst", "Wand · magic blast at cursor.", .65, 420, 85);
 
     public static readonly BasicAttack Frostbolt = Pierce with { Name = "Frostbolt", Type = DamageType.Spell, Radius = 16 };
     public static readonly BasicAttack Rain = Burst with { Name = "Rain of Arrows", Type = DamageType.RangedPhysical, Range = 500, Radius = 120 };
-    public static readonly BasicAttack Cleave = Sweep with { Name = "Cleave", Range = 108, Radius = 108 };
-    public static readonly BasicAttack Stab = Sweep with { Name = "Stab", Range = 88, Radius = 16 };
+    public static readonly BasicAttack Cleave = Swing with { Name = "Cleave", Range = 108, Radius = 108 };
+    public static readonly BasicAttack Stab = Swing with { Name = "Stab", Range = 88, Radius = 16 };
     public const float HalfArc = Mathf.Pi / 3;
-    public bool Line => this == Bolt || this == Pierce || this == Frostbolt || this == Stab;
+    public bool Line => this == Arrow || this == Bolt || this == Pierce || this == Frostbolt || this == Stab;
 
     public static BasicAttack For(Archetype role) => role switch
     {
-        Archetype.Warrior => Sweep,
-        Archetype.Ranger => Pierce,
+        Archetype.Warrior => Swing,
+        Archetype.Ranger => Arrow,
         Archetype.Mage => Bolt,
         _ => throw new System.ArgumentOutOfRangeException(nameof(role))
     };
@@ -27,9 +28,8 @@ public sealed record BasicAttack(DamageType Type, string Name, string Descriptio
     public Vector2 EndPoint(Player player, Vector2 aim)
     {
         var start = player.GlobalPosition;
-        if (this == Sweep) return start;
         var offset = aim - start;
-        if (Line || this == Cleave)
+        if (Line || this == Swing || this == Cleave)
             offset = (offset.IsZeroApprox() ? player.Facing : offset.Normalized()) * Range;
         var end = start + offset.LimitLength(Range);
         // Keep the burst origin on the near side of the first wall.
@@ -47,7 +47,8 @@ public sealed record BasicAttack(DamageType Type, string Name, string Descriptio
 
     public bool ContainsPoint(Vector2 origin, Vector2 end, Vector2 point)
     {
-        if ((this == Stab || this == Bolt) && (point - origin).Dot(end - origin) < 0) return false;
+        if (this == Swing && Mathf.Abs((end - origin).AngleTo(point - origin)) > HalfArc) return false;
+        if ((this == Stab || this == Arrow || this == Bolt) && (point - origin).Dot(end - origin) < 0) return false;
         var closest = Line
             ? Geometry2D.GetClosestPointToSegment(point, origin, end)
             : origin;

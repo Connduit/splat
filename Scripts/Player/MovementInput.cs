@@ -39,7 +39,6 @@ public partial class MovementInput : Node
     {
         if (_touchAim[slot + 1] is not Vector2 offset) return Aim;
         var origin = _player.GlobalPosition;
-        if (slot < 0 && _player.Attack == BasicAttack.Sweep) return origin;
         if (offset.LengthSquared() > 16 * 16) return origin + (offset * 4).LimitLength(560);
         var target = origin + _player.Facing * 400;
         float best = 560 * 560;

@@ -37,7 +37,7 @@ public partial class Player : CharacterBody2D
     public Vector2 Facing { get; private set; } = Vector2.Down;
     private MovementInput _input = null!;
 
-    public BasicAttack Attack { get; private set; } = BasicAttack.Sweep;
+    public BasicAttack Attack { get; private set; } = BasicAttack.Swing;
 
     private bool _configured;
     public void Configure(Hero hero)
@@ -75,7 +75,6 @@ public partial class Player : CharacterBody2D
         _shieldRemainder = state.ShieldRemainder;
     }
 
-    public double SweepTime { get; private set; }
     private double _cooldown, _manaCredit;
 
     public override void _Ready()
@@ -148,7 +147,6 @@ public partial class Player : CharacterBody2D
     {
         if (Health.Current == 0) return;
         RechargeShield(delta);
-        SweepTime -= delta;
         _cooldown -= delta;
         if (_input.ConsumeAttack() && _cooldown <= 1e-9)
         {
@@ -157,15 +155,11 @@ public partial class Player : CharacterBody2D
             if (Build.Effects[Trait.Volley] > 0) _cooldown *= .5;
             var end = Attack.EndPoint(this, _input.AimFor(-1));
             end = Strike(Attack, end, Build.Damage, basic: true);
-            if (Attack == BasicAttack.Sweep) SweepTime = .2;
-            else
+            if (end != GlobalPosition) Facing = GlobalPosition.DirectionTo(end);
+            GetParent().AddChild(new AttackEffect
             {
-                if (end != GlobalPosition) Facing = GlobalPosition.DirectionTo(end);
-                GetParent().AddChild(new AttackEffect
-                {
-                    Position = Position, Offset = end - GlobalPosition, Attack = Attack, ZIndex = 1
-                });
-            }
+                Position = Position, Offset = end - GlobalPosition, Attack = Attack, ZIndex = 1
+            });
         }
 
         Build.TickTrinkets(delta);
@@ -188,7 +182,7 @@ public partial class Player : CharacterBody2D
     {
         var targets = GetParent().GetChildren().OfType<Hollow>().Where(mob =>
             !mob.IsQueuedForDeletion() && mob.Health.Current > 0 && attack.Hits(this, end, mob));
-        if (attack == BasicAttack.Bolt || attack == BasicAttack.Stab)
+        if (basic || attack == BasicAttack.Stab)
         {
             var first = targets.MinBy(mob => GlobalPosition.DistanceSquaredTo(mob.GlobalPosition));
             if (first == null) return end;

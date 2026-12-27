@@ -263,9 +263,9 @@ public partial class Refuge : Node
             ReceiveHit = (amount, type) => _sheet.TakeDamage(amount, type == IncomingDamage.Physical, type)
         };
         _battle.Cue += _sound.Play;
-        _battle.Swept += point => _world!.AddChild(new AttackEffect
+        _battle.Swung += (point, offset) => _world!.AddChild(new AttackEffect
         {
-            Position = point, Attack = BasicAttack.Sweep, Tint = new Color("ffa947"), ZIndex = 1
+            Position = point, Offset = offset, Attack = BasicAttack.Swing, Tint = new Color("ffa947"), ZIndex = 1
         });
         _world = new Node2D { YSortEnabled = true };
         AddChild(_world);
@@ -308,7 +308,7 @@ public partial class Refuge : Node
         {
             bar.DrawRect(new(62, 0, 548, 124), new Color("100e16f2"));
             bar.DrawRect(new(62, 0, 548, 124), new Color("906843"), false, 2);
-            DrawSkill(bar, new(172, 58), basic, evolved ? 3 : 1);
+            DrawSkill(bar, new(172, 58), basic, evolved);
         };
         _xp = GameHud.ExperienceBar((int)bar.Size.X);
         _xp.Size = new(bar.Size.X, 22);
@@ -340,28 +340,21 @@ public partial class Refuge : Node
         _goal.HorizontalAlignment = HorizontalAlignment.Center;
     }
 
-    private string EvolutionText => Build.Origin == Archetype.Warrior
-        ? "Ember + Echo triples Sweep damage."
-        : "Ember + Echo fires three projectiles.";
+    private const string EvolutionText = "Ember + Echo triples basic attack damage.";
 
-    private static void DrawSkill(Control bar, Vector2 center, BasicAttack basic, int bolts)
+    private static void DrawSkill(Control bar, Vector2 center, BasicAttack basic, bool evolved)
     {
-        var tint = new Color(basic == BasicAttack.Sweep ? "ffa947" : basic == BasicAttack.Pierce ? "91e296" : "ad8aff");
+        var tint = new Color(basic == BasicAttack.Swing ? "ffa947" : basic == BasicAttack.Arrow ? "91e296" : "ad8aff");
         bar.DrawCircle(center, 24, new Color("252131"));
         bar.DrawArc(center, 24, 0, Mathf.Tau, 48, tint, 1.5f, true);
-        for (int i = 0; i < bolts; i++)
+        if (evolved) bar.DrawArc(center, 27, 0, Mathf.Tau, 48, new Color("edcb82"), 2, true);
+        var d = Vector2.Right.Rotated(-.8f);
+        if (basic == BasicAttack.Arrow)
+            AttackEffect.DrawArrow(bar, center + d * 17, d.Angle(), .75f);
+        else if (basic == BasicAttack.Swing)
+            bar.DrawArc(center, 17, -1.85f, .25f, 32, tint, 4, true);
+        else
         {
-            var d = Vector2.Right.Rotated(-.8f + (i - (bolts - 1) * .5f) * .65f);
-            if (basic == BasicAttack.Pierce)
-            {
-                AttackEffect.DrawArrow(bar, center + d * 17, d.Angle(), .75f);
-                continue;
-            }
-            if (basic == BasicAttack.Sweep)
-            {
-                bar.DrawArc(center, 17 - i * 5, -.8f, 3.7f, 32, tint, 3, true);
-                continue;
-            }
             bar.DrawLine(center - d * 13, center + d * 10, tint, 3, true);
             bar.DrawCircle(center + d * 10, 5, tint);
             bar.DrawCircle(center + d * 10, 2, Colors.White);

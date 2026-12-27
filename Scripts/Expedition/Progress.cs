@@ -20,7 +20,7 @@ public sealed record Relic(Guid Id, GearRoll Roll, bool Unique, Support Socket =
     }
 
     public override string ToString() =>
-        $"{(Unique ? "Twin Sun  •  extra strike" : "Cinder wand")}   T{Roll.Tier}   +{Roll.Value} spell";
+        $"{(Unique ? "Twin Sun  •  +100% basic damage" : "Cinder wand")}   T{Roll.Tier}   +{Roll.Value} spell";
 }
 
 public sealed class Journey(int seed, Route route)

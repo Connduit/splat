@@ -70,7 +70,7 @@ public partial class AttackTest : Node
         {
             var crypt = GetNode<Crypt>("Crypt");
             var player = crypt.GetNode<Player>("Player");
-            var near = crypt.GetNode<Hollow>("East");
+            var near = crypt.GetNodeOrNull<Hollow>("East")!;
             var far = crypt.GetNodeOrNull<Hollow>("West");
             var side = crypt.GetNode<Hollow>("North");
             switch (_tick++)
@@ -94,31 +94,31 @@ public partial class AttackTest : Node
                     break;
                 case 39:
                     Aim(player, far!.Position, false);
-                    if (near.Health.Current != 10 || far!.Health.Current != 10 || side.Health.Current != side.MaxHealth)
-                        throw new Exception("Piercing line or repeat failed");
+                    if (near.Health.Current != 10 || far!.Health.Current != far.MaxHealth || side.Health.Current != side.MaxHealth)
+                        throw new Exception("Bow shot or repeat failed");
                     player.Configure(Hero.Default with { Class = Archetype.Mage });
                     break;
                 case 74:
-                    near.Position = new(360,96);
+                    near.Position = new(150,96);
                     Aim(player, far!.Position);
                     Aim(player, far!.Position, false);
                     break;
                 case 77:
-                    if (far != null || near.Health.Current != 10 || side.Health.Current != side.MaxHealth ||
+                    if (near != null || far!.Health.Current != far.MaxHealth || side.Health.Current != side.MaxHealth ||
                         player.Build.Experience != 30) throw new Exception("Single-target bolt or kill reward failed");
-                    near.Position = new(0,-65);
+                    far!.Position = new(0,-65);
                     break;
                 case 126:
-                    Aim(player, near.Position);
-                    Aim(player, near.Position, false);
+                    Aim(player, far!.Position);
+                    Aim(player, far!.Position, false);
                     break;
                 case 178:
                     player.Configure(Hero.Default with { Class = Archetype.Ranger });
-                    Aim(player, near.Position);
+                    Aim(player, far!.Position);
                     break;
                 case 180:
-                    if (near.Health.Current != 10) throw new Exception("Attack crossed pillar");
-                    GD.Print("PASS piercing, repeat, single-target bolt, kill reward and pillar cover");
+                    if (far!.Health.Current != far.MaxHealth) throw new Exception("Attack crossed pillar");
+                    GD.Print("PASS single-target arrow, repeat, single-target bolt, kill reward and pillar cover");
                     GetTree().Quit();
                     break;
             }

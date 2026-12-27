@@ -168,16 +168,20 @@ public partial class ExpeditionTest : Node
             var fight = new Battle(new Journey(31, Route.Vigil), new Profile { Origin = role });
             fight.Enemies.Clear();
             var near = new Foe(new(50, 0), Kind.Shade, 100);
-            var far = new Foe(new(115, 0), Kind.Shade, 100);
+            var far = new Foe(new(70, 0), Kind.Shade, 100);
             var behind = new Foe(new(-50, 0), Kind.Shade, 100);
             fight.Enemies.AddRange([near, far, behind]);
             fight.Tick(.08f, Vector2.Zero, Vector2.Right, true);
             int hp = near.HP;
             fight.Tick(.08f, Vector2.Zero, Vector2.Right, true);
             Check(hp < 100 && near.HP == hp, $"{role} hits once per attack");
-            Check((behind.HP < 100) == (role == Archetype.Warrior), "Only Sweep hits behind");
-            Check((far.HP < 100) == (role == Archetype.Ranger), "Only arrows pierce");
-            Check(fight.Shots.Count == (role == Archetype.Ranger ? 1 : 0), "Bolt stops at first hit");
+            Check(behind.HP == 100 && far.HP == 100 && fight.Shots.Count == 0, $"{role} must hit one foe");
+            var ranged = new Battle(new Journey(31, Route.Vigil), new Profile { Origin = role });
+            ranged.Enemies.Clear();
+            var distant = new Foe(new(180, 0), Kind.Shade, 100);
+            ranged.Enemies.Add(distant);
+            ranged.Tick(.25f, Vector2.Zero, Vector2.Right, true);
+            Check((distant.HP < 100) == (role != Archetype.Warrior), $"{role} attack range");
         }
         Check(r.Draft().SequenceEqual(new Journey(31, Route.Vigil).Draft()), "Draft seed");
         var b = new Battle(r, new());
@@ -196,7 +200,7 @@ public partial class ExpeditionTest : Node
         b.Tick(.01f, Vector2.Zero, Vector2.Right, false);
         Check(b.Shots.Count == 0, "Idle characters must not fire");
         b.Tick(.11f, Vector2.Zero, Vector2.Right, true);
-        Check(b.Shots.Count == 3, "Manual Triad");
+        Check(b.Shots.Count == 1 && b.Shots[0].Damage == (b.Hero.Damage + 6) * 3, "Manual Triad");
         b.Shots.Clear();
         var pillar = b.Map.Pillars[0];
         b.Enemies[0].Point = pillar + Vector2.Right * 100;

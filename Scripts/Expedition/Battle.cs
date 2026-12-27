@@ -25,7 +25,6 @@ public sealed class Missile(Vector2 point, Vector2 direction, int damage)
     public Vector2 Point = point;
     public readonly Vector2 Direction = direction;
     public readonly int Damage = damage;
-    public HashSet<Foe>? Pierced;
     public float Remaining = BasicAttack.Bolt.Range;
 }
 
@@ -46,7 +45,7 @@ public sealed partial class Battle
     private float _arrival, _manual, _grace;
     public bool Cleared => _incoming == 0 && Enemies.Count == 0;
     public BasicAttack Basic { get; }
-    public event Action<Vector2>? Swept;
+    public event Action<Vector2, Vector2>? Swung;
     private float _manualRate;
     private readonly CharacterBuild? _build;
     private readonly Random _loot;
@@ -262,33 +261,33 @@ public sealed partial class Battle
     private void Launch(Vector2 p, Vector2 dir)
     {
         int damage = Hero.Damage + Run.Rank(Gift.Ember) * 6 + (_build?.Damage ?? 10) - 10;
-        if (Basic == BasicAttack.Sweep)
+        // Extra strikes amplify one hit so upgrades never split the basic attack.
+        damage *= 1 + (Hero.Weapon?.Unique == true ? 1 : 0) + (Run.Evolved ? 2 : 0);
+        if (Basic == BasicAttack.Swing)
         {
-            int bonus = (_build?.Stats ?? Hero.Stats).MeleePercent;
-            int strikes = 1 + (Hero.Weapon?.Unique == true ? 1 : 0) + (Run.Evolved ? 2 : 0);
-            damage = damage * strikes * (100 + bonus) / 100;
-            for (int i = Enemies.Count - 1; i >= 0; i--)
-            {
-                var foe = Enemies[i];
-                if (Basic.ContainsPoint(p, p, foe.Point) && Map.Visible(p, foe.Point))
-                    Damage(foe, damage);
-            }
-            Swept?.Invoke(p);
+            var offset = dir * Basic.Range;
+            var target = FirstTarget(p, p + offset);
+            if (target != null)
+                Damage(target, damage * (100 + (_build?.Stats ?? Hero.Stats).MeleePercent) / 100);
+            Swung?.Invoke(p, offset);
             return;
         }
+        Shots.Add(new(p, dir, damage) { Remaining = Basic.Range });
+    }
 
-        void Shoot(Vector2 direction) => Shots.Add(new(p, direction, damage)
+    private Foe? FirstTarget(Vector2 start, Vector2 end)
+    {
+        Foe? hit = null;
+        float best = float.MaxValue;
+        foreach (var foe in Enemies)
         {
-            Remaining = Basic.Range,
-            Pierced = Basic == BasicAttack.Pierce ? [] : null
-        });
-        Shoot(dir);
-        if (Hero.Weapon?.Unique == true) Shoot(dir.Rotated(.09f));
-        if (Run.Evolved)
-        {
-            Shoot(dir.Rotated(-.2f));
-            Shoot(dir.Rotated(.2f));
+            float distance = start.DistanceSquaredTo(foe.Point);
+            if (distance >= best || !Basic.ContainsPoint(start, end, foe.Point) ||
+                !Map.Visible(start, foe.Point)) continue;
+            best = distance;
+            hit = foe;
         }
+        return hit;
     }
 
     private void AdvanceShots(float dt)
@@ -298,22 +297,7 @@ public sealed partial class Battle
             var s = Shots[i];
             float travel = Math.Min(dt * 760, s.Remaining);
             var end = s.Point + s.Direction * travel;
-            Foe? hit = null;
-            float best = float.MaxValue;
-            for (int j = Enemies.Count - 1; j >= 0; j--)
-            {
-                var e = Enemies[j];
-                float d = s.Point.DistanceSquaredTo(e.Point);
-                if (d >= best || !Basic.ContainsPoint(s.Point, end, e.Point) ||
-                    !Map.Visible(s.Point, e.Point)) continue;
-                if (s.Pierced != null)
-                {
-                    if (s.Pierced.Add(e)) Damage(e, s.Damage);
-                    continue;
-                }
-                best = d;
-                hit = e;
-            }
+            var hit = FirstTarget(s.Point, end);
             s.Remaining -= travel;
             if (hit != null || s.Remaining <= 0 || !Map.Visible(s.Point, end)) Shots.RemoveAt(i);
             s.Point = end;

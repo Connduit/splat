@@ -738,13 +738,15 @@ public partial class HollowTest : Node
         }
     }
 
-    private void SetSweep(bool pressed) => GetViewport().PushInput(new InputEventMouseButton
-        { Position = new(640,360), ButtonIndex = MouseButton.Right, Pressed = pressed }, true);
+    private bool Swinging() => GetNode("Crypt").GetChildren().OfType<AttackEffect>().Any(a => a.Attack == BasicAttack.Swing);
 
-    private void Sweep()
+    private void SetSwing(bool pressed) => GetViewport().PushInput(new InputEventMouseButton
+        { Position = GetNodeOrNull<Hollow>("Crypt/East")?.GetGlobalTransformWithCanvas().Origin ?? new Vector2(900,360), ButtonIndex = MouseButton.Right, Pressed = pressed }, true);
+
+    private void Swing()
     {
-        SetSweep(true);
-        SetSweep(false);
+        SetSwing(true);
+        SetSwing(false);
     }
 
     public override void _PhysicsProcess(double delta)
@@ -785,20 +787,20 @@ public partial class HollowTest : Node
                     break;
                 case 140:
                     if (player.Health.Current != 87 || player.Shield.Current != 50) throw new Exception("Expected melee strike and windup damage");
-                    Sweep();
+                    Swing();
                     break;
                 case 141:
-                    Sweep();
+                    Swing();
                     break;
                 case 145:
                     var flask = Crafting.Roll(GearSlot.Flask, Quality.Common, new Random(4));
                     flask.Charges = 3;
                     if (!player.Build.Store(flask) || !player.Build.Toggle(flask)) throw new Exception("Flask equip failed");
-                    if (east.Health.Current != 20) throw new Exception("Sweep cooldown failed");
+                    if (east.Health.Current != 20) throw new Exception("Swing cooldown failed");
                     break;
                 case 172:
                 case 204:
-                    Sweep();
+                    Swing();
                     break;
                 case 208:
                     if (east != null) throw new Exception("Dead Hollow still present");
@@ -808,24 +810,24 @@ public partial class HollowTest : Node
                 case 235:
                     player.Position = new(0,96);
                     Input.ActionPress("move_right");
-                    SetSweep(true);
+                    SetSwing(true);
                     break;
                 case 255:
-                    if (player.SweepTime > 0) throw new Exception("Sweep repeated before cooldown");
+                    if (Swinging()) throw new Exception("Swing repeated before cooldown");
                     break;
                 case 269:
-                    if (player.SweepTime <= 0) throw new Exception("Held sweep failed while moving");
+                    if (!Swinging()) throw new Exception("Held swing failed while moving");
                     Input.ActionRelease("move_right");
-                    SetSweep(false);
+                    SetSwing(false);
                     break;
                 case 290:
-                    if (player.SweepTime > 0) throw new Exception("Sweep continued after release");
-                    SetSweep(true);
+                    if (Swinging()) throw new Exception("Swing continued after release");
+                    SetSwing(true);
                     GetTree().Paused = true;
                     GetTree().Paused = false;
                     break;
                 case 294:
-                    if (player.SweepTime > 0) throw new Exception("Pause did not cancel sweep");
+                    if (Swinging()) throw new Exception("Pause did not cancel swing");
                     west.ResetPatrol();
                     player.Health.SetCurrent(1);
                     player.Shield.SetCurrent(0);
@@ -833,7 +835,7 @@ public partial class HollowTest : Node
                     break;
                 case 296:
                     if (player.Health.Current != 0) throw new Exception("Close melee did not kill immediately");
-                    GD.Print("PASS direct-hit aggro, held sweep, release, pause, patrol, chase, windup, damage, sweep cooldown, kill and death");
+                    GD.Print("PASS direct-hit aggro, held swing, release, pause, patrol, chase, windup, damage, swing cooldown, kill and death");
                     GetTree().Quit();
                     break;
             }

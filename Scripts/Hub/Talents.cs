@@ -35,8 +35,6 @@ public partial class GameShell
             ()=>Change(h.RefundTalents(Account.Pack,nodes.Select(n=>n.Id).ToArray(),clearPaths:true)));
     }
 
-    private Action? _beforePaths;
-
     private void ShowPaths()
     {
         _page=Service.Paths;
@@ -46,22 +44,15 @@ public partial class GameShell
     private void AtlasTabs(Hero h)
     {
         var node = _page==Service.Talents ? _node : null;
-        bool paths = _page==Service.Paths || node?.Kind==TreeKind.Path;
-        void Cards()
-        {
-            if (!paths)
-                _beforePaths = node == null ? OpenTraining : () => OpenTree(node.Tree);
-            ShowPaths();
-        }
-        _back = _page==Service.Paths ? _beforePaths ?? OpenTraining :
-            paths ? ShowPaths : _mode==null ? Resume : ContinuePlay;
+        bool preview = node?.Kind==TreeKind.Path;
+        _back = preview ? ShowPaths : _mode==null ? Resume : ContinuePlay;
         Button(26,18,162,"Shared",()=>OpenTree("shared"),selected:node?.Kind==TreeKind.Shared);
         Button(196,18,162,h.Class.Name,()=>OpenTree(h.Class.Id),selected:node?.Kind==TreeKind.Class);
-        Button(366,18,190,"Specializations",Cards,selected:paths);
+        Button(366,18,190,"Specializations",ShowPaths,selected:_page==Service.Paths || preview);
         Button(564,18,164,"Skill mastery",()=>OpenTree(h.Class.ManualSkill),selected:node?.Kind==TreeKind.Skill);
         Button(736,18,142,"Training",OpenTraining,selected:_page==Service.Training);
         Text(902,25,"Talent Atlas",21,Ui.Brass);
-        Button(1104,18,148,paths ? "Esc   Back" : "Esc   Close",_back);
+        Button(1104,18,148,preview ? "Esc   Back" : "Esc   Close",_back);
     }
 
     private void TalentWindow(Hero h)

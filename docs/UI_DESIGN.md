@@ -25,7 +25,7 @@ BattleHud draws brass rings around two globes and crops a cached liquid texture 
 
 ## Haven training
 
-Press N for the Talent Atlas. Training is the attribute tab alongside Shared, class, Specializations and Skill mastery. Esc returns from the path cards to the previous tab. Preview paths from the selection cards before choosing.
+Press N for the Talent Atlas. Training is the attribute tab alongside Shared, class, Specializations and Skill mastery. Esc returns from a path preview to the cards. From the cards, Esc closes the atlas and resumes play. Preview paths from the selection cards before choosing.
 The top label describes the tree or innate. The side panel keeps the budget,
 selected rank, effect, requirements and available transactions together.
 Click a node to inspect it. Allocation is a separate action. Hover for quick

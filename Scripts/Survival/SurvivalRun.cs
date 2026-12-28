@@ -73,6 +73,7 @@ public sealed class SurvivalRun
     {
         if (State != RunState.Active) return;
         Kills++;
+        if (enemy.Type.Rank==EnemyRank.Guardian) RulersSlain++;
         Director.Killed(enemy.Id);
         Drops.Add(enemy.Position, enemy.Type.Experience);
     }

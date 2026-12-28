@@ -2,6 +2,8 @@ using Godot;
 
 public partial class Crypt : Node2D
 {
+    public Province Region { get; set; } = Province.Crypt;
+    public bool Siege { get; set; }
     private const int Radius = 10;
     public CryptBounds Bounds { get; } = new(Radius);
     private static Vector2 Tile(int x, int y) => new((x - y) * 64, (x + y) * 32);
@@ -25,8 +27,11 @@ public partial class Crypt : Node2D
                 AddBlock(Tile(x, y), false);
         }
 
-        foreach (var point in new Vector2[] { new(0,0), new(-256,-128), new(256,-128),
-                     new(256,192), new(-256,192), new(0,320), new(0,-320) })
+        Vector2[] pillars = Siege ? [new(-440,-240),new(440,-240),new(440,240),new(-440,240)] :
+            Region==Province.Woods ? [new(-320,0),new(320,0),new(-128,-192),new(128,-192),new(0,320)] :
+            Region==Province.Depths ? [new(-320,128),new(320,128),new(0,-256),new(0,256)] :
+            [new(0,0), new(-256,-128), new(256,-128), new(256,192), new(-256,192), new(0,320), new(0,-320)];
+        foreach (var point in pillars)
             AddBlock(point, true);
 
         void AddBlock(Vector2 position, bool pillar)
@@ -49,7 +54,7 @@ public partial class Crypt : Node2D
             if ((x + y) % 4 == 0 && (x - y) % 4 == 0) variant = 3;
             bool path = this is Haven && (Mathf.Abs(center.Y-64)<48 || (x==y && y>=0));
             floor.DrawTextureRectRegion(Art.Tiles, new(-64,-32,128,64), new(64*variant,0,64,32),
-                path ? new Color(1.42f,1.12f,.88f) : this is Haven ? new Color("ffdfc2") : new Color("b8d8ef"));
+                path ? new Color(1.42f,1.12f,.88f) : this is Haven ? new Color("ffdfc2") : new Color(Region.Tint));
             if (path)
             {
                 floor.DrawLine(new(-54,0),new(0,26),new Color("88654a"),2);

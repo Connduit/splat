@@ -14,7 +14,7 @@ public sealed class EncounterDirector
         new("Flood", 210, 260, 1.2f, 11, 1.3f, 1.2f, 30, 24),
         new("Siege", 360, 480, 1, 15, 1.5f, 1.4f, 35, 16),
         new("Last stand", 480, 700, .85f, 18, 1.7f, 1.6f, 40, 12),
-        new("Ash King", 540, 760, 1.4f, 10, 1.7f, 1.6f, 25, 24)
+        new("Last bell", 540, 760, 1.4f, 10, 1.7f, 1.6f, 25, 24)
     });
 
     public static readonly IReadOnlyList<Phase> ShortPhases = Array.AsReadOnly(new Phase[]
@@ -22,7 +22,7 @@ public sealed class EncounterDirector
         new("Awakening", 0, 45, 2, 5, .8f, .8f, 0, 0),
         new("Pursuit", 90, 90, 1.8f, 6, .9f, .8f, 10, 50),
         new("Flood", 180, 130, 1.6f, 7, 1, .9f, 15, 40),
-        new("Ash King", 240, 150, 2, 5, 1, 1, 10, 45)
+        new("Last bell", 240, 150, 2, 5, 1, 1, 10, 45)
     });
 
     private readonly Random _random;
@@ -37,7 +37,7 @@ public sealed class EncounterDirector
     public long GuardianId { get; private set; }
     public bool Slain { get; private set; }
     public bool Won => Slain && Elapsed >= Duration;
-    public EnemyDefinition Guardian { get; internal set; } = new("Ash King", 76, 1800, 20, 420, 1, 150, EnemyRank.Guardian, Boss: BossPlan.King);
+    public EnemyDefinition Guardian { get; internal set; } = new("Hollow King", 76, 1800, 20, 420, 1, 150, EnemyRank.Guardian, Boss: BossPlan.King);
 
     public EncounterDirector(int seed, EnemyDefinition common, IReadOnlyList<Phase>? phases = null, int duration = 600)
     {

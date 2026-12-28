@@ -13,6 +13,7 @@ public partial class SurvivalMode : Node
     [Export] public float AttractionRadius { get; set; } = 130;
 
     public GameShell? Game { get; init; }
+    public Province Region { get; init; } = Province.Crypt;
     public DungeonType Format { get; init; }
     public bool ShortSurvival { get; set; }
     public bool Hard { get; init; }
@@ -88,6 +89,8 @@ public partial class SurvivalMode : Node
         }
         _crypt = _scene.Instantiate<Crypt>();
         _crypt.ProcessMode = ProcessModeEnum.Pausable;
+        _crypt.Region=Region;
+        _crypt.Siege=type==DungeonType.Siege;
         int actualSeed = seed ?? (FixedSeed == 0 ? Random.Shared.Next() : FixedSeed);
         var enemies = _crypt.GetNode<EnemyArena>("Enemies");
         Guid? runId = null;
@@ -100,7 +103,7 @@ public partial class SurvivalMode : Node
         }
         var definition = DungeonDefinition.Create(enemies.BaseEnemy(), type) with
         {
-            Difficulty = Hard ? 2 : 1,
+            Region=Region, Difficulty = Hard ? 2 : 1,
             ShortSurvival = start && type == DungeonType.Survival && ShortSurvival
         };
         if (definition.Layout is { } config)

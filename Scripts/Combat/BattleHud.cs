@@ -94,8 +94,34 @@ public partial class BattleHud : Control
         Caption(x-55,57,110,$"{value} / {maximum}",Colors.White,15);
     }
 
+    private readonly StyleBoxFlat _tooltip = Art.Frame("101721",Ui.Brass);
+
+    private void SkillTooltip(SkillInstance skill, int center, int top)
+    {
+        var def = skill.Definition;
+        var price = Skills.PaymentFor(def);
+        string state = skill.Remaining > 0 ? $"{skill.Remaining:F1}s remaining" :
+            Skills.Unavailable(def,price) ?? (skill.Waiting ? "Waiting for target" : "Ready");
+        string[] lines = [
+            $"{def.Name}    •    {def.Activation}    •    Rank {skill.Rank}",
+            def.Description,
+            ..Skills.Describe(skill).Split('\n'),
+            $"{price.Summary(def)}    •    {state}"
+        ];
+        int width = 0;
+        foreach (string line in lines)
+            width = Mathf.Max(width,Mathf.CeilToInt(ThemeDB.FallbackFont.GetStringSize(line,fontSize:Ui.Body).X));
+        int x = Mathf.Clamp(center-width/2,16,1232-width);
+        int y = top-24-lines.Length*25;
+        DrawStyleBox(_tooltip,new(x-14,y-10,width+28,lines.Length*25+20));
+        for (int i=0;i<lines.Length;i++)
+            DrawString(ThemeDB.FallbackFont,new(x,y+18+i*25),lines[i],fontSize:Ui.Body,
+                modulate:new Color(i==0 ? Ui.Brass : i==1 ? Ui.Paper : Ui.Muted));
+    }
+
     public override void _Draw()
     {
+        var mouse = GetLocalMousePosition();
         var body = Actor.Body;
         var skills = Skills;
         var slots = skills.Slots;
@@ -119,7 +145,9 @@ public partial class BattleHud : Control
             {
                 var rect = new Rect2(602+i*40,93,24,24);
                 DrawRect(rect,Ink);
-                if (slots[i] is {} skill) DrawTextureRect(Art.Icon(Art.Glyph(skill.Definition.Id)),rect,false);
+                if (slots[i] is not {} skill) continue;
+                DrawTextureRect(Art.Icon(Art.Glyph(skill.Definition.Id)),rect,false);
+                if (rect.HasPoint(mouse)) SkillTooltip(skill,(int)rect.GetCenter().X,90);
             }
             Caption(920,111,328,progress,Gold,14);
             return;
@@ -198,6 +226,7 @@ public partial class BattleHud : Control
             string detail = off ? "Off" : low ? reason! : skill.Waiting ? "Waiting" :
                 price.Amount > 0 ? price.Label : skill.Remaining > 0 ? "Recast" : "Ready";
             Tile(x,Art.Glyph(def.Id),key,detail,skill.Remaining,skill.LastCooldown,low || off,auto);
+            if (new Rect2(x,0,78,83).HasPoint(mouse)) SkillTooltip(skill,x+39,-68);
         }
         _effects.Clear();
         if (run != null)

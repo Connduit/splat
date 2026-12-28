@@ -66,6 +66,11 @@ public sealed class Item
     public Inscription? Mark { get; internal init; }
     public string Name => Mark?.Name ?? Definition.Name;
     public string Kind => Mark?.Kind ?? (Definition.Id=="oath" ? "Unique" : "");
+    public int Sockets { get; internal init; }
+    public GearStat[] Runes { get; internal init; } = [];
+    public GearStat? Enchant { get; internal init; }
+    public bool Locked { get; internal set; }
+    public bool Favorite { get; internal set; }
     public Guid Id { get; internal init; } = Guid.NewGuid();
     public ItemDefinition Definition { get; }
     public int Level { get; }
@@ -92,6 +97,10 @@ public sealed class Item
         if (Starter) yield break;
         if (Mark is { Set:null } mark) yield return mark.Effect;
         if (Kind=="Curse") yield return new(GearStat.Resistance,-25);
+        foreach (var bonus in Smithing.Runes)
+            if (Array.IndexOf(Runes,bonus.Stat)>=0) yield return bonus;
+        foreach (var bonus in Smithing.Enchants)
+            if (Enchant==bonus.Stat) yield return bonus;
         yield return Base;
         yield return Definition.Implicit;
         foreach (var roll in Rolls) yield return new(roll.Definition.Stat, roll.Value);

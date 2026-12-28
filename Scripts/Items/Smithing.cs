@@ -1,0 +1,165 @@
+using System;
+using System.Linq;
+using System.Collections.Generic;
+
+public enum Method { Add, Remove, Replace, Roll, Reforge, Preserve, Raise, Drill, Inlay, Extract, Enchant, Cleanse, Create }
+public sealed record PatternRecipe(Method Action,string Name,int Gold,int Iron,int Dust=0)
+{
+    public string Cost => $"{Gold} gold   {Iron} iron   {Dust} dust";
+}
+
+public static class Smithing
+{
+    public static readonly PatternRecipe[] Recipes = [
+        new(Method.Add,"Add random affix",12,3), new(Method.Remove,"Erase selected affix",8,1),
+        new(Method.Replace,"Replace with random prefix / suffix",16,3),
+        new(Method.Roll,"Reroll selected value in range",6,1),
+        new(Method.Reforge,"Replace all affixes randomly",15,4),
+        new(Method.Preserve,"Reforge others • keep selected",24,5,1),
+        new(Method.Raise,"Improve tier • random new value",30,6,2),
+        new(Method.Drill,"Open socket",15,4), new(Method.Inlay,"Forge and insert rune",10,3),
+        new(Method.Extract,"Destroy last rune",4,1),
+        new(Method.Enchant,"Apply or replace enchantment",20,4,1),
+        new(Method.Cleanse,"Erase enchantment",5,1),
+        new(Method.Create,"Forge uncommon gear • random base and roll",12,4)
+    ];
+    public static readonly Bonus[] Runes = [
+        new(GearStat.PhysicalDamage,8), new(GearStat.ElementalDamage,8), new(GearStat.Armor,18),
+        new(GearStat.ManaRegen,2), new(GearStat.Speed,4), new(GearStat.SummonDamage,12)
+    ];
+    public static readonly Bonus[] Enchants = [
+        new(GearStat.Efficiency,1), new(GearStat.StatusDuration,20), new(GearStat.KillHealFlat,2)
+    ];
+    public static int Limit(ItemDefinition d) => d.Category==ItemCategory.Accessory ? 1 : 2;
+    public static int Best(int level, Quality quality) =>
+        Math.Max(ItemCatalog.Qualities[(int)quality].BestTier,Math.Clamp(4-(level-1)/4,1,4));
+
+    public static GearRoll Roll(Affix a,int tier,Random random)
+    {
+        int min=a.Min*(5-tier), max=a.Max*(5-tier);
+        return new(a,tier,min,max,random.Next(min,max+1));
+    }
+
+    internal static string? Prepare(Item item,Method action,int target,int choice,Random? random,out ItemData result)
+    {
+        var data = ItemData.Capture(item);
+        result = data;
+        var rolls = item.Rolls.ToList();
+        int best = Best(item.Level,item.Quality);
+        bool selected = (uint)target<rolls.Count;
+        int budget = ItemCatalog.Qualities[(int)item.Quality].Count;
+        if (action is Method.Remove or Method.Replace or Method.Roll or Method.Preserve or Method.Raise && !selected)
+            return "Choose an existing affix.";
+        switch (action)
+        {
+            case Method.Add:
+            case Method.Replace:
+            case Method.Reforge:
+            case Method.Preserve:
+                int count = rolls.Count;
+                GearStat? excluded = null;
+                if (action==Method.Add)
+                {
+                    if (count>=budget) return "No empty affix slot. Erase a roll first.";
+                    count++;
+                }
+                else if (action==Method.Replace)
+                {
+                    excluded=rolls[target].Definition.Stat;
+                    rolls.RemoveAt(target);
+                }
+                else
+                {
+                    if (count<1 || action==Method.Preserve && count<2) return "Too few affixes.";
+                    rolls=action==Method.Preserve ? [rolls[target]] : [];
+                }
+                while (rolls.Count<count)
+                {
+                    var pool=ItemCatalog.Affixes.Where(a=>a.Level<=item.Level && a.Stat!=excluded &&
+                        (a.Categories & item.Definition.Category)!=0 && (a.Kind & item.Definition.Allowed)!=0 &&
+                        (action is Method.Reforge or Method.Preserve || (int)a.Kind==choice+1) &&
+                        !rolls.Any(r=>r.Definition.Family==a.Family)).ToArray();
+                    if (pool.Length==0) return "No eligible affix in this group.";
+                    var a=pool[random?.Next(pool.Length) ?? 0];
+                    rolls.Add(random==null ? new(a,4,0,0,0) : Roll(a,random.Next(best,5),random));
+                }
+                break;
+            case Method.Remove: rolls.RemoveAt(target); break;
+            case Method.Roll:
+            case Method.Raise:
+                var old=rolls[target];
+                int tier=old.Tier-(action==Method.Raise ? 1 : 0);
+                if (tier<best) return "At the item level or rarity tier limit.";
+                if (random!=null) rolls[target]=Roll(old.Definition,tier,random);
+                break;
+            case Method.Drill:
+                if (item.Sockets>=Limit(item.Definition)) return "Socket limit reached.";
+                result=data with { Sockets=item.Sockets+1 };
+                return null;
+            case Method.Inlay:
+                if ((uint)choice>=Runes.Length || item.Runes.Length>=item.Sockets || item.Runes.Contains(Runes[choice].Stat))
+                    return "Needs an empty socket and a different rune.";
+                result=data with { Runes=[..item.Runes,Runes[choice].Stat] };
+                return null;
+            case Method.Extract:
+                if (item.Runes.Length==0) return "No rune to destroy.";
+                result=data with { Runes=item.Runes[..^1] };
+                return null;
+            case Method.Enchant:
+                if ((uint)choice>=Enchants.Length || item.Enchant==Enchants[choice].Stat) return "Choose another enchantment.";
+                result=data with { Enchant=Enchants[choice].Stat };
+                return null;
+            case Method.Cleanse:
+                if (item.Enchant==null) return "No enchantment.";
+                result=data with { Enchant=null };
+                return null;
+            default: return "Unknown recipe.";
+        }
+        if (random!=null) result=data with { Rolls=rolls.Select(r=>new RollData(r.Definition.Stat,r.Tier,r.Minimum,r.Maximum,r.Value)).ToArray() };
+        return null;
+    }
+}
+
+public sealed partial class Loadout
+{
+    public int Dust { get; private set; }
+    public string? CraftIssue(int index,Item? item,PatternRecipe recipe,int target,int choice)
+    {
+        if (_closed || InDungeon || !Smithing.Recipes.Contains(recipe)) return "Forge unavailable.";
+        if (recipe.Action==Method.Create)
+        {
+            if (Free<0) return "Pack full.";
+        }
+        else
+        {
+            if (item==null || At(index)!=item || item.Owner!=this || item.Starter || item.Locked || item.Salvaged)
+                return "Select unlocked, non-starter gear in your pack.";
+            var issue=Smithing.Prepare(item,recipe.Action,target,choice,null,out _);
+            if (issue!=null) return issue;
+        }
+        return Gold<recipe.Gold || Iron<recipe.Iron || Dust<recipe.Dust ? "Insufficient materials." : null;
+    }
+
+    public bool Craft(int index,Item? item,PatternRecipe recipe,int target,int choice)
+    {
+        if (CraftIssue(index,item,recipe,target,choice)!=null) return false;
+        if (recipe.Action==Method.Create)
+        {
+            var created=new ItemGenerator(Random.Shared.Next()).Generate(Level,quality:Quality.Uncommon);
+            if (created==null || !Add(created)) return false;
+        }
+        else
+        {
+            if (Smithing.Prepare(item!,recipe.Action,target,choice,Random.Shared,out var result)!=null) return false;
+            var updated=result.Restore(new());
+            updated.Owner=this;
+            _bag[index]=updated;
+            item!.Salvaged=true;
+            item.Owner=null;
+        }
+        Gold-=recipe.Gold;
+        Iron-=recipe.Iron;
+        Dust-=recipe.Dust;
+        return true;
+    }
+}

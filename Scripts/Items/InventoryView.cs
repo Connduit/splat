@@ -128,7 +128,8 @@ public partial class InventoryView : CanvasLayer
             if (d.Weapon == null) text += $"\n{item.Base}";
             text += $"\nImplicit   {d.Implicit}";
             foreach (var roll in item.Rolls)
-                text += $"\nT{roll.Tier} {roll.Definition.Name}   {new Bonus(roll.Definition.Stat,roll.Value)}";
+                text += $"\nT{roll.Tier} {roll.Definition.Name}   {new Bonus(roll.Definition.Stat,roll.Value)}" +
+                    (Input.IsKeyPressed(Key.Shift) ? $"   {roll.Definition.Kind} [{roll.Minimum}–{roll.Maximum}]" : "");
             if (item.Mark is { } mark)
             {
                 text += $"\nBase   {d.Name}";
@@ -140,6 +141,10 @@ public partial class InventoryView : CanvasLayer
                 else text += $"\n{mark.Effect}";
                 if (item.Kind=="Curse") text += "\nCurse   −25% resistance";
             }
+            if (item.Sockets>0) text += $"\nSockets {item.Runes.Length}/{item.Sockets}   {string.Join(", ",item.Runes)}";
+            foreach (var rune in Smithing.Runes.Where(r=>item.Runes.Contains(r.Stat))) text += $"\nRune   {rune}";
+            if (item.Enchant!=null) text += $"\nEnchanted   {Smithing.Enchants.Single(e=>e.Stat==item.Enchant)}";
+            if (item.Locked || item.Favorite) text += $"\n{(item.Locked ? "Locked" : "")} {(item.Favorite ? "Favorite" : "")}";
             if (item.Upgrade > 0) text += $"\nTempered +{item.Upgrade}";
         }
         text += $"\nRequires Lv {d.RequiredLevel}   •   {(item.Starter ? "Main" : d.Slots)}";
@@ -216,6 +221,11 @@ public partial class InventoryView : CanvasLayer
                 Reset(ok ? "Equipped" : "Check level, hand restrictions and free space.");
                 if (ok) Changed();
             };
+        }
+        if (!Gear.InDungeon && selected is { Starter:false })
+        {
+            Button(1002,394,116,selected.Favorite ? "Unfavorite" : "Favorite",()=>{ selected.Favorite=!selected.Favorite; Changed(); });
+            Button(1124,394,110,selected.Locked ? "Unlock" : "Lock",()=>{ selected.Locked=!selected.Locked; Changed(); });
         }
         Button(751, 394, 72, "Sort", () => { Gear.Sort(); Reset(); Changed(); });
         if (Arena != null) Button(831, 394, 164, $"Ground ≥ {Arena.Loot.Minimum}", () =>

@@ -313,6 +313,49 @@ public partial class GameShell
         Text(42,557,"Applies to pack items only. Equipped gear and starters stay put.",15,Ui.Muted);
     }
 
+    private int _recipe, _target, _choice;
+    private void Forge(Loadout pack,Item? item)
+    {
+        int index=_selected;
+        var r=Smithing.Recipes[_recipe];
+        Button(660,100,60,"‹",()=>Cycle(-1));
+        Button(728,100,422,r.Name,()=>Cycle(1));
+        Button(1158,100,60,"›",()=>Cycle(1));
+        void Cycle(int step)
+        {
+            _recipe=(_recipe+step+Smithing.Recipes.Length)%Smithing.Recipes.Length;
+            _choice=_target=0;
+            Render();
+        }
+        Text(660,160,$"Cost   {r.Cost}     •     Owned dust   {pack.Dust}",16);
+        if (item!=null && r.Action!=Method.Create)
+        {
+            Button(660,196,554,item.Name+"    •    Hover for details",()=>{},item:item);
+            if (item.Rolls.Count>0 && r.Action is Method.Remove or Method.Replace or Method.Roll or Method.Preserve or Method.Raise)
+            {
+                _target%=item.Rolls.Count;
+                var roll=item.Rolls[_target];
+                Button(660,248,554,$"Target   T{roll.Tier} {roll.Definition.Name}   {roll.Value} [{roll.Minimum}–{roll.Maximum}]",
+                    ()=>{ _target++; Render(); });
+            }
+            string[] choices=r.Action switch
+            {
+                Method.Inlay=>Smithing.Runes.Select(b=>b.ToString()).ToArray(),
+                Method.Enchant=>Smithing.Enchants.Select(b=>b.ToString()).ToArray(),
+                Method.Add or Method.Replace=>["Prefix","Suffix"],
+                _=>[]
+            };
+            if (choices.Length>0) Button(660,302,554,"Choose   /   "+choices[_choice],()=>{ _choice=(_choice+1)%choices.Length; Render(); });
+        }
+        int target=_target, choice=_choice;
+        var issue=pack.CraftIssue(index,item,r,target,choice);
+        Text(660,360,issue ?? "Ready   •   Review before applying",16,issue==null ? Ui.Jade : "ff9381");
+        Button(660,396,554,"Review craft",()=>Confirm(r.Name,
+            (r.Action==Method.Create ? "One random uncommon item" : item!.Name)+"\n"+r.Cost+
+            "\nReplaced affixes, enchantments and removed runes are lost.",
+            ()=>Change(pack.Craft(index,item,r,target,choice),"Crafted")),issue==null);
+    }
+
     private void Items(Loadout pack)
     {
         static string Space(Loadout bag) => $"{Enumerable.Range(0,bag.Capacity).Count(i=>bag.At(i)!=null)}/{bag.Capacity}";
@@ -393,18 +436,17 @@ public partial class GameShell
         }
         Text(42,594,"Double-click an item to review recycling.",15);
         var recipe = Commerce.Temper;
-        Text(658,104,"Temper equipment",22,Ui.Brass);
-        Text(658,151,$"Each rank costs {recipe.Gold} gold and {recipe.Iron} iron. Affixes stay unchanged.",16);
-        if (chosen is not { Starter: false }) { Text(658,204,"Choose a non-starter item in your pack."); return; }
+        Forge(pack,chosen);
+        if (chosen is not { Starter: false }) return;
         string description = InventoryView.Describe(chosen);
-        Text(658,193,description,14,LootView.Tint(chosen).ToHtml(false));
+
         string preview = chosen.Upgrade >= recipe.Limit ? "Maximum rank" :
             $"{chosen.Base}   →   {chosen.Base with { Value = chosen.Base.Value + recipe.Increase }}";
         Text(658,470,$"Rank {chosen.Upgrade}/{recipe.Limit}   •   {preview}",16,Ui.Jade);
         Button(658,520,520,"Temper selected item",()=>Confirm("Confirm tempering",description+"\n"+preview+
             $"\nCost    {recipe.Gold} gold   {recipe.Iron} iron",()=>Change(pack.UpgradeItem(_selected,chosen))),
-            chosen.Upgrade < recipe.Limit && pack.Gold >= recipe.Gold && pack.Iron >= recipe.Iron);
-        string salvage = $"Salvage permanently    /    +{ItemCatalog.Qualities[(int)chosen.Quality].Salvage} iron";
+            !chosen.Locked && chosen.Upgrade < recipe.Limit && pack.Gold >= recipe.Gold && pack.Iron >= recipe.Iron);
+        string salvage = $"Salvage permanently    /    +{ItemCatalog.Qualities[(int)chosen.Quality].Salvage} iron"+(chosen.Quality>=Quality.Rare ? "   +1 dust" : "");
         Button(658,573,520,salvage,()=>Confirm(salvage,description,()=>Change(pack.Salvage(_selected,chosen),"Salvaged")));
     }
 

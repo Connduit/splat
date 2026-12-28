@@ -35,13 +35,12 @@ public sealed class ItemGenerator(int seed)
         var pool = ItemCatalog.Affixes.Where(a => (a.Categories & definition.Category) != 0 &&
             (a.Kind & definition.Allowed) != 0 && a.Level <= level).ToList();
         var rolls = new List<GearRoll>();
-        int best = Math.Max(rule.BestTier, Math.Clamp(4 - (level - 1) / 4, 1, 4));
+        int best = Smithing.Best(level,rarity);
         while (rolls.Count < rule.Count && pool.Count > 0)
         {
             var affix = Pick(pool, a => a.Weight);
             int tier = _random.Next(best, 5);
-            int min = affix.Min * (5 - tier), max = affix.Max * (5 - tier);
-            rolls.Add(new(affix, tier, min, max, _random.Next(min, max + 1)));
+            rolls.Add(Smithing.Roll(affix,tier,_random));
             pool.RemoveAll(a => a.Family == affix.Family);
         }
         var rolled = definition.Base with { Value = definition.Base.Value + _random.Next(1 + Math.Min(8, level / 2)) };

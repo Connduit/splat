@@ -6,11 +6,12 @@ using System.Text.Json.Serialization;
 
 public sealed record RollData(GearStat Stat, int Tier, int Minimum, int Maximum, int Value);
 public sealed record ItemData(Guid Id, string Definition, int Level, Quality Quality, int Base,
-    bool Starter, int Upgrade, RollData[] Rolls, string? Mark = null)
+    bool Starter, int Upgrade, RollData[] Rolls, string? Mark = null,
+    int Sockets=0, GearStat[]? Runes=null, GearStat? Enchant=null, bool Locked=false, bool Favorite=false)
 {
     public static ItemData Capture(Item item) => new(item.Id, item.Definition.Id, item.Level, item.Quality,
         item.Base.Value, item.Starter, item.Upgrade, item.Rolls.Select(r =>
-            new RollData(r.Definition.Stat, r.Tier, r.Minimum, r.Maximum, r.Value)).ToArray(), item.Mark?.Id);
+            new RollData(r.Definition.Stat, r.Tier, r.Minimum, r.Maximum, r.Value)).ToArray(), item.Mark?.Id,item.Sockets,item.Runes.ToArray(),item.Enchant,item.Locked,item.Favorite);
 
     public Item Restore(HashSet<Guid> ids)
     {
@@ -18,7 +19,7 @@ public sealed record ItemData(Guid Id, string Definition, int Level, Quality Qua
             ?? throw new InvalidDataException($"Missing item {Definition}");
         if (Id == Guid.Empty || !ids.Add(Id) || Level < d.RequiredLevel || !Enum.IsDefined(Quality) ||
             Base < 0 || Base > 10000 || Upgrade < 0 || Upgrade > Commerce.Temper.Limit ||
-            Rolls.Length != ItemCatalog.Qualities[(int)Quality].Count ||
+            Rolls.Length > ItemCatalog.Qualities[(int)Quality].Count ||
             (Starter && (Base != 0 || Upgrade != 0 || Quality != Quality.Common ||
                 Definition is not ("sword" or "staff" or "bow" or "dagger"))))
             throw new InvalidDataException("Invalid item or duplicate ID");
@@ -35,23 +36,29 @@ public sealed record ItemData(Guid Id, string Definition, int Level, Quality Qua
         }
         var mark = Mark == null ? null : Inscription.All.SingleOrDefault(m=>m.Id==Mark && m.BaseId==Definition);
         if (Mark!=null && (mark==null || Starter)) throw new InvalidDataException("Unknown inscription");
+        var runes=Runes ?? [];
+        if (Sockets<0 || Sockets>Smithing.Limit(d) || runes.Length>Sockets ||
+            runes.Distinct().Count()!=runes.Length || runes.Any(s=>!Smithing.Runes.Any(r=>r.Stat==s)) ||
+            Enchant!=null && !Smithing.Enchants.Any(e=>e.Stat==Enchant) || Starter && (Sockets>0 || Enchant!=null))
+            throw new InvalidDataException("Invalid sockets or enchantment");
         return new Item(d, Level, Quality, Starter ? default : d.Base with { Value = Base },
-            Rolls.Select(Roll).ToArray(), Starter) { Id = Id, Upgrade = Upgrade, Mark=mark };
+            Rolls.Select(Roll).ToArray(), Starter) { Id = Id, Upgrade = Upgrade, Mark=mark, Sockets=Sockets, Runes=runes.ToArray(), Enchant=Enchant, Locked=Locked, Favorite=Favorite };
     }
 }
 
-public sealed record PackData(ItemData?[] Bag, Dictionary<GearSlot, ItemData> Worn);
+public sealed record PackData(ItemData?[] Bag, Dictionary<GearSlot, ItemData> Worn, int Dust=0);
 
 public sealed partial class Loadout
 {
     internal PackData Capture() => new(_bag.Select(i => i == null ? null : ItemData.Capture(i)).ToArray(),
-        _worn.ToDictionary(x => x.Key, x => ItemData.Capture(x.Value)));
+        _worn.ToDictionary(x => x.Key, x => ItemData.Capture(x.Value)),Dust);
 
     internal static Loadout Restore(PackData data, Hero? hero, HashSet<Guid> ids)
     {
         if (data.Bag.Length is < 2 or > 500 || (hero == null && data.Worn.Count != 0))
             throw new InvalidDataException("Invalid pack");
-        var gear = new Loadout(data.Bag.Length, false) { Character = hero, Level = hero?.Level ?? 1 };
+        if (data.Dust<0) throw new InvalidDataException("Invalid dust");
+        var gear = new Loadout(data.Bag.Length, false) { Dust=data.Dust, Character = hero, Level = hero?.Level ?? 1 };
         foreach (var (slot, saved) in data.Worn.OrderBy(e => e.Key))
         {
             if (!gear.Add(saved.Restore(ids)) || !gear.Equip(0, slot)) throw new InvalidDataException("Invalid gear");

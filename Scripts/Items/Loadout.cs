@@ -60,10 +60,11 @@ public sealed partial class Loadout
 
     public bool Salvage(int index, Item expected)
     {
-        if (_closed || InDungeon || At(index) is not { Starter: false } item || Owned(item) || item != expected) return false;
+        if (_closed || InDungeon || At(index) is not { Starter: false } item || Owned(item) || item.Locked || item.Favorite || item != expected) return false;
         _bag[index] = null;
         item.Salvaged = true;
         item.Owner = null;
+        if (item.Quality>=Quality.Rare) Dust++;
         Iron += ItemCatalog.Qualities[(int)item.Quality].Salvage;
         return true;
     }

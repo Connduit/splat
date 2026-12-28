@@ -45,7 +45,7 @@ public sealed partial class Loadout
         int room = stash._bag.Count(item=>item==null);
         for (int i=0;i<Capacity;i++)
         {
-            if (At(i) is not {} item || Owned(item)) continue;
+            if (At(i) is not {} item || Owned(item) || action!=Batch.Stash && (item.Locked || item.Favorite)) continue;
             switch (action)
             {
                 case Batch.Sell:
@@ -89,7 +89,7 @@ public sealed partial class Loadout
 
     public bool Sell(int index, Item item, Stack<Item>? sold = null)
     {
-        if (InDungeon || item.Starter || At(index) != item) return false;
+        if (_closed || InDungeon || item.Starter || item.Locked || item.Favorite || At(index) != item) return false;
         _bag[index] = null;
         Gold += Commerce.Offer(item);
         item.Salvaged = sold == null;
@@ -101,7 +101,7 @@ public sealed partial class Loadout
     public bool UpgradeItem(int index, Item item)
     {
         var recipe = Commerce.Temper;
-        if (InDungeon || item.Starter || At(index) != item || item.Upgrade >= recipe.Limit ||
+        if (_closed || InDungeon || item.Starter || item.Locked || At(index) != item || item.Upgrade >= recipe.Limit ||
             Iron < recipe.Iron || Gold < recipe.Gold) return false;
         item.Base = item.Base with { Value = item.Base.Value + recipe.Increase };
         item.Upgrade++;

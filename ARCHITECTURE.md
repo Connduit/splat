@@ -444,3 +444,11 @@ ResourcePlan selects a single cost conversion. See [v0.4](docs/V04.md).
 GameShell owns the selected Province and RouteCard. SurvivalMode creates a disposable Crypt, binds a DungeonDefinition via Factions, seeds layout and simulation and takes an isolated loadout. Timed runs use EncounterDirector. Room traversal uses Exploration, with per-battle ID tracking and a shared damage and loot pipeline. EnemySimulation routes siege attackers on its existing schedule. One arena field draws the objective and warning geometry. No per-enemy scripting or new workers are needed.
 
 Within a delve the director is replaced per floor while SurvivalRun owns progression. Across activities Profile.Commit validates and settles the run ID before WorldRecord records its outcome and ProfileStore writes a v9 snapshot. Floor transitions never commit items. See [authoring and diagnostics](docs/WORLD_DESIGN.md).
+
+## v0.6 contracts and settlement
+
+The previous implementation supplied two difficulty choices, timed and room directors, region-specific goals, a spatial enemy store, v0.4 loot generation and idempotent reward settlement. It lacked durable per-format challenges, post-cap budgets and a safe way to restore equipment layouts.
+
+A Contract travels with DungeonDefinition. The gate keeps an unpaid preview. Journey optionally persists one edited plan. SurvivalRun owns the effective plan per floor. A new floor can extend the plan without mutating the original offer. Spawn-time changes go through EnemySimulation.TrySpawn. Existing room battles, phase definitions, damage events and warning geometry implement the rest. Pinnacle.Bind replaces a hunt's final template and guardian plan. All play stays on the existing simulation thread.
+
+Version 10 augments Hero and WorldRecord. Profile.Commit checks the active run, rejects replay, transfers eligible items and balances, and updates world, journey and mastery in the same snapshot. The store still archives older versions and replaces files atomically. Build preview uses a temporary detached snapshot in Haven only. The persistent preset contains references, never a copy of the equipment.

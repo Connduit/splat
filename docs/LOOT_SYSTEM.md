@@ -41,3 +41,7 @@ the current filter and protections are checked again, and the queue is
 consumed once. No item is salvaged in the dungeon. Manual bulk recycling
 and selling skip starters, locked and favorite gear, but can consume
 high rarities on confirmation.
+
+## Endgame sources
+
+[Contracts](DUNGEON_MODIFIERS.md) modify the same WorldLoot and ItemGenerator rolls. Attunement can seek one existing unique, set piece, relic, curse, equipment category or item inlaid with one smithing rune. It changes a guardian roll with probability 20% plus tier percentage points. The ordinary category roll survives a miss. [Pinnacle](PINNACLE_ENCOUNTERS.md) relics can also roll on that miss. Delve and Abyssal drops stay on the ground until collected. Filters, secure slots and smith-only recycling still apply.

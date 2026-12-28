@@ -234,3 +234,7 @@ See [equipment](docs/ITEMIZATION.md), [smithing](docs/CRAFTING.md) and
 ## v0.5 world routes
 
 Haven connects to the Ancient Crypt, Withering Woods and Ashen Depths. Pick a province and activity at the gate. A successful return opens the Woods and recovering lore adds stories to the gate. The larger design remains hub-based. See [world design](docs/WORLD_DESIGN.md) and [activity rules](docs/DUNGEON_SYSTEM.md) for the playable candidate. The old two-dungeon descriptions above record earlier milestones.
+
+## v0.6 endgame
+
+Level 50 heroes with a successful regional return and a ruler kill can use the Endgame button at Haven's gate. The six formats keep their identities and add a shared preparation and tier progression loop. The permanent cap remains 100. Post-cap mastery refines builds within a ten-point ceiling. Account renown grants convenience only. See [endgame](docs/ENDGAME.md), [mastery](docs/MASTERY_SYSTEM.md) and [loadouts](docs/BUILD_LOADOUTS.md). Unlocks, weights, fees and durations are provisional.

@@ -20,3 +20,7 @@ Exploration pressure is elapsed 45 s periods plus groups of three discovered roo
 ## Encounter ownership
 
 The timed director schedules budgets, active caps, specialists, elites and the final assault. Siege uses four approach lanes. Two of every three melee IDs seek the bell, with attack cooldowns shared with combat. Other enemies threaten the player. Room battles queue anchors and track live IDs and summoned guards until the encounter resolves. One timed warning per arena goes through the shared damage pipeline. Room warnings require a live combat encounter. See [events](DUNGEON_EVENTS.md).
+
+## Advanced routes
+
+The [endgame layer](ENDGAME.md) keeps the six objective and extraction flows. Contracts can change encounter density and composition without changing room connectivity or disabling exits. The two [pinnacle hunts](PINNACLE_ENCOUNTERS.md) use dedicated final-room templates. T20 Survival has an optional bank-or-continue variant.

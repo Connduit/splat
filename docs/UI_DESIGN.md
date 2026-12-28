@@ -98,3 +98,7 @@ separate. The stats panel has scrollable breakdowns for large loadouts.
 Select a province across the top of the left-side gate panel. The activity list stays visible alongside the selected objective, exit rule, boss, risk, loot and records. Locked regions explain alternative unlocks. The lore pager appears after recovering a side inscription. Seeds are automatic and visible in inspection and results.
 
 The combat HUD retains its normal resource and skill row. The upper readout switches between wave, bell health, depth and banking, room pressure, target or caches. A question mark on a visited branch signals a remaining discovery. The expanded map uses the same fog and markers as the small map. Enter starts interactions at room centers and descends at a delve landing. Shift+Enter banks at an eligible landing.
+
+## Contract and atlas screens
+
+The gate's Endgame page pairs a selectable modifier list with the gold and iron costs of editing one entry. Its tier selector never exceeds the format unlock. The HUD shows a compact modifier summary only on contract routes. N opens the atlas with Mastery and Builds tabs. Builds is Haven-only. The build name field takes keyboard priority while focused. Endgame results reuse the three inventory outcome columns.

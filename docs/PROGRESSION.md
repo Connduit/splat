@@ -70,3 +70,7 @@ Each bonus applies once. Extra Quick hands stacks still improve attack speed.
 Run skills and upgrades expire with the run. Saved loadouts can qualify again.
 Ember ward grants 45 current and maximum shield per pick, up to three picks.
 Shield absorbs damage after mitigation before health and does not regenerate.
+
+## Endgame
+
+See [tier and access rules](ENDGAME.md) and [cap mastery](MASTERY_SYSTEM.md). The gate shows available tiers by activity. The Talent Atlas records personal bests separately from account renown. [Builds](BUILD_LOADOUTS.md) preserve item IDs and point allocations without banking currency or consumables.

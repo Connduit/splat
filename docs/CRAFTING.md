@@ -32,3 +32,7 @@ A transformed item is restored and validated before replacing its previous
 object with the same GUID. Stale item references cannot spend twice. Creation
 requires a new GUID. Only then are materials deducted. The hub saves the
 result. If disk access fails the unsaved session must be retried.
+
+## Gate costs
+
+Dungeon preparation uses existing gold and iron. See [modifier operations](DUNGEON_MODIFIERS.md). The gate edits the next contract only. Permanent equipment changes, rune crafting and salvage remain blacksmith services.

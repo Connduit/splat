@@ -55,3 +55,7 @@ migration, then retry. Never regenerate a missing item or award it again.
 ## Regional generation
 
 v0.5 uses the same bases, affix eligibility, named rolls, sockets, filters and forge recipes. Region focus restricts eligible categories for selected sources. Hunts target one category with a five-level bonus on the ruler roll. Delve ruler level bonuses rise from one to eight. See [loot distribution](LOOT_SYSTEM.md).
+
+## v0.6 attunement
+
+The contract selector enumerates the existing inscriptions and smithing runes plus five equipment categories. Each target keeps its stable content ID or a category or rune key. The rolled base, eligible affixes and item ID still come from ItemGenerator. Rune targets occupy one valid socket. Named and category targets still use normal ownership, filtering and equipment validation. See [endgame rewards](ENDGAME.md).

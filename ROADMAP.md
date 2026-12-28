@@ -464,3 +464,38 @@ Headless fixed-step sample on this cloud worker, with no rendered FPS inference
 - A 1,000-item sweep averaged 0.0407 ms. Forced kills and guaranteed drops took 76.6 ms for 1,000.
 
 Next measure natural siege survival, boss duration and extracted rewards on matched builds. Profile rendered frame pacing, generation latency and long delve transitions on reference hardware. Frozen Citadel, Fallen Kingdom, Abyss, multiplayer and interrupted-run resumption remain outside this candidate.
+
+## v0.6 endgame candidate
+
+| Milestone | Implemented | Remaining review |
+| --- | --- | --- |
+| 13.1 | Level 50, regional return and ruler requirements | Time to reach entry |
+| 13.2 | T1–20 in all formats, independent character records | Natural tier pacing |
+| 13.3 | 19 seeded rules with exclusivity, format and risk budgets | Outlier combinations |
+| 13.4 | Paid add, remove, replace, reroll and attunement | Costs versus natural income |
+| 13.5 | Two gated pinnacle hunts, anchored objectives, three combat phases | Full combat tuning and Worldroot |
+| 13.6 | Target existing named items, categories and inlaid runes | Acquisition time by build |
+| 13.7 | Capped mastery, six choices and paid reset | Compare allocation value |
+| 13.8 | Shared renown and two to five preset slots | Additional noncombat convenience |
+| 13.9 | Escalating delves and optional Abyssal Survival checkpoints | Long-session resource use |
+| 13.10 | Named equipment and talent presets with detached activation preview | Cross-path switching uses manual atlas reset |
+| 13.11 | Existing gold, iron and smithing sinks, bounded drops and rarity | Longitudinal economy testing |
+
+See [endgame guide](docs/ENDGAME.md) for rules and debug entry. All tuning is provisional. Account-wide progress grants convenience. No online, seasonal, trading, new class or campaign systems were added.
+
+### v0.6 verification notes
+
+Godot 4.5.1 .NET, Linux debug build. Tests use the existing scenes. Seed coverage includes 2,880 combinations across the six routes, three regions and 20 tiers. The pinnacle tests trigger both pairs of beacons, check warnings and health transitions, then inject damage and complete the exit. Tier 20 probes across all 18 specializations dealt damage with their starter pairs in short fixed-step encounters. These checks exercise startup and combat, with no conclusions about comparative clear speed or full build balance.
+
+Standalone keyboard runs at T20 in the Woods used rush and ward with seed 125. All six reached the expected result screen using debug shortcuts. The Haven script used a disposable profile and debug grants. It inspected the locked gate, allocated mastery, created and activated a build, edited a contract, entered the Crypt hunt and abandoned it. Reviewed 1280×720 captures. Manual unassisted clears, sustained class comparisons, real-time rendering benchmarks and multi-hour endless runs remain open.
+
+| Headless sample | Simulation | Total wall per frame |
+| --- | ---: | ---: |
+| 1,000 basic enemies over 480 ticks | 4.512 ms | — |
+| 979 enemies on the room navigation test | 4.093 ms | — |
+| 1,000 mixed enemies and 500 items | 8.28 ms | 22.45 ms |
+| T20 mixed with 96 elites, 1,000 total enemies and 500 items | 8.77 ms | 24.27 ms |
+
+The T20 mixed scene uses five modifiers on the enemy simulation, with peaks of 223 shots, two fields and 1,096 statuses. It measured 14.1 MiB managed heap and 8,383 allocated bytes per tick. The 1,000-item sweep averaged 0.0453 ms. These cloud samples exclude rendering and miss the 16.67 ms total frame target in both largest mixed cases. Next profile projectile and status processing, visual synchronization and per-tick allocations on reference hardware, then compare natural tier income and clear times using matched gear.
+
+Final build succeeded with zero warnings and errors. All eight suites passed across the integration run and corrected ProfileTest rerun. The profile checks include a stripped v9 fixture and byte-for-byte archive, all focus options, three accelerated Abyssal rounds, one-time settlement, missing gear and failed payment rollback. The initial Abyssal fixture lacked the preceding tier unlock. The corrected test starts at T19 and checks the T20 banked duration of 840 seconds.

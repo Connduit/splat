@@ -18,3 +18,7 @@ The previous Crypt and Sunken Vault already shared a player, skill and equipment
 Launch the standalone scene with `godot-mono --path . Scenes/Survival.tscn -- --region=woods --route=Expedition --seed=125`. This bypasses account loading. Use crypt, woods or depths and Survival, Exploration, Delve, Hunt, Siege or Expedition. Room runs accept brackets to visit rooms, comma to reveal, backslash for goals and semicolon for the early gate override where allowed. Go to the branch, clear it and press Enter to exercise the numbered seed's event. In timed arenas use ] to advance and backslash to strike the guardian. Number keys 1–5 spawn faction groups, Alt adds elite variants. Ctrl+F toggles diagnostics. Use --playtest for the separate debug profile in the main game. Never benchmark with the reveal or spawn tools accidentally active.
 
 See [enemy catalog](ENEMY_CATALOG.md), [boss catalog](BOSS_CATALOG.md), [events](DUNGEON_EVENTS.md), [loot](LOOT_SYSTEM.md) and [lore](WORLD_LORE.md).
+
+## Endgame routes
+
+The [v0.6 extension](ENDGAME.md) layers character tier records, paid modifiers, targeted rewards, advanced hunts and endless rounds over the existing province selection. It uses the same region records to check access.

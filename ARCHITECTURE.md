@@ -391,3 +391,8 @@ No independent physics agents or pathfinding threads are involved.
 Profiles save learned IDs and mastery through existing fields. Successful settlement converts
 collected tomes into permanent discoveries before saving. Run ranks, offers and allies stay in
 memory. See [library rules](docs/SKILL_LIBRARY.md) for limits and eligibility.
+
+BattleHud shares one canvas layout across Haven and combat. Haven resolves a
+stationary skill loadout when character state changes and reuses it for skill
+previews. Its resource values show the starting pools for the next run.
+The overlay keeps drawing while paused, independently of enemy simulation.

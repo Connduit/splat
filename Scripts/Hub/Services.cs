@@ -147,13 +147,7 @@ public partial class GameShell
         Button(374,104,68,"‹",()=>{ _skillPage=(_skillPage+5)%6; Render(); });
         Text(463,111,$"Library  {_skillPage+1}/6",18,Ui.Brass);
         Button(600,104,68,"›",()=>{ _skillPage=(_skillPage+1)%6; Render(); });
-        var body = new Combatant(0,_haven!.Actor.Body.BaseStats);
-        body.SetGear(Account.Pack.Bonuses());
-        var bounds = new CryptBounds(1);
-        var enemies = new EnemySimulation(1,bounds);
-        var combat = new CombatSystem(enemies,bounds,body);
-        var preview = new SkillSystem(enemies,combat,body,h.CreateSlots());
-        preview.Configure(Account.Pack);
+        var preview = _haven!.Hud.Skills;
         string Details(SkillDefinition skill)
         {
             var instance = new SkillInstance(skill);

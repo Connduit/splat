@@ -4,6 +4,24 @@ public enum Service { None, Gate, Stash, Merchant, Forge, Training, Skills, Path
 
 public partial class Haven : Crypt
 {
+    public BattleHud Hud { get; private set; } = null!;
+
+    public void RefreshLoadout()
+    {
+        var actor = Actor;
+        actor.Body.ClearWard();
+        actor.Body.SetGear(actor.Gear.Bonuses());
+        actor.Body.Restore();
+        // Resolve the same starting pools and talents as a run without ticking combat.
+        var enemies = new EnemySimulation(1,Bounds);
+        var combat = new CombatSystem(enemies,Bounds,actor.Body);
+        var skills = new SkillSystem(enemies,combat,actor.Body,actor.Gear.Character!.CreateSlots());
+        skills.Configure(actor.Gear);
+        Hud ??= BattleHud.Attach(this,actor,skills);
+        Hud.Skills = skills;
+        Hud.QueueRedraw();
+    }
+
     public Player Actor => GetNode<Player>("Player");
     public static readonly (string Name, Service Page, Vector2 Position)[] Stations =
     [

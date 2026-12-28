@@ -210,7 +210,7 @@ public partial class SurvivalMode : Node
             var result = Vault.Finish(Run.Id, _crypt.GetNode<Player>("Player").Gear, reason)!;
             _crypt.Hide();
             foreach (var node in _arena.GetChildren())
-                if (node is CanvasLayer layer) layer.Hide();
+                if (node is CanvasLayer layer && layer.Layer != BattleHud.HudLayer) layer.Hide();
             _hud.Text = "";
             _inspect.GetParent<Control>().Hide();
             Text(reason.ToString().ToUpperInvariant(), 32);

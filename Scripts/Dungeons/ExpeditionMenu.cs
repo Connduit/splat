@@ -64,7 +64,7 @@ public partial class SurvivalMode
         _inspect.GetParent<Control>().Hide();
         _crypt.Hide();
         foreach (var node in _arena.GetChildren())
-            if (node is CanvasLayer layer) layer.Hide();
+            if (node is CanvasLayer layer && layer.Layer != BattleHud.HudLayer) layer.Hide();
         _crypt.ProcessMode = ProcessModeEnum.Disabled;
     }
 

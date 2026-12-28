@@ -256,9 +256,7 @@ public partial class GameShell : Node
 
     public void RefreshActor()
     {
-        var actor = _haven!.Actor;
-        actor.Body.SetGear(Account.Pack.Bonuses());
-        actor.Body.Restore();
+        _haven!.RefreshLoadout();
     }
 
     public override void _Process(double delta)

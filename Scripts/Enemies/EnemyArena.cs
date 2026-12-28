@@ -151,8 +151,7 @@ public partial class EnemyArena : Node2D
                 enemy.Type.Boss != null && Expedition == null && _player.Gear.InDungeon ? _player.Gear : null);
         };
         var hint = new Label { Position = new(16, 486) };
-        hud.AddChild(new BattleHud { Arena = this, Actor = _player, Position = new(16,600),
-            MouseFilter = Control.MouseFilterEnum.Ignore });
+        BattleHud.Attach(this,_player,Skills,this);
         hint.AddThemeStyleboxOverride("normal",Art.Frame("101724ee"));
         hint.AddThemeFontSizeOverride("font_size",14);
         hud.AddChild(hint);

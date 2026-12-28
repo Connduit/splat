@@ -393,3 +393,5 @@ ticks per population after 60 warmup ticks. Mean simulation times were 2.92 ms (
 different projectile loads make these observations unsuitable as frame-rate guarantees.
 Peak 1,097 statuses at 1,000 enemies. No GPU timing. Next compare resource uptime,
 tome extraction and summon positioning across full runs with each starter pair.
+
+Haven now shows the player HUD and permanent XP. Paused menus use a compact HUD.

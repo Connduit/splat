@@ -3,22 +3,26 @@ using System.Collections.Generic;
 
 public partial class BattleHud : Control
 {
-    public EnemyArena Arena { get; init; } = null!;
+    private EnemyArena? Arena { get; init; }
+    public SkillSystem Skills { get; set; } = null!;
     public Player Actor { get; init; } = null!;
     private readonly StyleBoxFlat _panel = Art.Frame("101724f3");
     private readonly List<string> _effects = new();
     private double _refresh;
 
-    public override void _Ready()
-    {
-        Arena.Skills.Resource.Changed += QueueRedraw;
-        Arena.Skills.Cast += QueueRedraw;
-    }
+    public const int HudLayer = 22;
 
-    public override void _ExitTree()
+    public static BattleHud Attach(Node parent, Player actor, SkillSystem skills, EnemyArena? arena = null)
     {
-        Arena.Skills.Resource.Changed -= QueueRedraw;
-        Arena.Skills.Cast -= QueueRedraw;
+        var layer = new CanvasLayer { Layer = HudLayer, ProcessMode = ProcessModeEnum.Always };
+        var hud = new BattleHud
+        {
+            Name = "PlayerHud", Actor = actor, Arena = arena, Position = new(16,600),
+            MouseFilter = MouseFilterEnum.Ignore, Skills = skills
+        };
+        layer.AddChild(hud);
+        parent.AddChild(layer);
+        return hud;
     }
 
     public override void _Process(double delta)
@@ -93,9 +97,33 @@ public partial class BattleHud : Control
     public override void _Draw()
     {
         var body = Actor.Body;
-        var skills = Arena.Skills;
+        var skills = Skills;
         var slots = skills.Slots;
-        var run = Arena.Run;
+        var run = Arena?.Run;
+        var hero = Arena == null ? Actor.Gear.Character : null;
+        int xp = run?.Experience ?? hero?.Experience ?? 0;
+        bool capped = hero?.Level >= Hero.Rules.Cap;
+        int required = run?.Required ?? Hero.Rules.Required(hero?.Level ?? 1);
+        string level = run != null ? $"RUN LEVEL {run.Level}" : hero != null ? $"LEVEL {hero.Level}" : "Training";
+        string progress = capped ? $"{level}   MAX" : $"{level}   {xp} / {required} XP";
+
+        if (GetTree().Paused && (hero != null || run != null))
+        {
+            DrawStyleBox(_panel,new(0,90,1248,30));
+            Caption(0,111,176,$"Health  {body.Health}/{body.Maximum}",Colors.Salmon);
+            Caption(176,111,180,$"{skills.Rule.Name}  {skills.Resource.Current}/{skills.Resource.Maximum}",Colors.LightSkyBlue);
+            if (skills.Stacks is {} charges)
+                Caption(356,111,190,$"{charges.Rule.Name}  {charges.Count}/{charges.Rule.Maximum}",Gold,14);
+            DrawTextureRect(Art.Icon(Art.Glyph(Actor.Gear.Main.Id)),new(558,93,24,24),false);
+            for (int i=0; i<slots.Count; i++)
+            {
+                var rect = new Rect2(602+i*40,93,24,24);
+                DrawRect(rect,Ink);
+                if (slots[i] is {} skill) DrawTextureRect(Art.Icon(Art.Glyph(skill.Definition.Id)),rect,false);
+            }
+            Caption(920,111,328,progress,Gold,14);
+            return;
+        }
         DrawStyleBox(_panel,new(111,-5,1026,117));
         DrawLine(new(170,-3),new(1078,-3),Gold);
         DrawLine(new(170,110),new(1078,110),Bronze);
@@ -123,12 +151,12 @@ public partial class BattleHud : Control
             DrawStyleBox(_panel,new(52,-55,128,25));
             Caption(52,-37,128,$"Shield {body.Shield}/{body.MaxShield}",Colors.Aquamarine,13);
         }
-        if (run != null)
+        if (run != null || hero != null)
         {
             DrawRect(new(198,89,852,18),Ink);
-            DrawRect(new(198,89,852f*run.Experience/run.Required,18),new Color("996120"));
+            DrawRect(new(198,89,capped ? 852 : 852f*xp/required,18),new Color("996120"));
             for (int i=1;i<10;i++) DrawLine(new(198+85.2f*i,89),new(198+85.2f*i,94),Gold);
-            Caption(198,103,852,$"RUN LEVEL {run.Level}     {run.Experience} / {run.Required} XP",Colors.White,13);
+            Caption(198,103,852,progress,Colors.White,13);
         }
         else Caption(198,103,852,body.Dead ? "Defeated   •   H revive" : "Training",Colors.Wheat);
 
@@ -152,7 +180,7 @@ public partial class BattleHud : Control
         Jewel(new(670,41),9,Bronze);
         Jewel(new(670,41),5,Gold);
         var weapon = Actor.Gear.Main;
-        Tile(239,Art.Glyph(weapon.Id),GameShell.Binding("attack"),weapon.Name,Arena.Combat.Remaining,Arena.Combat.Period,false);
+        Tile(239,Art.Glyph(weapon.Id),GameShell.Binding("attack"),weapon.Name,Arena?.Combat.Remaining ?? 0,Arena?.Combat.Period ?? 0,false);
         for (int i = 0; i < slots.Count; i++)
         {
             bool auto = i >= slots.ManualCount;

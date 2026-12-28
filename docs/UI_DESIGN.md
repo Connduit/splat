@@ -21,7 +21,7 @@ Test long names, full packs, many simultaneous upgrades and comparison tooltips 
 
 Haven resolves Space to the nearest station within 90 pixels. Service identifiers are independent of keys. Only the gate, training and skills have direct service shortcuts. The merchant and blacksmith reuse tinted actor sprites with coin and anvil symbols. The stash uses the chest glyph.
 
-BattleHud draws brass rings around two globes and crops a cached liquid texture per resource color. Numeric labels remain visible at low levels. Shield capacity adds an outer arc around health. The central deck groups actions above a segmented run XP track.
+BattleHud draws brass rings around two globes and crops a cached liquid texture per resource color. Numeric labels remain visible at low levels. Shield capacity adds an outer arc around health. The central deck shows permanent level and XP in Haven and run XP in dungeons. A compact strip keeps health, resources, weapon, skills and XP visible when menus pause the game.
 
 ## Haven training
 

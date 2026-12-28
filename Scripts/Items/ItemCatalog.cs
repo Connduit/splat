@@ -19,7 +19,7 @@ public enum GearStat
 {
     Health, Speed, PhysicalDamage, ElementalDamage, AttackSpeed, CritChance, CritMultiplier,
     Armor, Resistance, Strength, Dexterity, Intelligence, Vitality, Wisdom, Willpower,
-    Mana, ManaRegen, Cooldown, Area, WeaponDamage, AreaDamage
+    Mana, ManaRegen, Cooldown, Area, WeaponDamage, AreaDamage, Duration, StatusDuration, SummonDamage, ProjectileDamage, MeleeDamage, Efficiency, Chains, Shots, Pierce, Blades
 }
 [Flags]
 public enum AffixKind { Prefix = 1, Suffix = 2 }
@@ -31,7 +31,7 @@ public readonly record struct Bonus(GearStat Stat, int Value)
     {
         bool percent = Stat is GearStat.Speed or GearStat.PhysicalDamage or GearStat.ElementalDamage
             or GearStat.AttackSpeed or GearStat.CritChance or GearStat.CritMultiplier
-            or GearStat.Resistance or GearStat.Cooldown or GearStat.Area or GearStat.AreaDamage;
+            or GearStat.Resistance or GearStat.Cooldown or GearStat.Area or GearStat.AreaDamage or GearStat.Duration or GearStat.StatusDuration or GearStat.SummonDamage or GearStat.ProjectileDamage or GearStat.MeleeDamage;
         string label = Stat switch
         {
             GearStat.Mana => "capacity", GearStat.ManaRegen => "recovery/s",
@@ -109,6 +109,66 @@ public static class ItemCatalog
             new(GearStat.WeaponDamage, 3), new(GearStat.ElementalDamage, 6), Weapon: Weapon.Staff),
         new("dagger", "Fang", "Fast one-handed stab", ItemCategory.Weapon, Hands,
             new(GearStat.WeaponDamage, 1), new(GearStat.CritChance, 4), Weapon: Weapon.Dagger),
+        new("axe", "Axe", "One-handed • reach 100", ItemCategory.Weapon, Hands,
+            new(GearStat.WeaponDamage,2), new(GearStat.PhysicalDamage,6), 1,
+            Weapon.Sword with { Id="axe", Name="Axe", MinDamage=18, MaxDamage=28, Rate=2f,
+                Range=100, HalfArc=1.3f, TwoHanded=false }),
+        new("mace", "Mace", "One-handed • reach 94", ItemCategory.Weapon, Hands,
+            new(GearStat.WeaponDamage,2), new(GearStat.Armor,6), 1,
+            Weapon.Sword with { Id="mace", Name="Mace", MinDamage=23, MaxDamage=29, Rate=1.8f,
+                Range=94, HalfArc=1f, TwoHanded=false }),
+        new("hammer", "Hammer", "One-handed • reach 98", ItemCategory.Weapon, Hands,
+            new(GearStat.WeaponDamage,2), new(GearStat.Health,6), 1,
+            Weapon.Sword with { Id="hammer", Name="Hammer", MinDamage=25, MaxDamage=36, Rate=1.5f,
+                Range=98, HalfArc=1.2f, TwoHanded=false }),
+        new("rapier", "Rapier", "One-handed • reach 129", ItemCategory.Weapon, Hands,
+            new(GearStat.WeaponDamage,2), new(GearStat.CritChance,2), 1,
+            Weapon.Dagger with { Id="rapier", Name="Rapier", MinDamage=12, MaxDamage=18, Rate=3f,
+                Range=129, HalfArc=.42f, TwoHanded=false }),
+        new("spear", "Short Spear", "One-handed • reach 158", ItemCategory.Weapon, Hands,
+            new(GearStat.WeaponDamage,2), new(GearStat.Dexterity,6), 1,
+            Weapon.Sword with { Id="spear", Name="Short Spear", MinDamage=15, MaxDamage=23, Rate=2.3f,
+                Range=158, HalfArc=.4f, TwoHanded=false }),
+        new("wand", "Wand", "One-handed • reach 540", ItemCategory.Weapon, Hands,
+            new(GearStat.WeaponDamage,2), new(GearStat.ManaRegen,2), 1,
+            Weapon.Staff with { Id="wand", Name="Wand", MinDamage=13, MaxDamage=20, Rate=2.8f,
+                Range=540, HalfArc=1f, TwoHanded=false, Speed=690, Lifetime=.8f, Blast=0, Type=DamageType.Arcane }),
+        new("scepter", "Scepter", "One-handed • reach 102", ItemCategory.Weapon, Hands,
+            new(GearStat.WeaponDamage,2), new(GearStat.ElementalDamage,6), 1,
+            Weapon.Sword with { Id="scepter", Name="Scepter", MinDamage=18, MaxDamage=24, Rate=2f,
+                Range=102, HalfArc=1f, TwoHanded=false }),
+        new("greatsword", "Greatsword", "Two-handed • reach 139", ItemCategory.Weapon, GearSlot.Main,
+            new(GearStat.WeaponDamage,2), new(GearStat.PhysicalDamage,6), 3,
+            Weapon.Sword with { Id="greatsword", Name="Greatsword", MinDamage=29, MaxDamage=38, Rate=1.6f,
+                Range=139, HalfArc=1.3f, TwoHanded=true }),
+        new("greataxe", "Greataxe", "Two-handed • reach 124", ItemCategory.Weapon, GearSlot.Main,
+            new(GearStat.WeaponDamage,2), new(GearStat.AreaDamage,6), 3,
+            Weapon.Sword with { Id="greataxe", Name="Greataxe", MinDamage=32, MaxDamage=46, Rate=1.4f,
+                Range=124, HalfArc=1.5f, TwoHanded=true }),
+        new("maul", "Great Hammer", "Two-handed • reach 120", ItemCategory.Weapon, GearSlot.Main,
+            new(GearStat.WeaponDamage,2), new(GearStat.Armor,6), 3,
+            Weapon.Sword with { Id="maul", Name="Great Hammer", MinDamage=38, MaxDamage=54, Rate=1.2f,
+                Range=120, HalfArc=1.25f, TwoHanded=true }),
+        new("polearm", "Polearm", "Two-handed • reach 167", ItemCategory.Weapon, GearSlot.Main,
+            new(GearStat.WeaponDamage,2), new(GearStat.Area,6), 3,
+            Weapon.Sword with { Id="polearm", Name="Polearm", MinDamage=25, MaxDamage=33, Rate=1.8f,
+                Range=167, HalfArc=.8f, TwoHanded=true }),
+        new("halberd", "Halberd", "Two-handed • reach 153", ItemCategory.Weapon, GearSlot.Main,
+            new(GearStat.WeaponDamage,2), new(GearStat.Strength,6), 3,
+            Weapon.Sword with { Id="halberd", Name="Halberd", MinDamage=28, MaxDamage=39, Rate=1.6f,
+                Range=153, HalfArc=1.1f, TwoHanded=true }),
+        new("pike", "Long Spear", "Two-handed • reach 200", ItemCategory.Weapon, GearSlot.Main,
+            new(GearStat.WeaponDamage,2), new(GearStat.CritChance,2), 3,
+            Weapon.Sword with { Id="pike", Name="Long Spear", MinDamage=22, MaxDamage=34, Rate=2f,
+                Range=200, HalfArc=.34f, TwoHanded=true }),
+        new("crossbow", "Crossbow", "Two-handed • reach 920", ItemCategory.Weapon, GearSlot.Main,
+            new(GearStat.WeaponDamage,2), new(GearStat.ProjectileDamage,6), 3,
+            Weapon.Bow with { Id="crossbow", Name="Crossbow", MinDamage=40, MaxDamage=57, Rate=1.55f,
+                Range=920, HalfArc=1f, TwoHanded=true, MaxHits=2, Speed=1150, Lifetime=.8f }),
+        new("tower","Tower Shield","Heavy guard",ItemCategory.Shield,GearSlot.Off,new(GearStat.Armor,32),new(GearStat.Speed,-4),3),
+        new("book","Grimoire","Spell recovery",ItemCategory.Offhand,GearSlot.Off,new(GearStat.Mana,14),new(GearStat.Cooldown,5)),
+        new("orb","Glass Orb","Elemental focus",ItemCategory.Offhand,GearSlot.Off,new(GearStat.ElementalDamage,8),new(GearStat.Area,5)),
+        new("quiver","Quiver","Bow or crossbow only",ItemCategory.Offhand,GearSlot.Off,new(GearStat.ProjectileDamage,8),new(GearStat.AttackSpeed,4),RequiresMain:WeaponCategory.Bow),
         new("shield", "Buckler", "Requires a one-handed weapon", ItemCategory.Shield, GearSlot.Off,
             new(GearStat.Armor, 20), new(GearStat.Health, 15)),
         new("guard", "Sword Knot", "Fits a sword only", ItemCategory.Offhand, GearSlot.Off,
@@ -139,6 +199,12 @@ public static class ItemCatalog
     private const ItemCategory Offensive = ItemCategory.Weapon | ItemCategory.Accessory | ItemCategory.Offhand;
     public static readonly IReadOnlyList<Affix> Affixes = Array.AsReadOnly(new Affix[]
     {
+        new("Seismic", GearStat.AreaDamage, AffixKind.Prefix, 3, 7, 8, Offensive),
+        new("Lasting", GearStat.Duration, AffixKind.Prefix, 3, 6),
+        new("of Malice", GearStat.StatusDuration, AffixKind.Suffix, 4, 9),
+        new("of Kinship", GearStat.SummonDamage, AffixKind.Suffix, 5, 10),
+        new("Ballistic", GearStat.ProjectileDamage, AffixKind.Prefix, 3, 7, 8, Offensive, Group:"power"),
+        new("Close", GearStat.MeleeDamage, AffixKind.Prefix, 4, 8, 8, Offensive, Group:"power"),
         new("Stout", GearStat.Health, AffixKind.Prefix, 10, 25),
         new("Fleet", GearStat.Speed, AffixKind.Prefix, 2, 4, 6, ItemCategory.Armor | ItemCategory.Accessory),
         new("Brutal", GearStat.PhysicalDamage, AffixKind.Prefix, 5, 10, 10, Offensive, Group: "power"),

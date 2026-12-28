@@ -42,6 +42,11 @@ public static class Art
     };
     public static int Glyph(string id) => id switch
     {
+        "axe" or "greataxe" or "greatsword" or "halberd" => 24,
+        "mace" or "hammer" or "maul" => 22,
+        "pike" or "spear" or "polearm" => 35,
+        "wand" or "scepter" => 2, "tower" => 4, "orb" => 29, "book" => 20,
+        "crossbow" => 1, "quiver" => 42, "rapier" => 3,
         "sword" => 0,
         "bow" => 1,
         "staff" => 2,

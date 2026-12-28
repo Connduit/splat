@@ -114,8 +114,7 @@ public partial class InventoryView : CanvasLayer
     internal static bool Fits(Item item,GearSlot slot,Loadout gear)
     {
         if ((slot & item.Definition.Slots) == 0 || item.Starter && slot != GearSlot.Main) return false;
-        return slot != GearSlot.Off || !gear.Main.TwoHanded && gear.Worn(GearSlot.Main) != null &&
-            (item.Definition.RequiresMain == null || item.Definition.RequiresMain == gear.Main.Category);
+        return slot != GearSlot.Off || Loadout.Fits(gear.Worn(GearSlot.Main)?.Definition.Weapon,item);
     }
 
     public static string Describe(Item item, Loadout? gear = null)
@@ -166,7 +165,7 @@ public partial class InventoryView : CanvasLayer
         {
             var item = Gear.Worn(slot);
             bool match = selected != null && Fits(selected,slot,Gear) && selected.Definition.RequiredLevel <= Gear.Level;
-            Text(x,y-22,slot == GearSlot.Off && Gear.Main.TwoHanded ? "Two hands" : slot.ToString(),14,
+            Text(x,y-22,slot == GearSlot.Off && Gear.Main.Category==WeaponCategory.Bow ? "Quiver" : slot==GearSlot.Off && Gear.Main.TwoHanded ? "Two hands" : slot.ToString(),14,
                 match ? Colors.Aquamarine : Colors.LightSteelBlue);
             Button(x,y,104,item == null ? "—" : "", () =>
             {

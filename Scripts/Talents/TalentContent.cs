@@ -56,7 +56,7 @@ public static partial class TalentGraph
         Effect("Defiance",HurtGain,3,"+# resource when hurt",5);
         Effect("Shelter",Guard,4,"Restore # shield and gain # barrier for 4s every third weapon hit",4);
         Effect("Drainlife",Leech,2,"+# life per weapon attack that hits",3);
-        Effect("Bore",Pierce,1,"+# weapon pierce",1);
+        Effect("Bore",Power.Pierce,1,"+# weapon pierce",1);
         Effect("Fletching",Flight,15,"+#% weapon shot speed",1);
         Effect("Sight",Power.Reach,10,"+#% weapon range",1);
         Effect("Sorcery",Spell,6,"+#% damaging skill power",2);
@@ -84,9 +84,9 @@ public static partial class TalentGraph
         Effect("Expand",Radius,12,"+#% radius",14);
         Effect("Potency",PowerUp,12,"+#% damage",0);
         Effect("Recast",Power.Recast,6,"−#% cooldown",11);
-        Effect("Split",Shots,1,"+# projectile",42);
-        Effect("Fork",Chains,1,"+# target",12);
-        Effect("Satellite",Blades,1,"+# blade",13);
+        Effect("Split",Power.Shots,1,"+# projectile",42);
+        Effect("Fork",Power.Chains,1,"+# target",12);
+        Effect("Satellite",Power.Blades,1,"+# blade",13);
         Effect("Swiftness",Velocity,20,"+#% speed",7);
         Effect("Kindle",Ignite,1,"Apply Burn",10);
         Effect("Cinders",Inferno,1,"Impacts leave a burning field for 2s",10);

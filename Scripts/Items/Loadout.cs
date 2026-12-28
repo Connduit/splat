@@ -70,8 +70,8 @@ public sealed partial class Loadout
     public bool Switch(Weapon weapon) =>
         Equip(Array.FindIndex(_bag, i => i is { Starter: true } && i.Definition.Weapon == weapon), GearSlot.Main);
 
-    private static bool Fits(Weapon? main, Item off) =>
-        main is { TwoHanded: false } && off.Definition.Weapon?.TwoHanded != true &&
+    internal static bool Fits(Weapon? main, Item off) =>
+        main != null && (!main.TwoHanded || off.Definition.RequiresMain == WeaponCategory.Bow) && off.Definition.Weapon?.TwoHanded != true &&
         (off.Definition.RequiresMain == null || off.Definition.RequiresMain == main.Category);
 
     public bool Equip(int index, GearSlot slot, bool preview = false)

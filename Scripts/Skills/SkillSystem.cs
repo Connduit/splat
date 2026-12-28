@@ -183,6 +183,21 @@ public sealed partial class SkillSystem
             ExtraChains = mod.ExtraChains + bonus.ExtraChains,
             StatusDuration = mod.StatusDuration + bonus.StatusDuration
         };
+        var stats = _player.Gear;
+        bool projectile = effect.Kind == EffectKind.Projectile;
+        mod = mod with
+        {
+            Damage = mod.Damage + (projectile ? stats.Percent(GearStat.ProjectileDamage) : 0)
+                + (effect.Kind == EffectKind.Summon ? stats.Percent(GearStat.SummonDamage) : 0)
+                + (def.Tags.HasFlag(SkillTags.Melee) ? stats.Percent(GearStat.MeleeDamage) : 0),
+            Duration = mod.Duration + stats.Percent(GearStat.Duration),
+            StatusDuration = mod.StatusDuration + stats.Percent(GearStat.StatusDuration),
+            ExtraShots = mod.ExtraShots + Math.Min(2,stats[GearStat.Shots]),
+            ExtraChains = mod.ExtraChains + Math.Min(3,stats[GearStat.Chains]),
+            ExtraBlades = mod.ExtraBlades + Math.Min(2,stats[GearStat.Blades])
+        };
+        if (projectile && stats[GearStat.Pierce]>0)
+            effect = effect with { Pierce=effect.Pierce+Math.Min(2,stats[GearStat.Pierce]) };
         ModifyCast(def, ref effect, ref mod);
         mod = mod with { CooldownReduction = Math.Min(.9f,mod.CooldownReduction+.05f*(skill.Rank-1)) };
         if (price.Via is { StrengthPercent: >0 } conversion)
@@ -208,7 +223,7 @@ public sealed partial class SkillSystem
                 if (rule.Status != null && effect.Status == null) effect = effect with { Status = rule.Status };
             }
         }
-        if (bonus.ExtraBlades > 0) effect = effect with { Count = effect.Count + bonus.ExtraBlades };
+        if (effect.Kind == EffectKind.Orbit) effect = effect with { Count = effect.Count + bonus.ExtraBlades + mod.ExtraBlades };
         if (effect.Kind == EffectKind.Summon)
             mod = mod with { Damage = mod.Damage + .1f*(skill.Rank-1) };
         if (def == SkillCatalog.HolyStrike && _equipment != null) effect = effect with { Power = effect.Power + _equipment.Main.MinDamage };

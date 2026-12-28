@@ -11,7 +11,7 @@ public enum Power
     Pierce, Flight, Reach, Spell, Afflicted, Finish, Open, Low, Frenzy, Combo, Echo,
     Sustain, Return, NoDecay, ArmorWard, Pet, Pack, Trap, Snare, Reserve, Grave,
     Duration, StatusTime, Radius, PowerUp, Recast, Shots, Chains, Blades, Velocity,
-    Ignite, Inferno, Chill, Healing, Blessing, Pulse, Refund, ChainRange, BurnPower
+    Ignite, Inferno, Chill, Healing, Blessing, Pulse, Refund, ChainRange, BurnPower, CapacityBonus, ForceBonus
 }
 
 public readonly record struct Perk(Power Type, int Amount, string Label)
@@ -77,6 +77,8 @@ public static partial class TalentGraph
         Effect("Snare",Power.Snare,2,"+# seconds trap life",14);
         Effect("Reservoir",Reserve,1,"+1% skill damage per 5 maximum resource",20);
         Effect("Blight",Grave,1,"Weapon hits apply Shadow decay",13);
+        Effect("Retinue",CapacityBonus,1,"+1 summon capacity (max 6)",8);
+        Effect("Resolve",ForceBonus,6,"+6 barrier or empowerment points",4);
         Effect("Lasting",Power.Duration,15,"+#% field duration",11);
         Effect("Lingering",StatusTime,20,"+#% status duration",10);
         Effect("Expand",Radius,12,"+#% radius",14);
@@ -171,7 +173,36 @@ public static partial class TalentGraph
         Add(TreeKind.Shared,"shared",Shared);
         foreach (var (id,rows) in Classes) Add(TreeKind.Class,id,rows);
         foreach (var (id,rows) in Paths) Add(TreeKind.Path,id,rows);
-        foreach (var (id,rows) in Skills) Add(TreeKind.Skill,id,rows);
+        var trees = Skills;
+        foreach (var skill in SkillCatalog.All)
+        {
+            if (trees.ContainsKey(skill.Id)) continue;
+            var e = skill.Effect;
+            string force = e.Kind switch
+            {
+                EffectKind.Cry or EffectKind.Shield => "Resolve",
+                EffectKind.Mark => "Lingering",
+                _ => "Potency"
+            };
+            string shape = e.Kind switch
+            {
+                EffectKind.Summon => "Retinue",
+                EffectKind.Projectile => "Split",
+                EffectKind.Cry or EffectKind.Shield => "Lasting",
+                EffectKind.Mark => "Lingering",
+                EffectKind.Drain => "Winter",
+                _ => "Expand"
+            };
+            string tempo = skill.Cost > 0 ? "Thrift" : "Recast";
+            string utility = e.Status != null ? "Lingering" :
+                e.Kind == EffectKind.Projectile ? "Swiftness" :
+                e.Interval > 0 ? "Pulse" : e.Duration > 0 ? "Lasting" : "Recast";
+            trees[skill.Id] = [
+                $"Focus {force} {tempo} Overdrive/{force}+{force}+Delay",
+                $"Reach Recast {utility} Flourish/{shape}+{utility}",
+                $"Rhythm {tempo} {force} Cadence/Recast+{tempo}"];
+        }
+        foreach (var (id,rows) in trees) Add(TreeKind.Skill,id,rows);
         void Side(string tree,string id,string parent,string gift,string name,int x,int y)
         {
             var source = nodes[parent];

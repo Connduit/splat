@@ -26,11 +26,23 @@ public sealed class SkillLoadout
         ManualCount = manual;
         _slots = new SkillInstance?[manual + automatic];
         int m = 0, a = manual;
-        foreach (var skill in SkillCatalog.All)
+        foreach (var skill in new[] { SkillCatalog.Fireball, SkillCatalog.Whirlwind, SkillCatalog.Lightning, SkillCatalog.Orbit, SkillCatalog.Nova, SkillCatalog.Aura })
         {
             if (skill.Activation == Activation.Manual && m < manual) Equip(m++, skill);
             if (skill.Activation == Activation.Automatic && a < Count) Equip(a++, skill);
         }
+    }
+
+    internal bool Reserves(string stack)
+    {
+        foreach (var slot in _slots) if (slot?.Definition.RequiredStack == stack) return true;
+        return false;
+    }
+
+    internal bool Contains(string id)
+    {
+        foreach (var slot in _slots) if (slot?.Definition.Id == id) return true;
+        return false;
     }
 
     public bool Equip(int slot, SkillDefinition? skill)

@@ -376,3 +376,18 @@ ItemSlot uses Godot drag callbacks. Only bound cells accept drops within
 the same open panel. Loadout validates equipment and hand constraints
 before committing a swap. Commerce uses the same bulk traversal for preview
 and execution and delegates each transfer, sale or salvage to Loadout.
+
+## Skill library
+
+[SkillCatalog](Scripts/Skills/SkillCatalog.cs) stores immutable school, unlock, payment and effect data.
+SkillSystem.Resolve combines instance, equipment, specialization, mastery and run modifiers for
+both previews and casts. SkillEffects extends the existing simulation with a bounded corpse list,
+allies, defensive windows and special casts. Only the arena moves the player in response to a
+validated blink. Fields handle fixed telegraphs, traps and repeated attacks. StatusSystem indexes
+active effects by target and status ID, restoring the strongest remaining slow on expiration.
+Summons share enemy queries and CombatSystem.Strike, with negative local IDs and owner damage.
+No independent physics agents or pathfinding threads are involved.
+
+Profiles save learned IDs and mastery through existing fields. Successful settlement converts
+collected tomes into permanent discoveries before saving. Run ranks, offers and allies stay in
+memory. See [library rules](docs/SKILL_LIBRARY.md) for limits and eligibility.

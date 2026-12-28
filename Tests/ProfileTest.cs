@@ -174,7 +174,7 @@ public partial class ProfileTest : Node
             if (native=="Mana")
             {
                 skills.Resource.SetCurrent(27);
-                slots.Equip(4,SkillCatalog.Nova);
+                slots.Equip(4,SkillCatalog.Lightning);
                 Check(!Cast(4) && slots[4]!.Remaining==0 && skills.Resource.Current==27,"reserve");
                 skills.Resource.SetCurrent(28);
                 Check(Cast(4) && skills.Resource.Current==16,"paid auto");
@@ -295,6 +295,7 @@ public partial class ProfileTest : Node
                 skills.Attack(origin,hit);
                 Check(skills.Attack(origin,hit).CritChance == 1,"third crit"); break;
             case "elementalist":
+                skills.Resource.SetCurrent(40);
                 slots.Equip(4,SkillCatalog.Lightning);
                 Check(skills.TryCast(4,origin,aim) && target.Body.SpeedFactor < 1,"lightning chill"); break;
             case "archmage": Check(combat.Shots[0].Payload.Amount.Added > .6f,"high mana"); break;

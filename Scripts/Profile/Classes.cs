@@ -25,22 +25,22 @@ public sealed record Calling(string Id, string Name, string Description, int Ico
     public static readonly Calling[] All =
     [
         new("warrior","Warrior","Close-range cleaves and sustained aggression",0,[6,2,1,5,1,0],330,35,
-            new("Rage","RG","ab4926",90,30,0,10,8,IdleDecay:4),"sword","whirlwind","orbit",
+            new("Rage","RG","ab4926",90,30,0,10,8,IdleDecay:4),"sword","cleave","orbit",
             new(PhysicalDamage,12),new(GearStat.Health,35),SkillTags.Area),
         new("mage","Mage","Ranged spells and elemental defenses",2,[1,1,6,2,5,3],260,12,
             new("Mana","MP","26549c",115,115,10),"staff","fireball","nova",
             new(Resistance,12),new(ElementalDamage,12),SkillTags.Status),
         new("rogue","Rogue","Fast critical strikes and mobile burst",3,[2,6,1,2,1,2],265,18,
-            new("Energy","EN","826422",50,50,19),"dagger","whirlwind","lightning",
+            new("Energy","EN","826422",50,50,19),"dagger","flurry","venom",
             new(Speed,12),new(CritChance,6),SkillTags.Damage),
         new("ranger","Ranger","Precise volleys and battlefield control",1,[3,6,2,2,2,1],280,19,
-            new("Energy","EN","826422",65,65,16),"bow","fireball","lightning",
+            new("Energy","EN","826422",65,65,16),"bow","piercing","rain",
             new(CritChance,8),new(AttackSpeed,12),SkillTags.Projectile),
-        new("necromancer","Necromancer","Turn fallen enemies into fuel for burning volleys",13,[1,2,5,3,4,1],275,16,
-            new("Mana","MP","26549c",105,105,8),"staff","fireball","orbit",
+        new("necromancer","Necromancer","Turn fallen enemies into fuel for undead minions",13,[1,2,5,3,4,1],275,16,
+            new("Mana","MP","26549c",105,105,8),"staff","bolt","skeleton",
             new(ElementalDamage,10),new(AreaDamage,15),SkillTags.Duration),
         new("paladin","Paladin","Shielded melee with restorative magic",4,[4,1,2,5,3,1],310,28,
-            new("Mana","MP","26549c",95,95,8),"sword","whirlwind","aura",
+            new("Mana","MP","26549c",95,95,8),"sword","strike","aura",
             new(Resistance,8),new(GearStat.Armor,22),SkillTags.Healing,Offhand:"shield")
     ];
     public static Calling Find(string id) => All.Single(c => c.Id == id);
@@ -96,6 +96,15 @@ public sealed partial class Hero
         {
             if (Level < Class.PrimaryLevel || PathId != null) return false;
             PathId = id;
+            Unlocked.Add(id switch
+            {
+                "berserker" => "earth", "juggernaut" => "retaliation", "blademaster" => "cry",
+                "elementalist" => "meteor", "archmage" => "familiar", "battlemage" => "lance",
+                "assassin" => "execution", "trickster" => "echo", "duelist" => "step",
+                "marksman" => "deadeye", "beastmaster" => "companion", "trapper" => "trap",
+                "lich" => "plague", "soulbinder" => "souls", "death-knight" => "burst",
+                "templar" => "divine-shield", "crusader" => "judgment", _ => "mark"
+            });
         }
         return true;
     }

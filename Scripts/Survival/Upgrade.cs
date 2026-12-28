@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Collections.Generic;
 
 public enum UpgradeCategory { Stat, Learn, Skill, Weapon }
@@ -42,9 +43,15 @@ public sealed record Upgrade(string Id, string Name, string Description, Upgrade
             new("bastion", "Bastion", "+20 armor, excludes Glass cannon", UpgradeCategory.Stat, 20, 1,
                 Quality.Epic, Prerequisite: "guard", Excludes: "glass")
         };
+        items.Add(new("economy","Economy","Reduce paid skill costs by 1",UpgradeCategory.Skill,1,3));
         foreach (var skill in SkillCatalog.All)
-            items.Add(new("learn-" + skill.Id, skill.Name, $"Learn {skill.Activation} • {skill.Description}",
+        {
+            string benefit = skill.Effect.Kind == EffectKind.Summon ? "+10% new summon damage, −5% cooldown" : "−5% cooldown this run";
+            items.Add(new("rank-"+skill.Id,skill.Name+" +1",benefit,
+                UpgradeCategory.Skill,1,4,Quality.Rare));
+            items.Add(new("learn-" + skill.Id, skill.Name, $"{skill.Activation} • {skill.Requirement} • {skill.Description}",
                 UpgradeCategory.Learn, 1, 1, Quality.Rare, Learn: skill));
+        }
         return items.AsReadOnly();
     }
 }
@@ -100,6 +107,23 @@ public sealed class RunUpgrades
 
     public int Stacks(Upgrade item) => _stacks.GetValueOrDefault(item.Id);
 
+    private bool Usable(SkillDefinition def)
+    {
+        if (def.Id == "echo" && !_slots.Contains("step") && (Gear?.Character?.PowerTotal(Power.Evade) ?? 0) == 0) return false;
+        if (def.Id == "retaliation" && !_slots.Contains("step") && !_slots.Contains("divine-shield") &&
+            _body.MaxShield == 0 && (Gear?.Character?.PowerTotal(Power.Block) ?? 0)==0 &&
+            (Gear?.Character?.PowerTotal(Power.Evade) ?? 0)==0 && (Gear?.Character?.PowerTotal(Power.Guard) ?? 0)==0) return false;
+        if (Gear?.Character is not { } hero) return def.RequiredStack == null && def.Fuel != "Energy";
+        if (def.RequiredStack != null) return def.RequiredStack == ChargeRule.For(hero).Name &&
+            (def.RequiredStack!="Focus" || Gear.Main.Behavior==AttackBehavior.Projectile);
+        var plan = new ResourcePlan(Gear);
+        var payment = plan.Resolve(def,Stacks("infuse")>0);
+        if (payment.Amount == 0) return true;
+        int capacity = payment.Fuel == hero.Resource.Name ? hero.Resource.Capacity + _body.Gear[GearStat.Mana] :
+            plan.Extras.Find(r=>r.Name==payment.Fuel)?.Capacity ?? 0;
+        return capacity >= payment.Amount + payment.Reserve;
+    }
+
     public bool Eligible(Upgrade item)
     {
         if (item.Id=="infuse" && (Gear?.Character is not {} hero ||
@@ -109,10 +133,13 @@ public sealed class RunUpgrades
         if (Stacks(item) >= item.Limit ||
             item.Prerequisite != null && !_stacks.ContainsKey(item.Prerequisite) ||
             item.Excludes != null && _stacks.ContainsKey(item.Excludes)) return false;
-        if (item.Learn != null) return FreeSlot(item.Learn) >= 0;
+        if (item.Learn != null) return FreeSlot(item.Learn) >= 0 && Usable(item.Learn);
+        if (item.Id.StartsWith("rank-")) return _slots.Contains(item.Id[5..]) && Usable(SkillCatalog.All.Single(s=>s.Id==item.Id[5..]));
         if (item.Category != UpgradeCategory.Skill) return true;
         for (int i = 0; i < _slots.Count; i++)
-            if (_slots[i] is { } skill && skill.Definition.Tags.HasFlag(item.Requires)) return true;
+            if (_slots[i] is { } skill && skill.Definition.Tags.HasFlag(item.Requires) && Usable(skill.Definition) &&
+                (item.Id!="economy" || skill.Definition.Cost>1+Stacks(item)) &&
+                (item.Id!="infuse" || skill.Definition.Fuel=="Mana" && skill.Definition.Cost>0)) return true;
         return false;
     }
 
@@ -147,7 +174,12 @@ public sealed class RunUpgrades
         Stat Increase(Stat stat) => stat with { Added = stat.Added + value };
         switch (item.Id)
         {
+            case "economy":
             case "infuse": break;
+            case var id when id.StartsWith("rank-"):
+                for (int i=0; i<_slots.Count; i++)
+                    if (_slots[i] is { } skill && skill.Definition.Id==id[5..]) skill.Rank++;
+                break;
             case "vigor": Gear!.Boost(new(GearStat.Vitality, (int)value)); break;
             case "ward": _body.AddWard((int)value); break;
             case "life":

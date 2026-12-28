@@ -130,7 +130,11 @@ public sealed class SurvivalRun
         _body.ClearWard();
         _body.UpdateStats(_initial);
         Drops.Clear();
-        for (int i = 0; i < _slots.Count; i++) _slots.Equip(i, _initialSkills[i]);
+        for (int i = 0; i < _slots.Count; i++)
+        {
+            if (_slots[i] is { } skill) skill.Rank = 1;
+            _slots.Equip(i, _initialSkills[i]);
+        }
         Upgrades = new(Seed, _body, _slots, Drops);
         Pending = Experience = 0;
         Level = 1;

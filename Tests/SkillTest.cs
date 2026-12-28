@@ -4,6 +4,149 @@ using System.Collections.Generic;
 
 public partial class SkillTest : Node
 {
+    private static void Combinations()
+    {
+        foreach (var pair in new[] { ("warrior","rupture"), ("ranger","divine-volley"),
+            ("necromancer","plague"), ("ranger","hunt"), ("mage","inferno") })
+        {
+            var hero = new Profile("Pair",calling:Calling.Find(pair.Item1));
+            var slots = hero.Hero.CreateSlots();
+            for (int i=0; i<slots.Count; i++) slots.Equip(i,null);
+            var link = Array.Find(Synergy.All,l=>l.Id==pair.Item2)!;
+            foreach (var def in link.Skills) slots.Equip(def.Activation==Activation.Manual ? 0 : 4,def);
+            var bounds = new CryptBounds(10);
+            var sim = new EnemySimulation(5,bounds);
+            var body = new Combatant(0,new(300,240,0,1,0,2));
+            var combat = new CombatSystem(sim,bounds,body);
+            var run = new RunUpgrades(1,body,slots,new()) { Gear = hero.Pack };
+            var skills = new SkillSystem(sim,combat,body,slots) { Build = run };
+            skills.Configure(hero.Pack);
+            var origin = Vector2.Zero;
+            bool Cast(int i) => skills.TryCast(i,origin,Vector2.Right);
+            sim.TrySpawn(new("Target",0,1000),new(88,0),origin);
+            var enemy = sim.Active[0];
+            if (link.Id=="hunt")
+            {
+                Check(run.Progress(link)<link.Needed,"rank gate");
+                foreach (var item in Upgrade.Pool)
+                    if (item.Id is "rank-companion" or "rank-piercing") Check(run.Apply(item),"rank up");
+            }
+            Check(run.Progress(link)==link.Needed,"pair "+link.Name);
+            Check(Cast(4),"automatic "+link.Name);
+            if (link.Id=="inferno")
+            {
+                Check(skills.Statuses.Has(enemy.Id,"burn"),"burning blades");
+                continue;
+            }
+            if (link.Id=="plague")
+            {
+                sim.TrySpawn(new("Corpse",0,1),new(140,0),origin);
+                combat.Strike(sim.Active[1],body.Attack(DamageType.Physical,10),Vector2.Zero);
+                skills.Statuses.Clear();
+            }
+            int hp = enemy.Body.Health;
+            Check(Cast(0),"manual "+link.Name);
+            switch (link.Id)
+            {
+                case "rupture":
+                    Check(hp-enemy.Body.Health==108 && skills.Statuses.Has(enemy.Id,"freeze"),"shatter");
+                    skills.Step(origin,Vector2.Right,0,1);
+                    Check(enemy.Body.SpeedFactor==1,"overlapping controls expire");
+                    break;
+                case "divine-volley":
+                    var hit = combat.Shots[0].Payload;
+                    Check(skills.Against(enemy,hit).Amount.Added==.5f,"marked volley");
+                    break;
+                case "plague": Check(skills.Statuses.Has(enemy.Id,"poison"),"poison burst"); break;
+                case "hunt": Check(combat.Shots[0].Payload.Amount.Added==.25f,"rank synergy"); break;
+            }
+        }
+        GD.Print("PASS rupture, marked volley, poison burst, rank synergy and burning blades");
+    }
+
+    private static void Library()
+    {
+        Check(SkillCatalog.All.Count == 36,"skill count");
+        foreach (var def in SkillCatalog.All)
+        {
+            var calling = Calling.Find(def.School.ToLowerInvariant());
+            var profile = new Profile("Check",calling:calling);
+            var slots = profile.Hero.CreateSlots();
+            int slot = def.Activation == Activation.Manual ? 0 : 4;
+            if (def.Id==calling.ManualSkill || def.Id==calling.AutoSkill)
+                Check(slots[slot]?.Definition==def,"starter "+def.Name);
+            for (int i=0;i<slots.Count;i++) slots.Equip(i,null);
+            slots.Equip(slot,def);
+            var bounds = new CryptBounds(10);
+            var enemies = new EnemySimulation(8,bounds);
+            var body = new Combatant(0,new(300,240,4,1,0,2));
+            var combat = new CombatSystem(enemies,bounds,body);
+            var skills = new SkillSystem(enemies,combat,body,slots);
+            skills.Configure(profile.Pack);
+            var origin = Vector2.Zero;
+            skills.Reposition += p => origin=p;
+            bool Cast() => skills.TryCast(slot,origin,Vector2.Right);
+            Check(enemies.TrySpawn(new("Target",0,5000),new(def.Id=="step"?210:80,0),origin),"target");
+            var victim = enemies.Active[0];
+            if (def.RequiredStack != null)
+            {
+                Check(!Cast(),"stack gate "+def.Name);
+                skills.Stacks!.Gain(2);
+            }
+            if (def.Id=="burst")
+            {
+                Check(!Cast(),"requires corpse");
+                enemies.TrySpawn(new("Corpse",0,1),new(120,0),origin);
+                combat.Strike(enemies.Active[1],body.Attack(DamageType.Physical,10),Vector2.Zero);
+            }
+            if (def.Id=="echo")
+            {
+                Check(!Cast(),"echo gate");
+                slots.Equip(0,SkillCatalog.Shadowstep);
+                Check(skills.TryCast(0,origin,Vector2.Right),"evade");
+            }
+            if (def.Id=="retaliation")
+            {
+                Check(!Cast(),"retaliation gate");
+                body.AddWard(20);
+                var hit = new Damage(1,DamageType.Physical,5,0,1);
+                skills.Defend(ref hit);
+            }
+            if (def.Id is "siphon" or "aura") body.Receive(new(1,DamageType.Physical,80,0,1),1);
+            int hp = body.Health, resource = skills.Resource.Current;
+            int cost = skills.PaymentFor(def).Amount;
+            skills.Step(origin,Vector2.Right,slot==0 ? 1 : 0,.01f);
+            Check(skills.LastCast==def.Name && !Cast(),"activation and cooldown "+def.Name);
+            Check(skills.Resource.Current==resource-cost,"payment "+def.Name);
+            if (def.Id is "rain" or "meteor" or "trap") Check(victim.Body.Health==5000,"delay");
+            if (def.Id=="mark") Check(skills.Against(victim,body.Attack(DamageType.Physical)).Amount.Added>0,"mark");
+            if (def.Id=="cry") Check(skills.Against(victim,body.Attack(DamageType.Physical)).Amount.Added>0,"cry");
+            if (def.Id=="divine-shield") Check(body.Barrier==85,"barrier");
+            if (def.Id=="step") Check(origin.X==185,"step");
+            if (def.Id=="earth") Check(victim.Body.SpeedFactor==0,"stagger");
+            if (def.Id is "siphon" or "aura") Check(body.Health>hp,"heal");
+            skills.Automatic=false;
+            for (int tick=0;tick<100;tick++)
+            {
+                skills.Step(origin,Vector2.Right,0,.02f);
+                combat.Step(new(origin,Vector2.Right,false),Weapon.Sword,.02f,false);
+            }
+            if (def.Tags.HasFlag(SkillTags.Damage)) Check(victim.Body.Health<5000,"damage "+def.Name);
+            if (def.Effect.Kind==EffectKind.Summon)
+            {
+                Check(skills.Allies.Count>0 && skills.Allies[0].Owner==body.Id,"summon ownership");
+                if (def.Id=="skeleton")
+                {
+                    for(int i=0;i<3;i++) { slots.Tick(4); Check(Cast()==(i<2),"skeleton limit"); }
+                }
+            }
+            skills.Step(origin,Vector2.Right,0,10);
+            Check(skills.Fields.Count==0 && body.Barrier==0 && (def.Effect.Duration==0 || skills.Allies.Count==0),"expire "+def.Name);
+            skills.Clear();
+            Check(skills.Allies.Count==0,"summon cleanup");
+        }
+        GD.Print("PASS 36 native skill casts, cooldowns, payments, damage, utility and cleanup");
+    }
     private static void Check(bool condition, string name)
     {
         if (!condition) throw new InvalidOperationException(name);
@@ -14,6 +157,8 @@ public partial class SkillTest : Node
         try
         {
             Run();
+            Library();
+            Combinations();
             GD.Print("PASS skill costs, slots, triggers, modifiers, targeting, fields, statuses and healing");
             GetTree().Quit();
         }

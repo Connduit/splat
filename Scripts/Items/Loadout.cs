@@ -96,6 +96,11 @@ public sealed partial class Loadout
         if (preview) return true;
         _bag[index] = previous;
         _worn[slot] = item;
+        if (!InDungeon && slot == GearSlot.Main && item.Quality >= Quality.Rare)
+            Character?.Unlocked.Add(item.Definition.Id switch
+            {
+                "bow" => "volley", "staff" => "lance", "dagger" => "step", _ => "earth"
+            });
         Refresh();
         return true;
     }

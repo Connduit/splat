@@ -34,11 +34,8 @@ public sealed partial class Hero
         new("steel", "Steel", "+20 armor", new(Armor, 20), "heart"),
         new("stride", "Stride", "+7% move speed", new(Speed, 7), "heart")
     ];
-    public static int UnlockAt(string id) => id switch
-    {
-        "fireball" or "lightning" => 1, "whirlwind" => 2, "orbit" => 3, "nova" => 4, "aura" => 5,
-        _ => int.MaxValue
-    };
+    public static int UnlockAt(string id) =>
+        SkillCatalog.All.FirstOrDefault(s => s.Id == id)?.UnlockLevel ?? int.MaxValue;
 
     [JsonRequired] public Guid Id { get; init; } = Guid.NewGuid();
     [JsonRequired] public string Name { get; init; } = "Aster";
@@ -65,7 +62,7 @@ public sealed partial class Hero
         }
         Experience = Level == Rules.Cap ? 0 : (int)total;
         foreach (var skill in SkillCatalog.All)
-            if (UnlockAt(skill.Id) <= Level) Unlocked.Add(skill.Id);
+            if (skill.UnlockLevel <= Level) Unlocked.Add(skill.Id);
     }
 
     public bool Allocate(GearStat stat)

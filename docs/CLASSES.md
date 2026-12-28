@@ -9,17 +9,17 @@ Attribute order is Strength, Dexterity, Intelligence, Vitality, Wisdom, Willpowe
 
 | Class | Attributes | HP / armor | Innate | Main / off hand | Manual + automatic |
 |---|---|---|---|---|---|
-| Warrior | 6/2/1/5/1/0 | 355 / 35 | +12% physical | Sword | Whirlwind + Blade Orbit |
+| Warrior | 6/2/1/5/1/0 | 355 / 35 | +12% physical | Sword | Cleave + Blade Orbit |
 | Mage | 1/1/6/2/5/3 | 270 / 12 | +12% elemental resistance | Staff | Fireball + Frost Nova |
-| Rogue | 2/6/1/2/1/2 | 275 / 18 | +12% speed | Fang | Whirlwind + Chain Lightning |
-| Ranger | 3/6/2/2/2/1 | 290 / 19 | +8% crit | Bow | Fireball + Chain Lightning |
-| Necromancer | 1/2/5/3/4/1 | 290 / 16 | +10% elemental | Staff | Fireball + Blade Orbit |
-| Paladin | 4/1/2/5/3/1 | 350 / 48 | +8% elemental resistance | Sword / Buckler | Whirlwind + Healing Aura |
+| Rogue | 2/6/1/2/1/2 | 275 / 18 | +12% speed | Fang | Flurry + Venom Blades |
+| Ranger | 3/6/2/2/2/1 | 290 / 19 | +8% crit | Bow | Piercing Shot + Rain of Arrows |
+| Necromancer | 1/2/5/3/4/1 | 290 / 16 | +10% elemental | Staff | Soul Bolt + Raise Skeleton |
+| Paladin | 4/1/2/5/3/1 | 350 / 48 | +8% elemental resistance | Sword / Buckler | Holy Strike + Healing Aura |
 
 ## Combat resources
 
 Provisional starting values include class attributes. Every hero has one native
-primary and one secondary mechanic. A manual skill spends all charges when at
+primary and one secondary mechanic. Without an equipped dedicated spender, a manual skill spends all charges when at
 least three are ready. Each adds 10% additive damage before specialization and
 talent bonuses. Below three the manual skill still works. After the listed idle
 time one charge expires, then one more each second until empty.
@@ -52,9 +52,9 @@ Temporary barriers absorb damage before Energy Shield and health.
 ### Costs and access
 
 Fireball costs 16 Mana and Whirlwind costs 25 Rage. Starter conversions preserve
-Rogue Flurry (20 Energy for Whirlwind), Ranger Fire arrows (20 Energy for
+Rogue Quick Sweep (20 Energy for Whirlwind), Ranger Fire arrows (20 Energy for
 Fireball) and Paladin Holy sweep (30 Mana for Whirlwind). Fireball on a Warrior
-needs investment. Chain Lightning and Blade Orbit remain free. Frost Nova and
+needs investment. Frost Nova and Blade Orbit are free. Chain Lightning and
 Healing Aura cost 12 and 10 Mana respectively, each leaving 16 in reserve.
 K assigns unlocked skills and allows one favorite with 10% cooldown reduction.
 

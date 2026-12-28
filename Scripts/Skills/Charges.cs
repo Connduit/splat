@@ -80,7 +80,7 @@ public sealed partial class SkillSystem
         if (spent > 0)
         {
             Stacks.Spend(spent);
-            if (_classId=="paladin")
+            if (_classId=="paladin" && def.Id!="divine-shield" && _player.Barrier <= 12*spent)
             {
                 _player.Barrier = (PathId=="templar"?12:6)*spent;
                 _wardTime = 4;

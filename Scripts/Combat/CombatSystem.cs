@@ -32,6 +32,7 @@ public sealed partial class CombatSystem(EnemySimulation enemies, CryptBounds bo
             volley ?? (spec.MaxHits > 1 ? new HashSet<long>() : null), hostile));
     }
 
+    internal bool Walkable(Vector2 point) => bounds.Contains(point);
     public bool Visible(Vector2 from, Vector2 to) => bounds.Trace(from, to) >= 1;
 
     public void Clear(bool resetDamage = true)

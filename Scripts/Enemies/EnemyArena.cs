@@ -166,6 +166,7 @@ public partial class EnemyArena : Node2D
         AddChild(new InventoryView { Arena = this, Player = _player });
         Skills.Cast += () => Sound.Play(Cue.Cast);
         Skills.Ring += feedback.Ring;
+        Skills.Reposition += point => _player.Position = point;
         var skillView = new SkillView();
         AddChild(_debug);
         skillView.Bind(Skills, _debug);
@@ -245,6 +246,7 @@ public partial class EnemyArena : Node2D
         }
         if (Run != null) Skills.RunBonuses = Run.Upgrades.Bonuses;
         Skills.Step(target, _player.Facing, _player.SkillRequests, (float)delta);
+        target = _player.Position;
         Combat.Step(new(target, _player.Facing, _player.Attacking), Equipped(), (float)delta, !Paused);
         Skills.Triggers.Flush((float)delta);
         Loot.Sweep(target, _player.Gear);

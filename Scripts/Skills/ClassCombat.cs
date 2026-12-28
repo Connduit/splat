@@ -78,7 +78,10 @@ public sealed partial class SkillSystem
             damage = damage with { Penetration=PowerOf(Power.Penetration)*.01f };
         if (!damage.Periodic)
         {
-            int extra = (enemy.Body.Health == enemy.Body.Maximum ? PowerOf(Power.Open) : 0)
+            int extra = (_cry > 0 ? _cryPower : 0)
+                + (Statuses.Has(enemy.Id,"judgment") ? damage.Volley ? 50 : 20 : 0)
+                + (damage.Shatter && Statuses.Has(enemy.Id,"freeze") ? 100 : 0)
+                + (enemy.Body.Health == enemy.Body.Maximum ? PowerOf(Power.Open) : 0)
                 + (enemy.Body.Health < enemy.Body.Maximum*.35f ? PowerOf(Power.Finish) : 0)
                 + (_player.Health < _player.Maximum*.35f ? PowerOf(Power.Low) : 0)
                 + (PowerOf(Power.Afflicted)>0 && Statuses.Has(enemy.Id) ? PowerOf(Power.Afflicted) : 0);
@@ -218,6 +221,25 @@ public sealed partial class SkillSystem
     private void ModifyCast(SkillDefinition skill, ref SkillEffect effect, ref SkillModifiers mod)
     {
         TalentCast(skill,ref effect,ref mod);
+        if (effect.Kind == EffectKind.Summon)
+            mod = mod with { Damage = mod.Damage + .01f*PowerOf(Power.Pet) };
+        if (effect.Kind == EffectKind.Trap)
+            mod = mod with { Damage = mod.Damage + .01f*PowerOf(Power.Trap) };
+        if (skill.Tags.HasFlag(SkillTags.Melee))
+            mod = mod with { Damage = mod.Damage + MeleeBonus };
+        if (skill.Tags.HasFlag(SkillTags.Projectile) && effect.Radius == 0)
+            effect = effect with { Pierce = effect.Pierce + Pierce };
+        if (PathId == "juggernaut" && skill.Id == "retaliation" ||
+            PathId == "duelist" && skill.Id == "flurry" ||
+            PathId == "trickster" && skill.Id is "step" or "echo" ||
+            PathId == "blademaster" && skill.Id is "cleave" or "strike" ||
+            PathId == "berserker" && skill.Id == "whirlwind" ||
+            PathId == "assassin" && skill.Id is "venom" or "execution" ||
+            PathId == "beastmaster" && skill.Id == "companion" ||
+            PathId == "trapper" && skill.Id == "trap" ||
+            PathId == "soulbinder" && effect.Kind == EffectKind.Summon ||
+            PathId == "crusader" && effect.Type == DamageType.Holy)
+            mod = mod with { CooldownReduction = Math.Min(.9f,mod.CooldownReduction+.15f), Damage = mod.Damage+.15f };
         if (_empowered && skill.Activation == Activation.Manual)
             mod = mod with { Damage = mod.Damage + PowerOf(Power.Echo)*.01f };
         if (_path == null) return;

@@ -5,7 +5,7 @@ using System.Collections.Generic;
 public sealed record LootTable(float Equipment, float Gold, float Iron, int Amount = 1,
     int LevelBonus = 0, ItemCategory Categories = ItemCategory.Equipment, IReadOnlyList<int>? Weights = null);
 
-public readonly record struct Drop(Vector2 Position, Item? Item, int Gold, int Iron);
+public readonly record struct Drop(Vector2 Position, Item? Item, int Gold, int Iron, bool Tome = false);
 
 public sealed class WorldLoot(int seed)
 {
@@ -24,8 +24,11 @@ public sealed class WorldLoot(int seed)
         [EnemyRank.Guardian] = BossPlan.King.Reward
     };
 
+    public int Tomes { get; private set; }
     public void Reward(EnemyRank rank, Vector2 position, int level, LootTable? reward = null, Loadout? recipient = null)
     {
+        if (rank == EnemyRank.Elite && _random.Next(8) == 0)
+            _drops.Add(new(position,null,0,0,true));
         var table = reward ?? Tables[rank];
         if (_random.NextSingle() < table.Equipment &&
             _generator.Generate(level + table.LevelBonus, table.Categories, weights: table.Weights) is { } item)
@@ -62,7 +65,8 @@ public sealed class WorldLoot(int seed)
         {
             var drop = _drops[i];
             if (drop.Item != null || position.DistanceSquaredTo(drop.Position) > Radius * Radius) continue;
-            gear.Collect(drop.Gold, drop.Iron);
+            if (drop.Tome) Tomes++;
+            else gear.Collect(drop.Gold, drop.Iron);
             Remove(i);
         }
     }

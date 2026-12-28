@@ -168,6 +168,7 @@ public partial class SurvivalMode : Node
         }
         if (_shown == Run.State) return;
         _shown = Run.State;
+        if (Run.State is RunState.Defeat or RunState.Victory) Skills.Clear();
         GetTree().Paused = Run.State != RunState.Active;
         _shade.Visible = GetTree().Paused;
         foreach (var child in _menu.GetChildren())
@@ -265,6 +266,13 @@ public partial class SurvivalMode : Node
         int xp = Game.Account.Commit(result, Run.Kills, Hard);
         if (xp < 0) { Text("Invalid result. Original save preserved.", 16); return; }
         var hero = Game.Account.Hero;
+        if (result.Reason is ExitReason.Completed or ExitReason.Extracted)
+        {
+            var learned = SkillCatalog.All.Where(s => !hero.Unlocked.Contains(s.Id))
+                .OrderByDescending(s => Hero.UnlockAt(s.Id)).Take(_arena.Loot.Tomes).ToArray();
+            foreach (var skill in learned) hero.Unlocked.Add(skill.Id);
+            if (learned.Length > 0) Text("Tomes   •   "+string.Join(", ",learned.Select(s=>s.Name)),15);
+        }
         Text($"+{xp} permanent XP    •    {hero.Name}    Level {hero.Level}", 18);
         if (before < hero.Class.PrimaryLevel && hero.Level >= hero.Class.PrimaryLevel)
             Text("Primary specialization unlocked in Haven!",17);

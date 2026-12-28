@@ -21,6 +21,18 @@ public sealed record Synergy(string Id, string Name, string Description, SkillDe
 {
     public static readonly Synergy[] All =
     [
+        new("rupture", "Frozen Rupture", "Nova freezes for 0.8s. Earthshatter gains 100% against frozen foes.",
+            [SkillCatalog.Nova, SkillCatalog.Earthshatter], SkillTags.Area, 2, null, 0, 1,
+            [SkillCatalog.Nova, SkillCatalog.Earthshatter], default),
+        new("plague", "Plague Detonation", "Corpse Burst spreads poison once per target.",
+            [SkillCatalog.PlagueAura, SkillCatalog.CorpseBurst], SkillTags.Area, 2, null, 0, 1,
+            [SkillCatalog.CorpseBurst], default, StatusDefinition.Poison),
+        new("divine-volley", "Divine Volley", "Volley gains 50% against marked foes instead of 20%.",
+            [SkillCatalog.MarkOfJudgment, SkillCatalog.ArrowVolley], SkillTags.Projectile, 1, null, 0, 1,
+            [SkillCatalog.ArrowVolley], default),
+        new("hunt", "Pack Hunt", "Rank 2 wolf and arrows gain 25% damage.",
+            [SkillCatalog.PrimalCompanion, SkillCatalog.PiercingShot], SkillTags.Summon, 1, null, 0, 2,
+            [SkillCatalog.PrimalCompanion, SkillCatalog.PiercingShot], new(Damage:.25f)),
         new("convergence", "Elemental Convergence", "+15% Fireball and Frost Nova damage",
             [SkillCatalog.Fireball, SkillCatalog.Nova], SkillTags.Status, 2, null, 0, 1,
             [SkillCatalog.Fireball, SkillCatalog.Nova], new(Damage: .15f)),
@@ -79,7 +91,9 @@ public sealed record Synergy(string Id, string Name, string Description, SkillDe
         {
             var instance = i < slots.Count ? slots[i] : null;
             var skill = i == slots.Count ? pick?.Learn : instance?.Definition;
-            if (skill == null || (instance?.Rank ?? 1) < Rank) continue;
+            if (skill == null) continue;
+            int rank = (instance?.Rank ?? 1) + (pick != null && pick.Id == "rank-"+skill.Id ? 1 : 0);
+            if (rank < Rank) continue;
             if ((skill.Tags & RequiredTags) == RequiredTags) tagged++;
             if (Array.IndexOf(Skills, skill) >= 0) points++;
         }
@@ -91,6 +105,7 @@ public sealed record Synergy(string Id, string Name, string Description, SkillDe
     {
         int progress = Progress(slots, upgrades);
         string needs = string.Join(" + ", Skills.Select(s => s.Name));
+        if (Rank>1) needs += $" (both rank {Rank})";
         if (Condition != null) needs += " + "+Requirement;
         if (Support != null)
             needs += $" + {Upgrade.Pool.First(u => u.Id == Support).Name} {upgrades.Stacks(Support)}/{Stacks}";

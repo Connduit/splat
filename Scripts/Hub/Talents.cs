@@ -51,9 +51,13 @@ public partial class GameShell
         Button(1104,18,148,"Esc   Back",_back);
         if (n.Kind==TreeKind.Skill)
         {
+            var library = SkillCatalog.All.ToArray();
+            int start = Array.FindIndex(library,s=>s.Id==n.Tree)/6*6;
+            Button(20,74,56,"‹",()=>Navigate(library[(start+library.Length-6)%library.Length].Id));
             int i=0;
-            foreach (var skill in SkillCatalog.All)
-                Button(26+204*i++,74,198,skill.Name,()=>Navigate(skill.Id),selected:n.Tree==skill.Id,glyph:Art.Glyph(skill.Id));
+            foreach (var skill in library.Skip(start).Take(6))
+                Button(82+186*i++,74,182,skill.Name,()=>Navigate(skill.Id),selected:n.Tree==skill.Id,glyph:Art.Glyph(skill.Id));
+            Button(1200,74,56,"›",()=>Navigate(library[(start+6)%library.Length].Id));
         }
         else if (path!=null)
         {

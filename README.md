@@ -1,5 +1,7 @@
 # Splat
 
+See the [36-skill library](docs/SKILL_LIBRARY.md) for class starters, mastery, resource costs and synergies.
+
 Open this folder in VS Code with .NET SDK 8 and Godot 4.5.1 **.NET**.
 On Arch Linux, point the editor integration and the command below at the
 .NET executable. The standard Godot binary cannot run C#.
@@ -12,6 +14,7 @@ godot --headless --fixed-fps 60 Tests/SurvivalTest.tscn
 godot --headless --fixed-fps 60 Tests/ItemTest.tscn
 godot --headless --fixed-fps 60 Tests/DungeonTest.tscn
 godot --headless --fixed-fps 60 Tests/ProfileTest.tscn
+godot --headless --fixed-fps 60 Tests/SkillTest.tscn
 godot
 ```
 

@@ -26,6 +26,8 @@ public sealed partial class SkillSystem
     public SkillTriggers Triggers { get; } = new();
     public StatusSystem Statuses { get; }
     public IReadOnlyList<Field> Fields => _fields;
+    internal ReadOnlySpan<Enemy> VisibleEnemies => _enemies.Active;
+    public event Action<Vector2,Vector2,float,DamageType>? Sweep;
     public event Action? Cast;
     public event Action<Vector2, Vector2>? Arc;
     public event Action<Vector2, float, Color>? Ring;
@@ -51,6 +53,11 @@ public sealed partial class SkillSystem
     private void OnHit(Hit hit, Vector2 position)
     {
         if (hit.Amount == 0) return;
+        if (hit.Killed && hit.Target != _player.Id)
+        {
+            if (_corpses.Count >= 48) _corpses.RemoveAt(0);
+            _corpses.Add((position, _time + 8));
+        }
         ResourceHit(hit);
         Triggers.Publish(new(TriggerKind.Hit, hit.Source, hit.Target));
         if (hit.Critical) Triggers.Publish(new(TriggerKind.Critical, hit.Source, hit.Target, Type: hit.Type));
@@ -61,6 +68,9 @@ public sealed partial class SkillSystem
     public void Clear()
     {
         Statuses.Clear();
+        _allies.Clear();
+        _corpses.Clear();
+        _evading = _cry = _guardWindow = _evadeWindow = 0;
         if (Stacks != null) Stacks = new(Stacks.Rule);
         _weaponGate = _hurtGate = _killGate = _wardTime = _decay = 0;
         _afterCast = false;
@@ -96,10 +106,18 @@ public sealed partial class SkillSystem
         if (_player.Dead)
         {
             _fields.Clear();
+            _allies.Clear();
             return;
         }
 
         ClassStep(origin, delta);
+        _time += delta;
+        _evading -= delta;
+        _cry -= delta;
+        _guardWindow -= delta;
+        _evadeWindow -= delta;
+        while (_corpses.Count > 0 && _corpses[0].Expires <= _time) _corpses.RemoveAt(0);
+        UpdateAllies(origin,delta);
         for (int i = _fields.Count - 1; i >= 0; i--)
             if (!UpdateField(_fields[i], origin, delta)) _fields.RemoveAt(i);
 
@@ -146,16 +164,12 @@ public sealed partial class SkillSystem
         finally { _casting = false; }
     }
 
-    private bool Activate(int slot, Vector2 origin, Vector2 aim)
+    private (SkillEffect,SkillModifiers,int,bool,bool) Resolve(SkillInstance skill, Payment price)
     {
-        if (_player.Dead || slot < 0 || slot >= Slots.Count || Slots[slot] is not { } skill ||
-            skill.Remaining > .00001f) return false;
         var def = skill.Definition;
-        var price = PaymentFor(def);
-        var wallet = Pool(price.Fuel);
-        if (Unavailable(def,price)!=null) return false;
-        int spent = def.RequiredStack != null ? def.SpendStacks :
-            def.Activation==Activation.Manual && Stacks?.Ready==true ? Stacks.Count : 0;
+        bool saving = Stacks != null && Slots.Reserves(Stacks.Rule.Name);
+        int spent = def.Id == "execution" ? (Stacks?.Count ?? 0) : def.RequiredStack != null ? def.SpendStacks :
+            !saving && def.Activation==Activation.Manual && Stacks?.Ready==true ? Stacks.Count : 0;
         var effect = def.Effect;
         var mod = skill.Modifiers;
         var bonus = RunBonuses.Compatible(def.Tags);
@@ -172,6 +186,7 @@ public sealed partial class SkillSystem
             StatusDuration = mod.StatusDuration + bonus.StatusDuration
         };
         ModifyCast(def, ref effect, ref mod);
+        mod = mod with { CooldownReduction = Math.Min(.9f,mod.CooldownReduction+.05f*(skill.Rank-1)) };
         if (price.Via is { StrengthPercent: >0 } conversion)
             mod = mod with { Damage=mod.Damage+(_player.Gear[GearStat.Strength]*conversion.StrengthPercent/100)*.01f };
         if (spent > 0)
@@ -180,24 +195,76 @@ public sealed partial class SkillSystem
             mod = mod with { Damage=mod.Damage+.01f*spent*(power+PowerOf(Power.Finisher)),
                 Area=mod.Area+(PathId=="elementalist" ? .06f*spent : 0) };
         }
+        bool shatter = false, volley = false;
         if (Build is { } build)
         {
             foreach (var rule in build.Links)
             {
                 if (Array.IndexOf(rule.Targets, def) < 0 || build.Progress(rule) != rule.Needed) continue;
                 mod = mod with { Damage = mod.Damage + rule.Bonus.Damage, ExtraChains = mod.ExtraChains + rule.Bonus.ExtraChains };
+                if (rule.Id == "rupture")
+                {
+                    if (def == SkillCatalog.Nova) effect = effect with { Status = StatusDefinition.Freeze };
+                    else shatter = true;
+                }
+                if (rule.Id == "divine-volley") volley = true;
                 if (rule.Status != null && effect.Status == null) effect = effect with { Status = rule.Status };
             }
         }
         if (bonus.ExtraBlades > 0) effect = effect with { Count = effect.Count + bonus.ExtraBlades };
+        if (effect.Kind == EffectKind.Summon)
+            mod = mod with { Damage = mod.Damage + .1f*(skill.Rank-1) };
+        if (def == SkillCatalog.HolyStrike && _equipment != null) effect = effect with { Power = effect.Power + _equipment.Main.MinDamage };
+        return (effect,mod,spent,shatter,volley);
+    }
+
+    internal string Describe(SkillInstance instance)
+    {
+        var def = instance.Definition;
+        var (e,m,_,_,_) = Resolve(instance,PaymentFor(def));
+        var duration = e.Duration*(1+m.Duration);
+        string timing = duration > 0 ? $"   •   {duration:0.##}s active" : "";
+        string status = e.Status == null ? "" : $"   •   {e.Status.Id} {e.Status.Duration*(1+m.Duration+m.StatusDuration):0.##}s";
+        string strength = e.Kind switch
+        {
+            EffectKind.Mark => "+20% direct hits",
+            EffectKind.Heal => $"{e.Power} HP",
+            EffectKind.Shield => $"{e.Power} barrier",
+            EffectKind.Cry => $"+{e.Power}% hits",
+            _ => $"{Payload(e.Type,e.Power,m).Amount.Value:0.#} {e.Type}"
+        };
+        string shape = e.Kind switch
+        {
+            EffectKind.Projectile => $"   •   {e.Count+m.ExtraShots} shots × {e.Pierce} hits",
+            EffectKind.Summon => $"   •   cap {Math.Min(6,e.Count+PowerOf(Power.Pack))}",
+            EffectKind.Chain => $"   •   {e.Count+m.ExtraChains} targets",
+            EffectKind.Orbit => $"   •   {e.Count} blades",
+            _ => ""
+        };
+        if (e.Radius>0) shape += $"   •   radius {e.Radius*(1+m.Area):0}";
+        return $"{def.Cooldown*(1-m.CooldownReduction):0.##}s cooldown   •   {def.Target} {def.Range}{timing}\n{strength}{shape}{status}";
+    }
+
+    private bool Activate(int slot, Vector2 origin, Vector2 aim)
+    {
+        if (_player.Dead || slot < 0 || slot >= Slots.Count || Slots[slot] is not { } skill ||
+            skill.Remaining > .00001f) return false;
+        var def = skill.Definition;
+        var price = PaymentFor(def);
+        var wallet = Pool(price.Fuel);
+        if (Unavailable(def,price)!=null) return false;
+        var (effect,mod,spent,shatter,volley) = Resolve(skill,price);
         float radius = effect.Radius * (1 + mod.Area);
         float range = effect.Kind == EffectKind.Pulse ? radius : def.Range;
         skill.Waiting = true;
         if (def.Target == Targeting.Direction && aim.IsZeroApprox()) return false;
         _visited.Clear();
         Enemy target = default;
+        if (def.Id == "mark")
+            foreach (var id in Statuses.Marked) _visited.Add(id);
         if (def.Target == Targeting.Nearest && !Nearest(origin, range, out target)) return false;
-        var damage = Payload(effect.Type, effect.Power, mod);
+        var damage = Payload(effect.Type, effect.Power, mod) with { Shatter = shatter, Volley = volley };
+        if (def == SkillCatalog.Deadeye) damage = damage with { CritChance = 1 };
         if ((_classId=="necromancer" && spent>0 || PathId == "lich") && def.Cost > 0 && def.Activation == Activation.Manual)
             damage = damage with { Decay = true };
         StatusPayload? status = effect.Status == null ? null : Status(effect.Status, mod);
@@ -213,9 +280,9 @@ public sealed partial class SkillSystem
                 break;
             case EffectKind.Projectile:
                 int shots = effect.Count + mod.ExtraShots;
-                var spec = new ShotSpec(effect.Type, range, effect.Speed, range / effect.Speed, radius, Status: status, Ground: SkillPower(def.Id,Power.Inferno)>0);
+                var spec = new ShotSpec(effect.Type, range, effect.Speed, range / effect.Speed, radius, effect.Pierce, Status: status, Ground: SkillPower(def.Id,Power.Inferno)>0);
                 for (int i = 0; i < shots; i++)
-                    _combat.Launch(origin, aim.Rotated((i - (shots - 1) * .5f) * .18f), spec, damage);
+                    _combat.Launch(origin, (def.Target == Targeting.Nearest ? origin.DirectionTo(target.Position) : aim).Rotated((i - (shots - 1) * .5f) * .18f), spec, damage);
                 break;
             case EffectKind.Chain:
                 var from = origin;
@@ -234,7 +301,9 @@ public sealed partial class SkillSystem
                 UpdateField(field, origin, 0);
                 if (field.Duration > 0) _fields.Add(field);
                 break;
-            default: return false;
+            default:
+                if (!CastSpecial(def, effect, origin, aim, target, damage, radius, effect.Duration * (1 + mod.Duration), status)) return false;
+                break;
         }
 
         skill.Waiting = false;
@@ -261,6 +330,7 @@ public sealed partial class SkillSystem
         public float Elapsed, NextPulse;
         public Vector2? Anchor;
         public Vector2 Center;
+        public Vector2 Direction = Vector2.Right;
         public Vector2 Blade(int i) => Center + Vector2.FromAngle(
             Elapsed * Effect.Speed + i * Mathf.Tau / Effect.Count) * Radius;
     }
@@ -272,13 +342,24 @@ public sealed partial class SkillSystem
         field.Elapsed += delta;
         var effect = field.Effect;
         if (field.Duration > 0 && field.Elapsed >= field.Duration - .00001f) return false;
-        if (effect.Kind == EffectKind.Pulse)
+        if (effect.Kind == EffectKind.Trap)
+        {
+            if (field.Elapsed < field.NextPulse) return true;
+            field.NextPulse = field.Elapsed + .1f;
+            _visited.Clear();
+            if (!Nearest(origin, field.Radius * .65f, out _)) return true;
+            _combat.Area(origin, field.Radius, Vector2.Right, Mathf.Pi, field.Damage, field.Status);
+            Ring?.Invoke(origin, field.Radius, Colors.OrangeRed);
+            return false;
+        }
+        if (effect.Kind is EffectKind.Pulse or EffectKind.Ground or EffectKind.Sweep)
         {
             if (field.Elapsed + .00001f >= field.NextPulse)
             {
                 field.NextPulse += effect.Interval;
-                _combat.Area(origin, field.Radius, Vector2.Right, Mathf.Pi, field.Damage, field.Status);
-                Ring?.Invoke(origin, field.Radius, field.Anchor != null ? Colors.OrangeRed : effect.Type == DamageType.Cold ? Colors.Cyan : Colors.Wheat);
+                _combat.Area(origin, field.Radius, field.Direction, effect.Kind == EffectKind.Sweep ? 1.1f : Mathf.Pi, field.Damage, field.Status);
+                if (effect.Kind == EffectKind.Sweep) Sweep?.Invoke(origin,field.Direction,field.Radius,effect.Type);
+                else Ring?.Invoke(origin,field.Radius,SkillView.Tint(effect.Type));
             }
             return true;
         }

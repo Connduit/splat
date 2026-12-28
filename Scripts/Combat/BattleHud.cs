@@ -165,7 +165,7 @@ public partial class BattleHud : Control
             bool low = reason != null;
             if (reason!=null && reason.Length>10)
                 reason = price.Reserve>0 && skills.Pool(price.Fuel)?.Current>=price.Amount ?
-                    $"Keep {price.Reserve}" : price.Label;
+                    $"Keep {price.Reserve}" : def.RequiredStack!=null ? $"Need {def.SpendStacks}" : price.Label;
             bool off = auto && !skills.Automatic;
             string detail = off ? "Off" : low ? reason! : skill.Waiting ? "Waiting" :
                 price.Amount > 0 ? price.Label : skill.Remaining > 0 ? "Recast" : "Ready";

@@ -48,7 +48,10 @@ public partial class CombatView : Node2D
 
     private static Color Tint(ShotSpec shot) => shot.Type switch
     {
-        DamageType.Physical => Colors.Wheat,
+        DamageType.Physical => shot.Speed > 900 ? Colors.White : shot.MaxHits>1 ? Colors.Gold : Colors.Wheat,
+        DamageType.Shadow => Colors.MediumPurple,
+        DamageType.Poison => Colors.YellowGreen,
+        DamageType.Arcane => Colors.DeepSkyBlue,
         DamageType.Fire => Colors.OrangeRed,
         _ => Colors.Cyan
     };

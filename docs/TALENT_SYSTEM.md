@@ -72,6 +72,8 @@ the same stat or combat rule.
 
 ## Skill mastery
 
+See [the library](SKILL_LIBRARY.md) for the other 30 trees generated from effect properties in TalentContent.cs.
+
 Each skill has nine nodes. For example, Fire Barrage trades damage for a projectile,
 Cataclysm increases area and power with a longer cooldown, and Inferno creates
 short-lived burning fields at impact. Inferno can complement either alternative.

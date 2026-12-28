@@ -13,7 +13,7 @@ public sealed record Conversion(string Name, string From, string To, int Percent
 public readonly record struct Payment(string Fuel, int Amount, int Reserve, Conversion? Via = null)
 {
     public string Label => Amount == 0 ? "Free" : $"{Amount} {Fuel}";
-    public string Summary(SkillDefinition def) => Amount==0 ? "Cooldown only" :
+    public string Summary(SkillDefinition def) => def.RequiredStack != null ? def.Requirement : Amount==0 ? "Cooldown only" :
         (Amount==def.Cost && Via==null ? Label+" native" : $"{def.Cost} {def.Fuel} → {Label}") + (Via==null ? "" : $"  •  {Via.Name}") +
         (Reserve>0 ? $"  •  Keep {Reserve}" : "");
     public string? Failure(ResourcePool? pool) => Amount == 0 ? null :
@@ -48,7 +48,7 @@ public sealed class ResourcePlan
         _rules.Add(new("Arcane Fury","Mana","Rage",75,50,SkillTags.Damage,Element:DamageType.Fire,Main:"oath",StrengthPercent:50));
         switch (h.Class.Id)
         {
-            case "rogue": _rules.Add(new("Flurry","Rage","Energy",80,10,SkillTags.Area,"whirlwind")); break;
+            case "rogue": _rules.Add(new("Quick Sweep","Rage","Energy",80,10,SkillTags.Area,"whirlwind")); break;
             case "ranger": _rules.Add(new("Fire arrows","Mana","Energy",125,10,SkillTags.Projectile,"fireball")); break;
             case "paladin": _rules.Add(new("Holy sweep","Rage","Mana",120,10,SkillTags.Area,"whirlwind")); break;
         }
@@ -73,7 +73,11 @@ public sealed partial class SkillSystem
     private readonly Dictionary<string, ResourcePool> _extra = new();
     public IReadOnlyDictionary<string,ResourcePool> ExtraPools => _extra;
     public ResourcePool? Pool(string name) => Rule.Name == name ? Resource : _extra.GetValueOrDefault(name);
-    public Payment PaymentFor(SkillDefinition def) => _plan?.Resolve(def,Build?.Stacks("infuse")>0) ?? new(def.Fuel,def.Cost,def.Reserve);
+    public Payment PaymentFor(SkillDefinition def)
+    {
+        var price = _plan?.Resolve(def,Build?.Stacks("infuse")>0) ?? new(def.Fuel,def.Cost,def.Reserve);
+        return price.Amount == 0 ? price : price with { Amount = Math.Max(1,price.Amount-(Build?.Stacks("economy") ?? 0)) };
+    }
 
     public string? Unavailable(SkillDefinition def, Payment price)
     {

@@ -36,7 +36,7 @@ public partial class SurvivalMode
                 button.AddChild(label);
             }
 
-            int glyph = item.Learn != null ? Art.Glyph(item.Learn.Id) : item.Id switch
+            int glyph = item.Id.StartsWith("rank-") ? Art.Glyph(item.Id[5..]) : item.Learn != null ? Art.Glyph(item.Learn.Id) : item.Id switch
             {
                 "guard" or "ward" or "bastion" => 4,
                 "life" or "regen" or "vigor" => 15,
@@ -74,6 +74,7 @@ public partial class SurvivalMode
                 int next = Run.Upgrades.Progress(rule, item);
                 if (next <= Run.Upgrades.Progress(rule)) continue;
                 button.TooltipText += $"{rule.Name}   •   {rule.Description}\n";
+                if (y > 240) continue;
                 Line(next == rule.Needed ? $"Unlocks {rule.Name}" : $"{rule.Name}    {next}/{rule.Needed}", y, 15, Colors.Aquamarine);
                 y += 22;
             }

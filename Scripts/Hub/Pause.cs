@@ -70,13 +70,14 @@ public partial class GameShell
             if (slots[i] is not { } instance) { Text(x+18,y+18,key+"    Empty",16,Ui.Muted); continue; }
             var skill = instance.Definition;
             string source = System.Array.IndexOf(hero.Skills,skill.Id) < 0 ? "Run only" : "Equipped";
+            _panel.AddChild(new TextureRect { Texture=Art.Icon(Art.Glyph(skill.Id)), Position=new(x+530,y+10) });
             Text(x+18,y+12,$"{key}    {skill.Name}    •    {source}    •    Rank {instance.Rank}",18,manual ? Ui.Brass : Ui.Jade);
-            Text(x+18,y+47,skill.Description,16);
+            Text(x+18,y+38,skill.Description,14);
             var price = skills.PaymentFor(skill);
             string state = instance.Remaining>0 ? $"{instance.Remaining:F1}s remaining" :
                 skills.Unavailable(skill,price) ?? (instance.Waiting ? "Waiting for target" : "Ready");
-            Text(x+18,y+72,price.Summary(skill),14,Ui.Muted);
-            Text(x+18,y+92,$"{state}    •    {skill.Cooldown:0.##}s base    •    {skill.Tags}",13,Ui.Jade);
+            Text(x+18,y+58,$"{price.Summary(skill)}   •   {state}",13,Ui.Muted);
+            Text(x+18,y+77,skills.Describe(instance),13,Ui.Jade);
         }
         Text(32,646,"Change permanent skills in Haven.",16);
         Text(672,646,"Tab during combat shows synergies.",16);

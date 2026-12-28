@@ -7,13 +7,31 @@ public partial class SkillView : Node2D
     private SkillSystem _skills = null!;
     private readonly Label _label = new();
     private readonly List<(Vector2 From, Vector2 To)> _arcs = new();
-    private float _arcTime;
+    private float _arcTime, _swingTime;
+    private Vector2 _swing;
+    private float _angle, _radius;
+    private Color _color;
+    internal static Color Tint(DamageType type) => type switch
+    {
+        DamageType.Shadow => Colors.MediumPurple, DamageType.Poison => Colors.YellowGreen,
+        DamageType.Holy => Colors.Gold, DamageType.Cold => Colors.Cyan,
+        DamageType.Fire => Colors.OrangeRed, DamageType.Arcane => Colors.DeepSkyBlue,
+        _ => Colors.Wheat
+    };
     private int _selected;
     private double _refresh;
 
     public void Bind(SkillSystem skills, CanvasLayer hud)
     {
         _skills = skills;
+        skills.Sweep += (at,dir,r,type) =>
+        {
+            _swing = at;
+            _angle = dir.Angle();
+            _radius = r;
+            _color = Tint(type);
+            _swingTime = .13f;
+        };
         ZIndex = 4;
         skills.Arc += (a, b) => { _arcs.Add((a, b)); _arcTime = .24f; };
         var panel = new PanelContainer { Position = new(842, 194) };
@@ -57,6 +75,7 @@ public partial class SkillView : Node2D
 
     public override void _Process(double delta)
     {
+        _swingTime -= (float)delta;
         _arcTime -= (float)delta;
         if (_arcTime <= 0) _arcs.Clear();
         QueueRedraw();
@@ -109,6 +128,23 @@ public partial class SkillView : Node2D
 
     public override void _Draw()
     {
+        if (_swingTime > 0) DrawArc(_swing,_radius,_angle-1.1f,_angle+1.1f,24,_color,4);
+        foreach (var ally in _skills.Allies)
+        {
+            var at = ally.Position;
+            DrawCircle(at,12,Tint(ally.Effect.Type).Darkened(.65f));
+            DrawTextureRect(Art.Icon(Art.Glyph(ally.Skill)),new(at-Vector2.One*9,Vector2.One*18),false);
+        }
+        if (_skills.Statuses.Count > 0)
+            foreach (var enemy in _skills.VisibleEnemies)
+            {
+                var s = _skills.Statuses;
+                if (!s.Has(enemy.Id)) continue;
+                var p = enemy.Position + Vector2.Up*34;
+                if (s.Has(enemy.Id,"judgment")) DrawArc(p,6,0,Mathf.Tau,10,Colors.Gold,2);
+                DrawCircle(p,3,s.Has(enemy.Id,"freeze") ? Colors.Cyan : s.Has(enemy.Id,"poison") ?
+                    Colors.YellowGreen : s.Has(enemy.Id,"burn") ? Colors.OrangeRed : Colors.Lavender);
+            }
         if (_skills.Trap is { } trap) DrawArc(trap,110,0,Mathf.Tau,48,Colors.LightBlue,2);
         for (int i = 0; i < _skills.Companions; i++)
         {
@@ -121,7 +157,16 @@ public partial class SkillView : Node2D
         for (int i = 0; i < _skills.Fields.Count; i++)
         {
             var field = _skills.Fields[i];
-            if (field.Effect.Kind != EffectKind.Orbit) continue;
+            if (field.Effect.Kind != EffectKind.Orbit)
+            {
+                if (field.Effect.Kind == EffectKind.Sweep) continue;
+                var color = Tint(field.Effect.Type);
+                DrawArc(field.Center,field.Radius,0,Mathf.Tau,48,new Color(color,.55f),2);
+                if (field.Elapsed < field.Effect.Delay)
+                    DrawArc(field.Center,field.Radius*field.Elapsed/field.Effect.Delay,0,Mathf.Tau,32,color,3);
+                if (field.Effect.Kind == EffectKind.Trap) DrawCircle(field.Center,6,color);
+                continue;
+            }
             for (int j = 0; j < field.Effect.Count; j++)
             {
                 var point = field.Blade(j);

@@ -97,7 +97,7 @@ public sealed class EnemySimulation(int capacity, CryptBounds bounds)
         if (!_indices.TryGetValue(id, out int i)) return false;
         ref var enemy = ref _enemies[i];
         float rate = enemy.Body.Stats.AttackSpeed.Value;
-        if (enemy.Windup > 0 || enemy.Cooldown > .00001f || rate <= 0 || enemy.Body.Dead) return false;
+        if (enemy.Body.SpeedFactor == 0 || enemy.Windup > 0 || enemy.Cooldown > .00001f || rate <= 0 || enemy.Body.Dead) return false;
         enemy.Cooldown = 1 / rate;
         return true;
     }

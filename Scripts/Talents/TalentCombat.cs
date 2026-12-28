@@ -15,14 +15,17 @@ public sealed partial class SkillSystem
     internal float MeleeBonus => PowerOf(Power.Melee)*.01f;
     internal bool Defend(ref Damage damage)
     {
+        if (_evading > 0) return true;
+        if (_player.Barrier > 0 || _player.Shield > 0) _guardWindow=.6f;
         if (PathId=="juggernaut" && Stacks?.Ready==true)
             damage = damage with { Amount=damage.Amount with { Factor=damage.Amount.Factor*.85f } };
-        if (PowerOf(Power.Evade)>0 && System.Random.Shared.Next(100)<Math.Min(25,PowerOf(Power.Evade))) return true;
+        if (PowerOf(Power.Evade)>0 && System.Random.Shared.Next(100)<Math.Min(25,PowerOf(Power.Evade))) { _evadeWindow = _guardWindow = .6f; return true; }
         if (PowerOf(Power.Block)>0 && System.Random.Shared.Next(100)<Math.Min(40,PowerOf(Power.Block)))
         {
             damage = damage with { Amount=damage.Amount with { Factor=damage.Amount.Factor*.5f } };
             if (_classId=="paladin" || PathId=="duelist") Stacks!.Gain();
             _riposteTime=2;
+            _guardWindow=.6f;
         }
         return false;
     }
@@ -52,8 +55,8 @@ public sealed partial class SkillSystem
             status = status with { Power = status.Power+Get(Power.BurnPower) };
         effect = effect with
         {
-            Power = effect.Power+Get(Power.Healing),
-            Count = effect.Count+Get(Power.Blades),
+            Power = effect.Power+Get(Power.Healing)+Get(Power.ForceBonus),
+            Count = effect.Count+Get(Power.Blades)+Get(Power.CapacityBonus),
             Interval = effect.Interval*(1-Get(Power.Pulse)*.01f),
             Speed = effect.Speed*(1+Get(Power.Velocity)*.01f),
             ChainRange = effect.ChainRange*(1+Get(Power.ChainRange)*.01f),

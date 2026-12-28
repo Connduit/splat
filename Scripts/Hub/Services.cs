@@ -125,6 +125,7 @@ public partial class GameShell
         Text(42,594,$"Health {body.Maximum}    Armor {body.Stats.Armor.Value}    {h.Resource.Name} {h.Resource.Capacity+g[GearStat.Mana]}    •    {Binding("character")} for full stats",15);
     }
 
+    private int _skillPage;
     private void Skills(Hero h)
     {
         Ui.Surface(_panel,26,95,308,535);
@@ -143,37 +144,51 @@ public partial class GameShell
                 () => { _selected = index; _preview = def ?? _preview; Render(); },selected:i==_selected,
                 glyph:def == null ? -1 : Art.Glyph(def.Id));
         }
-        Text(374,111,"Skill library",20,Ui.Brass);
+        Button(374,104,68,"‹",()=>{ _skillPage=(_skillPage+5)%6; Render(); });
+        Text(463,111,$"Library  {_skillPage+1}/6",18,Ui.Brass);
+        Button(600,104,68,"›",()=>{ _skillPage=(_skillPage+1)%6; Render(); });
+        var body = new Combatant(0,_haven!.Actor.Body.BaseStats);
+        body.SetGear(Account.Pack.Bonuses());
+        var bounds = new CryptBounds(1);
+        var enemies = new EnemySimulation(1,bounds);
+        var combat = new CombatSystem(enemies,bounds,body);
+        var preview = new SkillSystem(enemies,combat,body,h.CreateSlots());
+        preview.Configure(Account.Pack);
+        string Details(SkillDefinition skill)
+        {
+            var instance = new SkillInstance(skill);
+            if (h.Favored == skill.Id) instance.Modify(new(CooldownReduction:.1f));
+            return preview.Describe(instance);
+        }
         int row = 0;
-        foreach (var skill in SkillCatalog.All.OrderByDescending(s=>h.Unlocked.Contains(s.Id)))
+        foreach (var skill in SkillCatalog.All.OrderByDescending(s=>h.Unlocked.Contains(s.Id)).Skip(6*_skillPage).Take(6))
         {
             string state = h.Unlocked.Contains(skill.Id) ? skill.Activation.ToString() : $"Lv {Hero.UnlockAt(skill.Id)}";
             Button(374,153+row++*63,294,$"{skill.Name}    •    {state}",
-                () => { _preview = skill; Render(); },selected:skill == _preview,glyph:Art.Glyph(skill.Id));
+                () => { _preview = skill; Render(); },selected:skill == _preview,glyph:Art.Glyph(skill.Id)).TooltipText =
+                $"{skill.Name}   •   {skill.Activation}   •   {preview.PaymentFor(skill).Summary(skill)}\n{skill.Description}\n{Details(skill)}\n{skill.Tags}";
         }
         Button(374,565,294,"Clear slot",()=>Change(h.Assign(_selected,null)),_selected >= 0 && h.Skills[_selected]!=null);
         var pick = _preview;
         bool known = h.Unlocked.Contains(pick.Id);
         bool fits = _selected >= 0 && (_selected < h.Manual) == (pick.Activation == Activation.Manual);
-        Text(731,113,pick.Name,25,Ui.Brass);
-        Text(731,158,pick.Description);
+        Text(731,113,pick.Name+"   •   "+pick.School+"   •   Rank 1",19,Ui.Brass);
+        Text(731,150,pick.Description,15);
         var plan = new ResourcePlan(Account.Pack);
         var payment = plan.Resolve(pick);
         int max = h.Resource.Name==payment.Fuel ? h.Resource.Capacity+Account.Pack.Bonuses()[GearStat.Mana] :
             plan.Extras.Find(r=>r.Name==payment.Fuel)?.Capacity ?? 0;
-        string stateText = !known ? "Locked" : max==0 && payment.Amount>0 ? $"No {payment.Fuel} pool" :
+        string stateText = !known ? "Locked" : pick.RequiredStack != null && pick.RequiredStack != ChargeRule.For(h).Name ? "Requires "+pick.RequiredStack : max==0 && payment.Amount>0 ? $"No {payment.Fuel} pool" :
             max<payment.Amount+payment.Reserve ? "Capacity too low" : "Available";
-        Text(731,191,payment.Summary(pick),15);
-        Text(731,214,$"{stateText}    •    {pick.Cooldown:0.##}s base    •    {pick.Activation}",14,Ui.Brass);
-        Text(731,235,$"{(pick.Effect.Kind == EffectKind.Heal ? "Heal" : pick.Effect.Type)}   /   {pick.Tags}",15,Ui.Muted);
-        Text(731,257,h.Favored == pick.Id ? "Favorite   •   −10% cooldown" : "Standard cooldown",16,Ui.Jade);
-        if (pick.Activation==Activation.Manual)
-            Text(731,281,$"At 3+ {ChargeRule.For(h).Name}, manual casts spend all for bonus damage.",13);
-        Text(731,313,"Run synergies",18,Ui.Brass);
-        int y = 348;
+        Text(731,177,payment.Summary(pick),14);
+        Text(731,201,$"{stateText}   •   {pick.Activation}   •   {pick.Tags}",13,Ui.Brass);
+        Text(731,226,Details(pick),14,Ui.Jade);
+        Text(731,275,"Mastery   •   "+string.Join(" / ",Branches(pick.Id)),14);
+        Text(731,298,h.Favored==pick.Id ? "Favorite   •   −10% cooldown" : "No favorite bonus",14,Ui.Muted);
+        int y = 330;
         foreach (var link in Synergy.All.Append(Synergy.Signature(h.Class)).Where(s=>s.Skills.Contains(pick)))
         {
-            Text(731,y,link.Name+"   •   "+string.Join(" + ",link.Skills.Select(s=>s.Name))+
+            Text(731,y,link.Name+"   •   "+string.Join(" + ",link.Skills.Select(s=>s.Name))+(link.Rank>1 ? $" (rank {link.Rank})" : "")+
                 (link.Support == null ? "" : " + Quick hands ×2"),15,Ui.Jade);
             Text(731,y+22,link.Description,14);
             y += 51;
@@ -181,7 +196,7 @@ public partial class GameShell
         Button(731,565,252,!known ? $"Unlock at Lv {Hero.UnlockAt(pick.Id)}" : _selected < 0 ? "Choose a slot" :
             !fits ? "Incompatible slot" : "Equip skill",()=>Change(h.Assign(_selected,pick.Id)),known && fits);
         Button(994,565,233,"Toggle favorite",()=>Change(h.Favor(_selected)),_selected>=0 && h.Skills[_selected]==pick.Id);
-        Text(42,640,"Choose a slot and skill. One favorite gains 10% cooldown reduction.",15);
+        Text(42,640,"Choose a slot and skill. Learn through levels, training, paths, weapons and tomes.",15);
     }
 
     private SkillDefinition _preview = SkillCatalog.Fireball;

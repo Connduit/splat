@@ -21,6 +21,7 @@ public partial class LootView : Node2D
         string action = index < 0 ? $"{interact}  Pick up" : gear.Free < 0 ? "Pack full" :
             $"{interact}  {loot.Drops[index].Item!.Definition.Name}";
         Hint.Text = $" {GameShell.Binding("inventory")}  Pack    {action} \n {gear.Gold} gold    {gear.Iron} iron";
+        if (loot.Tomes > 0) Hint.Text += $"    Tomes {loot.Tomes}";
         QueueRedraw();
     }
 
@@ -32,6 +33,12 @@ public partial class LootView : Node2D
         foreach (var drop in loot.Drops)
         {
             var p = drop.Position;
+            if (drop.Tome)
+            {
+                DrawTextureRect(Art.Icon(20),new Rect2(p-Vector2.One*12,Vector2.One*24),false);
+                DrawString(font,p+new Vector2(-28,-17),"Skill tome",fontSize:14,modulate:Colors.Gold);
+                continue;
+            }
             if (drop.Item is not { } item)
             {
                 DrawTextureRect(Art.Icon(drop.Gold > 0 ? 17 : 9), new Rect2(p - Vector2.One * 7, Vector2.One * 14), false);

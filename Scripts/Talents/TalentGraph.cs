@@ -102,6 +102,12 @@ public sealed partial class Hero
         if (!TalentGraph.Nodes.TryGetValue(id,out var n) || Lock(n) != null) return false;
         if (n.Kind is TreeKind.Class or TreeKind.Shared) PassivePoints -= n.Cost;
         Ranks[id] = Rank(id)+1;
+        if (id == Class.Id+".training")
+            Unlocked.Add(Class.Id switch
+            {
+                "warrior" => "cry", "mage" => "lance", "rogue" => "smoke",
+                "ranger" => "volley", "necromancer" => "siphon", _ => "consecration"
+            });
         return true;
     }
 

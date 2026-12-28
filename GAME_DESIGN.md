@@ -38,7 +38,7 @@ and recovers 10 per second while alive. Training also supplies a separate 50 Rag
 In character runs, Warrior starts with Rage, Rogue and Ranger with Energy,
 and Mage, Necromancer and Paladin with Mana. Spells keep their own costs.
 An unlocked skill stays learned even if a pool or conversion is lost.
-Paid automatic skills leave 16 Mana for manual combat. Weapon attacks and movement
+Paid primary automatic skills leave 16 units for manual combat. Weapon attacks and movement
 remain available when resources are empty. See [class rules](docs/CLASSES.md)
 for starter conversions, secondary effects and additional pools.
 
@@ -46,9 +46,9 @@ for starter conversions, secondary effects and additional pools.
 | --- | --- | ---: | ---: | --- |
 | Fireball | Manual | 0.85 s | 16 Mana | Fire blast on enemy impact, Burn on survivors |
 | Whirlwind | Manual | 4 s | 25 Rage | Moving physical pulse every 0.25 s for 1.5 s |
-| Chain Lightning | Automatic | 2 s | 0 | Up to five distinct visible targets, 145-unit jumps |
+| Chain Lightning | Automatic | 2 s | 12 Mana | Up to five distinct visible targets, 145-unit jumps |
 | Blade Orbit | Automatic | 6 s | 0 | Three blades for 4 s, 0.4 s shared hit interval per target |
-| Frost Nova | Automatic | 4 s | 12 Mana | Cold pulse and Chill within 155 units |
+| Frost Nova | Automatic | 4 s | 0 | Cold pulse and Chill within 155 units |
 | Healing Aura | Automatic | 3 s | 10 Mana | Restore up to 22 missing HP |
 
 Chill reduces movement speed by 40% for two seconds. Burn deals fire damage
@@ -60,11 +60,11 @@ Venom trigger ignores poison crits to avoid self-refresh.
 
 The development boost adds 50% damage, 25% cooldown reduction, 25% radius,
 two projectiles, two chain targets and 50% duration where tags permit.
-These are examples for tuning. Advanced skill trees remain open.
+These are examples for tuning. See the [36-skill library](docs/SKILL_LIBRARY.md) for mastery and class loadouts.
 
 ## Survival prototype
 
-A new character starts with the sword, Fireball and Chain Lightning. The other
+Standalone Survival starts with the sword, Fireball and Chain Lightning. The other
 skills can be acquired within the run. Training keeps the full starting kit.
 Victory requires surviving the timer and killing the Ash King. Waves stop
 at the time limit. Both lengths keep the same XP rules and Veteran option.

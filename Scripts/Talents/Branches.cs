@@ -130,7 +130,7 @@ public static partial class TalentGraph
         ["nova"] = [
             "Rime Lingering Expand Permafrost/Lingering+Expand+Delay",
             "Shatter Potency Recast Ice_Lance/Potency+Potency+Narrow",
-            "Hail Recast Thrift Whiteout/Recast+Thrift"],
+            "Hail Recast Lingering Whiteout/Recast+Lingering"],
         ["aura"] = [
             "Restoration Mend Thrift Wellspring/Mend+Mend+Delay",
             "Vigil Recast Mend Dawn_Chorus/Recast+Recast",

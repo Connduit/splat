@@ -377,3 +377,19 @@ including partial transfers and protection checks. Scripted Godot input at
 cancellation and all three bulk actions in an isolated profile.
 
 The stash now offers one-click withdrawal across all pages. A full pack leaves remaining items in storage.
+
+## Skill library expansion
+
+36 skills across six class pairs and 18 primary paths. Nine mastery nodes per skill,
+892 talent definitions overall. See [skill library](docs/SKILL_LIBRARY.md).
+The .NET build and eight Godot regression scenes passed. SkillTest exercised all 36 native
+casts, cooldowns, costs and effects plus five combinations. Inspected rendered library,
+mastery and in-run panels and used the gameplay action for Cleave during Easy Survival
+with Blade Orbit. Other class pairs were checked in simulation.
+
+Godot 4.5.1 Mono headless debug, fixed 60 Hz, CrowdTest with --mixed, 300 sampled
+ticks per population after 60 warmup ticks. Mean simulation times were 2.92 ms (200),
+2.30 ms (500) and 4.54 ms (1,000). Shared cloud CPU, concurrent workloads and
+different projectile loads make these observations unsuitable as frame-rate guarantees.
+Peak 1,097 statuses at 1,000 enemies. No GPU timing. Next compare resource uptime,
+tome extraction and summon positioning across full runs with each starter pair.

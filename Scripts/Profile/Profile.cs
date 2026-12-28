@@ -113,6 +113,7 @@ public sealed class Profile
         var pack = new Loadout(starters: calling == null) { Character = hero };
         pack.Collect(80, 6);
         if (calling == null) return pack;
+        hero.Unlocked.Clear();
         hero.Unlocked.Add(calling.ManualSkill);
         hero.Unlocked.Add(calling.AutoSkill);
         hero.Assign(0, calling.ManualSkill);

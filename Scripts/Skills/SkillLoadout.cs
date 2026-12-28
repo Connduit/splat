@@ -33,12 +33,6 @@ public sealed class SkillLoadout
         }
     }
 
-    internal bool Reserves(string stack)
-    {
-        foreach (var slot in _slots) if (slot?.Definition.RequiredStack == stack) return true;
-        return false;
-    }
-
     internal bool Contains(string id)
     {
         foreach (var slot in _slots) if (slot?.Definition.Id == id) return true;

@@ -46,7 +46,7 @@ The table lists baseline values before talents, gear, favorites and run modifier
 | Piercing Shot | Manual | 12 Energy | 0.85 | Direction 690 | Physical | Damage, Projectile | 9 | Pass through up to five enemies. |
 | Rain of Arrows | Automatic | 16 Energy | 5 | Nearest 490 | Physical | Damage, Area, Duration | 10 | Bombard a nearby group in three waves. |
 | Arrow Volley | Manual | 22 Energy | 1.7 | Direction 570 | Physical | Damage, Projectile | 24 | Fan out five arrows. |
-| Deadeye | Manual | 2 Focus | 3 | Direction 950 | Physical | Damage, Projectile | 25 | Fire a guaranteed critical shot. |
+| Deadeye | Manual | 22 Energy | 3 | Direction 950 | Physical | Damage, Projectile | 25 | Fire a guaranteed critical shot. |
 | Primal Companion | Automatic | Free | 4 | Nearest 460 | Physical | Damage, Summon | 26 | Call a persistent hunting wolf. |
 | Ember Trap | Automatic | Free | 5 | Nearest 380 | Fire | Damage, Area, Trap, Duration, Status | 27 | Arm one explosive trap beneath a foe. |
 
@@ -56,10 +56,10 @@ The table lists baseline values before talents, gear, favorites and run modifier
 |---|---|---|---|---|---|---|---|---|
 | Soul Bolt | Manual | 10 Mana | 0.8 | Direction 580 | Shadow | Damage, Projectile, Status | 11 | Fire a bolt that inflicts rot on impact. |
 | Raise Skeleton | Automatic | 12 Mana | 3 | Nearest 400 | Shadow | Damage, Summon | 12 | Maintain up to three melee skeletons. |
-| Corpse Burst | Manual | 1 Essence | 1 | Self 380 | Shadow | Damage, Area | 28 | Detonate the latest visible corpse. |
+| Corpse Burst | Manual | 10 Mana | 1 | Self 380 | Shadow | Damage, Area | 28 | Detonate the latest visible corpse. |
 | Siphon Life | Manual | 18 Mana | 3 | Nearest 300 | Shadow | Damage | 29 | Drain half the damage dealt, up to 18 HP. |
 | Plague Aura | Automatic | Free | 7 | Nearest 119 | Poison | Damage, Area, Duration, Status | 30 | Pulse poison around you. |
-| Wandering Souls | Automatic | 2 Essence | 7 | Nearest 400 | Shadow | Damage, Summon, Duration | 31 | Release three seeking spirits for five seconds. |
+| Wandering Souls | Automatic | 20 Mana | 7 | Nearest 400 | Shadow | Damage, Summon, Duration | 31 | Release three seeking spirits for five seconds. |
 
 ## Paladin
 
@@ -67,8 +67,8 @@ The table lists baseline values before talents, gear, favorites and run modifier
 |---|---|---|---|---|---|---|---|---|
 | Holy Strike | Manual | 9 Mana | 0.9 | Direction 105 | Holy | Damage, Area, Melee | 13 | Smite in an arc with your weapon. |
 | Healing Aura | Automatic | 10 Mana | 3 | Self 0 | Utility | Healing | 5 | Restore lost health. |
-| Divine Judgment | Manual | 2 Faith | 4 | Nearest 400 | Holy | Damage, Area | 32 | Smite the nearest group with holy light. |
-| Divine Shield | Manual | 2 Faith | 8 | Self 0 | Utility | Defense, Duration | 33 | Absorb damage for a limited time. |
+| Divine Judgment | Manual | 22 Mana | 4 | Nearest 400 | Holy | Damage, Area | 32 | Smite the nearest group with holy light. |
+| Divine Shield | Manual | 24 Mana | 8 | Self 0 | Utility | Defense, Duration | 33 | Absorb damage for a limited time. |
 | Consecration | Automatic | Free | 8 | Nearest 128 | Holy | Damage, Area, Duration | 34 | Sanctify the ground beneath you. |
 | Mark of Judgment | Automatic | Free | 3 | Nearest 430 | Utility | Defense, Status | 35 | Mark a foe for 20% more direct damage. |
 
@@ -79,7 +79,7 @@ The table lists baseline values before talents, gear, favorites and run modifier
 - Equipping a rare or better main weapon outside a dungeon teaches Arrow Volley (bow), Arcane Lance (staff), Shadowstep (dagger) or Earthshatter (other). Learning is permanent.
 - Elites roll a one-in-eight tome drop. Walk over it and finish or extract. Each tome teaches the highest-level missing skill after XP settles. Death and abandonment lose tomes. They use a separate counter and cannot occupy the secure slot.
 - Run cards teach into free slots, increase ranks up to five and offer Economy (one less primary resource per stack), Fury support, damage, cooldown, projectile, area, status and orbit upgrades. Run learning and ranks do not enter character saves. Ranks remove five percentage points of base cooldown each. Summons also gain 10% damage per rank on future spawns.
-- A paid automatic cast leaves 16 of the resolved pool. Primary costs follow [the existing conversion rules](CLASSES.md). No conversion grants Combo Points, Focus, Essence or Faith. Equipping a dedicated spender reserves that secondary for it. Execution spends all available points. Other spenders use the stated amount. Without a spender, manual skills consume ready stacks as before.
+- A paid automatic cast leaves 16 of the resolved pool. Primary costs follow [the existing conversion rules](CLASSES.md). Execution requires Rogue Combo Points and spends all of them. Other skills use primary pools or cooldowns. Corpse Burst still requires an existing corpse.
 - K previews immediate power before mitigation, critical strikes and target-specific effects. Damage uses base attack plus effect power, elemental or physical bonuses, then compatible skill, area, melee, summon and trap bonuses. Holy Strike adds the main weapon minimum. Arcane uses mean elemental resistance. Healing and protection use their own flat amounts. Cooldown reduction caps at 90%. Favorite subtracts ten percentage points.
 
 ## Mastery and interactions

@@ -350,7 +350,8 @@ stack count. Target checks precede payment. Automatic targeting retains its scan
 interval. SkillSystem commits costs once on success and uses the existing bounded
 trigger queue. Run support expires with RunUpgrades.
 
-Charges holds count, duration and generation cooldown for one class mechanic.
+ChargeRule.For derives optional access from class, primary path and Prayer.
+Only eligible heroes allocate Charges. Both HUD layouts use that same instance.
 ClassCombat routes hits, kills and companion actions. SkillSystem applies finisher
 modifiers through existing payloads. No enemy owns resource logic. Starting
 balances apply on run initialization. A new pool acquired mid-run starts empty.

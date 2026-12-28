@@ -168,7 +168,7 @@ public partial class GameShell
         var payment = plan.Resolve(pick);
         int max = h.Resource.Name==payment.Fuel ? h.Resource.Capacity+Account.Pack.Bonuses()[GearStat.Mana] :
             plan.Extras.Find(r=>r.Name==payment.Fuel)?.Capacity ?? 0;
-        string stateText = !known ? "Locked" : pick.RequiredStack != null && pick.RequiredStack != ChargeRule.For(h).Name ? "Requires "+pick.RequiredStack : max==0 && payment.Amount>0 ? $"No {payment.Fuel} pool" :
+        string stateText = !known ? "Locked" : pick.RequiredStack != null && pick.RequiredStack != ChargeRule.For(h)?.Name ? "Requires "+pick.RequiredStack : max==0 && payment.Amount>0 ? $"No {payment.Fuel} pool" :
             max<payment.Amount+payment.Reserve ? "Capacity too low" : "Available";
         Text(731,177,payment.Summary(pick),14);
         Text(731,201,$"{stateText}   •   {pick.Activation}   •   {pick.Tags}",13,Ui.Brass);

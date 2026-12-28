@@ -31,7 +31,7 @@ public sealed partial class SkillSystem
         if (equipment.Character is not { } hero) return;
         _equipment = equipment;
         _classId = hero.Class.Id;
-        Stacks = new(ChargeRule.For(hero));
+        Stacks = ChargeRule.For(hero) is { } ruleForHero ? new(ruleForHero) : null;
         Rule = hero.Resource;
         _extra.Clear();
         RefreshPools();
@@ -123,7 +123,7 @@ public sealed partial class SkillSystem
                 if (Rule.Name!="Rage") Pool("Rage")?.Recover(ResourcePlan.Fury.OnHurt);
                 _hurtGate = Rule.GainInterval;
             }
-            if (PathId is "juggernaut" or "templar") Stacks!.Gain();
+            if (PathId=="templar") Stacks?.Gain();
             _riposteTime = 2;
             if (PathId == "juggernaut" && _barrier <= 0)
             {
@@ -133,7 +133,6 @@ public sealed partial class SkillSystem
         }
         else if (hit.Killed && hit.Source == _player.Id)
         {
-            if (_classId=="necromancer") Stacks!.Gain(PathId=="soulbinder"?2:1);
             if (_killGate<=0) { Resource.Recover(Rule.OnKill+PowerOf(Power.KillGain)); _killGate=.2f; }
             _player.Heal(PowerOf(Power.KillHeal));
             if (PathId == "soulbinder")
@@ -192,8 +191,8 @@ public sealed partial class SkillSystem
             if ((_trapPulse -= delta) <= 0)
             {
                 _trapPulse = .75f;
-                if (_combat.Area(_trap,110,Vector2.Right,Mathf.Pi,_player.Attack(DamageType.Cold,
-                    12+12*PowerOf(Power.Trap)/100+2*Stacks!.Count),Status(StatusDefinition.Chill,default))) Stacks.Gain();
+                _combat.Area(_trap,110,Vector2.Right,Mathf.Pi,_player.Attack(DamageType.Cold,
+                    18+18*PowerOf(Power.Trap)/100),Status(StatusDefinition.Chill,default));
                 Ring?.Invoke(_trap,110,Colors.LightBlue);
             }
         }
@@ -210,11 +209,10 @@ public sealed partial class SkillSystem
         for (int i = 0; i < count && !target.Body.Dead; i++)
         {
             Arc?.Invoke(Companion(i),target.Position);
-            var payload = PathId == "beastmaster" ? _player.Attack(DamageType.Physical,36+Stacks!.Count*3) : _player.Attack(DamageType.Shadow,17+Stacks!.Count*2);
+            var payload = PathId == "beastmaster" ? _player.Attack(DamageType.Physical,45) : _player.Attack(DamageType.Shadow,23);
             payload = payload with { Amount = payload.Amount with
                 { Factor = payload.Amount.Factor*(1+.01f*PowerOf(Power.Pet)-.25f*PowerOf(Power.Pack)) } };
             _combat.Strike(target,payload,Vector2.Zero);
-            if (i==0) Stacks!.Gain();
         }
     }
 

@@ -175,7 +175,7 @@ public partial class ProfileTest : Node
             var origin = Vector2.Zero;
             bool Cast(int slot) => skills.TryCast(slot,origin,Vector2.Right);
             void Tick(float dt) => skills.Step(origin,Vector2.Right,0,dt);
-            var stacks = skills.Stacks!;
+            Check((skills.Stacks != null)==(c.Id=="rogue"),"base secondary "+c.Id);
             string native = c.Id switch { "warrior"=>"Rage", "rogue" or "ranger"=>"Energy", _=>"Mana" };
             Check(skills.Rule.Name==native && skills.ExtraPools.Count==0,"native "+c.Id);
             Check(Profile.Restore(account.Capture() with { Version=4 }).Hero.Resource.Name==native,"v4 mapping");
@@ -186,15 +186,35 @@ public partial class ProfileTest : Node
                 else combat.Strike(sim.Active[0],skills.Attack(origin,new(0,DamageType.Physical,1,0,1)),Vector2.Right);
                 Tick(1);
             }
-            Check(stacks.Ready,"charge "+c.Id);
-            for (int i=0;i<10;i++) { stacks.Gain(20); stacks.Tick(1); }
-            Check(stacks.Count==stacks.Rule.Maximum && Cast(0) && stacks.Count==0,"finisher "+c.Id);
-            if (c.Id=="paladin") Check(body.Barrier>0,"Faith barrier");
-            stacks.Gain();
-            stacks.Tick(20);
-            Check(stacks.Count==0,"decay");
+            if (c.Id=="rogue")
+            {
+                var combo = skills.Stacks!;
+                Check(combo.Count==3 && Cast(0) && combo.Count==3,"manual preserves unreserved points");
+                slots.Equip(2,SkillCatalog.Execution);
+                Check(Cast(2) && combo.Count==0,"Execution consumes points");
+                combo.Gain(2);
+                combo.Gain(2);
+                Check(combo.Count==2,"generation limit");
+                combo.Tick(20);
+                Check(combo.Count==0,"decay");
+            }
+            if (c.Id is "mage" or "paladin")
+            {
+                if (c.Id=="mage") Check(h.ChoosePath("archmage"),"archmage");
+                else for (int i=1;i<=5;i++) Check(h.Train("paladin.Devotion."+i),"Prayer route");
+                skills.Configure(pack);
+                var charges = skills.Stacks!;
+                Check(ChargeRule.For(Profile.Restore(account.Capture()).Hero)==charges.Rule,"saved unlock");
+                for (int i=0;i<5;i++) { charges.Gain(2); charges.Tick(1); }
+                Check(charges.Count==charges.Rule.Maximum && Cast(0) && charges.Count==0,"spend "+c.Id);
+                if (c.Id=="paladin")
+                {
+                    Check(body.Barrier>0,"Faith barrier");
+                    Check(h.RefundTalents(pack,["paladin.Devotion.5"]) && ChargeRule.For(h)==null,"refund Prayer");
+                }
+            }
             skills.Clear();
-            Check(skills.Stacks!.Count==0 && body.Barrier==0,"reset");
+            Check((skills.Stacks?.Count ?? 0)==0 && body.Barrier==0,"reset");
             if (native=="Mana")
             {
                 skills.Resource.SetCurrent(27);
@@ -205,12 +225,9 @@ public partial class ProfileTest : Node
                 continue;
             }
             if (c.Id!="warrior") continue;
-            slots.Equip(2,SkillCatalog.Whirlwind with { Id="test-combo", RequiredStack="Momentum", SpendStacks=2 });
+            slots.Equip(2,SkillCatalog.Execution);
             int initial = skills.Resource.Current;
             Check(!Cast(2) && slots[2]!.Remaining==0 && skills.Resource.Current==initial,"missing secondary");
-            skills.Stacks!.Gain(2);
-            skills.Stacks.Gain(2);
-            Check(skills.Stacks.Count==2 && Cast(2) && skills.Stacks.Count==0,"generation limit and exact spend");
             slots.Equip(1,SkillCatalog.Fireball);
             skills.Resource.SetCurrent(50);
             Check(!Cast(1) && slots[1]!.Remaining==0 && skills.Resource.Current==50,"no implicit conversion");
@@ -349,7 +366,7 @@ public partial class ProfileTest : Node
             case "soulbinder":
                 combat.Strike(target,hit with { Amount = 10000 },aim);
                 skills.Step(origin,aim,0,.02f);
-                Check(skills.Companions == 1 && skills.Stacks!.Count >= 1,"bound soul"); break;
+                Check(skills.Companions == 1 && skills.Stacks == null,"bound soul"); break;
             case "death-knight":
                 body.Receive(new(1,DamageType.Fire,10,0,1),1);
                 combat.Strike(target,skills.Attack(origin,hit),aim);

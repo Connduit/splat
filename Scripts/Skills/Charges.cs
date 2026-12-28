@@ -2,17 +2,16 @@ using System;
 
 public sealed record ChargeRule(string Name, string Gain, int Maximum, float Lifetime, float Interval, int Threshold = 3)
 {
-    public static ChargeRule For(Hero h)
+    public static ChargeRule? For(Hero h)
     {
-        ChargeRule rule = h.Class.Id switch
+        ChargeRule? rule = h.Class.Id switch
         {
-            "warrior" => new("Momentum","Weapon hits",5,3,.12f),
-            "mage" => new("Arcane Charges","Paid spells",h.PathId=="archmage"?6:4,9,.3f),
-            "rogue" => new("Combo Points","Weapon hits",5,6,.1f),
-            "ranger" => new("Focus","Ranged hits",4,7,.2f),
-            "necromancer" => new("Essence","Kills or paid casts",6,12,.6f),
-            _ => new("Faith","Weapon hits or healing",5,10,.4f)
+            "mage" when h.PathId=="archmage" => new("Arcane Charges","Paid casts",6,9,.3f),
+            "rogue" => new("Combo Points","Weapon hits",5,6,.1f,1),
+            "paladin" when h.PowerTotal(Power.Faith)>0 => new("Faith","Weapon hits, blocks or healing",5,10,.4f),
+            _ => null
         };
+        if (rule == null) return null;
         return rule with { Maximum=rule.Maximum+h.PowerTotal(Power.ChargeCap),
             Lifetime=rule.Lifetime+h.PowerTotal(Power.Persistence),
             Interval=rule.Interval/(1+.01f*h.PowerTotal(Power.ChargeRate)) };
@@ -50,7 +49,6 @@ public sealed partial class SkillSystem
     public Charges? Stacks { get; private set; }
     private string? _classId;
     private float _weaponGate, _hurtGate, _killGate, _wardTime;
-    private bool _afterCast;
     private void OnContact(bool critical, bool marked)
     {
         if (_weaponGate <= 0)
@@ -59,19 +57,11 @@ public sealed partial class SkillSystem
             if (Rule.Name!="Rage") Pool("Rage")?.Recover(ResourcePlan.Fury.OnWeapon);
             _weaponGate = Rule.GainInterval;
         }
-        bool ranged = _equipment?.Main.Behavior == AttackBehavior.Projectile;
-        switch (_classId)
-        {
-            case "warrior":
-                Stacks!.Gain(PathId=="berserker" || PathId=="blademaster" && _afterCast ? 2 : 1);
-                break;
-            case "mage" when PathId=="battlemage": Stacks!.Gain(); break;
-            case "rogue": Stacks!.Gain(PathId=="trickster" && _contacts==2 || PathId=="assassin" && critical || PathId=="duelist" && !ranged ? 2 : 1); break;
-            case "ranger" when ranged: Stacks!.Gain(PathId=="marksman" || critical ? 2 : 1); break;
-            case "necromancer" when PathId=="death-knight" && !ranged: Stacks!.Gain(); break;
-            case "paladin": Stacks!.Gain(PathId=="crusader" || PathId=="inquisitor" && marked ? 2 : 1); break;
-        }
-        _afterCast = false;
+        if (_classId=="rogue")
+            Stacks?.Gain(PathId=="trickster" && _contacts==2 || PathId=="assassin" && critical ||
+                PathId=="duelist" && _equipment?.Main.Behavior!=AttackBehavior.Projectile ? 2 : 1);
+        if (_classId=="paladin")
+            Stacks?.Gain(PathId=="crusader" || PathId=="inquisitor" && marked ? 2 : 1);
     }
 
     private void ChargeCast(SkillDefinition def, int cost, int spent)
@@ -85,15 +75,11 @@ public sealed partial class SkillSystem
                 _player.Barrier = (PathId=="templar"?12:6)*spent;
                 _wardTime = 4;
             }
-            if (PathId=="death-knight") _player.Heal(3*spent);
             if (PathId=="trickster") Slots.Tick(.25f*spent);
-            if (PathId=="berserker") Resource.Recover(Math.Min(cost/2,spent));
+            return;
         }
-        if (def.Activation == Activation.Manual) _afterCast = true;
-        if (cost == 0 || spent > 0) return;
-        if (_classId=="mage") Stacks.Gain(PathId=="archmage" && cost>=15 ||
-            PathId=="elementalist" && def.Effect.Status!=null ? 2 : 1);
-        if (_classId=="necromancer") Stacks.Gain(PathId=="lich" ? 2 : 1);
+        if (cost == 0) return;
+        if (PathId=="archmage") Stacks.Gain(cost>=15 ? 2 : 1);
         if (_classId=="paladin" && def.Effect.Kind==EffectKind.Heal) Stacks.Gain(PathId=="templar"?2:1);
     }
 }

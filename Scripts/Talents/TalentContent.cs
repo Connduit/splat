@@ -11,7 +11,7 @@ public enum Power
     Pierce, Flight, Reach, Spell, Afflicted, Finish, Open, Low, Frenzy, Combo, Echo,
     Sustain, Return, NoDecay, ArmorWard, Pet, Pack, Trap, Snare, Reserve, Grave,
     Duration, StatusTime, Radius, PowerUp, Recast, Shots, Chains, Blades, Velocity,
-    Ignite, Inferno, Chill, Healing, Blessing, Pulse, Refund, ChainRange, BurnPower, CapacityBonus, ForceBonus
+    Ignite, Inferno, Chill, Healing, Blessing, Pulse, Refund, ChainRange, BurnPower, CapacityBonus, ForceBonus, Faith
 }
 
 public readonly record struct Perk(Power Type, int Amount, string Label)
@@ -104,9 +104,10 @@ public static partial class TalentGraph
         Effect("Anger",FuryPool,1,"Unlock 50 Rage (+8 hit, +5 hurt) or +2 Rage on weapon hit if native",0);
         Effect("Agile",EnergyPool,1,"Unlock 36 Energy, 9/s or +8 native Energy. Whirlwind uses 110% Energy (Rogue keeps 80%)",3);
         Effect("Infuse",Infuse,1,"Mana projectiles use 90% cost in Rage",10);
-        Effect("Capacity",ChargeCap,1,"+# secondary capacity",17);
-        Effect("Retention",Persistence,2,"+#s before secondary decay",20);
-        Effect("Frequency",ChargeRate,25,"+#% secondary generation rate limit",11);
+        Effect("Faith",Power.Faith,1,"Unlock Faith. Hits, blocks and heals build up to 5. Manual casts spend 3+ for damage and barrier.",4);
+        Effect("Capacity",ChargeCap,1,"+# Combo Point capacity",17);
+        Effect("Retention",Persistence,2,"+#s before Combo Point decay",20);
+        Effect("Frequency",ChargeRate,25,"+#% Combo Point generation rate limit",11);
         Effect("Release",Finisher,2,"+#% manual damage per charge spent",0);
         return table;
     }
@@ -128,9 +129,11 @@ public static partial class TalentGraph
                 var path = paths[b];
                 var parts = path[i].Split('/');
                 var giftsHere = parts[^1].Split('+').Select(key => gifts[key]).ToArray();
-                if (kind==TreeKind.Class && i==5)
+                if (tree=="paladin" && b==0 && i==5)
+                    giftsHere = [..giftsHere,gifts["Faith"]];
+                if (tree=="rogue" && i==5)
                     giftsHere = [..giftsHere, gifts[new[]{"Capacity","Retention","Frequency"}[b]]];
-                if (kind==TreeKind.Path && b==2 && i==5)
+                if (tree is "archmage" or "assassin" or "trickster" or "duelist" && b==2 && i==5)
                     giftsHere = [..giftsHere,gifts["Release"]];
                 var gift = giftsHere[0];
                 string name = parts.Length > 1 ? parts[0].Replace('_',' ') : gift.Name;

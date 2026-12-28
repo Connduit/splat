@@ -17,13 +17,13 @@ public sealed partial class SkillSystem
     {
         if (_evading > 0) return true;
         if (_player.Barrier > 0 || _player.Shield > 0) _guardWindow=.6f;
-        if (PathId=="juggernaut" && Stacks?.Ready==true)
+        if (PathId=="juggernaut" && Resource.Current*2 >= Resource.Maximum)
             damage = damage with { Amount=damage.Amount with { Factor=damage.Amount.Factor*.85f } };
         if (PowerOf(Power.Evade)>0 && System.Random.Shared.Next(100)<Math.Min(25,PowerOf(Power.Evade))) { _evadeWindow = _guardWindow = .6f; return true; }
         if (PowerOf(Power.Block)>0 && System.Random.Shared.Next(100)<Math.Min(40,PowerOf(Power.Block)))
         {
             damage = damage with { Amount=damage.Amount with { Factor=damage.Amount.Factor*.5f } };
-            if (_classId=="paladin" || PathId=="duelist") Stacks!.Gain();
+            if (_classId=="paladin" || PathId=="duelist") Stacks?.Gain();
             _riposteTime=2;
             _guardWindow=.6f;
         }

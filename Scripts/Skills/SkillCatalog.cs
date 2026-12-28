@@ -181,9 +181,9 @@ public static class SkillCatalog
         School: "Ranger", UnlockLevel: 24);
 
     public static readonly SkillDefinition Deadeye = new("deadeye", "Deadeye", "Fire a guaranteed critical shot.",
-        Activation.Manual, Targeting.Direction, 3f, 0, 950,
+        Activation.Manual, Targeting.Direction, 3f, 22, 950,
         SkillTags.Damage | SkillTags.Projectile,
-        new(EffectKind.Projectile, 78, DamageType.Physical, Speed: 1300), RequiredStack: "Focus", SpendStacks: 2,
+        new(EffectKind.Projectile, 94, DamageType.Physical, Speed: 1300), Fuel: "Energy",
         School: "Ranger", UnlockLevel: 25);
 
     public static readonly SkillDefinition PrimalCompanion = new("companion", "Primal Companion", "Call a persistent hunting wolf.",
@@ -199,9 +199,9 @@ public static class SkillCatalog
         School: "Ranger", UnlockLevel: 27);
 
     public static readonly SkillDefinition CorpseBurst = new("burst", "Corpse Burst", "Detonate the latest visible corpse.",
-        Activation.Manual, Targeting.Self, 1f, 0, 380,
+        Activation.Manual, Targeting.Self, 1f, 10, 380,
         SkillTags.Damage | SkillTags.Area,
-        new(EffectKind.Corpse, 72, DamageType.Shadow, Radius: 145), RequiredStack: "Essence", SpendStacks: 1,
+        new(EffectKind.Corpse, 80, DamageType.Shadow, Radius: 145), Fuel: "Mana",
         School: "Necromancer", UnlockLevel: 28);
 
     public static readonly SkillDefinition SiphonLife = new("siphon", "Siphon Life", "Drain half the damage dealt, up to 18 HP.",
@@ -217,21 +217,21 @@ public static class SkillCatalog
         School: "Necromancer", UnlockLevel: 30);
 
     public static readonly SkillDefinition WanderingSouls = new("souls", "Wandering Souls", "Release three seeking spirits for five seconds.",
-        Activation.Automatic, Targeting.Nearest, 7f, 0, 400,
+        Activation.Automatic, Targeting.Nearest, 7f, 20, 400,
         SkillTags.Damage | SkillTags.Summon | SkillTags.Duration,
-        new(EffectKind.Summon, 18, DamageType.Shadow, Count: 3, Speed: 310, Interval: .7f, Reach: 70, Duration: 5), RequiredStack: "Essence", SpendStacks: 2,
+        new(EffectKind.Summon, 22, DamageType.Shadow, Count: 3, Speed: 310, Interval: .7f, Reach: 70, Duration: 5), Fuel: "Mana", Reserve: 16,
         School: "Necromancer", UnlockLevel: 31);
 
     public static readonly SkillDefinition DivineJudgment = new("judgment", "Divine Judgment", "Smite the nearest group with holy light.",
-        Activation.Manual, Targeting.Nearest, 4f, 0, 400,
+        Activation.Manual, Targeting.Nearest, 4f, 22, 400,
         SkillTags.Damage | SkillTags.Area,
-        new(EffectKind.Ground, 95, DamageType.Holy, Radius: 135), RequiredStack: "Faith", SpendStacks: 2,
+        new(EffectKind.Ground, 110, DamageType.Holy, Radius: 135), Fuel: "Mana",
         School: "Paladin", UnlockLevel: 32);
 
     public static readonly SkillDefinition DivineShield = new("divine-shield", "Divine Shield", "Absorb damage for a limited time.",
-        Activation.Manual, Targeting.Self, 8f, 0, 0,
+        Activation.Manual, Targeting.Self, 8f, 24, 0,
         SkillTags.Defense | SkillTags.Duration,
-        new(EffectKind.Shield, 85, DamageType.Holy, Duration: 5), RequiredStack: "Faith", SpendStacks: 2,
+        new(EffectKind.Shield, 85, DamageType.Holy, Duration: 5), Fuel: "Mana",
         School: "Paladin", UnlockLevel: 33);
 
     public static readonly SkillDefinition Consecration = new("consecration", "Consecration", "Sanctify the ground beneath you.",

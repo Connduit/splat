@@ -18,20 +18,21 @@ Attribute order is Strength, Dexterity, Intelligence, Vitality, Wisdom, Willpowe
 
 ## Combat resources
 
-Provisional starting values include class attributes. Every hero has one native
-primary and one secondary mechanic. Without an equipped dedicated spender, a manual skill spends all charges when at
-least three are ready. Each adds 10% additive damage before specialization and
-talent bonuses. Below three the manual skill still works. After the listed idle
-time one charge expires, then one more each second until empty.
+Provisional starting values include class attributes. Each class has a native primary pool.
+Only Rogues, primary Archmages and Paladins with Prayer have a secondary meter.
+Execution spends all Combo Points from one up. Other skills leave them alone.
+At three or more Arcane Charges or Faith, the next successful manual skill spends
+the full meter. Damage gains 10% per point before specialization and talent
+adjustments. After the idle delay, one point expires each second.
 
 | Class | Primary start / max | Recovery/s | Secondary | Cap | Delay | Gain |
 |---|---|---:|---|---:|---:|---|
-| Warrior | Rage 30 / 93 | 0 | Momentum | 5 | 3s | Weapon hits |
-| Mage | Mana 130 / 130 | 13 | Arcane Charges | 4 | 9s | Paid casts |
+| Warrior | Rage 30 / 93 | 0 | — | — | — | — |
+| Mage | Mana 130 / 130 | 13 | Arcane Charges (Archmage) | 6 | 9s | Paid casts |
 | Rogue | Energy 53 / 53 | 21 | Combo Points | 5 | 6s | Weapon hits |
-| Ranger | Energy 71 / 71 | 17 | Focus | 4 | 7s | Ranged weapon hits |
-| Necromancer | Mana 117 / 117 | 9 | Essence | 6 | 12s | Kills and paid casts, including solo bosses |
-| Paladin | Mana 104 / 104 | 9 | Faith | 5 | 10s | Weapon hits, blocks and effective Healing Aura |
+| Ranger | Energy 71 / 71 | 17 | — | — | — | — |
+| Necromancer | Mana 117 / 117 | 9 | — | — | — | — |
+| Paladin | Mana 104 / 104 | 9 | Faith (Prayer) | 5 | 10s | Weapon hits, blocks and effective Healing Aura |
 
 Rage gains 10 per weapon attack that connects and 8 on taking damage. After
 four seconds outside combat it loses 4/s. Runs start idle. Wisdom and Willpower
@@ -42,11 +43,10 @@ Temporary barriers absorb damage before Energy Shield and health.
 
 ### Primary specialization interactions
 
-- Berserker doubles gains, spends at 14% per stack and recovers Rage. Juggernaut gains on hurt and reduces incoming damage by 15% while ready. Blademaster gains twice on a weapon hit following a manual cast.
-- Elementalist doubles gain on status casts and increases finisher area. Archmage holds six charges, doubles gains on costs of 15+ and spends at 14%. Battlemage unlocks Rage and gains charges on weapon hits.
+- Juggernaut reduces incoming damage by 15% at half Rage or higher.
+- Archmage gains two charges for casts costing at least 15 and deals 14% extra damage per charge. Battlemage still unlocks Rage.
 - Assassin doubles gain on crit and spends at 18%. Trickster gains extra on every third weapon hit and trims other cooldowns on spend. Duelist doubles melee gains and gains on block.
-- Marksman doubles ranged gains. Beastmaster and Trapper build Focus through companion attacks and trap contacts. Focus increases companion or trap damage before spending.
-- Essence finishers apply Shadow decay. Lich gains twice from paid casts. Soulbinder doubles kill gains and benefits from soul attacks. Death Knight gains on melee hits and heals on spending.
+- Beastmaster companions, Trapper pulses and Soulbinder spirits use fixed base powers of 45, 18 and 23. Lich retains decay on paid manual attacks.
 - Faith grants a four-second barrier of six per point spent. Templar doubles this shield, gains on damage and doubles healing gains. Crusader doubles weapon gains and spends at 14%. Inquisitor doubles gains against afflicted targets.
 
 ### Costs and access

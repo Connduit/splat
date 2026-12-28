@@ -73,7 +73,6 @@ public sealed partial class SkillSystem
         _evading = _cry = _guardWindow = _evadeWindow = 0;
         if (Stacks != null) Stacks = new(Stacks.Rule);
         _weaponGate = _hurtGate = _killGate = _wardTime = _decay = 0;
-        _afterCast = false;
         _contacts = 0;
         _player.Barrier = 0;
         _sequence = 0;
@@ -167,9 +166,8 @@ public sealed partial class SkillSystem
     private (SkillEffect,SkillModifiers,int,bool,bool) Resolve(SkillInstance skill, Payment price)
     {
         var def = skill.Definition;
-        bool saving = Stacks != null && Slots.Reserves(Stacks.Rule.Name);
-        int spent = def.Id == "execution" ? (Stacks?.Count ?? 0) : def.RequiredStack != null ? def.SpendStacks :
-            !saving && def.Activation==Activation.Manual && Stacks?.Ready==true ? Stacks.Count : 0;
+        int spent = def.RequiredStack != null ? (Stacks?.Rule.Name == def.RequiredStack ? Stacks.Count : 0) :
+            _classId!="rogue" && def.Activation==Activation.Manual && Stacks?.Ready==true ? Stacks.Count : 0;
         var effect = def.Effect;
         var mod = skill.Modifiers;
         var bonus = RunBonuses.Compatible(def.Tags);
@@ -191,9 +189,8 @@ public sealed partial class SkillSystem
             mod = mod with { Damage=mod.Damage+(_player.Gear[GearStat.Strength]*conversion.StrengthPercent/100)*.01f };
         if (spent > 0)
         {
-            int power = PathId switch { "assassin" => 18, "archmage" or "crusader" or "berserker" => 14, _ => 10 };
-            mod = mod with { Damage=mod.Damage+.01f*spent*(power+PowerOf(Power.Finisher)),
-                Area=mod.Area+(PathId=="elementalist" ? .06f*spent : 0) };
+            int power = PathId switch { "assassin" => 18, "archmage" or "crusader" => 14, _ => 10 };
+            mod = mod with { Damage=mod.Damage+.01f*spent*(power+PowerOf(Power.Finisher)) };
         }
         bool shatter = false, volley = false;
         if (Build is { } build)
@@ -265,7 +262,7 @@ public sealed partial class SkillSystem
         if (def.Target == Targeting.Nearest && !Nearest(origin, range, out target)) return false;
         var damage = Payload(effect.Type, effect.Power, mod) with { Shatter = shatter, Volley = volley };
         if (def == SkillCatalog.Deadeye) damage = damage with { CritChance = 1 };
-        if ((_classId=="necromancer" && spent>0 || PathId == "lich") && def.Cost > 0 && def.Activation == Activation.Manual)
+        if (PathId == "lich" && def.Cost > 0 && def.Activation == Activation.Manual)
             damage = damage with { Decay = true };
         StatusPayload? status = effect.Status == null ? null : Status(effect.Status, mod);
         switch (effect.Kind)

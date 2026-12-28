@@ -114,8 +114,7 @@ public sealed class RunUpgrades
             _body.MaxShield == 0 && (Gear?.Character?.PowerTotal(Power.Block) ?? 0)==0 &&
             (Gear?.Character?.PowerTotal(Power.Evade) ?? 0)==0 && (Gear?.Character?.PowerTotal(Power.Guard) ?? 0)==0) return false;
         if (Gear?.Character is not { } hero) return def.RequiredStack == null && def.Fuel != "Energy";
-        if (def.RequiredStack != null) return def.RequiredStack == ChargeRule.For(hero).Name &&
-            (def.RequiredStack!="Focus" || Gear.Main.Behavior==AttackBehavior.Projectile);
+        if (def.RequiredStack != null) return def.RequiredStack == ChargeRule.For(hero)?.Name;
         var plan = new ResourcePlan(Gear);
         var payment = plan.Resolve(def,Stacks("infuse")>0);
         if (payment.Amount == 0) return true;

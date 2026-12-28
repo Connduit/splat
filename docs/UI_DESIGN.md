@@ -38,8 +38,7 @@ before confirming. K still opens skill assignment.
 ## Combat resource visibility
 
 Mana uses blue, Rage red-orange and Energy gold. Only the native pool occupies
-the right orb. Additional pools appear as small bars above the deck. Diamonds
-show current charges, turning gold when a manual spender is ready. Barriers have
+the right orb. Additional pools appear as small bars above the deck. Only Rogues, primary Archmages and Paladins with Prayer see diamonds. Gold marks the spending threshold. Barriers have
 a separate value. Resource changes and casts request redraw alongside the timed
 cooldown refresh. C explains generation and capacity. K shows native costs,
 conversion, final amounts and automatic reserves. Missing access leaves the

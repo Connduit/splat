@@ -1,0 +1,120 @@
+using System;
+using System.Collections.Generic;
+
+public sealed record Conversion(string Name, string From, string To, int Percent, int Priority,
+    SkillTags Tags, string? Skill = null, DamageType? Element = null, string? Main = null, int StrengthPercent = 0)
+{
+    public bool Fits(SkillDefinition s, Loadout pack) =>
+        From == s.Fuel && To != From && Percent > 0 && (s.Tags & Tags) == Tags &&
+        (Skill == null || Skill == s.Id) && (Element == null || Element == s.Effect.Type) &&
+        (Main == null || pack.Worn(GearSlot.Main)?.Definition.Id == Main);
+}
+
+public readonly record struct Payment(string Fuel, int Amount, int Reserve, Conversion? Via = null)
+{
+    public string Label => Amount == 0 ? "Free" : $"{Amount} {Fuel}";
+    public string Summary(SkillDefinition def) => Amount==0 ? "Cooldown only" :
+        (Amount==def.Cost && Via==null ? Label+" native" : $"{def.Cost} {def.Fuel} → {Label}") + (Via==null ? "" : $"  •  {Via.Name}") +
+        (Reserve>0 ? $"  •  Keep {Reserve}" : "");
+    public string? Failure(ResourcePool? pool) => Amount == 0 ? null :
+        pool == null ? $"No {Fuel}" : pool.Maximum < Amount+Reserve ? $"Need {Amount+Reserve} max {Fuel}" :
+        pool.Current < Amount ? $"Need {Label}" : pool.Current < Amount+Reserve ? $"Reserve {Reserve} {Fuel}" : null;
+}
+
+// Compile once per loadout change. Only the winning rule may replace a native cost.
+public sealed class ResourcePlan
+{
+    public static readonly ResourceRule Magic = new("Mana","MP","26549c",48,48,4);
+    public static readonly ResourceRule Fury = new("Rage","RG","ab4926",50,15,0,8,5,IdleDecay:3);
+    public static readonly ResourceRule Agility = new("Energy","EN","826422",36,36,9);
+    public readonly List<ResourceRule> Extras = new();
+    private readonly List<Conversion> _rules = new();
+    private readonly Loadout _pack;
+    private readonly int _discount;
+
+    public ResourcePlan(Loadout pack)
+    {
+        _pack = pack;
+        if (pack.Character is not {} h) return;
+        _discount = h.PowerTotal(Power.Thrift);
+        if (h.Resource.Name!="Mana" && (h.PowerTotal(Power.MagicPool)>0 || pack.Worn(GearSlot.Amulet)?.Definition.Id=="amulet"))
+            Extras.Add(Magic);
+        if (h.Resource.Name!="Rage" && (h.PowerTotal(Power.FuryPool)>0 || h.PathId=="battlemage")) Extras.Add(Fury);
+        if (h.Resource.Name!="Energy" && h.PowerTotal(Power.EnergyPool)>0) Extras.Add(Agility);
+        if (h.PowerTotal(Power.Infuse)>0)
+            _rules.Add(new("Fury Infusion","Mana","Rage",90,30,SkillTags.Projectile));
+        if (h.ClassId!="rogue" && h.PowerTotal(Power.EnergyPool)>0)
+            _rules.Add(new("Quick Blood","Rage","Energy",110,20,SkillTags.Area,"whirlwind"));
+        _rules.Add(new("Arcane Fury","Mana","Rage",75,50,SkillTags.Damage,Element:DamageType.Fire,Main:"oath",StrengthPercent:50));
+        switch (h.Class.Id)
+        {
+            case "rogue": _rules.Add(new("Flurry","Rage","Energy",80,10,SkillTags.Area,"whirlwind")); break;
+            case "ranger": _rules.Add(new("Fire arrows","Mana","Energy",125,10,SkillTags.Projectile,"fireball")); break;
+            case "paladin": _rules.Add(new("Holy sweep","Rage","Mana",120,10,SkillTags.Area,"whirlwind")); break;
+        }
+    }
+
+    private static readonly Conversion Support = new("Fury support","Mana","Rage",85,40,SkillTags.Projectile);
+    public Payment Resolve(SkillDefinition skill, bool support = false)
+    {
+        if (skill.Cost == 0) return new(skill.Fuel,0,0);
+        Conversion? best = support && Support.Fits(skill,_pack) ? Support : null;
+        foreach (var rule in _rules)
+            if (rule.Fits(skill,_pack) && (best == null || rule.Priority > best.Priority)) best = rule;
+        int cost = Math.Max(1,skill.Cost-_discount);
+        return new(best?.To ?? skill.Fuel,Math.Max(1,(cost*(best?.Percent ?? 100)+99)/100),
+            skill.Activation == Activation.Automatic ? skill.Reserve : 0,best);
+    }
+}
+
+public sealed partial class SkillSystem
+{
+    private ResourcePlan? _plan;
+    private readonly Dictionary<string, ResourcePool> _extra = new();
+    public IReadOnlyDictionary<string,ResourcePool> ExtraPools => _extra;
+    public ResourcePool? Pool(string name) => Rule.Name == name ? Resource : _extra.GetValueOrDefault(name);
+    public Payment PaymentFor(SkillDefinition def) => _plan?.Resolve(def,Build?.Stacks("infuse")>0) ?? new(def.Fuel,def.Cost,def.Reserve);
+
+    public string? Unavailable(SkillDefinition def, Payment price)
+    {
+        if (def.Cost<0 || def.Reserve<0 || def.SpendStacks<0) return "Invalid cost";
+        if (def.RequiredStack != null && (Stacks?.Rule.Name != def.RequiredStack || Stacks.Count < def.SpendStacks))
+            return $"Need {def.SpendStacks} {def.RequiredStack}";
+        if (def.Effect.Kind==EffectKind.Heal && _player.Health==_player.Maximum) return "Full HP";
+        return price.Failure(Pool(price.Fuel));
+    }
+    private float _extraDecay;
+    private void TickExtras(float delta)
+    {
+        if (_plan==null)
+        {
+            Pool("Rage")?.Regenerate(10,delta);
+            return;
+        }
+        foreach (var rule in _plan.Extras)
+        {
+            var pool = _extra[rule.Name];
+            pool.Regenerate(rule.Regen,delta);
+            if (rule.IdleDecay==0 || _combatTime>0 || PowerOf(Power.NoDecay)>0) continue;
+            _extraDecay += rule.IdleDecay*delta;
+            pool.SetCurrent(pool.Current-(int)_extraDecay);
+            _extraDecay -= (int)_extraDecay;
+        }
+    }
+
+    public void RefreshPools()
+    {
+        if (_equipment == null) return;
+        _plan = new(_equipment);
+        foreach (var rule in new[]{ResourcePlan.Magic,ResourcePlan.Fury,ResourcePlan.Agility})
+        {
+            if (!_plan.Extras.Contains(rule)) _extra.Remove(rule.Name);
+            else if (!_extra.ContainsKey(rule.Name))
+            {
+                var pool = new ResourcePool(rule.Capacity);
+                pool.SetCurrent(0);
+                _extra.Add(rule.Name,pool);
+            }
+        }
+    }
+}

@@ -55,8 +55,8 @@ public sealed partial class Hero
     [JsonIgnore] public int Points => Math.Max(PathCredit,Level < Class.PrimaryLevel ? 0 :
         1 + (Level-Class.PrimaryLevel)/PathInterval) + ExtraPoints - Spent(TreeKind.Path);
     [JsonIgnore] public int Price => Level < PaidLevel ? 0 : 2;
-    public int SkillCost(SkillDefinition skill) => skill.Cost==0 ? 0 : Math.Max(1,skill.Cost-
-        Active.Sum(n=>n.Effects.Where(e=>e.Type==Power.Thrift).Sum(e=>e.Amount)*Rank(n.Id)));
+    public int PowerTotal(Power type) => Active.Where(n=>n.Kind!=TreeKind.Skill)
+        .Sum(n=>n.Effects.Where(e=>e.Type==type).Sum(e=>e.Amount)*Rank(n.Id));
     public int Rank(string id) => Ranks.GetValueOrDefault(id);
     [JsonIgnore] public IEnumerable<Talent> Active => Ranks.Keys.Select(id => TalentGraph.Nodes[id]);
     public int Spent(TreeKind kind, string? tree = null) => Active.Where(n => n.Kind == kind &&

@@ -17,7 +17,7 @@ public sealed partial class SkillSystem
     public SkillLoadout Slots { get; }
     public const int BaseMana = 100;
     public ResourcePool Resource { get; } = new(BaseMana);
-    public ResourcePool Mana => Resource; // Compatibility for standalone training.
+    public ResourcePool Mana => Pool("Mana") ?? throw new InvalidOperationException("No Mana pool");
     public float RegenPerSecond { get; set; } = 10;
     public bool Defeated => _player.Dead;
     public bool Training { get; set; } = true;
@@ -37,6 +37,7 @@ public sealed partial class SkillSystem
         _combat = combat;
         _player = player;
         Slots = slots ?? new();
+        _extra["Rage"] = new(50); // Standalone training kit.
         Statuses = new(enemies, combat, Triggers);
         combat.Afflicted += Statuses.Apply;
         combat.HitResolved += OnHit;
@@ -60,6 +61,22 @@ public sealed partial class SkillSystem
     public void Clear()
     {
         Statuses.Clear();
+        if (Stacks != null) Stacks = new(Stacks.Rule);
+        _weaponGate = _hurtGate = _killGate = _wardTime = _decay = 0;
+        _afterCast = _dodging = false;
+        _player.Barrier = 0;
+        _sequence = 0;
+        _extraDecay = 0;
+        if (_plan!=null)
+        {
+            Resource.Reset(Resource.Maximum);
+            if (Rule.Start!=Rule.Capacity) Resource.SetCurrent(Rule.Start);
+            foreach (var rule in _plan.Extras)
+            {
+                _extra[rule.Name].Reset(rule.Capacity);
+                _extra[rule.Name].SetCurrent(rule.Start);
+            }
+        }
         _fields.Clear();
         _trapTime = _combatTime = _barrier = _petTimer = 0;
         _empowered = false;
@@ -133,7 +150,11 @@ public sealed partial class SkillSystem
         if (_player.Dead || slot < 0 || slot >= Slots.Count || Slots[slot] is not { } skill ||
             skill.Remaining > .00001f) return false;
         var def = skill.Definition;
-        if (!Resource.CanSpend(Cost(def))) return false;
+        var price = PaymentFor(def);
+        var wallet = Pool(price.Fuel);
+        if (Unavailable(def,price)!=null) return false;
+        int spent = def.RequiredStack != null ? def.SpendStacks :
+            def.Activation==Activation.Manual && Stacks?.Ready==true ? Stacks.Count : 0;
         var effect = def.Effect;
         var mod = skill.Modifiers;
         var bonus = RunBonuses.Compatible(def.Tags);
@@ -150,6 +171,14 @@ public sealed partial class SkillSystem
             StatusDuration = mod.StatusDuration + bonus.StatusDuration
         };
         ModifyCast(def, ref effect, ref mod);
+        if (price.Via is { StrengthPercent: >0 } conversion)
+            mod = mod with { Damage=mod.Damage+(_player.Gear[GearStat.Strength]*conversion.StrengthPercent/100)*.01f };
+        if (spent > 0)
+        {
+            int power = PathId switch { "assassin" => 18, "archmage" or "crusader" or "berserker" => 14, _ => 10 };
+            mod = mod with { Damage=mod.Damage+.01f*spent*(power+PowerOf(Power.Finisher)),
+                Area=mod.Area+(PathId=="elementalist" ? .06f*spent : 0) };
+        }
         if (Build is { } build)
         {
             foreach (var rule in build.Links)
@@ -168,7 +197,7 @@ public sealed partial class SkillSystem
         Enemy target = default;
         if (def.Target == Targeting.Nearest && !Nearest(origin, range, out target)) return false;
         var damage = Payload(effect.Type, effect.Power, mod);
-        if (PathId == "lich" && def.Cost > 0 && def.Activation == Activation.Manual)
+        if ((_classId=="necromancer" && spent>0 || PathId == "lich") && def.Cost > 0 && def.Activation == Activation.Manual)
             damage = damage with { Decay = true };
         StatusPayload? status = effect.Status == null ? null : Status(effect.Status, mod);
         switch (effect.Kind)
@@ -176,7 +205,7 @@ public sealed partial class SkillSystem
             case EffectKind.Heal:
                 if (_player.Health == _player.Maximum || effect.Power <= 0) return false;
                 _player.Heal(effect.Power);
-                Resource.Recover(Rule.OnHeal);
+
                 _player.Recharge(SkillPower(def.Id,Power.Blessing));
                 if (PathId == "templar") _player.Recharge(25);
                 Ring?.Invoke(origin, 48, Colors.SpringGreen);
@@ -209,9 +238,10 @@ public sealed partial class SkillSystem
 
         skill.Waiting = false;
         if (def.Activation == Activation.Manual) _empowered = false;
-        Resource.Spend(Cost(def));
+        if (price.Amount > 0) wallet!.Spend(price.Amount);
+        ChargeCast(def,price.Amount,spent);
         if (def.Cost > 0) _rushTime = 3;
-        Resource.Recover(SkillPower(def.Id,Power.Refund));
+        if (price.Amount > 0) wallet!.Recover(Math.Min(price.Amount-1,SkillPower(def.Id,Power.Refund)));
         skill.LastCooldown = skill.Remaining = def.Cooldown * (1 - mod.CooldownReduction);
         LastCast = def.Name;
         Cast?.Invoke();

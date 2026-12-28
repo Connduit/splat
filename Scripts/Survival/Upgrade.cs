@@ -16,6 +16,7 @@ public sealed record Upgrade(string Id, string Name, string Description, Upgrade
     {
         var items = new List<Upgrade>
         {
+            new("infuse","Fury support","Mana projectiles use Rage at 85% cost this run",UpgradeCategory.Skill,1,1,Quality.Rare,SkillTags.Projectile),
             new("vigor", "Vigor", "+6 Vitality for this run", UpgradeCategory.Stat, 6),
             new("ward", "Ember ward", "+45 energy shield capacity and charge", UpgradeCategory.Stat, 45, 3, Quality.Rare),
             new("life", "Iron heart", "+50 maximum HP and heal 50", UpgradeCategory.Stat, 50),
@@ -101,6 +102,9 @@ public sealed class RunUpgrades
 
     public bool Eligible(Upgrade item)
     {
+        if (item.Id=="infuse" && (Gear?.Character is not {} hero ||
+            hero.Resource.Name!="Rage" && !new ResourcePlan(Gear).Extras.Contains(ResourcePlan.Fury) ||
+            Gear.Worn(GearSlot.Main)?.Definition.Id=="oath")) return false;
         if (item.Id == "vigor" && Gear?.Character == null) return false;
         if (Stacks(item) >= item.Limit ||
             item.Prerequisite != null && !_stacks.ContainsKey(item.Prerequisite) ||
@@ -143,6 +147,7 @@ public sealed class RunUpgrades
         Stat Increase(Stat stat) => stat with { Added = stat.Added + value };
         switch (item.Id)
         {
+            case "infuse": break;
             case "vigor": Gear!.Boost(new(GearStat.Vitality, (int)value)); break;
             case "ward": _body.AddWard((int)value); break;
             case "life":

@@ -46,6 +46,16 @@ public sealed class ProfileStore(string directory)
             if (File.Exists(Path))
             {
                 if (!recover && Read()?.Id != profile.Id) throw new IOException("Existing save changed or unreadable");
+                if (!recover)
+                {
+                    using var old = JsonDocument.Parse(File.ReadAllBytes(Path));
+                    int version = old.RootElement.GetProperty("Version").GetInt32();
+                    if (version < Profile.Version)
+                    {
+                        string archive = Path + $".v{version}-{profile.Id}.bak";
+                        if (!File.Exists(archive)) File.Copy(Path,archive);
+                    }
+                }
                 File.Replace(temp, Path, recover ? Path + ".invalid-" + Guid.NewGuid() : Backup);
             }
             else File.Move(temp, Path);

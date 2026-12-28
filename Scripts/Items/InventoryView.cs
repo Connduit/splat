@@ -232,7 +232,7 @@ public partial class InventoryView : CanvasLayer
     private void Stats()
     {
         foreach (var (left,width) in new[]{(22,252),(286,290),(588,270),(870,385)})
-            Ui.Surface(_panel,left,132,width,265);
+            Ui.Surface(_panel,left,132,width,231);
         var body = Player.Body;
         var s = body.Stats;
         var a = s.Attributes;
@@ -257,10 +257,13 @@ public partial class InventoryView : CanvasLayer
         Group(40,"Attributes",$"Strength   {a.Strength}\nDexterity   {a.Dexterity}\nIntelligence   {a.Intelligence}\nVitality   {a.Vitality}\nWisdom   {a.Wisdom}\nWillpower   {a.Willpower}\nMovement   {s.MoveSpeed.Value:F0}");
         Group(302,"Offense",$"{w.Name}   {w.MinDamage}–{w.MaxDamage}\nAttacks   {w.Rate*s.AttackSpeed.Value*(1+(Arena?.Skills.SpeedBonus ?? 0)):F2}/s\nCritical   {Math.Clamp(s.CritChance.Value,0,1):P0} ×{s.CritMultiplier.Value:F2}\nPhysical   +{g[GearStat.PhysicalDamage]}%\nElemental   +{g[GearStat.ElementalDamage]}%\nArea damage   +{g[GearStat.AreaDamage]}%");
         Group(608,"Defense",$"Armor   {s.Armor.Value}\nPhysical   {s.Physical.Value:P0}\nFire   {s.Fire.Value:P0}\nCold   {s.Cold.Value:P0}\nLightning   {s.Lightning.Value:P0}\nPoison   {s.Poison.Value:P0}\nHealing   {Arena?.Run?.Upgrades.Regen ?? 0}/s");
-        Group(890,"Resources & casting",$"Health   {body.Health}/{body.Maximum}\nEnergy shield   {body.Shield}/{body.MaxShield}\n{rule?.Name}   {Arena?.Skills.Resource.Current ?? (rule?.Start == rule?.Capacity ? mana : rule?.Start)}/{mana}\nRecovery   {(rule?.Regen ?? 10)+g[GearStat.ManaRegen]}/s\nInstant casts   •   Standard costs\nCooldown reduction   {Math.Min(.9f,g.Percent(GearStat.Cooldown)+(Arena?.Run?.Upgrades.Bonuses.CooldownReduction ?? 0)):P0}\nSkill damage   +{Arena?.Run?.Upgrades.Bonuses.Damage ?? 0:P0}");
+        Group(890,"Resources & casting",$"Health   {body.Health}/{body.Maximum}\nEnergy shield   {body.Shield}/{body.MaxShield}\n{rule?.Name}   {Arena?.Skills.Resource.Current ?? (rule?.Start == rule?.Capacity ? mana : rule?.Start)}/{mana}\nRecovery   {(rule?.Regen ?? 10)+g[GearStat.ManaRegen]}/s\nBarrier   {body.Barrier}\nCooldown reduction   {Math.Min(.9f,g.Percent(GearStat.Cooldown)+(Arena?.Run?.Upgrades.Bonuses.CooldownReduction ?? 0)):P0}\nSkill damage   +{Arena?.Run?.Upgrades.Bonuses.Damage ?? 0:P0}");
         Button(40,408,305,_advanced ? "Hide gear and attribute bonuses" : "Show gear and attribute bonuses",()=>_advanced=!_advanced);
         if (hero != null)
         {
+            var charge = ChargeRule.For(hero);
+            string extras = string.Join("   ",new ResourcePlan(Gear).Extras.Select(r=>$"{r.Name} {r.Capacity} "+(r.OnWeapon>0 ? $"+{r.OnWeapon} hit / +{r.OnHurt} hurt" : $"+{r.Regen}/s")));
+            Text(40,373,$"{charge.Name}   {Arena?.Skills.Stacks?.Count ?? 0}/{charge.Maximum}   •   {charge.Gain}   •   {charge.Lifetime}s decay delay   •   Spend 3+ on manual casts      {extras}",15,Colors.LightSteelBlue);
             Text(365,412,$"{hero.Class.Name}   •   {hero.Path?.Name ?? "No primary"}   /   {hero.Secondary?.Name ?? "No secondary"}     {hero.Resource.Sources}",15,Colors.Wheat);
             Text(40,467,$"{(hero.Legacy ? "Legacy Wayfarer" : hero.Class.Innate.ToString())}     {hero.Path?.Innate}    {hero.Path?.Effect}",16);
         }

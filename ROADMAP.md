@@ -322,3 +322,25 @@ Mixed headless simulation averaged 0.71, 1.28 and 2.27 ms at 200, 500 and
 1,000 enemies respectively. Fixed-step results exclude rendered frame cost.
 Next compare matched-seed builds at the two path unlocks and cap, including
 the migrated point floor. See [talent system](docs/TALENT_SYSTEM.md).
+
+## Combat resource refinement after 9.4
+
+Implemented three native primary pools, six secondary mechanics, additional
+pool unlocks, cost conversions, automatic reserves, HUD indicators and v5 saves.
+The graph now contains 622 nodes. The earlier six-resource playtest notes are
+historical. Current values and path interactions live in docs/CLASSES.md.
+
+Godot 4.5.1 .NET on Linux, debug build. All eight regression scenes passed.
+ProfileTest exercised native mapping, charge gain and spending, expiration,
+secondary gating, Mana access and removal, reserves, conversion priority,
+all 18 existing path checks and a synthetic v4 file with byte-for-byte archive
+verification. Scripted 960×540 creation, K, C and Survival were rendered and
+the Warrior screens inspected. No hands-on campaign playthrough.
+
+Final fixed-step mixed headless samples averaged 0.68, 3.00 and 5.10 ms for
+200, 500 and 1,000 foes. The preceding run averaged 1.58, 2.42 and 4.29 ms.
+The mixed fixture uses training pools. These timings vary with host load and
+do not measure GPU time or isolate class overhead. Next compare matched
+class runs against a boss, especially Necromancer generation, Warrior idle
+recovery and automatic Mana starvation. Check the 1,000-foe timing against
+the earlier 2.27 ms sample on an idle machine.

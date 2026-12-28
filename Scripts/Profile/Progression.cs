@@ -130,6 +130,8 @@ public sealed partial class Hero
             yield return Class.Innate;
         }
         if (Path != null) yield return Path.Innate;
+        if (Resource.Name=="Mana" && PowerTotal(Power.MagicPool)>0) yield return new(Mana,16);
+        if (Resource.Name=="Energy" && PowerTotal(Power.EnergyPool)>0) yield return new(Mana,8);
         foreach (var node in Active)
             foreach (var stat in node.Stats)
                 yield return stat with { Value = stat.Value * Rank(node.Id) };

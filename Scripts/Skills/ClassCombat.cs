@@ -29,7 +29,12 @@ public sealed partial class SkillSystem
     {
         if (equipment.Character is not { } hero) return;
         _equipment = equipment;
+        _classId = hero.Class.Id;
+        Stacks = new(ChargeRule.For(hero));
         Rule = hero.Resource;
+        _extra.Clear();
+        RefreshPools();
+        foreach (var rule in _plan!.Extras) _extra[rule.Name].SetCurrent(rule.Start);
         _path = hero.Path;
         ConfigureTalents(hero);
         _souls = new float[3+PowerOf(Power.Pack)];
@@ -85,11 +90,11 @@ public sealed partial class SkillSystem
         return damage;
     }
 
-    internal void WeaponHit(WeaponContact contact)
+    internal void WeaponHit(WeaponContact contact, bool critical, long target)
     {
         if (contact.Paid) return;
         contact.Paid = true;
-        Resource.Recover(Rule.OnWeapon+PowerOf(Power.StrikeGain));
+        OnContact(critical,PathId=="inquisitor" && Statuses.Has(target));
         _player.Heal(PowerOf(Power.Leech));
         _chainTime = 2;
         _momentum = Math.Min(4,_momentum+1);
@@ -100,10 +105,16 @@ public sealed partial class SkillSystem
     private void ResourceHit(Hit hit)
     {
         if (_equipment == null || _player.Dead) return;
-        _combatTime = 4;
+        _combatTime = Rule.DecayDelay;
         if (hit.Target == _player.Id)
         {
-            Resource.Recover(Rule.OnHurt+PowerOf(Power.HurtGain));
+            if (_hurtGate <= 0)
+            {
+                Resource.Recover(Rule.OnHurt+PowerOf(Power.HurtGain));
+                if (Rule.Name!="Rage") Pool("Rage")?.Recover(ResourcePlan.Fury.OnHurt);
+                _hurtGate = Rule.GainInterval;
+            }
+            if (PathId is "juggernaut" or "templar") Stacks!.Gain();
             _riposteTime = 2;
             if (PathId == "juggernaut" && _barrier <= 0)
             {
@@ -113,7 +124,8 @@ public sealed partial class SkillSystem
         }
         else if (hit.Killed && hit.Source == _player.Id)
         {
-            Resource.Recover(Rule.OnKill+PowerOf(Power.KillGain));
+            if (_classId=="necromancer") Stacks!.Gain(PathId=="soulbinder"?2:1);
+            if (_killGate<=0) { Resource.Recover(Rule.OnKill+PowerOf(Power.KillGain)); _killGate=.2f; }
             _player.Heal(PowerOf(Power.KillHeal));
             if (PathId == "soulbinder")
             {
@@ -130,9 +142,11 @@ public sealed partial class SkillSystem
         if (active && !_dodging)
         {
             Resource.Recover(PowerOf(Power.DodgeGain));
-            _player.Recharge(PowerOf(Power.Guard));
+            int guard = PowerOf(Power.Guard);
+            _player.Recharge(guard);
+            if (guard>0 && guard>=_player.Barrier) { _player.Barrier=guard; _wardTime=4; }
             if (PowerOf(Power.DodgeTime)>0) Slots.Tick(.01f*PowerOf(Power.DodgeTime));
-            if (PathId == "trickster") { Resource.Recover(20); Slots.Tick(1); }
+            if (PathId == "trickster") { Stacks!.Gain(); Resource.Recover(20); Slots.Tick(1); }
             if (PathId == "trapper") { _trap = origin; _trapTime = 4+PowerOf(Power.Snare); _trapPulse = 0; }
         }
         _dodging = active;
@@ -141,6 +155,12 @@ public sealed partial class SkillSystem
     private void ClassStep(Vector2 origin, float delta)
     {
         _combatTime -= delta;
+        TickExtras(delta);
+        Stacks?.Tick(delta);
+        _weaponGate -= delta;
+        _hurtGate -= delta;
+        _killGate -= delta;
+        if ((_wardTime -= delta)<=0) _player.Barrier=0;
         if ((_chainTime -= delta) <= 0) _momentum = 0;
         _rushTime -= delta;
         _riposteTime -= delta;
@@ -162,7 +182,8 @@ public sealed partial class SkillSystem
             if ((_trapPulse -= delta) <= 0)
             {
                 _trapPulse = .75f;
-                _combat.Area(_trap,110,Vector2.Right,Mathf.Pi,_player.Attack(DamageType.Cold,12+12*PowerOf(Power.Trap)/100),Status(StatusDefinition.Chill,default));
+                if (_combat.Area(_trap,110,Vector2.Right,Mathf.Pi,_player.Attack(DamageType.Cold,
+                    12+12*PowerOf(Power.Trap)/100+2*Stacks!.Count),Status(StatusDefinition.Chill,default))) Stacks.Gain();
                 Ring?.Invoke(_trap,110,Colors.LightBlue);
             }
         }
@@ -179,10 +200,11 @@ public sealed partial class SkillSystem
         for (int i = 0; i < count && !target.Body.Dead; i++)
         {
             Arc?.Invoke(Companion(i),target.Position);
-            var payload = PathId == "beastmaster" ? _player.Attack(DamageType.Physical,36) : _player.Attack(DamageType.Shadow,17);
+            var payload = PathId == "beastmaster" ? _player.Attack(DamageType.Physical,36+Stacks!.Count*3) : _player.Attack(DamageType.Shadow,17+Stacks!.Count*2);
             payload = payload with { Amount = payload.Amount with
                 { Factor = payload.Amount.Factor*(1+.01f*PowerOf(Power.Pet)-.25f*PowerOf(Power.Pack)) } };
             _combat.Strike(target,payload,Vector2.Zero);
+            if (i==0) Stacks!.Gain();
         }
     }
 

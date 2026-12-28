@@ -15,6 +15,7 @@ public partial class ProfileTest : Node
         try
         {
             Run();
+            Resources();
             TalentChecks();
             BranchChecks();
             Classes();
@@ -130,6 +131,94 @@ public partial class ProfileTest : Node
         GD.Print("PASS all branch routes, limited secondary, v3 credits and talent synergies");
     }
 
+    private static void Resources()
+    {
+        foreach (var c in Calling.All)
+        {
+            var account = new Profile("Pools",calling:c);
+            var pack = account.Pack;
+            var h = account.Hero;
+            account.Grant(int.MaxValue);
+            var bounds = new CryptBounds(10);
+            var sim = new EnemySimulation(10,bounds);
+            var body = new Combatant(0,new(300,240,4,1,0,2,25));
+            var combat = new CombatSystem(sim,bounds,body);
+            var slots = h.CreateSlots();
+            var skills = new SkillSystem(sim,combat,body,slots) { Automatic=false };
+            skills.Configure(pack);
+            pack.Changed += g => { body.SetGear(g); skills.RefreshPools(); };
+            var origin = Vector2.Zero;
+            bool Cast(int slot) => skills.TryCast(slot,origin,Vector2.Right);
+            void Tick(float dt) => skills.Step(origin,Vector2.Right,0,dt);
+            var stacks = skills.Stacks!;
+            string native = c.Id switch { "warrior"=>"Rage", "rogue" or "ranger"=>"Energy", _=>"Mana" };
+            Check(skills.Rule.Name==native && skills.ExtraPools.Count==0,"native "+c.Id);
+            Check(Profile.Restore(account.Capture() with { Version=4 }).Hero.Resource.Name==native,"v4 mapping");
+            Check(sim.TrySpawn(new("test",0,50000),new(70,0),origin),"charge target");
+            for (int i=0;i<3;i++)
+            {
+                if (c.Id is "mage" or "necromancer") Check(Cast(0),"boss cast");
+                else combat.Strike(sim.Active[0],skills.Attack(origin,new(0,DamageType.Physical,1,0,1)),Vector2.Right);
+                Tick(1);
+            }
+            Check(stacks.Ready,"charge "+c.Id);
+            for (int i=0;i<10;i++) { stacks.Gain(20); stacks.Tick(1); }
+            Check(stacks.Count==stacks.Rule.Maximum && Cast(0) && stacks.Count==0,"finisher "+c.Id);
+            if (c.Id=="paladin") Check(body.Barrier>0,"Faith barrier");
+            stacks.Gain();
+            stacks.Tick(20);
+            Check(stacks.Count==0,"decay");
+            skills.Clear();
+            Check(skills.Stacks!.Count==0 && body.Barrier==0,"reset");
+            if (native=="Mana")
+            {
+                skills.Resource.SetCurrent(27);
+                slots.Equip(4,SkillCatalog.Nova);
+                Check(!Cast(4) && slots[4]!.Remaining==0 && skills.Resource.Current==27,"reserve");
+                skills.Resource.SetCurrent(28);
+                Check(Cast(4) && skills.Resource.Current==16,"paid auto");
+                continue;
+            }
+            if (c.Id!="warrior") continue;
+            slots.Equip(2,SkillCatalog.Whirlwind with { Id="test-combo", RequiredStack="Momentum", SpendStacks=2 });
+            int initial = skills.Resource.Current;
+            Check(!Cast(2) && slots[2]!.Remaining==0 && skills.Resource.Current==initial,"missing secondary");
+            skills.Stacks!.Gain(2);
+            skills.Stacks.Gain(2);
+            Check(skills.Stacks.Count==2 && Cast(2) && skills.Stacks.Count==0,"generation limit and exact spend");
+            slots.Equip(1,SkillCatalog.Fireball);
+            skills.Resource.SetCurrent(50);
+            Check(!Cast(1) && slots[1]!.Remaining==0 && skills.Resource.Current==50,"no implicit conversion");
+            void Wear(string id,GearSlot slot)
+            {
+                int index = pack.Free;
+                Check(pack.Add(ItemGenerator.Fixed(ItemCatalog.Items.Single(d=>d.Id==id))) && pack.Equip(index,slot),id);
+            }
+            Wear("amulet",GearSlot.Amulet);
+            Tick(4);
+            Check(Cast(1) && skills.Pool("Mana")!.Current==0,"item mana");
+            slots.Tick(1);
+            Check(pack.Unequip(GearSlot.Amulet) && !Cast(1) && skills.Pool("Mana")==null,"remove mana");
+            Check(h.Train("spark") && h.Train("arcane-initiation"),"mana unlock");
+            skills.RefreshPools();
+            Tick(4);
+            Check(Cast(1),"talent mana");
+            slots.Tick(1);
+            Check(h.RefundTalents(pack,["arcane-initiation"]),"refund mana");
+            skills.RefreshPools();
+            Check(!Cast(1) && h.Unlocked.Contains("fireball"),"disable only");
+            Check(h.Train("edge") && h.Train("open-fury") && h.Train("fury-infusion"),"conversion talent");
+            skills.RefreshPools();
+            Check(skills.Cost(SkillCatalog.Fireball)==15,"infusion rounding");
+            skills.Build = new RunUpgrades(1,body,slots,new ExperienceDrops()) { Gear=pack };
+            Check(skills.Build.Apply(Upgrade.Pool.Single(u=>u.Id=="infuse")) && skills.Cost(SkillCatalog.Fireball)==14,"support");
+            Wear("oath",GearSlot.Main);
+            skills.Resource.SetCurrent(30);
+            Check(skills.Cost(SkillCatalog.Fireball)==12 && Cast(1) && skills.Resource.Current==18,"oath wins once");
+        }
+        GD.Print("PASS native pools, charges, reserve, unlock, removal, conversion priority and v4 mapping");
+    }
+
     private static void TalentChecks()
     {
         var profile = new Profile("Atlas",calling:Calling.Find("warrior"));
@@ -146,7 +235,7 @@ public partial class ProfileTest : Node
                 Check(h.Train($"berserker.{branch}.{i}") == !(branch=="Rampage" && i==6),"keystone exclusion");
         Check(h.Points==2,"compatible keystones");
         for (int i=1;i<=3;i++) Check(h.Train("fireball.Burning."+i),"mastery");
-        Check(h.Assign(1,"fireball"),"equip");
+        Check(h.Train("spark") && h.Train("arcane-initiation") && h.Assign(1,"fireball"),"equip");
         var bounds=new CryptBounds(10);
         var sim=new EnemySimulation(10,bounds);
         var body=new Combatant(0,new(300,240,4,1,0,2,25));
@@ -181,7 +270,7 @@ public partial class ProfileTest : Node
         Check(sim.TrySpawn(new("test",0,5000),new(70,0),origin),"target");
         var target = sim.Active[0];
         int before = skills.Resource.Current;
-        Check(skills.TryCast(0,origin,aim) && skills.Resource.Current == before-slots[0]!.Definition.Cost,"class cost");
+        Check(skills.TryCast(0,origin,aim) && skills.Resource.Current == before-skills.PaymentFor(slots[0]!.Definition).Amount,"class cost");
         var hit = new Damage(0,DamageType.Physical,10,0,2);
         var weapon = skills.Attack(origin,hit);
         skills.Resource.SetCurrent(0);
@@ -229,13 +318,14 @@ public partial class ProfileTest : Node
             case "soulbinder":
                 combat.Strike(target,hit with { Amount = 10000 },aim);
                 skills.Step(origin,aim,0,.02f);
-                Check(skills.Companions == 1 && skills.Resource.Current == 7,"bound soul"); break;
+                Check(skills.Companions == 1 && skills.Stacks!.Count >= 1,"bound soul"); break;
             case "death-knight":
                 body.Receive(new(1,DamageType.Fire,10,0,1),1);
                 combat.Strike(target,skills.Attack(origin,hit),aim);
                 Check(body.Health == body.Maximum-5,"drain"); break;
             case "templar":
                 body.Receive(new(1,DamageType.Fire,100,0,1),1);
+                skills.Resource.SetCurrent(26);
                 Check(skills.TryCast(4,origin,aim) && body.Shield == 25 && skills.Resource.Current == 16,"healing shield"); break;
             case "crusader":
                 skills.Attack(origin,hit);
@@ -254,6 +344,10 @@ public partial class ProfileTest : Node
         var store = new ProfileStore(Path.Combine(Path.GetTempPath(), $"splat-{Guid.NewGuid()}"));
         var account = new Profile("Tester", 2);
         Check(store.Save(account, true) && !store.Save(new("Other"), true), "never overwrite");
+        string v4 = File.ReadAllText(store.Path).Replace("\"Version\": 5","\"Version\": 4");
+        File.WriteAllText(store.Path,v4);
+        Check(store.Read() is {} migrated && store.Save(migrated) &&
+            File.ReadAllText(store.Path+$".v4-{account.Id}.bak")==v4,"v4 archive");
         account.Grant(500);
         var hero = account.Hero;
         Check(hero.Level == 4 && hero.Experience == 80 && hero.AttributePoints == 9 &&

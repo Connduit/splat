@@ -149,9 +149,18 @@ public partial class GameShell
         bool fits = _selected >= 0 && (_selected < h.Manual) == (pick.Activation == Activation.Manual);
         Text(731,113,pick.Name,25,Ui.Brass);
         Text(731,158,pick.Description);
-        Text(731,201,$"Rank 1   •   {pick.Activation}   •   {h.SkillCost(pick)} {h.Resource.Name}   •   {pick.Cooldown:0.##}s base",16);
+        var plan = new ResourcePlan(Account.Pack);
+        var payment = plan.Resolve(pick);
+        int max = h.Resource.Name==payment.Fuel ? h.Resource.Capacity+Account.Pack.Bonuses()[GearStat.Mana] :
+            plan.Extras.Find(r=>r.Name==payment.Fuel)?.Capacity ?? 0;
+        string stateText = !known ? "Locked" : max==0 && payment.Amount>0 ? $"No {payment.Fuel} pool" :
+            max<payment.Amount+payment.Reserve ? "Capacity too low" : "Available";
+        Text(731,191,payment.Summary(pick),15);
+        Text(731,214,$"{stateText}    •    {pick.Cooldown:0.##}s base    •    {pick.Activation}",14,Ui.Brass);
         Text(731,235,$"{(pick.Effect.Kind == EffectKind.Heal ? "Heal" : pick.Effect.Type)}   /   {pick.Tags}",15,Ui.Muted);
-        Text(731,270,h.Favored == pick.Id ? "Favorite   •   −10% cooldown" : "Standard cooldown",16,Ui.Jade);
+        Text(731,257,h.Favored == pick.Id ? "Favorite   •   −10% cooldown" : "Standard cooldown",16,Ui.Jade);
+        if (pick.Activation==Activation.Manual)
+            Text(731,281,$"At 3+ {ChargeRule.For(h).Name}, manual casts spend all for bonus damage.",13);
         Text(731,313,"Run synergies",18,Ui.Brass);
         int y = 348;
         foreach (var link in Synergy.All.Append(Synergy.Signature(h.Class)).Where(s=>s.Skills.Contains(pick)))

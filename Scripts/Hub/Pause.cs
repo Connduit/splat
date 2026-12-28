@@ -71,7 +71,11 @@ public partial class GameShell
             string source = System.Array.IndexOf(hero.Skills,skill.Id) < 0 ? "Run only" : "Equipped";
             Text(x+18,y+12,$"{key}    {skill.Name}    •    {source}    •    Rank {instance.Rank}",18,manual ? Ui.Brass : Ui.Jade);
             Text(x+18,y+47,skill.Description,16);
-            Text(x+18,y+79,$"{skills.Cost(skill)} {skills.Rule.Name}    •    {instance.Remaining:F1}s remaining    •    {skill.Tags}",14,Ui.Muted);
+            var price = skills.PaymentFor(skill);
+            string state = instance.Remaining>0 ? $"{instance.Remaining:F1}s remaining" :
+                skills.Unavailable(skill,price) ?? (instance.Waiting ? "Waiting for target" : "Ready");
+            Text(x+18,y+72,price.Summary(skill),14,Ui.Muted);
+            Text(x+18,y+92,$"{state}    •    {skill.Cooldown:0.##}s base    •    {skill.Tags}",13,Ui.Jade);
         }
         Text(52,646,"Change permanent skills in Haven. Tab during combat shows synergies.",16);
     }

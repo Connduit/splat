@@ -34,7 +34,7 @@ ten gold when clearing the choices. Attribute refunds remain separate.
 
 ## Branch → keystone index
 
-The shared graph has 60 nodes including nine legacy passives and three side options.
+The shared graph has 64 nodes including nine legacy passives and seven side options.
 
 Steel → Heavy Hand · Mystic → Arcane Covenant · Ballistics → Throughshot · Bastion → Stoneheart · Well → Deep Well · Wayfarer → Quickstep
 
@@ -115,3 +115,15 @@ paid refund. Debug builds support Ctrl+P in Haven for grants and inspection.
 Use a separate --playtest profile. Current layouts reuse templates and existing art.
 Dedicated portraits, independent summon AI, decoys and a full freeze/shatter
 interaction remain future work. Branch names alone do not confer extra mechanics.
+
+## Cross-class investment
+
+- Spark → Arcane Initiation grants 48 Mana with 4/s or +16 native Mana. Sun Stone also unlocks the same additional Mana pool. Two sources still give one pool.
+- Edge → Inner Rage grants 50 Rage, starting at 15, with 8 on weapon contact and 5 on hurt. Warrior gains 2 more Rage on weapon contact. Continue to Fury Infusion to convert Mana projectiles to Rage at 90% cost.
+- Heart → Quick Blood grants 36 Energy with 9/s or +8 native Energy. Whirlwind uses Energy at 110%. Rogue retains Flurry at 80%.
+- Each class tree adds secondary capacity, duration and generation rate at tier five. Each specialization's third branch adds damage per charge spent at tier five. Shelter also grants a four-second barrier on dodge.
+- Efficiency applies before conversion. Refunds return at most the paid cost minus one. Chain Lightning's former refund node now reduces cooldown because the skill is free.
+- Fury support is a temporary run upgrade converting Mana projectiles at 85% Rage cost. Spellbreaker's Oath is a level 8 main-hand sword with Arcane Fury. Fire spells cost 75% in Rage and gain 1% damage per two Strength. The sword uses normal item qualities and drops. Equip it with a Rage source.
+- Only the highest priority conversion applies. The sword beats support, followed by Fury Infusion, Quick Blood and starter conversions. Round up once. Unavailable destinations block casting.
+
+These values are provisional. The existing point budgets and path restrictions still apply.

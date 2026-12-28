@@ -85,23 +85,26 @@ public sealed partial class CombatSystem(EnemySimulation enemies, CryptBounds bo
         }
     }
 
-    internal void Area(Vector2 origin, float radius, Vector2 aim, float halfArc, Damage payload, StatusPayload? status = null)
+    internal bool Area(Vector2 origin, float radius, Vector2 aim, float halfArc, Damage payload, StatusPayload? status = null)
     {
+        bool connected = false;
         enemies.QueryRadius(origin, radius, _near);
         foreach (long id in _near)
         {
             if (!enemies.TryGet(id, out var enemy)) continue;
             var offset = enemy.Position - origin;
             if (Mathf.Abs(aim.AngleTo(offset)) > halfArc || bounds.Trace(origin, enemy.Position) < 1) continue;
+            connected = true;
             Strike(enemy, payload, offset.Normalized(), status);
         }
+        return connected;
     }
 
     internal void Strike(Enemy enemy, Damage payload, Vector2 direction, StatusPayload? status = null)
     {
         if (Specialist != null) payload = Specialist.Against(enemy, payload);
         if (enemy.Body.Receive(payload, Random.Shared.NextSingle()) is not Hit hit) return;
-        if (hit.Amount > 0 && payload.Contact != null) Specialist?.WeaponHit(payload.Contact);
+        if (hit.Amount > 0 && payload.Contact != null) Specialist?.WeaponHit(payload.Contact,hit.Critical,enemy.Id);
         Dealt += hit.Amount;
         if (hit.Killed) _dead.Add(enemy.Id);
         else if (hit.Amount > 0) enemies.KnockBack(enemy.Id, direction * 190);

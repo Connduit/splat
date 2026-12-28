@@ -122,7 +122,7 @@ public static partial class TalentGraph
         ["lightning"] = [
             "Conduction Leap Fork Stormfront/Fork+Leap+Delay",
             "Voltage Potency Recast Thunderhead/Potency+Potency+Delay",
-            "Static Recast Thrift Cold_Current/Winter"],
+            "Static Recast Static_Recovery/Recast Cold_Current/Winter"],
         ["orbit"] = [
             "Blades Satellite Swiftness Serrated_Ring/Satellite+Pulse+Narrow",
             "Orbit Expand Lasting Outer_Rim/Expand+Swiftness+Delay",

@@ -12,7 +12,7 @@ public sealed record SkillEffect(EffectKind Kind, int Power, DamageType Type = D
 
 public sealed record SkillDefinition(string Id, string Name, string Description, Activation Activation,
     Targeting Target, float Cooldown, int Cost, float Range, SkillTags Tags, SkillEffect Effect,
-    string Icon = "res://icon.svg");
+    string Icon = "res://icon.svg", string Fuel = "Mana", int Reserve = 0, string? RequiredStack = null, int SpendStacks = 0);
 
 public readonly record struct SkillModifiers(float Damage = 0, float CooldownReduction = 0,
     float Area = 0, int ExtraShots = 0, int ExtraChains = 0, float Duration = 0, int ExtraBlades = 0, float StatusDuration = 0)
@@ -37,7 +37,7 @@ public static class SkillCatalog
     public static readonly SkillDefinition Whirlwind = new("whirlwind", "Whirlwind", "Sweep repeatedly while moving.",
         Activation.Manual, Targeting.Self, 4, 25, 115,
         SkillTags.Area | SkillTags.Duration | SkillTags.Damage,
-        new(EffectKind.Pulse, 9, Radius: 115, Duration: 1.5f, Interval: .25f));
+        new(EffectKind.Pulse, 9, Radius: 115, Duration: 1.5f, Interval: .25f), Fuel: "Rage");
 
     public static readonly SkillDefinition Lightning = new("lightning", "Chain Lightning", "Jump between distinct visible targets.",
         Activation.Automatic, Targeting.Nearest, 2, 0, 380, SkillTags.Chain | SkillTags.Damage,
@@ -49,12 +49,12 @@ public static class SkillCatalog
         new(EffectKind.Orbit, 12, Radius: 88, Duration: 4, Interval: .4f, Count: 3, Speed: 4));
 
     public static readonly SkillDefinition Nova = new("nova", "Frost Nova", "Chill nearby enemies.",
-        Activation.Automatic, Targeting.Nearest, 4, 0, 155,
+        Activation.Automatic, Targeting.Nearest, 4, 12, 155,
         SkillTags.Area | SkillTags.Damage | SkillTags.Duration | SkillTags.Status,
-        new(EffectKind.Pulse, 6, DamageType.Cold, Radius: 155, Status: StatusDefinition.Chill));
+        new(EffectKind.Pulse, 6, DamageType.Cold, Radius: 155, Status: StatusDefinition.Chill), Reserve: 16);
 
     public static readonly SkillDefinition Aura = new("aura", "Healing Aura", "Restore lost health.",
-        Activation.Automatic, Targeting.Self, 3, 0, 0, SkillTags.Healing, new(EffectKind.Heal, 22));
+        Activation.Automatic, Targeting.Self, 3, 10, 0, SkillTags.Healing, new(EffectKind.Heal, 22), Reserve: 16);
 
     public static readonly System.Collections.Generic.IReadOnlyList<SkillDefinition> All =
         Array.AsReadOnly(new[] { Fireball, Whirlwind, Lightning, Orbit, Nova, Aura });

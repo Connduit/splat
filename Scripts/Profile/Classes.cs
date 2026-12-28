@@ -6,7 +6,7 @@ using static GearStat;
 
 public sealed record ResourceRule(string Name, string Short, string Color, int Capacity, int Start,
     int Regen, int OnWeapon = 0, int OnHurt = 0, int OnKill = 0, int OnHeal = 0,
-    int IdleDecay = 0, int IdleRecovery = 0)
+    int IdleDecay = 0, int IdleRecovery = 0, float DecayDelay = 4, float GainInterval = .15f)
 {
     public string Sources => $"{Regen}/s base" +
         (OnWeapon > 0 ? $"   +{OnWeapon} weapon hit" : "") +
@@ -34,13 +34,13 @@ public sealed record Calling(string Id, string Name, string Description, int Ico
             new("Energy","EN","826422",50,50,19),"dagger","whirlwind","lightning",
             new(Speed,12),new(CritChance,6),SkillTags.Damage),
         new("ranger","Ranger","Precise volleys and battlefield control",1,[3,6,2,2,2,1],280,19,
-            new("Focus","FO","277350",75,40,1,12,IdleRecovery:4),"bow","fireball","lightning",
+            new("Energy","EN","826422",65,65,16),"bow","fireball","lightning",
             new(CritChance,8),new(AttackSpeed,12),SkillTags.Projectile),
         new("necromancer","Necromancer","Turn fallen enemies into fuel for burning volleys",13,[1,2,5,3,4,1],275,16,
-            new("Essence","ES","673e89",95,48,0,OnKill:7),"staff","fireball","orbit",
+            new("Mana","MP","26549c",105,105,8),"staff","fireball","orbit",
             new(ElementalDamage,10),new(AreaDamage,15),SkillTags.Duration),
         new("paladin","Paladin","Shielded melee with restorative magic",4,[4,1,2,5,3,1],310,28,
-            new("Faith","FA","987029",85,35,1,4,9,OnHeal:12),"sword","whirlwind","aura",
+            new("Mana","MP","26549c",95,95,8),"sword","whirlwind","aura",
             new(Resistance,8),new(GearStat.Armor,22),SkillTags.Healing,Offhand:"shield")
     ];
     public static Calling Find(string id) => All.Single(c => c.Id == id);
@@ -56,14 +56,14 @@ public sealed record PathRule(string ClassId, string Id, string Name, int Icon, 
         new("warrior","blademaster","Blademaster",3,"Every third weapon swing or shot is a guaranteed critical.",new(CritMultiplier,30),new(Dexterity,5),new(AttackSpeed,12),new(CritChance,12),SkillTags.Damage),
         new("mage","elementalist","Elementalist",10,"Chain Lightning chills. Status skills gain 60% status duration.",new(ElementalDamage,15),new(Intelligence,5),new(Area,12),new(AreaDamage,24),SkillTags.Status,new(StatusDuration:.6f)),
         new("mage","archmage","Archmage",2,"Above half Mana, damaging skills gain 45% damage.",new(Mana,60),new(Wisdom,6),new(ManaRegen,5),new(Cooldown,14),SkillTags.Damage),
-        new("mage","battlemage","Battlemage",0,"Weapon hits empower the next manual cast by 65%.",new(GearStat.Armor,18),new(Strength,5),new(AttackSpeed,10),new(ElementalDamage,25),SkillTags.Damage),
+        new("mage","battlemage","Battlemage",0,"Unlock Rage. Weapon hits empower the next manual cast by 65%.",new(GearStat.Armor,18),new(Strength,5),new(AttackSpeed,10),new(ElementalDamage,25),SkillTags.Damage),
         new("rogue","assassin","Assassin",3,"Weapon hits against full-health enemies always crit.",new(CritMultiplier,45),new(Dexterity,4),new(Speed,10),new(CritChance,14),SkillTags.Damage),
         new("rogue","trickster","Trickster",7,"Dodges recover 20 resource and trim 1s from cooldowns.",new(Speed,10),new(Dexterity,5),new(Area,12),new(Cooldown,14),SkillTags.Area),
         new("rogue","duelist","Duelist",0,"With a weapon in each hand, attack 40% faster.",new(AttackSpeed,10),new(Strength,5),new(GearStat.Armor,20),new(PhysicalDamage,25),SkillTags.Damage),
         new("ranger","marksman","Marksman",1,"Weapon projectiles pierce two additional enemies.",new(CritChance,7),new(Dexterity,5),new(CritMultiplier,30),new(PhysicalDamage,25),SkillTags.Projectile),
         new("ranger","beastmaster","Beastmaster",8,"A hawk periodically strikes a nearby target (1.4s).",new(PhysicalDamage,12),new(Strength,5),new(GearStat.Health,45),new(AttackSpeed,20),SkillTags.Damage),
         new("ranger","trapper","Trapper",9,"Dodging leaves a chilling trap for 4s.",new(Area,20),new(Speed,6),new(AreaDamage,15),new(Cooldown,15),SkillTags.Area),
-        new("necromancer","lich","Lich",13,"Spending Essence adds Shadow decay to manual hits.",new(ElementalDamage,15),new(Intelligence,5),new(Mana,25),new(AreaDamage,25),SkillTags.Duration),
+        new("necromancer","lich","Lich",13,"Paid casts add Shadow decay to manual hits.",new(ElementalDamage,15),new(Intelligence,5),new(Mana,25),new(AreaDamage,25),SkillTags.Duration),
         new("necromancer","soulbinder","Soulbinder",12,"Kills bind up to three attacking souls for 8s each.",new(GearStat.Health,40),new(Vitality,5),new(ManaRegen,3),new(ElementalDamage,25),SkillTags.Duration),
         new("necromancer","death-knight","Death Knight",0,"Weapon hits drain 5 health once per attack.",new(GearStat.Armor,28),new(Strength,6),new(GearStat.Health,45),new(AttackSpeed,20),SkillTags.Damage),
         new("paladin","templar","Templar",4,"Healing Aura restores 25 shield. Start with 60 shield.",new(GearStat.Armor,22),new(Vitality,5),new(Resistance,9),new(Cooldown,15),SkillTags.Healing,new(CooldownReduction:.2f)),

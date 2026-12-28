@@ -227,7 +227,7 @@ extracted and protected rewards, applies XP and records the ID together.
 ProfileStore saves this single snapshot. Death and explicit abandonment
 retain secured equipment. An interrupted run never commits or resumes.
 
-ProfileData v4 stores plain JSON records with GUIDs, stable item, stat,
+ProfileData v5 stores plain JSON records with GUIDs, stable item, stat,
 skill and passive identifiers, rolled ranges, values and temper ranks.
 ItemData adapts the previous main branch's SavedGear capture and restore
 pattern. The old game's files have a different schema. Migration from v1
@@ -290,8 +290,7 @@ explicit development grants and purchased costs. Hero.Bonuses emits each
 learned modifier once into GearBonuses. Hero.CreateSlots applies the favorite
 to its skill instance. All classes use the existing player controller.
 
-SkillSystem owns a single ResourcePool. The Mana property is retained for
-standalone callers. Mana and ManaRegen remain stable gear IDs for capacity
+SkillSystem owns a native ResourcePool and optional additional pools. Mana and ManaRegen remain stable gear IDs for capacity
 and recovery. A WeaponContact follows each player weapon attack through
 the existing Damage payload so hits pay once across multiple victims.
 Reactive damage has no contact. HitResolved drives damage and kill income.
@@ -337,3 +336,25 @@ BuildCondition reads ranks alongside existing skill and equipment conditions.
 ProfileData v4 migrates the entire roster before validation. See the
 [talent authoring and migration guide](docs/TALENT_SYSTEM.md) for ID stability,
 legacy allowances and the point formulas. Keep a backup before downgrading.
+
+## Combat resource revision
+
+ResourcePlan compiles a hero's available pools and eligible conversions on gear
+changes. Resolve always starts from SkillDefinition.Fuel and chooses a single
+matching rule by priority. Payment provides the final amount, reserve, source
+and failure reason to SkillSystem and UI. A skill may additionally require a named
+stack count. Target checks precede payment. Automatic targeting retains its scan
+interval. SkillSystem commits costs once on success and uses the existing bounded
+trigger queue. Run support expires with RunUpgrades.
+
+Charges holds count, duration and generation cooldown for one class mechanic.
+ClassCombat routes hits, kills and companion actions. SkillSystem applies finisher
+modifiers through existing payloads. No enemy owns resource logic. Starting
+balances apply on run initialization. A new pool acquired mid-run starts empty.
+Losing the last source removes the pool. Clear resets runtime counters.
+
+ProfileData v5 derives resource rules from ClassId. Version 4 contains no current
+balances and needs no rank or equipment rewrite. Old versions pass through the
+existing roster and talent migrations. ProfileStore preserves the original bytes
+in a versioned archive beside the rotating backup on first replacement. Recovery
+from a backup retains that backup. Run charges and pool contents never serialize.

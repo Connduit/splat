@@ -35,16 +35,22 @@ Default Hollows have 30 HP and deal 5 physical damage once per second within
 Four manual and four automatic slots coexist with weapons and universal
 dodge. Training populates the first two manual slots and all automatic slots.
 Current tuning lives in Scripts/Skills/SkillCatalog.cs. Standalone training Mana starts at 100
-and recovers 10 per second while alive. Automatic examples cost no resource.
+and recovers 10 per second while alive. Training also supplies a separate 50 Rage practice pool.
+In character runs, Warrior starts with Rage, Rogue and Ranger with Energy,
+and Mage, Necromancer and Paladin with Mana. Spells keep their own costs.
+An unlocked skill stays learned even if a pool or conversion is lost.
+Paid automatic skills leave 16 Mana for manual combat. Weapon attacks and dodge
+remain available when resources are empty. See [class rules](docs/CLASSES.md)
+for starter conversions, secondary effects and additional pools.
 
 | Skill | Activation | Cooldown | Resource | Effect |
 | --- | --- | ---: | ---: | --- |
-| Fireball | Manual | 0.85 s | 16 | Fire blast on enemy impact, Burn on survivors |
-| Whirlwind | Manual | 4 s | 25 | Moving physical pulse every 0.25 s for 1.5 s |
+| Fireball | Manual | 0.85 s | 16 Mana | Fire blast on enemy impact, Burn on survivors |
+| Whirlwind | Manual | 4 s | 25 Rage | Moving physical pulse every 0.25 s for 1.5 s |
 | Chain Lightning | Automatic | 2 s | 0 | Up to five distinct visible targets, 145-unit jumps |
 | Blade Orbit | Automatic | 6 s | 0 | Three blades for 4 s, 0.4 s shared hit interval per target |
-| Frost Nova | Automatic | 4 s | 0 | Cold pulse and Chill within 155 units |
-| Healing Aura | Automatic | 3 s | 0 | Restore up to 22 missing HP |
+| Frost Nova | Automatic | 4 s | 12 Mana | Cold pulse and Chill within 155 units |
+| Healing Aura | Automatic | 3 s | 10 Mana | Restore up to 22 missing HP |
 
 Chill reduces movement speed by 40% for two seconds. Burn deals fire damage
 each second for three seconds. Both refresh without stacking. Poison ticks

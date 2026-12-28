@@ -129,7 +129,10 @@ public static class ItemCatalog
             new(GearStat.Health, 30), new(GearStat.Strength, 3)),
         new("ring", "Signet", "Fits either ring slot", ItemCategory.Accessory, GearSlot.Ring1 | GearSlot.Ring2,
             new(GearStat.CritChance, 2), new(GearStat.Mana, 8)),
-        new("amulet", "Sun Stone", "Neck accessory", ItemCategory.Accessory, GearSlot.Amulet,
+        new("oath", "Spellbreaker's Oath", "Arcane Fury • Main hand converts fire spells to 75% Rage cost. Each 2 Strength adds 1% fire spell damage.",
+            ItemCategory.Weapon, GearSlot.Main, new(GearStat.WeaponDamage,3),new(GearStat.Strength,4), 8,
+            Weapon.Sword with { Name="Oath" }),
+        new("amulet", "Sun Stone", "Also unlocks 48 Mana and 4/s for non-Mana heroes", ItemCategory.Accessory, GearSlot.Amulet,
             new(GearStat.Mana, 20), new(GearStat.ManaRegen, 2))
     });
 

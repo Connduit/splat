@@ -11,14 +11,17 @@ public sealed partial class SkillSystem
     private int PowerOf(Power type) => _powers[(int)type];
     private int SkillPower(string id, Power type) => _custom.TryGetValue(id,out var values) ? values[(int)type] : 0;
     internal int PickupBonus => PowerOf(Power.Pickup);
-    public int Cost(SkillDefinition def) => def.Cost==0 ? 0 : Math.Max(1,def.Cost-PowerOf(Power.Thrift));
+    public int Cost(SkillDefinition def) => PaymentFor(def).Amount;
     internal float MeleeBonus => PowerOf(Power.Melee)*.01f;
     internal bool Defend(ref Damage damage)
     {
+        if (PathId=="juggernaut" && Stacks?.Ready==true)
+            damage = damage with { Amount=damage.Amount with { Factor=damage.Amount.Factor*.85f } };
         if (PowerOf(Power.Evade)>0 && System.Random.Shared.Next(100)<Math.Min(25,PowerOf(Power.Evade))) return true;
         if (PowerOf(Power.Block)>0 && System.Random.Shared.Next(100)<Math.Min(40,PowerOf(Power.Block)))
         {
             damage = damage with { Amount=damage.Amount with { Factor=damage.Amount.Factor*.5f } };
+            if (_classId=="paladin" || PathId=="duelist") Stacks!.Gain();
             _riposteTime=2;
         }
         return false;

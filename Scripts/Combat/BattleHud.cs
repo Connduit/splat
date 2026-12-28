@@ -9,6 +9,18 @@ public partial class BattleHud : Control
     private readonly List<string> _effects = new();
     private double _refresh;
 
+    public override void _Ready()
+    {
+        Arena.Skills.Resource.Changed += QueueRedraw;
+        Arena.Skills.Cast += QueueRedraw;
+    }
+
+    public override void _ExitTree()
+    {
+        Arena.Skills.Resource.Changed -= QueueRedraw;
+        Arena.Skills.Cast -= QueueRedraw;
+    }
+
     public override void _Process(double delta)
     {
         if ((_refresh -= delta) > 0) return;
@@ -89,6 +101,22 @@ public partial class BattleHud : Control
         DrawLine(new(170,110),new(1078,110),Bronze);
         Orb(116,"Health",body.Health,body.Maximum,"cf122f");
         Orb(1132,skills.Rule.Name,skills.Resource.Current,skills.Resource.Maximum,skills.Rule.Color);
+        if (skills.Stacks is {} stacks)
+        {
+            DrawStyleBox(_panel,new(834,-68,362,28));
+            Caption(834,-48,205,$"{stacks.Rule.Name}  {stacks.Count}/{stacks.Rule.Maximum}",stacks.Ready ? Gold : Colors.White,14);
+            for (int i=0;i<stacks.Rule.Maximum;i++)
+                Jewel(new(1047+i*19,-54),7,i<stacks.Count ? (stacks.Ready ? Gold : Colors.Aquamarine) : Bronze);
+        }
+        int extraX = 210;
+        foreach (var (name,pool) in skills.ExtraPools)
+        {
+            DrawStyleBox(_panel,new(extraX,-68,159,28));
+            DrawRect(new(extraX,-43,159f*pool.Current/pool.Maximum,3),new Color(name=="Mana"?"408aff":name=="Energy"?"efbb36":"ee6136"));
+            Caption(extraX,-48,159,$"{name}  {pool.Current}/{pool.Maximum}",Colors.White,14);
+            extraX+=164;
+        }
+        if (body.Barrier>0) Caption(550,-48,180,$"Barrier  {body.Barrier}",Colors.Gold);
         if (body.MaxShield > 0)
         {
             DrawArc(new(116,43),69,Mathf.Pi,Mathf.Pi + Mathf.Tau*body.Shield/body.MaxShield,80,Colors.Aquamarine,4);
@@ -133,10 +161,15 @@ public partial class BattleHud : Control
             string key = auto ? $"Auto {i-slots.ManualCount+1}" : GameShell.Binding($"skill_{i+1}");
             if (slots[i] is not { } skill) { Tile(x,-1,key,"",0,0,false,auto); continue; }
             var def = skill.Definition;
-            bool low = skills.Resource.Current < skills.Cost(def);
+            var price = skills.PaymentFor(def);
+            var reason = skills.Unavailable(def,price);
+            bool low = reason != null;
+            if (reason!=null && reason.Length>10)
+                reason = price.Reserve>0 && skills.Pool(price.Fuel)?.Current>=price.Amount ?
+                    $"Keep {price.Reserve}" : price.Label;
             bool off = auto ? !skills.Automatic : Actor.Dodging;
-            string detail = off ? "Off" : low ? $"Need {skills.Cost(def)}" : skill.Waiting ? "Waiting" :
-                skills.Cost(def) > 0 ? $"{skills.Cost(def)} {skills.Rule.Short}" : skill.Remaining > 0 ? "Recast" : "Ready";
+            string detail = off ? "Off" : low ? reason! : skill.Waiting ? "Waiting" :
+                price.Amount > 0 ? price.Label : skill.Remaining > 0 ? "Recast" : "Ready";
             Tile(x,Art.Glyph(def.Id),key,detail,skill.Remaining,skill.LastCooldown,low || off,auto);
         }
         _effects.Clear();

@@ -34,3 +34,13 @@ details. Lines indicate possible routes and the bright ring marks selection.
 Drag empty graph space to pan, use the wheel to zoom and Reset view to recenter.
 Branch and tree resets operate on the selected scope. Check the gold quote
 before confirming. K still opens skill assignment.
+
+## Combat resource visibility
+
+Mana uses blue, Rage red-orange and Energy gold. Only the native pool occupies
+the right orb. Additional pools appear as small bars above the deck. Diamonds
+show current charges, turning gold when a manual spender is ready. Barriers have
+a separate value. Resource changes and casts request redraw alongside the timed
+cooldown refresh. C explains generation and capacity. K shows native costs,
+conversion, final amounts and automatic reserves. Missing access leaves the
+skill selectable so the player can plan the build.

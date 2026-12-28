@@ -7,7 +7,7 @@ using static Power;
 
 public enum Power
 {
-    Block, Evade, Pickup, Thrift, Penetration, Melee, Ward, KillHeal, KillGain, StrikeGain, DodgeGain, DodgeTime, HurtGain, Guard, Leech,
+    MagicPool, FuryPool, EnergyPool, Infuse, ChargeCap, Persistence, ChargeRate, Finisher, Block, Evade, Pickup, Thrift, Penetration, Melee, Ward, KillHeal, KillGain, StrikeGain, DodgeGain, DodgeTime, HurtGain, Guard, Leech,
     Pierce, Flight, Reach, Spell, Afflicted, Finish, Open, Low, Frenzy, Combo, Echo,
     Sustain, Return, NoDecay, ArmorWard, Pet, Pack, Trap, Snare, Reserve, Grave,
     Duration, StatusTime, Radius, PowerUp, Recast, Shots, Chains, Blades, Velocity,
@@ -44,7 +44,7 @@ public static partial class TalentGraph
         Effect("Block",Power.Block,6,"#% chance to halve incoming hits",4);
         Effect("Evade",Power.Evade,4,"#% chance to evade enemy hits",7);
         Effect("Gather",Power.Pickup,18,"+# loot and XP pickup radius",17);
-        Effect("Economy",Power.Thrift,1,"−# manual skill cost (minimum 1)",20);
+        Effect("Economy",Power.Thrift,1,"−# skill cost (minimum 1)",20);
         Effect("Breach",Power.Penetration,5,"Ignore #% positive elemental resistance",2);
         Effect("Cleave",Power.Melee,9,"+#% melee weapon damage",0);
         Effect("Aegis",Ward,20,"+# starting shield",4);
@@ -54,7 +54,7 @@ public static partial class TalentGraph
         Effect("Footwork",DodgeGain,6,"+# resource on dodge",7);
         Effect("Slip",DodgeTime,15,"Dodge advances cooldowns by #/100 s",7);
         Effect("Defiance",HurtGain,3,"+# resource when hurt",5);
-        Effect("Shelter",Guard,4,"Restore # shield per dodge",4);
+        Effect("Shelter",Guard,4,"Restore # shield and gain # barrier for 4s per dodge",4);
         Effect("Drainlife",Leech,2,"+# life per weapon attack that hits",3);
         Effect("Bore",Pierce,1,"+# weapon pierce",1);
         Effect("Fletching",Flight,15,"+#% weapon shot speed",1);
@@ -92,12 +92,20 @@ public static partial class TalentGraph
         Effect("Mend",Healing,6,"+# healing",15);
         Effect("Graceward",Blessing,10,"+# starting shield and restore # on heal",4);
         Effect("Pulse",Power.Pulse,10,"−#% hit interval",11);
-        Effect("Thrift",Refund,3,"Recover # resource after cast",20);
+        Effect("Thrift",Refund,3,"Refund up to # after payment, leave 1 spent",20);
         Effect("Leap",ChainRange,20,"+#% jump reach",12);
         Effect("Scorch",BurnPower,2,"+# burn base damage",10);
         Effect("Smaller",PowerUp,-20,"−20% damage",10);
         Effect("Delay",Power.Recast,-10,"+10% base cooldown",11);
         Effect("Narrow",Radius,-15,"−15% radius",14);
+        Effect("Arcane",MagicPool,1,"Unlock 48 Mana, 4/s or +16 native Mana",2);
+        Effect("Anger",FuryPool,1,"Unlock 50 Rage (+8 hit, +5 hurt) or +2 Rage on weapon hit if native",0);
+        Effect("Agile",EnergyPool,1,"Unlock 36 Energy, 9/s or +8 native Energy. Whirlwind uses 110% Energy (Rogue keeps 80%)",3);
+        Effect("Infuse",Infuse,1,"Mana projectiles use 90% cost in Rage",10);
+        Effect("Capacity",ChargeCap,1,"+# secondary capacity",17);
+        Effect("Retention",Persistence,2,"+#s before secondary decay",20);
+        Effect("Frequency",ChargeRate,25,"+#% secondary generation rate limit",11);
+        Effect("Release",Finisher,2,"+#% manual damage per charge spent",0);
         return table;
     }
 
@@ -118,6 +126,10 @@ public static partial class TalentGraph
                 var path = paths[b];
                 var parts = path[i].Split('/');
                 var giftsHere = parts[^1].Split('+').Select(key => gifts[key]).ToArray();
+                if (kind==TreeKind.Class && i==5)
+                    giftsHere = [..giftsHere, gifts[new[]{"Capacity","Retention","Frequency"}[b]]];
+                if (kind==TreeKind.Path && b==2 && i==5)
+                    giftsHere = [..giftsHere,gifts["Release"]];
                 var gift = giftsHere[0];
                 string name = parts.Length > 1 ? parts[0].Replace('_',' ') : gift.Name;
                 bool key = i == path.Length-1;
@@ -178,6 +190,10 @@ public static partial class TalentGraph
             Side(tree,tree+".left",parent,left,left,-240,3);
             Side(tree,tree+".right",parent,right,right,240,3);
         }
+        Side("shared","arcane-initiation","spark","Arcane","Arcane Initiation",158,-202);
+        Side("shared","open-fury","edge","Anger","Inner Rage",-520,-198);
+        Side("shared","open-energy","heart","Agile","Quick Blood",524,-198);
+        Side("shared","fury-infusion","open-fury","Infuse","Fury Infusion",-522,-95);
         Validate(nodes.Values);
         return nodes;
     }

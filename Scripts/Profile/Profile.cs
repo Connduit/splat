@@ -76,7 +76,7 @@ public sealed record StoredPack(PackData Pack, int Gold, int Iron);
 
 public sealed class Profile
 {
-    public const int Version = 4;
+    public const int Version = 5;
     public Guid Id { get; private init; } = Guid.NewGuid();
     public Hero Hero { get; private set; }
     public Loadout Pack { get; private set; }
@@ -213,6 +213,11 @@ public sealed class Profile
         if (data.Version == 3)
         {
             foreach (var hero in data.Characters) hero.MigrateTalents();
+            data = data with { Version = 4 };
+        }
+        if (data.Version == 4)
+        {
+            // Primary and charge rules are derived from ClassId. No balances were serialized.
             data = data with { Version = Version };
         }
         if (data.Version != Version || data.Id == Guid.Empty || data.Active == Guid.Empty ||

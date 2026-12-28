@@ -63,7 +63,7 @@ public partial class GameShell
         Text(495,166,$"Health {300+g[GearStat.Health]}     Armor {25+g[GearStat.Armor]}     Innate {c.Innate}",19,"8de6d0");
         Text(495,212,string.Join("     ",Hero.Primary.Select(a => $"{a.ToString()[..3]} {g[a]}")),18);
         int capacity = r.Capacity + g[GearStat.Mana];
-        Text(495,256,$"{r.Name}   {(r.Start == r.Capacity ? capacity : r.Start)}/{capacity}     •     {r.Sources}\nRecovery from attributes and equipment   +{g[GearStat.ManaRegen]}/s",16);
+        Text(495,256,$"{r.Name}   {(r.Start == r.Capacity ? capacity : r.Start)}/{capacity}     •     {r.Sources}\n+{g[GearStat.ManaRegen]}/s from stats    •    {ChargeRule.For(preview.Hero).Name} from {ChargeRule.For(preview.Hero).Gain}",16);
         Text(495,327,$"{gear.Worn(GearSlot.Main)?.Definition.Name}    {gear.Worn(GearSlot.Off)?.Definition.Name}\nManual   {SkillCatalog.All.Single(s=>s.Id==c.ManualSkill).Name}     •     Auto   {SkillCatalog.All.Single(s=>s.Id==c.AutoSkill).Name}",18);
         Text(495,410,$"Specializations    /    Permanent level {c.PrimaryLevel}",20,"f1cf8f");
         row = 0;

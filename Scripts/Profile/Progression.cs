@@ -79,6 +79,30 @@ public sealed partial class Hero
         Allocated.Clear();
     }
 
+    public void EquipClassPair()
+    {
+        Unlocked.Add(Class.ManualSkill);
+        Unlocked.Add(Class.AutoSkill);
+        Assign(0,Class.ManualSkill);
+        Assign(Manual,Class.AutoSkill);
+    }
+
+    internal void MigrateClassPair()
+    {
+        var old = Class.Id switch
+        {
+            "warrior" => ("whirlwind","orbit"),
+            "rogue" => ("whirlwind","lightning"),
+            "necromancer" => ("fireball","orbit"),
+            "paladin" => ("whirlwind","aura"),
+            _ => ("fireball","lightning")
+        };
+        Unlocked.Add(Class.ManualSkill);
+        Unlocked.Add(Class.AutoSkill);
+        if (Favored == null && Skills.Count(s=>s!=null)==2 &&
+            (Skills[0],Skills[Manual]) == old) EquipClassPair();
+    }
+
     public bool Assign(int index, string? id)
     {
         if ((uint)index >= Skills.Length) return false;

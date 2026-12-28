@@ -6,6 +6,22 @@ public partial class ItemSlot : Button
     public Item? Item { get; init; }
     public Loadout? Gear { get; init; }
 
+    public Action? QuickAction { get; set; }
+    private bool _doubleClick;
+
+    public override void _GuiInput(InputEvent input)
+    {
+        if (input is InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true } mouse)
+            _doubleClick = mouse.DoubleClick;
+    }
+
+    public Action ClickAction(Action single)
+    {
+        var action = _doubleClick ? QuickAction ?? single : single;
+        _doubleClick = false;
+        return action;
+    }
+
     private Loadout? _bag;
     private int _index;
     private GearSlot? _worn;

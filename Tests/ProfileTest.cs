@@ -33,6 +33,21 @@ public partial class ProfileTest : Node
     {
         var store = new ProfileStore(Path.Combine(Path.GetTempPath(), $"classes-{Guid.NewGuid()}"));
         var account = new Profile("Legacy");
+        var previous = new Profile("Old rogue",calling:Calling.Find("rogue"));
+        var rogue = previous.Hero;
+        rogue.Unlocked.Clear();
+        rogue.Unlocked.UnionWith(["whirlwind","lightning"]);
+        rogue.Skills[0]="whirlwind";
+        rogue.Skills[4]="lightning";
+        var updated = Profile.Restore(previous.Capture() with { Version=5 }).Hero;
+        Check(updated.Skills[0]=="flurry" && updated.Skills[4]=="venom" && updated.Unlocked.Contains("whirlwind"),"starter migration");
+        updated.Assign(0,"whirlwind");
+        updated.Assign(4,"lightning");
+        updated.Assign(1,"flurry");
+        var custom = Profile.Restore(previous.Capture() with { Version=5 }).Hero;
+        Check(custom.Skills[0]=="whirlwind" && custom.Skills[1]=="flurry" && custom.Skills[4]=="lightning","keep custom slots");
+        custom.EquipClassPair();
+        Check(custom.Skills[0]=="flurry" && custom.Skills[1]=="whirlwind" && custom.Skills[4]=="venom","restore class pair");
         var legacy = account.Capture();
         legacy.Characters[0].ClassId = null;
         account = Profile.Restore(legacy with { Version = 2, Others = null });
@@ -351,7 +366,7 @@ public partial class ProfileTest : Node
         var store = new ProfileStore(Path.Combine(Path.GetTempPath(), $"splat-{Guid.NewGuid()}"));
         var account = new Profile("Tester", 2);
         Check(store.Save(account, true) && !store.Save(new("Other"), true), "never overwrite");
-        string v4 = File.ReadAllText(store.Path).Replace("\"Version\": 5","\"Version\": 4");
+        string v4 = File.ReadAllText(store.Path).Replace($"\"Version\": {Profile.Version}","\"Version\": 4");
         File.WriteAllText(store.Path,v4);
         Check(store.Read() is {} migrated && store.Save(migrated) &&
             File.ReadAllText(store.Path+$".v4-{account.Id}.bak")==v4,"v4 archive");
@@ -368,6 +383,14 @@ public partial class ProfileTest : Node
             totals[GearStat.ManaRegen] == 2 && totals[GearStat.ElementalDamage] == 2, "derived modifiers");
         Check(hero.Assign(1,"whirlwind") && hero.Assign(5,"orbit") && !hero.Assign(3,"nova") &&
             !hero.Assign(6,"aura"), "activation and unlocks");
+        var sold = new System.Collections.Generic.Stack<Item>();
+        var customer = new Loadout(2,false);
+        customer.Collect(80,0);
+        Check(customer.Buy("ring"),"merchant stock");
+        var exact = customer.At(0)!;
+        int balance = customer.Gold;
+        Check(customer.Sell(0,exact,sold) && customer.At(0)==null && !exact.Salvaged &&
+            customer.BuyBack(sold) && customer.At(0)==exact && customer.Gold==balance && !customer.BuyBack(sold),"buyback once");
         Check(pack.Buy("ring"), "purchase");
         var ring = pack.At(2)!;
         Check(pack.UpgradeItem(2, ring) && ring.Base.Value == 4 && pack.Equip(2, GearSlot.Ring1), "temper");

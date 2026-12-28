@@ -55,7 +55,7 @@ the current view. K and N work anywhere in Haven and open inspection views
 during runs. Permanent purchases and allocation stay in Haven.
 
 Haven has four stations. Stash and NPC nameplates show the name alone.
-The interaction hint follows the current binding. The gate keeps its G shortcut.
+The Haven header shows the hero, level and currencies. Optional hints add the nearby station name without keybinds. The gate keeps its G shortcut.
 
 ## Dragging and bulk actions
 
@@ -64,8 +64,14 @@ gear to an empty pack cell to unequip, or onto a compatible item to swap.
 Drag between the two stash grids in either direction. A rejected or cancelled
 drop leaves both items in place. The existing click controls still work.
 
+Double-click pack items to equip them. Double-click in either stash grid to
+transfer to the first open cell on the opposite side. At the merchant, double-click
+stock to buy or a pack item to sell. Buy back individual sales in reverse order
+at the sale price during that visit. Double-clicking at the forge previews
+recycling and requires confirmation.
+
 The merchant offers Sell all, the forge offers Recycle all and the stash offers
 Stash all. These actions cover the whole pack, excluding protected starters
 and worn equipment. Highlight settings do not filter transfers. Unstash all draws from all pages and stops when the pack fills. A partial stash
-transfer fills empty cells in order. Selling and recycling preview the total
+transfer fills empty cells in order. Bulk sales and recycling preview the total
 payout and require confirmation, including for rare and upgraded items.

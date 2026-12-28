@@ -74,7 +74,7 @@ The table lists baseline values before talents, gear, favorites and run modifier
 
 ## Unlocks and payments
 
-- Leveling teaches every skill through the reached level. K lists learned skills first. Existing characters keep their loadouts. New characters start with their pair alone.
+- Leveling teaches every skill through the reached level. K lists learned skills first. Older saves with a previous default pair and no favorite receive the class pair. Customized slots stay intact. Restore class starters in K to replace the first manual and automatic slots. New characters start with their pair alone.
 - Class training teaches Battle Cry, Arcane Lance, Smoke Veil, Arrow Volley, Siphon Life or Consecration in the class order above. The primary path teaches its associated skill below. These discoveries survive refunds.
 - Equipping a rare or better main weapon outside a dungeon teaches Arrow Volley (bow), Arcane Lance (staff), Shadowstep (dagger) or Earthshatter (other). Learning is permanent.
 - Elites roll a one-in-eight tome drop. Walk over it and finish or extract. Each tome teaches the highest-level missing skill after XP settles. Death and abandonment lose tomes. They use a separate counter and cannot occupy the secure slot.

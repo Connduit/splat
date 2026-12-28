@@ -190,6 +190,13 @@ public partial class GameShell
         Button(731,565,252,!known ? $"Unlock at Lv {Hero.UnlockAt(pick.Id)}" : _selected < 0 ? "Choose a slot" :
             !fits ? "Incompatible slot" : "Equip skill",()=>Change(h.Assign(_selected,pick.Id)),known && fits);
         Button(994,565,233,"Toggle favorite",()=>Change(h.Favor(_selected)),_selected>=0 && h.Skills[_selected]==pick.Id);
+        Button(44,565,268,"Restore class starters",()=>
+        {
+            h.EquipClassPair();
+            _skillPage=0;
+            _preview=SkillCatalog.All.Single(s=>s.Id==h.Class.ManualSkill);
+            Change(true);
+        }).TooltipText = "Reset the first manual and automatic slots. Other learned skills stay unlocked.";
         Text(42,640,"Choose a slot and skill. Learn through levels, training, paths, weapons and tomes.",15);
     }
 
@@ -197,6 +204,14 @@ public partial class GameShell
 
     private Quality _minimum;
     private bool _selling;
+    private string? _stock;
+    private readonly Stack<Item> _buyback = new();
+
+    private void SellOne(Loadout pack,int index,Item item)
+    {
+        _selling = true;
+        Change(pack.Sell(index,item,_buyback),$"Sold for {Commerce.Offer(item)} gold");
+    }
 
     private void Confirm(string title,string details,Action action)
     {
@@ -270,13 +285,21 @@ public partial class GameShell
                 _minimum = (Quality)(((int)_minimum+1)%ItemCatalog.Qualities.Count);
                 Render();
             });
-            Text(42,594,"Drag to transfer. Items that don’t fit stay in your pack.",15);
+            Text(42,594,"Double-click or drag to transfer in either direction.",15);
             Text(656,555,"Items below the threshold are dimmed.\nUnstash all fills free pack slots from all pages.",16,Ui.Muted);
             return;
         }
         var chosen = pack.At(_selected);
         if (_page == Service.Merchant)
         {
+            Text(42,594,"Double-click to buy or sell. Buyback lasts until you leave.",15);
+            if (_buyback.TryPeek(out var last))
+            {
+                // The first click restores one item. Ignore the second click if it lands on the next sale.
+                void Undo() => Change(pack.BuyBack(_buyback),"Bought back "+last.Definition.Name);
+                Button(656,574,565,$"Buy back   /   {last.Definition.Name}   •   {Commerce.Offer(last)} gold",
+                    Undo,pack.Free>=0 && pack.Gold>=Commerce.Offer(last),item:last).QuickAction = () => { };
+            }
             void Switch(bool sell) { _selling = sell; _selected = -1; Render(); }
             Button(656,102,263,"Buy",()=>Switch(false),selected:!_selling);
             Button(935,102,263,"Sell",()=>Switch(true),selected:_selling);
@@ -288,23 +311,27 @@ public partial class GameShell
                     var def = ItemCatalog.Items.Single(d=>d.Id==id);
                     var stock = ItemGenerator.Fixed(def);
                     int price = Commerce.Price(def);
-                    Button(656,172+row++*58,580,$"{def.Name}     /     {price} gold",
-                        ()=>Confirm($"Buy {def.Name}   /   {price} gold",InventoryView.Describe(stock,pack),
-                            ()=>Change(pack.Buy(id),"Purchased")),pack.Gold >= price && pack.Free >= 0 &&
-                            pack.Level >= def.RequiredLevel,item:stock);
+                    void Purchase() => Change(pack.Buy(id),"Purchased");
+                    bool available = pack.Gold >= price && pack.Free >= 0 && pack.Level >= def.RequiredLevel;
+                    var entry = Button(656,160+row++*56,580,$"{def.Name}     /     {price} gold",
+                        ()=>{ _stock=id; Render(); },available,item:stock,selected:_stock==id);
+                    entry.QuickAction = Purchase;
+                    if (_stock==id)
+                        Button(656,506,565,$"Confirm purchase    /    {price} gold",Purchase,available);
                 }
-                Text(656,548,pack.Free < 0 ? "Pack full" : "Hover for details. Select to review the purchase.",17,Ui.Muted);
+                if (_stock==null) Text(656,514,pack.Free < 0 ? "Pack full" : "Hover for details. Double-click to buy.",17,Ui.Muted);
             }
             else if (chosen is { Starter:false })
             {
                 Text(656,166,InventoryView.Describe(chosen),16,LootView.Tint(chosen).ToHtml(false));
                 string sale = $"Sell {chosen.Definition.Name} for {Commerce.Offer(chosen)} gold";
-                Button(656,544,520,sale,()=>Confirm(sale,InventoryView.Describe(chosen),
-                    ()=>Change(pack.Sell(_selected,chosen),"Sold")));
+                Button(656,510,520,sale,()=>Confirm(sale,InventoryView.Describe(chosen),
+                    ()=>SellOne(pack,_selected,chosen)));
             }
             else Text(656,177,"Choose a non-starter item in your pack.");
             return;
         }
+        Text(42,594,"Double-click an item to review recycling.",15);
         var recipe = Commerce.Temper;
         Text(658,104,"Temper equipment",22,Ui.Brass);
         Text(658,151,$"Each rank costs {recipe.Gold} gold and {recipe.Iron} iron. Affixes stay unchanged.",16);
@@ -344,6 +371,20 @@ public partial class GameShell
                 }
             }, item: item, selected: _fromStash == stash && _selected == index);
             cell.EnableDrag(bag,()=>Callable.From(()=>Change(true)).CallDeferred(),index);
+            if (item is { Starter:false })
+                cell.QuickAction = () =>
+                {
+                    if (bag.At(index)!=item || _selected!=index || _fromStash!=stash) return;
+                    if (_page==Service.Stash)
+                    {
+                        var destination = stash ? Account.Pack : Account.Stash;
+                        Change(bag.Transfer(index,destination,destination.Free),stash ? "Withdrawn" : "Stashed");
+                    }
+                    else if (_page==Service.Merchant) SellOne(bag,index,item);
+                    else if (_page==Service.Forge)
+                        Confirm($"Recycle {item.Definition.Name} for {ItemCatalog.Qualities[(int)item.Quality].Salvage} iron?",
+                            InventoryView.Describe(item),()=>Change(bag.Salvage(index,item),"Salvaged"));
+                };
             if (stash && item != null && item.Quality < _minimum) cell.Modulate = new Color(1,1,1,.38f);
         }
     }

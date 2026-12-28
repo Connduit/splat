@@ -89,7 +89,6 @@ public partial class BattleHud : Control
             Jewel(point,i%3 == 0 ? 6 : 2,Gold);
             if (i%3 == 0) Jewel(point,3,Ink);
         }
-        DrawRect(new(x-55,24,110,39),new Color("090912a8"));
         Caption(x-55,39,110,name,Colors.Wheat,14);
         Caption(x-55,57,110,$"{value} / {maximum}",Colors.White,15);
     }

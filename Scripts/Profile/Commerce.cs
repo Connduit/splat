@@ -77,13 +77,24 @@ public sealed partial class Loadout
         return true;
     }
 
-    public bool Sell(int index, Item item)
+    public bool BuyBack(Stack<Item> sold)
+    {
+        if (InDungeon || _closed || !sold.TryPeek(out var item) || item.Owner != sold ||
+            Free < 0 || Gold < Commerce.Offer(item)) return false;
+        Gold -= Commerce.Offer(item);
+        _bag[Free] = sold.Pop();
+        item.Owner = this;
+        return true;
+    }
+
+    public bool Sell(int index, Item item, Stack<Item>? sold = null)
     {
         if (InDungeon || item.Starter || At(index) != item) return false;
         _bag[index] = null;
         Gold += Commerce.Offer(item);
-        item.Salvaged = true;
-        item.Owner = null;
+        item.Salvaged = sold == null;
+        item.Owner = sold;
+        sold?.Push(item);
         return true;
     }
 

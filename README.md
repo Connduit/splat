@@ -53,9 +53,9 @@ Haven is safe. Move with WASD and use **Space** within 90 pixels of a station. T
 | I | Manage equipment, inventory and salvage |
 | C | Inspect character stats and advanced bonuses |
 | N | Train attributes, talents, specializations and skill mastery |
-| K | Select a slot, then assign an unlocked skill or clear the slot |
-| Space at stash | Move or swap gear between pack and shared stash |
-| Space at merchant | Buy stock or select an item to sell |
+| K | Assign skills, clear a slot or restore the class starter pair |
+| Space at stash | Double-click to transfer in either direction, or drag to swap |
+| Space at merchant | Double-click stock to buy or pack items to sell. Buy back individual sales before leaving |
 | Space at blacksmith | Preview and temper equipment or salvage it for iron |
 | G | Choose Standard or Veteran and start Survival or Sunken Vault |
 | Esc | Close a service or pause. Save and return to title from Haven pause |
@@ -248,7 +248,7 @@ on the ground. **I** pauses play and opens the inventory. I or Esc resumes.
 
 - Hover for details. Click a pack item and then an equipment slot to equip,
   or a second pack slot to move or swap. Click the same item to cancel.
-- Drag items between pack, equipment and stash cells, or click worn gear to unequip. Q/E/R select protected swords, bows and staves when owned. Leave a spare slot when stowing an offhand.
+- Double-click a pack item to equip it. Drag items between pack, equipment and stash cells, or click worn gear to unequip. Q/E/R select protected swords, bows and staves when owned. Leave a spare slot when stowing an offhand.
 - Sort by rarity and name. Cycle Show to set the minimum ground rarity.
   Select a non-starter pack item and confirm salvage to turn it into iron.
 - For development, press Y at the menu and I in training. Cycle category

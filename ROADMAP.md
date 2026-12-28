@@ -395,3 +395,5 @@ Peak 1,097 statuses at 1,000 enemies. No GPU timing. Next compare resource uptim
 tome extraction and summon positioning across full runs with each starter pair.
 
 Haven now shows the player HUD and permanent XP. Paused menus use a compact HUD.
+
+Haven now supports double-click item actions, merchant buyback for the current visit and class starter restoration. Version 6 updates old default pairs.

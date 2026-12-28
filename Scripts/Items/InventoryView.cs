@@ -93,7 +93,7 @@ public partial class InventoryView : CanvasLayer
         if (item != null && text.Length == 0) button.IconAlignment = HorizontalAlignment.Center;
         button.Pressed += () =>
         {
-            click();
+            button.ClickAction(click)();
             if (_panel.Visible) Render();
         };
         _panel.AddChild(button);
@@ -178,7 +178,7 @@ public partial class InventoryView : CanvasLayer
             int index = n + _page * PageSize;
             if (index >= Gear.Capacity) break;
             var item = Gear.At(index);
-            Button(751 + n % 5 * 100, 100 + n / 5 * 72, 90, item != null && Gear.InDungeon && !Gear.Owned(item) ? "!" : "", () =>
+            var cell = Button(751 + n % 5 * 100, 100 + n / 5 * 72, 90, item != null && Gear.InDungeon && !Gear.Owned(item) ? "!" : "", () =>
                 {
                     if (selected != null)
                     {
@@ -191,7 +191,17 @@ public partial class InventoryView : CanvasLayer
                         Reset();
                         if (item != null) _selected = index;
                     }
-                }, item, _selected == index, height:62).EnableDrag(Gear,Dropped,index);
+                }, item, _selected == index, height:62);
+            cell.EnableDrag(Gear,Dropped,index);
+            if (item != null) cell.QuickAction = () =>
+            {
+                // Prefer an empty ring slot, but keep weapons in the main hand.
+                var slot = item.Definition.Weapon != null ? GearSlot.Main :
+                    Enum.GetValues<GearSlot>().Where(s => Fits(item,s,Gear)).OrderBy(s => Gear.Worn(s)!=null).FirstOrDefault();
+                bool ok = Gear.At(index)==item && slot!=0 && Gear.Equip(index,slot);
+                Reset(ok ? "Equipped" : "Check level, hand restrictions and free space.");
+                if (ok) Changed();
+            };
         }
         Button(751, 394, 72, "Sort", () => { Gear.Sort(); Reset(); Changed(); });
         if (Arena != null) Button(831, 394, 164, $"Ground ≥ {Arena.Loot.Minimum}", () =>

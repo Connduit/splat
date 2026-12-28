@@ -230,7 +230,7 @@ extracted and protected rewards, applies XP and records the ID together.
 ProfileStore saves this single snapshot. Death and explicit abandonment
 retain secured equipment. An interrupted run never commits or resumes.
 
-ProfileData v5 stores plain JSON records with GUIDs, stable item, stat,
+ProfileData v6 stores plain JSON records with GUIDs, stable item, stat,
 skill and passive identifiers, rolled ranges, values and temper ranks.
 ItemData adapts the previous main branch's SavedGear capture and restore
 pattern. The old game's files have a different schema. Migration from v1
@@ -396,3 +396,10 @@ BattleHud shares one canvas layout across Haven and combat. Haven resolves a
 stationary skill loadout when character state changes and reuses it for skill
 previews. Its resource values show the starting pools for the next run.
 The overlay keeps drawing while paused, independently of enemy simulation.
+
+
+Version 6 grants each character both school starters on migration. It updates
+only the previous two-slot default pair without a favorite. Other layouts stay
+intact. Restore class starters uses the ordinary assignment and swap rules.
+The merchant keeps single sales in a visit-local stack. Buying back transfers
+the same item instance at the sale price. Bulk sales remain final.

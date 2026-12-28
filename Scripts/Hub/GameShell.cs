@@ -99,7 +99,11 @@ public partial class GameShell : Node
         if (item != null) Ui.Slot(b,item,selected);
         else Art.Dress(b,selected,glyph >= 0 ? Art.Icon(glyph) : null);
         b.Pressed += () => Sound.Play(Cue.Click);
-        b.Pressed += () => Callable.From(() => { if (IsInstanceValid(b) && b.IsInsideTree()) action(); }).CallDeferred();
+        b.Pressed += () =>
+        {
+            var click = b.ClickAction(action);
+            Callable.From(() => { if (IsInstanceValid(b) && b.IsInsideTree()) click(); }).CallDeferred();
+        };
         _panel.AddChild(b);
         return b;
     }
@@ -265,10 +269,9 @@ public partial class GameShell : Node
         _hint.Visible = !GetTree().Paused;
         var h = Account.Hero;
         var key = _haven.Nearest();
-        string hints = (bool)_preferences.GetValue("game","hints", true)
-            ? $"{Binding("inventory")} pack    {Binding("character")} stats    {Binding("passives")} training    {Binding("skills")} skills    {Binding("interact")} interact    G gate    Esc pause" : "";
-        _hint.Text = $"HAVEN    /    {h.Name}    Lv {h.Level}      {Account.Pack.Gold} gold    {Account.Pack.Iron} iron\n" +
-            hints + "\n" + (key == Service.None ? "" : $"{Binding("interact")}   {Haven.Stations.First(s => s.Page == key).Name}") +
+        bool hints = (bool)_preferences.GetValue("game","hints",true);
+        _hint.Text = $"HAVEN    •    {h.Name}    Lv {h.Level}\n{Account.Pack.Gold} gold    •    {Account.Pack.Iron} iron" +
+            (hints && key != Service.None ? $"    •    {Haven.Stations.First(s => s.Page == key).Name}" : "") +
             (_unsaved ? "\n" + Short(_message) : "");
     }
 
@@ -314,6 +317,17 @@ public partial class GameShell : Node
         if (key.Keycode == Key.Escape || Shortcut(key,"pause_game")) Pause();
         else if (page != Service.None)
         {
+            if (page == Service.Merchant)
+            {
+                _buyback.Clear();
+                _stock = null;
+                _selling = false;
+            }
+            if (page == Service.Skills)
+            {
+                _skillPage = 0;
+                _preview = SkillCatalog.All.Single(s => s.Id == Account.Hero.Class.ManualSkill);
+            }
             _page = page;
             _selected = -1;
             if (!_unsaved) _message = "";

@@ -82,7 +82,7 @@ public sealed record StoredPack(PackData Pack, int Gold, int Iron);
 
 public sealed class Profile
 {
-    public const int Version = 5;
+    public const int Version = 6;
     public Guid Id { get; private init; } = Guid.NewGuid();
     public Hero Hero { get; private set; }
     public Loadout Pack { get; private set; }
@@ -114,10 +114,7 @@ public sealed class Profile
         pack.Collect(80, 6);
         if (calling == null) return pack;
         hero.Unlocked.Clear();
-        hero.Unlocked.Add(calling.ManualSkill);
-        hero.Unlocked.Add(calling.AutoSkill);
-        hero.Assign(0, calling.ManualSkill);
-        hero.Assign(hero.Manual, calling.AutoSkill);
+        hero.EquipClassPair();
         void Equip(string id, GearSlot slot)
         {
             int free = pack.Free;
@@ -224,9 +221,10 @@ public sealed class Profile
         if (data.Version == 4)
         {
             // Primary and charge rules are derived from ClassId. No balances were serialized.
-            data = data with { Version = Version };
+            data = data with { Version = 5 };
         }
-        if (data.Version != Version || data.Id == Guid.Empty || data.Active == Guid.Empty ||
+        bool migratePair = data.Version == 5;
+        if ((!migratePair && data.Version != Version) || data.Id == Guid.Empty || data.Active == Guid.Empty ||
             data.Characters.Length is < 1 or > Limit || data.Gold < 0 || data.Iron < 0 || data.Committed == null ||
             data.Others == null || data.Others.Count != data.Characters.Length - 1)
             throw new InvalidDataException("Unsupported or incomplete profile");
@@ -237,6 +235,7 @@ public sealed class Profile
         foreach (var hero in data.Characters)
         {
             Validate(hero);
+            if (migratePair) hero.MigrateClassPair();
             var saved = hero == active ? new StoredPack(data.Pack, data.Gold, data.Iron) : data.Others[hero.Id];
             if (saved.Gold < 0 || saved.Iron < 0) throw new InvalidDataException("Invalid balance");
             var gear = Loadout.Restore(saved.Pack, hero, ids);

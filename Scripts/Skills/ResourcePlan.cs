@@ -61,10 +61,11 @@ public sealed class ResourcePlan
     public Payment Resolve(SkillDefinition skill, bool support = false)
     {
         if (skill.Cost == 0) return new(skill.Fuel,0,0);
-        Conversion? best = support && Support.Fits(skill,_pack) ? Support : null;
+        var attached=_pack.Character?.Attached(skill.Id);
+        Conversion? best = (support || attached==global::Support.FuryInfusion) && Support.Fits(skill,_pack) ? Support : null;
         foreach (var rule in _rules)
             if (rule.Fits(skill,_pack) && (best == null || rule.Priority > best.Priority)) best = rule;
-        int cost = Math.Max(1,skill.Cost-_discount);
+        int cost = Math.Max(1,skill.Cost-_discount-(attached==global::Support.Efficiency ? 2 : 0));
         return new(best?.To ?? skill.Fuel,Math.Max(1,(cost*(best?.Percent ?? 100)+99)/100),
             skill.Activation == Activation.Automatic ? skill.Reserve : 0,best);
     }

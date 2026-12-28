@@ -199,6 +199,8 @@ public sealed partial class SkillSystem
         if (projectile && stats[GearStat.Pierce]>0)
             effect = effect with { Pierce=effect.Pierce+Math.Min(2,stats[GearStat.Pierce]) };
         ModifyCast(def, ref effect, ref mod);
+        var attached=_equipment?.Character?.Attached(def.Id) ?? Support.None;
+        SupportRule.Apply(attached,ref effect,ref mod);
         mod = mod with { CooldownReduction = Math.Min(.9f,mod.CooldownReduction+.05f*(skill.Rank-1)) };
         if (price.Via is { StrengthPercent: >0 } conversion)
             mod = mod with { Damage=mod.Damage+(_player.Gear[GearStat.Strength]*conversion.StrengthPercent/100)*.01f };
@@ -247,14 +249,14 @@ public sealed partial class SkillSystem
         };
         string shape = e.Kind switch
         {
-            EffectKind.Projectile => $"   •   {e.Count+m.ExtraShots} shots × {e.Pierce} hits",
+            EffectKind.Projectile => $"   •   {e.Count+m.ExtraShots} shots × {e.Pierce} hits   •   speed {e.Speed:0}",
             EffectKind.Summon => $"   •   cap {Math.Min(6,e.Count+PowerOf(Power.Pack))}",
-            EffectKind.Chain => $"   •   {e.Count+m.ExtraChains} targets",
+            EffectKind.Chain => $"   •   {e.Count+m.ExtraChains} targets   •   jump {e.ChainRange:0}",
             EffectKind.Orbit => $"   •   {e.Count} blades",
             _ => ""
         };
         if (e.Radius>0) shape += $"   •   radius {e.Radius*(1+m.Area):0}";
-        return $"{def.Cooldown*(1-m.CooldownReduction):0.##}s cooldown   •   {def.Target} {def.Range}{timing}\n{strength}{shape}{status}";
+        return $"{def.Cooldown*(1-m.CooldownReduction):0.##}s cooldown   •   {def.Target} {(e.Kind==EffectKind.Pulse ? e.Radius*(1+m.Area) : def.Range):0}{timing}\n{strength}{shape}{status}";
     }
 
     private bool Activate(int slot, Vector2 origin, Vector2 aim)

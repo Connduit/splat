@@ -184,6 +184,7 @@ public partial class GameShell
         if (count==0) Text(x+18,y+16,"—",18,Ui.Muted);
     }
 
+    private int _supportIndex;
     private int _skillPage;
     private void Skills(Hero h)
     {
@@ -218,7 +219,7 @@ public partial class GameShell
         {
             string state = h.Unlocked.Contains(skill.Id) ? skill.Activation.ToString() : $"Lv {Hero.UnlockAt(skill.Id)}";
             Button(374,153+row++*63,294,$"{skill.Name}    •    {state}",
-                () => { _preview = skill; Render(); },selected:skill == _preview,glyph:Art.Glyph(skill.Id)).TooltipText =
+                () => { _preview = skill; _supportIndex=0; Render(); },selected:skill == _preview,glyph:Art.Glyph(skill.Id)).TooltipText =
                 $"{skill.Name}   •   {skill.Activation}   •   {preview.PaymentFor(skill).Summary(skill)}\n{skill.Description}\n{Details(skill)}\n{skill.Tags}";
         }
         Button(374,565,294,"Clear slot",()=>Change(h.Assign(_selected,null)),_selected >= 0 && h.Skills[_selected]!=null);
@@ -245,6 +246,19 @@ public partial class GameShell
                 (link.Support == null ? "" : " + Quick hands ×2"),15,Ui.Jade);
             Text(731,y+22,link.Description,14);
             y += 51;
+        }
+        var options=SupportRule.All.Where(r=>r.Fits(pick)).ToArray();
+        if (options.Length>0)
+        {
+            _supportIndex%=options.Length;
+            var option=options[_supportIndex];
+            var attached=h.Attached(pick.Id);
+            Text(731,439,$"Support   {attached}    •    One per skill",15,Ui.Brass);
+            Button(731,464,240,$"{option.Id}    ›",()=>{ _supportIndex++; Render(); })
+                .TooltipText=$"{option.Id}\n{option.Description}\nCompatible with {pick.Name}";
+            Button(980,464,247,attached==option.Id ? "Remove support" : attached==Support.None ? "Attach" : "Replace "+attached,
+                ()=>Change(h.Attach(pick.Id,attached==option.Id ? Support.None : option.Id)),known);
+            Text(731,514,option.Description,14,Ui.Jade);
         }
         Button(731,565,252,!known ? $"Unlock at Lv {Hero.UnlockAt(pick.Id)}" : _selected < 0 ? "Choose a slot" :
             !fits ? "Incompatible slot" : "Equip skill",()=>Change(h.Assign(_selected,pick.Id)),known && fits);

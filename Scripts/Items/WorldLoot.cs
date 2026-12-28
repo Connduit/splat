@@ -16,7 +16,8 @@ public sealed class WorldLoot(int seed)
     public ReadOnlySpan<Drop> Drops => System.Runtime.InteropServices.CollectionsMarshal.AsSpan(_drops);
     public float Radius { get; set; } = 96;
     public LootFilter? Filter { get; set; }
-    public bool Visible(Item item) => Input.IsKeyPressed(Key.Alt) ||
+    public bool Reveal { get; set; }
+    public bool Visible(Item item) => Reveal ||
         item.Quality>=Minimum && (Filter==null || Filter.Highlight || Filter.Matches(item));
     public Quality Minimum { get; set; }
     public Dictionary<EnemyRank, LootTable> Tables { get; } = new()

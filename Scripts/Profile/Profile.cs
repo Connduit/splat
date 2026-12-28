@@ -276,7 +276,7 @@ public sealed class Profile
 
     private static void Validate(Hero h)
     {
-        if (h.Filters.Count is <1 or >12 || (uint)h.FilterIndex>=h.Filters.Count || h.Filters.Any(f=>!f.Valid()) ||
+        if (h.Supports.Any(p=>!h.CanSupport(p.Key,p.Value)) || h.Filters.Count is <1 or >12 || (uint)h.FilterIndex>=h.Filters.Count || h.Filters.Any(f=>!f.Valid()) ||
             h.Id == Guid.Empty || h.Name.Trim().Length is < 1 or > 24 || !h.ValidPaths() ||
             h.Archetype != (h.Legacy ? "Wayfarer" : h.Class.Name) || h.Level < 1 || h.Level > Hero.Rules.Cap ||
             h.Experience < 0 || (h.Level == Hero.Rules.Cap && h.Experience != 0) || h.Experience >= Hero.Rules.Required(h.Level) ||

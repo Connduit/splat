@@ -37,6 +37,7 @@ public partial class InventoryView : CanvasLayer
             Toggle();
             return; // Let GameShell open the requested panel on this same input.
         }
+        if (_panel.Visible && _panel.GetViewport().GuiGetFocusOwner() is LineEdit && key.Keycode!=Key.Escape) return;
         if (!pack && !stats && !(key.Keycode == Key.Escape && _panel.Visible)) return;
         if (!_panel.Visible && Arena?.Run is { State: not RunState.Active }) return;
         if (!_panel.Visible && GetTree().Paused && shell?.LeavePanelForInventory() != true) return;
@@ -192,6 +193,18 @@ public partial class InventoryView : CanvasLayer
                 slot switch { GearSlot.Main => 0, GearSlot.Off => 4, GearSlot.Chest => 5, GearSlot.Helmet => 6,
                     GearSlot.Gloves => 18, GearSlot.Boots => 7, _ => 8 }).EnableDrag(Gear,Dropped,worn:slot);
         }
+        var search = new LineEdit { Position=new(751,488), Size=new(490,42), PlaceholderText="Find by name, type or affix" };
+        if (!Gear.InDungeon)
+        {
+            _panel.AddChild(search);
+            search.TextChanged+=query=>{
+                foreach (var node in _panel.GetChildren())
+                    if (node is ItemSlot { Item:{} value } slot && slot.Position.X>=751)
+                        slot.Modulate=Describe(value,Gear).Contains(query,StringComparison.OrdinalIgnoreCase)
+                            ? Colors.White : new Color(.4f,.4f,.4f);
+            };
+        }
+        else search.Free();
         for (int n = 0; n < PageSize; n++)
         {
             int index = n + _page * PageSize;

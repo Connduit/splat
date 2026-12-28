@@ -276,6 +276,7 @@ public partial class EnemyArena : Node2D
         target = _player.Position;
         Combat.Step(new(target, _player.Facing, _player.Attacking), Equipped(), (float)delta, !Paused);
         Skills.Triggers.Flush((float)delta);
+        Loot.Reveal = Input.IsKeyPressed(Key.Alt);
         Loot.Sweep(target, _player.Gear);
         Expedition?.Step((float)delta);
         Run?.AfterCombat(target, (float)delta);

@@ -19,7 +19,7 @@ public enum GearStat
 {
     Health, Speed, PhysicalDamage, ElementalDamage, AttackSpeed, CritChance, CritMultiplier,
     Armor, Resistance, Strength, Dexterity, Intelligence, Vitality, Wisdom, Willpower,
-    Mana, ManaRegen, Cooldown, Area, WeaponDamage, AreaDamage, Duration, StatusDuration, SummonDamage, ProjectileDamage, MeleeDamage, Efficiency, Chains, Shots, Pierce, Blades
+    Mana, ManaRegen, Cooldown, Area, WeaponDamage, AreaDamage, Duration, StatusDuration, SummonDamage, ProjectileDamage, MeleeDamage, Efficiency, BlockChance, Evasion, KillHealFlat, KillRestore, HitRestore, MagicAccess, FuryAccess, Chains, Shots, Pierce, Blades
 }
 [Flags]
 public enum AffixKind { Prefix = 1, Suffix = 2 }
@@ -34,6 +34,10 @@ public readonly record struct Bonus(GearStat Stat, int Value)
             or GearStat.Resistance or GearStat.Cooldown or GearStat.Area or GearStat.AreaDamage or GearStat.Duration or GearStat.StatusDuration or GearStat.SummonDamage or GearStat.ProjectileDamage or GearStat.MeleeDamage;
         string label = Stat switch
         {
+            GearStat.MagicAccess => "Mana pool access", GearStat.FuryAccess => "Rage pool + projectile Mana → 90% Rage",
+            GearStat.BlockChance => "% block chance", GearStat.Evasion => "% evade chance",
+            GearStat.HitRestore => "resource per weapon contact", GearStat.KillRestore => "resource per kill (0.2s gate)",
+            GearStat.KillHealFlat => "life per kill", GearStat.Efficiency => "cost reduction",
             GearStat.Mana => "capacity", GearStat.ManaRegen => "recovery/s",
             GearStat.AttackSpeed => "attack speed", GearStat.PhysicalDamage => "physical damage",
             GearStat.ElementalDamage => "elemental damage", GearStat.CritChance => "crit chance",
@@ -59,6 +63,9 @@ public readonly record struct GearRoll(Affix Definition, int Tier, int Minimum, 
 
 public sealed class Item
 {
+    public Inscription? Mark { get; internal init; }
+    public string Name => Mark?.Name ?? Definition.Name;
+    public string Kind => Mark?.Kind ?? (Definition.Id=="oath" ? "Unique" : "");
     public Guid Id { get; internal init; } = Guid.NewGuid();
     public ItemDefinition Definition { get; }
     public int Level { get; }
@@ -83,6 +90,8 @@ public sealed class Item
     public IEnumerable<Bonus> Bonuses()
     {
         if (Starter) yield break;
+        if (Mark is { Set:null } mark) yield return mark.Effect;
+        if (Kind=="Curse") yield return new(GearStat.Resistance,-25);
         yield return Base;
         yield return Definition.Implicit;
         foreach (var roll in Rolls) yield return new(roll.Definition.Stat, roll.Value);
@@ -224,5 +233,48 @@ public static class ItemCatalog
         new("of Flow", GearStat.ManaRegen, AffixKind.Suffix, 1, 2, 5),
         new("of Haste", GearStat.Cooldown, AffixKind.Suffix, 2, 4, 5, Level: 2),
         new("Vast", GearStat.Area, AffixKind.Prefix, 4, 8, 6)
+    });
+}
+
+public sealed record Collection(string Name, Bonus Pair, Bonus Trio);
+public sealed record Inscription(string Id, string BaseId, string Name, string Kind, Bonus Effect,
+    Collection? Set = null)
+{
+    private static readonly Collection Iron = new("Iron Covenant",new(GearStat.Armor,35),new(GearStat.BlockChance,12));
+    private static readonly Collection Ember = new("Emberweave",new(GearStat.ElementalDamage,20),new(GearStat.Shots,1));
+    private static readonly Collection Hunt = new("Silent Hunt",new(GearStat.Speed,10),new(GearStat.Pierce,2));
+    private static readonly Collection Grave = new("Gravebound",new(GearStat.SummonDamage,25),new(GearStat.KillRestore,3));
+
+    public static readonly IReadOnlyList<Inscription> All = Array.AsReadOnly(new Inscription[]
+    {
+        new("storm","staff","Stormweaver","Unique",new(GearStat.Chains,2)),
+        new("phantom","boots","Phantom's Step","Unique",new(GearStat.Evasion,12)),
+        new("aegis","shield","Frostbound Aegis","Unique",new(GearStat.BlockChance,18)),
+        new("raven","dagger","Ravenous Edge","Unique",new(GearStat.HitRestore,2)),
+        new("sentinel","heavy","Oath of the Sentinel","Unique",new(GearStat.KillHealFlat,6)),
+        new("keeper","ring","Gravekeeper's Signet","Unique",new(GearStat.KillRestore,4)),
+        new("sun","wand","Sunshower","Unique",new(GearStat.Shots,2)),
+        new("orbit","belt","Astral Girdle","Unique",new(GearStat.Blades,2)),
+        new("needle","bow","Threadneedle","Unique",new(GearStat.Pierce,2)),
+        new("well","ring","Starwell","Unique",new(GearStat.MagicAccess,1)),
+        new("fury","book","Scarlet Scripture","Unique",new(GearStat.FuryAccess,1)),
+        new("heart","amulet","Heart of the Storm","Relic",new(GearStat.Chains,1)),
+        new("blood","ring","Bloodstone","Relic",new(GearStat.KillHealFlat,3)),
+        new("echo","amulet","Echo of the Fallen","Relic",new(GearStat.Blades,1)),
+        new("hollow","helm","Crown of the Hollow","Curse",new(GearStat.Shots,2)),
+        new("hunger","sword","Blade of Hunger","Curse",new(GearStat.PhysicalDamage,55)),
+        new("chains","belt","Chains of the Forgotten","Curse",new(GearStat.SummonDamage,80)),
+        new("iron1","heavy","Covenant Plate","Set",default,Iron),
+        new("iron2","helm","Covenant Helm","Set",default,Iron),
+        new("iron3","shield","Covenant Guard","Set",default,Iron),
+        new("ember1","light","Emberweave Coat","Set",default,Ember),
+        new("ember2","gloves","Emberweave Grips","Set",default,Ember),
+        new("ember3","ring","Emberweave Seal","Set",default,Ember),
+        new("hunt1","medium","Hunt Coat","Set",default,Hunt),
+        new("hunt2","boots","Hunt Boots","Set",default,Hunt),
+        new("hunt3","gloves","Hunt Grips","Set",default,Hunt),
+        new("grave1","helm","Gravebound Helm","Set",default,Grave),
+        new("grave2","belt","Gravebound Sash","Set",default,Grave),
+        new("grave3","ring","Gravebound Ring","Set",default,Grave)
     });
 }

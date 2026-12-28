@@ -78,7 +78,7 @@ public partial class GameShell
         int capacity = r.Capacity + g[GearStat.Mana];
         string extra = ChargeRule.For(preview.Hero) is { } rule ? $"    •    {rule.Name} from {rule.Gain}" : "";
         Text(495,256,$"{r.Name}   {(r.Start == r.Capacity ? capacity : r.Start)}/{capacity}     •     {r.Sources}\n+{g[GearStat.ManaRegen]}/s from stats{extra}",16);
-        Text(495,327,$"{gear.Worn(GearSlot.Main)?.Definition.Name}    {gear.Worn(GearSlot.Off)?.Definition.Name}\nManual   {SkillCatalog.All.Single(s=>s.Id==c.ManualSkill).Name}     •     Auto   {SkillCatalog.All.Single(s=>s.Id==c.AutoSkill).Name}",18);
+        Text(495,327,$"{gear.Worn(GearSlot.Main)?.Name}    {gear.Worn(GearSlot.Off)?.Name}\nManual   {SkillCatalog.All.Single(s=>s.Id==c.ManualSkill).Name}     •     Auto   {SkillCatalog.All.Single(s=>s.Id==c.AutoSkill).Name}",18);
         Text(495,410,$"Specializations    /    Permanent level {c.PrimaryLevel}",20,"f1cf8f");
         row = 0;
         foreach (var path in c.Paths)

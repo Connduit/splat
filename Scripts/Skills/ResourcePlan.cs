@@ -36,10 +36,13 @@ public sealed class ResourcePlan
     {
         _pack = pack;
         if (pack.Character is not {} h) return;
-        _discount = h.PowerTotal(Power.Thrift);
-        if (h.Resource.Name!="Mana" && (h.PowerTotal(Power.MagicPool)>0 || pack.Worn(GearSlot.Amulet)?.Definition.Id=="amulet"))
+        var bonuses = pack.Bonuses();
+        _discount = h.PowerTotal(Power.Thrift)+Math.Min(3,bonuses[GearStat.Efficiency]);
+        if (bonuses[GearStat.FuryAccess]>0)
+            _rules.Add(new("Scripture","Mana","Rage",90,45,SkillTags.Projectile));
+        if (h.Resource.Name!="Mana" && (bonuses[GearStat.MagicAccess]>0 || h.PowerTotal(Power.MagicPool)>0 || pack.Worn(GearSlot.Amulet)?.Definition.Id=="amulet"))
             Extras.Add(Magic);
-        if (h.Resource.Name!="Rage" && (h.PowerTotal(Power.FuryPool)>0 || h.PathId=="battlemage")) Extras.Add(Fury);
+        if (h.Resource.Name!="Rage" && (bonuses[GearStat.FuryAccess]>0 || h.PowerTotal(Power.FuryPool)>0 || h.PathId=="battlemage")) Extras.Add(Fury);
         if (h.Resource.Name!="Energy" && h.PowerTotal(Power.EnergyPool)>0) Extras.Add(Agility);
         if (h.PowerTotal(Power.Infuse)>0)
             _rules.Add(new("Fury Infusion","Mana","Rage",90,30,SkillTags.Projectile));

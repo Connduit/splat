@@ -120,7 +120,7 @@ public partial class InventoryView : CanvasLayer
     public static string Describe(Item item, Loadout? gear = null)
     {
         var d = item.Definition;
-        string text = $"{d.Name}\n{item.Quality}   {d.Category}   •   Lv {item.Level}\n{d.Description}";
+        string text = $"{item.Name}\n{item.Quality} {item.Kind}   {d.Category}   •   Lv {item.Level}\n{d.Description}";
         if (d.Weapon is { } w)
             text += $"\n{w.MinDamage+item.Base.Value}–{w.MaxDamage+item.Base.Value} {w.Type}   {w.Rate:0.#}/s";
         if (!item.Starter)
@@ -129,6 +129,17 @@ public partial class InventoryView : CanvasLayer
             text += $"\nImplicit   {d.Implicit}";
             foreach (var roll in item.Rolls)
                 text += $"\nT{roll.Tier} {roll.Definition.Name}   {new Bonus(roll.Definition.Stat,roll.Value)}";
+            if (item.Mark is { } mark)
+            {
+                text += $"\nBase   {d.Name}";
+                if (mark.Set is {} set)
+                {
+                    int worn = gear?.SetCount(set) ?? 0;
+                    text += $"\n{set.Name}   {worn}/3\n2   {set.Pair}   •   3   {set.Trio}";
+                }
+                else text += $"\n{mark.Effect}";
+                if (item.Kind=="Curse") text += "\nCurse   −25% resistance";
+            }
             if (item.Upgrade > 0) text += $"\nTempered +{item.Upgrade}";
         }
         text += $"\nRequires Lv {d.RequiredLevel}   •   {(item.Starter ? "Main" : d.Slots)}";

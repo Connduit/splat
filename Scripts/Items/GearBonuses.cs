@@ -11,9 +11,23 @@ public sealed class GearBonuses
 
     public GearBonuses(IEnumerable<Item> items, Hero? hero = null, IEnumerable<Bonus>? temporary = null)
     {
+        HashSet<string>? seen = null;
+        Dictionary<Collection,int>? sets = null;
         foreach (var item in items)
+        {
+            if (item.Mark is { Set:{} set } mark && (seen ??= new()).Add(mark.Id))
+            {
+                sets ??= new();
+                int count = sets[set] = sets.GetValueOrDefault(set)+1;
+                if (count>=2)
+                {
+                    var effect = count==2 ? set.Pair : set.Trio;
+                    _values[(int)effect.Stat] += effect.Value;
+                }
+            }
             foreach (var bonus in item.Bonuses())
                 if (bonus.Stat != WeaponDamage) _values[(int)bonus.Stat] += bonus.Value;
+        }
         if (hero == null) return;
         foreach (var bonus in hero.Bonuses()) _values[(int)bonus.Stat] += bonus.Value;
         if (temporary != null)

@@ -6,11 +6,11 @@ using System.Text.Json.Serialization;
 
 public sealed record RollData(GearStat Stat, int Tier, int Minimum, int Maximum, int Value);
 public sealed record ItemData(Guid Id, string Definition, int Level, Quality Quality, int Base,
-    bool Starter, int Upgrade, RollData[] Rolls)
+    bool Starter, int Upgrade, RollData[] Rolls, string? Mark = null)
 {
     public static ItemData Capture(Item item) => new(item.Id, item.Definition.Id, item.Level, item.Quality,
         item.Base.Value, item.Starter, item.Upgrade, item.Rolls.Select(r =>
-            new RollData(r.Definition.Stat, r.Tier, r.Minimum, r.Maximum, r.Value)).ToArray());
+            new RollData(r.Definition.Stat, r.Tier, r.Minimum, r.Maximum, r.Value)).ToArray(), item.Mark?.Id);
 
     public Item Restore(HashSet<Guid> ids)
     {
@@ -33,8 +33,10 @@ public sealed record ItemData(Guid Id, string Definition, int Level, Quality Qua
                 throw new InvalidDataException("Invalid roll");
             return new(a, r.Tier, r.Minimum, r.Maximum, r.Value);
         }
+        var mark = Mark == null ? null : Inscription.All.SingleOrDefault(m=>m.Id==Mark && m.BaseId==Definition);
+        if (Mark!=null && (mark==null || Starter)) throw new InvalidDataException("Unknown inscription");
         return new Item(d, Level, Quality, Starter ? default : d.Base with { Value = Base },
-            Rolls.Select(Roll).ToArray(), Starter) { Id = Id, Upgrade = Upgrade };
+            Rolls.Select(Roll).ToArray(), Starter) { Id = Id, Upgrade = Upgrade, Mark=mark };
     }
 }
 
@@ -82,7 +84,7 @@ public sealed record StoredPack(PackData Pack, int Gold, int Iron);
 
 public sealed class Profile
 {
-    public const int Version = 7;
+    public const int Version = 8;
     public Guid Id { get; private init; } = Guid.NewGuid();
     private Loadout? _selected;
     public bool HasCharacters => _selected != null;
@@ -228,7 +230,7 @@ public sealed class Profile
         }
         bool migratePair = data.Version == 5;
         bool empty = data.Characters.Length == 0;
-        if (empty && (data.Version != Version || data.Pack.Bag.Length != 0 || data.Pack.Worn.Count != 0 ||
+        if (empty && (data.Version < 7 || data.Pack.Bag.Length != 0 || data.Pack.Worn.Count != 0 ||
             data.Gold != 0 || data.Iron != 0)) throw new InvalidDataException("Invalid empty roster");
         if (data.Version is < 5 or > Version || data.Id == Guid.Empty || (data.Active == Guid.Empty) != empty ||
             data.Characters.Length > Limit || data.Gold < 0 || data.Iron < 0 || data.Committed == null ||

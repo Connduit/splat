@@ -356,8 +356,8 @@ public partial class GameShell
             if (_buyback.TryPeek(out var last))
             {
                 // The first click restores one item. Ignore the second click if it lands on the next sale.
-                void Undo() => Change(pack.BuyBack(_buyback),"Bought back "+last.Definition.Name);
-                Button(656,574,565,$"Buy back   /   {last.Definition.Name}   •   {Commerce.Offer(last)} gold",
+                void Undo() => Change(pack.BuyBack(_buyback),"Bought back "+last.Name);
+                Button(656,574,565,$"Buy back   /   {last.Name}   •   {Commerce.Offer(last)} gold",
                     Undo,pack.Free>=0 && pack.Gold>=Commerce.Offer(last),item:last).QuickAction = () => { };
             }
             void Switch(bool sell) { _selling = sell; _selected = -1; Render(); }
@@ -384,7 +384,7 @@ public partial class GameShell
             else if (chosen is { Starter:false })
             {
                 Text(656,166,InventoryView.Describe(chosen),16,LootView.Tint(chosen).ToHtml(false));
-                string sale = $"Sell {chosen.Definition.Name} for {Commerce.Offer(chosen)} gold";
+                string sale = $"Sell {chosen.Name} for {Commerce.Offer(chosen)} gold";
                 Button(656,510,520,sale,()=>Confirm(sale,InventoryView.Describe(chosen),
                     ()=>SellOne(pack,_selected,chosen)));
             }
@@ -415,7 +415,7 @@ public partial class GameShell
             int index = i + page * 20;
             if (index >= bag.Capacity) break;
             var item = bag.At(index);
-            var cell = Button(x + i % 4 * 143, 155 + i / 4 * 49, 138, item?.Definition.Name ?? "", () =>
+            var cell = Button(x + i % 4 * 143, 155 + i / 4 * 49, 138, item?.Name ?? "", () =>
             {
                 if (_page == Service.Stash && _selected >= 0)
                 {
@@ -442,7 +442,7 @@ public partial class GameShell
                     }
                     else if (_page==Service.Merchant) SellOne(bag,index,item);
                     else if (_page==Service.Forge)
-                        Confirm($"Recycle {item.Definition.Name} for {ItemCatalog.Qualities[(int)item.Quality].Salvage} iron?",
+                        Confirm($"Recycle {item.Name} for {ItemCatalog.Qualities[(int)item.Quality].Salvage} iron?",
                             InventoryView.Describe(item),()=>Change(bag.Salvage(index,item),"Salvaged"));
                 };
             if (stash && item != null && item.Quality < _minimum) cell.Modulate = new Color(1,1,1,.38f);

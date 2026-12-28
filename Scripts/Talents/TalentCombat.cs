@@ -8,7 +8,15 @@ public sealed partial class SkillSystem
     private readonly Dictionary<string,int[]> _custom = new();
     private int _momentum;
     private float _chainTime, _rushTime, _riposteTime;
-    private int PowerOf(Power type) => _powers[(int)type];
+    private int PowerOf(Power type) => _powers[(int)type] + (type switch
+    {
+        Power.Block => _player.Gear[GearStat.BlockChance],
+        Power.Evade => _player.Gear[GearStat.Evasion],
+        Power.StrikeGain => _player.Gear[GearStat.HitRestore],
+        Power.KillGain => _player.Gear[GearStat.KillRestore],
+        Power.KillHeal => _player.Gear[GearStat.KillHealFlat],
+        _ => 0
+    });
     private int SkillPower(string id, Power type) => _custom.TryGetValue(id,out var values) ? values[(int)type] : 0;
     internal int PickupBonus => PowerOf(Power.Pickup);
     public int Cost(SkillDefinition def) => PaymentFor(def).Amount;

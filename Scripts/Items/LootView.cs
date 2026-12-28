@@ -19,7 +19,7 @@ public partial class LootView : Node2D
         int index = loot.Nearest(Player.Position);
         var interact = GameShell.Binding("interact");
         string action = index < 0 ? $"{interact}  Pick up" : gear.Free < 0 ? "Pack full" :
-            $"{interact}  {loot.Drops[index].Item!.Definition.Name}";
+            $"{interact}  {loot.Drops[index].Item!.Name}";
         Hint.Text = $" {GameShell.Binding("inventory")}  Pack    {action} \n {gear.Gold} gold    {gear.Iron} iron";
         if (loot.Tomes > 0) Hint.Text += $"    Tomes {loot.Tomes}";
         QueueRedraw();
@@ -50,7 +50,7 @@ public partial class LootView : Node2D
             if (Player.Position.DistanceSquaredTo(p) > 360 * 360 || labels++ >= 8) continue;
             var origin = p + new Vector2(-80, -14);
             DrawRect(new Rect2(origin - new Vector2(0, 16), new Vector2(160, 21)), new Color("101321cf"));
-            DrawString(font, origin, item.Definition.Name, HorizontalAlignment.Center, 160, 15, color);
+            DrawString(font, origin, item.Name, HorizontalAlignment.Center, 160, 15, color);
         }
     }
 }

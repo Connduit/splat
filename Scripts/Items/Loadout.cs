@@ -6,6 +6,7 @@ public sealed partial class Loadout
 {
     private readonly Item?[] _bag;
     private readonly Dictionary<GearSlot, Item> _worn = new();
+    public int SetCount(Collection set) => _worn.Values.Where(i=>i.Mark?.Set==set).Select(i=>i.Mark!.Id).Distinct().Count();
     public int Capacity => _bag.Length;
     public int Free => Array.IndexOf(_bag, null);
     public int Gold { get; private set; }

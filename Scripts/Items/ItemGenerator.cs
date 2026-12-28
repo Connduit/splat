@@ -45,6 +45,12 @@ public sealed class ItemGenerator(int seed)
             pool.RemoveAll(a => a.Family == affix.Family);
         }
         var rolled = definition.Base with { Value = definition.Base.Value + _random.Next(1 + Math.Min(8, level / 2)) };
-        return new(definition, level, rarity, rolled, rolls.ToArray());
+        Inscription? mark = null;
+        if (level>=3 && rarity>=Quality.Uncommon && _random.Next(100)<(rarity>=Quality.Epic ? 55 : 22))
+        {
+            var eligible = Inscription.All.Where(m=>m.BaseId==definition.Id).ToArray();
+            if (eligible.Length>0) mark = eligible[_random.Next(eligible.Length)];
+        }
+        return new(definition, level, rarity, rolled, rolls.ToArray()) { Mark=mark };
     }
 }

@@ -51,6 +51,7 @@ public partial class EnemyArena : Node2D
         Run.Upgrades.Gear = _player.Gear;
         Skills.Build = Run.Upgrades;
         Loot.Region=Run.Definition.Region;
+        Simulation.Challenge=Loot.Challenge=_player.Body.Challenge=Run.Definition.Contract;
         Loot.Tables[EnemyRank.Common] = Run.Definition.Rewards;
         if (Run.Definition.ShortSurvival)
         {

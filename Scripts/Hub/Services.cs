@@ -40,6 +40,7 @@ public partial class GameShell
             }
             return;
         }
+        if (_page==Service.Contracts) { Contracts(); return; }
         if (_page==Service.Gate) { Gate(); return; }
         var pack = Account.Pack;
         string title = _page switch
@@ -75,6 +76,7 @@ public partial class GameShell
         bool Open(Province p)=>world.Open(p,Account.Hero.Level);
         Text(28,20,"Dungeon gate    /    World routes",26,Ui.Brass);
         Button(718,18,146,"Return",Resume);
+        Button(515,18,185,"Endgame",ConfigureGate);
         int x=26;
         foreach (var place in Province.All)
         {
@@ -128,14 +130,23 @@ public partial class GameShell
         Wrap(30,666,816,Short(_message),Ui.Brass);
     }
 
-    private void Enter(DungeonType format, bool shortSurvival = false)
+    private void Enter(DungeonType format, bool shortSurvival = false,Contract? challenge=null)
     {
         if (!Account.World.Open(_region,Account.Hero.Level)) return;
-        if (!Save()) { Render(); return; }
+        var journey=Account.Hero.Journey;
+        if (challenge!=null)
+        {
+            if (!challenge.Allowed(Account.Hero,Account.World,_region,format)) return;
+            var old=journey.Plan;
+            if (old==challenge) journey.Plan=null;
+            journey.Sequence++;
+            if (!Save()) { journey.Sequence--; journey.Plan=old; Render(); return; }
+        }
+        else if (!Save()) { Render(); return; }
         LeaveHub();
         _panel.Hide();
         GetTree().Paused = false;
-        _mode = new SurvivalMode { Game = this, Region=_region, Format = format, Hard = _hard, ShortSurvival = shortSurvival,
+        _mode = new SurvivalMode { Game = this, Region=_region, Format = format, Challenge=challenge, Hard = challenge==null && _hard, ShortSurvival = shortSurvival,
             ProcessMode = ProcessModeEnum.Always };
         AddChild(_mode);
     }

@@ -183,7 +183,7 @@ public sealed partial class SkillSystem
             _decay -= amount;
             Resource.SetCurrent(Resource.Current - amount);
         }
-        else Resource.Regenerate(rate, delta);
+        else Resource.Regenerate(rate*(_player.Challenge?.Has("strain")==true ? .75f : 1), delta);
 
         if (_trapTime > 0)
         {

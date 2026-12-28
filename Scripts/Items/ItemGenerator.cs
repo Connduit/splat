@@ -23,7 +23,7 @@ public sealed class ItemGenerator(int seed)
         new(definition, definition.RequiredLevel, Quality.Common, starter ? default : definition.Base, [], starter);
 
     public Item? Generate(int level, ItemCategory categories = ItemCategory.Equipment, Quality? quality = null,
-        IReadOnlyList<int>? weights = null)
+        IReadOnlyList<int>? weights = null, Contract? challenge=null,bool major=false)
     {
         var bases = ItemCatalog.Items.Where(d => d.Drops && d.RequiredLevel <= level &&
             (categories & d.Category) != 0).ToArray();
@@ -31,6 +31,18 @@ public sealed class ItemGenerator(int seed)
         var definition = bases[_random.Next(bases.Length)];
         var rarity = quality ?? Pick(Enum.GetValues<Quality>(),
             q => weights?[(int)q] ?? ItemCatalog.Qualities[(int)q].Weight);
+        Inscription? target=null;
+        if (challenge!=null)
+        {
+            if (rarity<Quality.Mythic && _random.Next(100)<challenge.Bonus/3+(challenge.Has("fine") ? 8 : 0)) rarity++;
+            if (major && challenge.Target!=null && _random.Next(100)<20+challenge.Tier)
+            {
+                target=Inscription.All.Single(i=>i.Id==challenge.Target);
+                definition=ItemCatalog.Items.Single(d=>d.Id==target.BaseId);
+                level=Math.Max(level,definition.RequiredLevel);
+                if (rarity<Quality.Rare) rarity=Quality.Rare;
+            }
+        }
         var rule = ItemCatalog.Qualities[(int)rarity];
         var pool = ItemCatalog.Affixes.Where(a => (a.Categories & definition.Category) != 0 &&
             (a.Kind & definition.Allowed) != 0 && a.Level <= level).ToList();
@@ -50,6 +62,6 @@ public sealed class ItemGenerator(int seed)
             var eligible = Inscription.All.Where(m=>m.BaseId==definition.Id).ToArray();
             if (eligible.Length>0) mark = eligible[_random.Next(eligible.Length)];
         }
-        return new(definition, level, rarity, rolled, rolls.ToArray()) { Mark=mark, Sockets=rarity>=Quality.Rare && _random.Next(4)==0 ? 1 : 0 };
+        return new(definition, level, rarity, rolled, rolls.ToArray()) { Mark=target ?? mark, Sockets=rarity>=Quality.Rare && _random.Next(4)==0 ? 1 : 0 };
     }
 }

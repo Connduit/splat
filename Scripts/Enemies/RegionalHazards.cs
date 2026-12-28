@@ -6,7 +6,7 @@ public partial class EnemyArena
     private Vector2 _mark;
     private float _nextPulse = 7;
     private const float WarningTime = 1.6f;
-    private float Radius => Run!.Definition.Region == Province.Woods ? 96 : 76;
+    private float Radius => (Run!.Definition.Region == Province.Woods ? 96 : 76)+(Simulation.Challenge?.Has("wide")==true ? 22 : 0);
 
     internal void Pulse(float delta, Vector2 target)
     {
@@ -30,9 +30,14 @@ public partial class EnemyArena
         if (_nextPulse > 0) return;
         var region = Run.Definition.Region;
         if (target.DistanceTo(_mark) <= Radius)
-            Combat.Hazard(region.Element, region == Province.Depths ? 22 : 14, target);
+            {
+            var plan=Simulation.Challenge;
+            var element=plan?.Has("arcane")==true ? DamageType.Arcane : plan?.Has("fire")==true ? DamageType.Fire : region.Element;
+            Combat.Hazard(element,plan?.Has("fire")==true ? 26 : region==Province.Depths ? 22 : 14,target);
+        }
         _feedback.Ring(_mark, Radius, new Color(region.Tint));
         _nextPulse = (region == Province.Crypt ? 12 : 9) - Mathf.Min(3, Run.FloorsCleared * .2f);
+        if (Simulation.Challenge?.Has("arcane")==true) _nextPulse*=.75f;
     }
 
     private void DrawField()

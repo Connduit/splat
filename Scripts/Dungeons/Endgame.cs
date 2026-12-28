@@ -25,21 +25,22 @@ public static class Endgame
     };
 }
 
-public sealed record Contract(string Region,DungeonType Format,int Tier,int Seed)
+public sealed partial record Contract(string Region,DungeonType Format,int Tier,int Seed)
 {
-    public string Label=>$"{Endgame.Band(Tier).Name} T{Tier}";
+    [System.Text.Json.Serialization.JsonIgnore] public string Label=>$"{Endgame.Band(Tier).Name} T{Tier}";
     public bool Allowed(Hero hero,WorldRecord world,Province region,DungeonType format)=>
-        Region==region.Id && Format==format && Endgame.Eligible(hero,world,region) &&
+        Compatible() && Region==region.Id && Format==format && Endgame.Eligible(hero,world,region) &&
         Tier>=1 && Tier<=hero.Journey.Open(format);
 }
 
 public sealed class Journey
 {
     public Dictionary<DungeonType,int> Completed { get; init; }=new();
+    public int Sequence { get; set; }
     public Contract? Plan { get; set; }
     public int Open(DungeonType type)=>Math.Min(Endgame.Last,Completed.GetValueOrDefault(type)+1);
     public bool Valid()=>Completed!=null && Completed.All(p=>Enum.IsDefined(p.Key) && p.Value>=1 && p.Value<=Endgame.Last) &&
-        (Plan==null || Province.All.Any(r=>r.Id==Plan.Region) && Enum.IsDefined(Plan.Format) && Plan.Tier>=1 && Plan.Tier<=Open(Plan.Format));
+        (Plan==null || Plan.Compatible() && Plan.Risk>0 && Province.All.Any(r=>r.Id==Plan.Region) && Enum.IsDefined(Plan.Format) && Plan.Tier>=1 && Plan.Tier<=Open(Plan.Format));
 
     public void Record(SurvivalRun run,ExitReason reason)
     {

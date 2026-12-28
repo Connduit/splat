@@ -26,7 +26,11 @@ public sealed class EncounterDirector
     });
 
     private readonly Random _random;
-    private readonly IReadOnlyList<Phase> _phases;
+    private IReadOnlyList<Phase> _phases;
+    internal void Apply(Contract? plan)
+    {
+        if (plan!=null) _phases=System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Select(_phases,plan.Tune));
+    }
     private readonly EnemyDefinition _base;
     private double _nextWave, _nextElite;
     public int Index { get; private set; }

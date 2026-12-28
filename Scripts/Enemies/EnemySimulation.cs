@@ -63,6 +63,7 @@ public sealed class EnemySimulation(int capacity, CryptBounds bounds)
                 results.Add(_enemies[i].Id);
     }
 
+    internal Contract? Challenge { get; set; }
     public bool TrySpawn(EnemyDefinition type, Vector2 point, Vector2 player)
     {
         if (Count == capacity || !bounds.Contains(point)) return false;
@@ -72,7 +73,7 @@ public sealed class EnemySimulation(int capacity, CryptBounds bounds)
 
         MaxAttackRange = Mathf.Max(MaxAttackRange, type.AttackRange);
         var id = ++_lastId;
-        _enemies[Count] = new Enemy { Id = id, Type = type, Body = new Combatant(id, type.Stats),
+        _enemies[Count] = new Enemy { Id = id, Type = type, Body = new Combatant(id, Challenge?.Scale(type) ?? type.Stats),
             Position = point, Heading = point.DirectionTo(player) };
         _indices.Add(id, Count);
         _grid.Add(Count++, point);

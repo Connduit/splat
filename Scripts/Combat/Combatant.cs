@@ -73,9 +73,10 @@ public sealed class Combatant
         _health.Resize(Math.Max(1, (int)Stats.MaxHealth.Value));
     }
 
+    internal Contract? Challenge { get; set; }
     public void Heal(int amount)
     {
-        if (!Dead && amount > 0) _health.Recover(amount);
+        if (!Dead && amount > 0) _health.Recover(Challenge?.Has("attrition")==true ? Math.Max(1,amount*3/4) : amount);
     }
 
     public void Restore() => _health.Reset(Maximum);
@@ -90,7 +91,7 @@ public sealed class Combatant
         if (Dead) return null;
         bool critical = roll < Math.Clamp(damage.CritChance, 0, 1);
         float raw = damage.Amount.Value * (critical ? Math.Max(1, damage.CritMultiplier) : 1);
-        if (damage.Type == DamageType.Physical) raw *= 100 / (100 + Math.Max(0, Stats.Armor.Value));
+        if (damage.Type == DamageType.Physical) raw *= 100 / (100 + Math.Max(0, Stats.Armor.Value)*(Challenge?.Has("frail")==true ? .7f : 1));
         raw *= 1 - Math.Clamp(Stats.Resistance(damage.Type)-damage.Penetration, 0, .8f);
         int amount = (int)Math.Clamp(MathF.Round(raw), Id == 0 && raw > 0 ? 1 : 0, Health + Shield + Barrier);
         int blocked = Math.Min(Barrier,amount);

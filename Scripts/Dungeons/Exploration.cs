@@ -105,6 +105,12 @@ public sealed class Exploration
         foreach (var room in map.Rooms)
         {
             if (!Definition.Encounters.TryGetValue(room.Template.Kind, out var wave)) continue;
+            if (Definition.Contract is {} plan)
+            {
+                bool extra=room.Template.Kind==RoomKind.Combat && plan.Has("corrupt") && !Side(room);
+                wave=wave with { Count=plan.Group(wave.Count)+(extra ? 1 : 0),
+                    Reinforcements=wave.Reinforcements+(plan.Has("reserve") ? 3 : 0) };
+            }
             var battle = new Battle(room, wave);
             var anchors = room.Template.Spawns;
             for (int i = 0; i < wave.Count; i++)
@@ -143,7 +149,7 @@ public sealed class Exploration
 
     private void Treasure(Room room, Quality quality)
     {
-        var item = _items.Generate(_run.Level + Pressure + 1, quality: quality)!;
+        var item = _items.Generate(_run.Level + Pressure + 1 + (Definition.Contract?.LevelBonus ?? 0), quality: quality)!;
         _arena.Loot.Place(item, room.Cache);
     }
 
@@ -175,6 +181,8 @@ public sealed class Exploration
             var rank = leader ? wave.Leader : battle.Spawned <= wave.Runners ||
                 (battle.Reinforced && Pressure >= 2) ? EnemyRank.Runner : EnemyRank.Common;
             var type = Definition.Pool[rank];
+            if (battle.Spawned==1 && room.Template.Kind==RoomKind.Combat && !Side(room) && Definition.Contract?.Has("corrupt")==true)
+                type=Factions.Modify(Definition.Pool[EnemyRank.Elite] with { Boss=null,AttackRange=75,Preferred=0 },_random.Next(6));
             if (rank==EnemyRank.Elite && Side(room))
                 type=Factions.Modify(type with { Boss=null,AttackRange=75,Preferred=0 },_random.Next(6));
             if (!leader && rank == EnemyRank.Common && battle.Spawned == wave.Runners + 1)

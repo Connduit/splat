@@ -192,6 +192,8 @@ public partial class SurvivalMode : Node
         if (Run.AtLanding) objective="Enter ↓ Descend"+(Run.CanBank ? "   •   Shift+Enter extract" : "");
         _hud.Text = $"{Region.Name}    •    {stage}\n{objective}     •     {Run.Kills} slain";
         if (_trip != null) ExpeditionHud(_trip);
+        if (Run.Definition.Contract is {} plan)
+            _hud.Text+=$"\nT{plan.Tier}   •   "+string.Join(" · ",plan.Active.Select(m=>m.Name));
         if (_arena.DebugVisible) _inspect.GetParent<Control>().Hide();
         if (_inspect.GetParent<Control>().Visible)
         {
@@ -300,12 +302,14 @@ public partial class SurvivalMode : Node
         if (_settled || Game == null) return;
         _settled = true;
         int before = Game.Account.Hero.Level;
-        int xp = Game.Account.Commit(result, Run.Kills, Hard);
+        int xp = Game.Account.Commit(result, Run.Kills, Hard || Challenge!=null);
         if (xp < 0) { Text("Invalid result. Original save preserved.", 16); return; }
         Game.Account.World.Record(Run,_trip,result.Reason);
         Game.Account.Hero.Journey.Record(Run,result.Reason);
         Game.Account.World.Unlock(Game.Account.Hero.Level);
         var hero = Game.Account.Hero;
+        if (Challenge!=null) Text($"{Challenge.Label}   /   "+string.Join(" · ",Challenge.Active.Select(m=>m.Name))+
+            $"   •   Open T{hero.Journey.Open(Challenge.Format)}",14);
         if (result.Reason is ExitReason.Completed or ExitReason.Extracted)
         {
             var learned = SkillCatalog.All.Where(s => !hero.Unlocked.Contains(s.Id))

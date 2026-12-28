@@ -80,6 +80,7 @@ public sealed class SurvivalRun
         if (Definition.Type!=DungeonType.Delve) Director.Guardian=Factions.Ruler(Director.Guardian,Definition.Region);
         if (Definition.Type == DungeonType.Survival && Definition.Difficulty != 1)
             Director.Guardian = Director.Guardian with { Damage = (int)(Director.Guardian.Damage * Definition.Difficulty) };
+        Director.Apply(Definition.Contract);
         Upgrades = new(seed, body, slots, Drops);
     }
 
@@ -103,6 +104,7 @@ public sealed class SurvivalRun
         PreviousTime+=Director.Elapsed;
         AtLanding=false;
         Director=NextFloor();
+        Director.Apply(Definition.Contract);
     }
 
     public void Start()

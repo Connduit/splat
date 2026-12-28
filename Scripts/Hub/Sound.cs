@@ -1,32 +1,90 @@
 using Godot;
 using System;
 
-public enum Cue { Attack, Hit, Warning, Death, Cast, Hurt, Pickup, Level, Click }
+public enum Cue { Attack, Hit, Warning, Death, Cast, Hurt, Pickup, Level, Click,
+    Heavy, Dagger, Bow, Staff, Critical, Heal, Ward, Summon, Fire, Ice, Bolt, Shadow, Boss, Experience, Ember }
+public enum Score { Haven, Vault, Horde, King, Escape }
 
 public partial class Sound : Node
 {
     private static Sound? _active;
     private readonly AudioStreamPlayer[] _voices = new AudioStreamPlayer[12];
-    private readonly AudioStreamWav[] _clips = new AudioStreamWav[9];
-    private readonly ulong[] _next = new ulong[9];
-    private readonly AudioStreamPlayer _music = new(), _air = new();
-    private float _effects, _ui;
+    private readonly AudioStreamWav[] _clips = new AudioStreamWav[Enum.GetValues<Cue>().Length];
+    private readonly ulong[] _next = new ulong[Enum.GetValues<Cue>().Length];
+    private readonly AudioStreamPlayer _music = new(), _air = new(), _pulse = new();
+    private readonly AudioStreamWav[] _scores = new AudioStreamWav[Enum.GetValues<Score>().Length];
+    private readonly Random _random = new(113);
+    private Score _score;
+    private float _effects, _ui, _environment, _musicDb, _beat, _ember;
+    public static void Scene(Score score)
+    {
+        if (_active is not {} sound || sound._score==score) return;
+        sound._score=score;
+        sound._pulse.Stream=sound._scores[(int)score];
+        sound._beat=0;
+        sound._pulse.VolumeDb=-80;
+        sound._pulse.Play();
+    }
+
+    public override void _Process(double delta)
+    {
+        if (_active!=this) return;
+        _beat=Mathf.Min(1,_beat+(float)delta*1.5f);
+        _pulse.VolumeDb=_musicDb+Mathf.LinearToDb(Mathf.Max(.001f,_beat));
+        _music.VolumeDb=_musicDb-(_score==Score.Haven ? 0 : 12)*_beat;
+        if ((_ember-=(float)delta)<=0)
+        {
+            _ember=2+_random.NextSingle()*4;
+            Play(Cue.Ember);
+        }
+    }
+
+    // A short ostinato over the continuous bell bed. All frequencies in Hz.
+    private static AudioStreamWav Movement(Score score)
+    {
+        double[] notes = score switch
+        {
+            Score.Haven => [196,247,330,294,220,165,196,147],
+            Score.Vault => [110,82,116,73,110,98,123,82],
+            Score.Horde => [110,165,130,165,98,147,130,123],
+            Score.King => [55,110,82,116,87,65,110,73],
+            _ => [165,196,220,247,196,220,247,294]
+        };
+        double step = score switch { Score.Haven or Score.Vault=>1, Score.Horde=>.5, _=>.25 };
+        return Render(8,t=>
+        {
+            double u=t%step, f=notes[(int)(t/step)%8];
+            double attack=Math.Min(1,u*70)*Math.Min(1,(step-u)*45);
+            double tone=Math.Sin(Math.Tau*f*u)+.28*Math.Sin(Math.Tau*f*2.01*u);
+            double drum=step>=1 ? 0 : Math.Sin(Math.Tau*(92-89*u)*u)*Math.Exp(-15*u);
+            return attack*(.34*tone*Math.Exp(-3*u)+.63*drum);
+        },true);
+    }
 
     public override void _Ready()
     {
         AddChild(_music);
         AddChild(_air);
+        AddChild(_pulse);
         if (DisplayServer.GetName() == "headless") return;
         GetTree().AutoAcceptQuit = false;
         _active = this;
         for (int i = 0; i < _voices.Length; i++) AddChild(_voices[i] = new());
-        double[] frequencies = [310, 155, 490, 105, 660, 80, 890, 525, 380];
+        double[] frequencies = [310, 155, 490, 105, 660, 80, 890, 525, 380,
+            91, 640, 244, 412, 980, 550, 740, 186, 133, 1080, 760, 95, 68, 1240, 215];
         for (int i = 0; i < frequencies.Length; i++)
         {
             double f = frequencies[i];
-            bool rise = (Cue)i is Cue.Level or Cue.Pickup or Cue.Cast;
-            _clips[i] = Render(rise ? .36 : .16, t => Math.Sin(Math.Tau * f * t * (1 + (rise ? .8 : -2) * t))
-                * Math.Exp(-t * (rise ? 12 : 32)), false);
+            Cue cue=(Cue)i;
+            bool rise = cue is Cue.Level or Cue.Pickup or Cue.Cast or Cue.Heal or Cue.Summon or Cue.Ward;
+            double grain=cue switch
+            {
+                Cue.Ember or Cue.Fire or Cue.Bolt=>.65,
+                Cue.Attack or Cue.Dagger or Cue.Hit or Cue.Bow or Cue.Heavy=>.35,
+                _=>0
+            };
+            _clips[i] = Render(rise || cue==Cue.Boss ? .48 : .18, t => (grain*(_random.NextDouble()*2-1)+Math.Sin(Math.Tau * f * t * (1 + (rise ? .8 : -2) * t)))
+                * Math.Exp(-t * (cue==Cue.Boss ? 6 : rise ? 10 : 27)), false);
         }
         var rng = new Random(9);
         double wind = 0;
@@ -35,6 +93,9 @@ public partial class Sound : Node
         double[] bells = [220, 330, 294, 165, 247, 196, 330, 147];
         _music.Stream = Render(16, t => .12 * Math.Sin(Math.Tau * 110 * t) + .08 * Math.Sin(Math.Tau * 165 * t)
             + .42 * Math.Sin(Math.Tau * bells[(int)t / 2] * t) * Math.Exp(-2 * (t % 2)), true);
+        foreach (var scene in Enum.GetValues<Score>()) _scores[(int)scene]=Movement(scene);
+        _pulse.Stream=_scores[0];
+        _pulse.Play();
         _music.Play();
         _air.Play();
     }
@@ -56,6 +117,7 @@ public partial class Sound : Node
     {
         _music.Stop();
         _air.Stop();
+        _pulse.Stop();
         foreach (var voice in _voices) voice.Stop();
         _active = null;
     }
@@ -88,11 +150,12 @@ public partial class Sound : Node
         };
     }
 
-    public static void SetVolumes(int master, int music, int effects, int ambient, int ui)
+    public static void SetVolumes(int master, int music, int effects, int ambient, int ui,int environment)
     {
         if (_active is not { } sound) return;
         float Db(int category) => Mathf.LinearToDb(Mathf.Max(.00001f, master * category / 25f));
-        sound._music.VolumeDb = Db(music);
+        sound._pulse.VolumeDb = sound._music.VolumeDb = sound._musicDb = Db(music);
+        sound._environment=Db(environment);
         sound._air.VolumeDb = Db(ambient);
         sound._effects = Db(effects);
         sound._ui = Db(ui);
@@ -105,11 +168,15 @@ public partial class Sound : Node
         ulong now = Time.GetTicksMsec();
         if (now < s._next[i]) return;
         s._next[i] = now + 100;
-        foreach (var voice in s._voices)
+        bool priority=cue is Cue.Hurt or Cue.Warning or Cue.Boss or Cue.Level;
+        for (int slot=priority ? 0 : 3;slot<s._voices.Length;slot++)
         {
+            var voice=s._voices[slot];
             if (voice.Playing) continue;
             voice.Stream = s._clips[i];
-            voice.VolumeDb = cue == Cue.Click ? s._ui : s._effects;
+            voice.PitchScale=.94f+s._random.NextSingle()*.12f;
+            voice.VolumeDb = cue switch { Cue.Click=>s._ui, Cue.Ember=>s._environment-12,
+                Cue.Experience=>s._effects-10, _=>s._effects };
             voice.Play();
             break;
         }

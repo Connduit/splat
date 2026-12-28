@@ -5,6 +5,7 @@ public static class Ui
     public const string Ink = "0d121bfb", Slate = "18212c", Edge = "534638", Brass = "e7c181", Paper = "ede5d5", Muted = "b3bdc9", Jade = "88dac2";
     public const int Gap = 12, Body = 17, Small = 15, Heading = 24;
     public static bool Reduced;
+    public static float Scale=1, Atmosphere=1;
     public static readonly Theme Theme = Create();
 
     private static Theme Create()
@@ -47,6 +48,30 @@ public static class Ui
         return t;
     }
 
+    public static Control Tooltip(string text, bool talent=false)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return null!;
+        var tip = new VBoxContainer { Theme=Theme };
+        var parts = text.Split('\n',System.StringSplitOptions.RemoveEmptyEntries);
+        for (int i=0;i<parts.Length;i++)
+        {
+            string part = parts[i];
+            bool warning = part.StartsWith("Need") || part.StartsWith("Locked") ||
+                talent && i==parts.Length-1 && part!="Available";
+            string tint = warning ? "ff9381" : i==0 ? Brass : talent || i==2 ? Jade : i==1 ? Paper : Muted;
+            var line = new Label { Text=part, Modulate=new Color(tint) };
+            int size = i==0 ? 18 : Small;
+            line.AddThemeFontSizeOverride("font_size",size);
+            if (ThemeDB.FallbackFont.GetStringSize(part,fontSize:size).X>460)
+            {
+                line.CustomMinimumSize=new(460,0);
+                line.AutowrapMode=TextServer.AutowrapMode.WordSmart;
+            }
+            tip.AddChild(line);
+        }
+        return tip;
+    }
+
     public static Panel Surface(Control parent,int x,int y,int width,int height,string edge = Edge)
     {
         var panel = new Panel { Position = new(x,y), Size = new(width,height), MouseFilter = Control.MouseFilterEnum.Ignore };
@@ -60,6 +85,7 @@ public static class Ui
     {
         root.TextureFilter = CanvasItem.TextureFilterEnum.Linear;
         root.Color = Colors.Transparent;
+        scale=Mathf.Min(.96f,scale*Scale);
         root.Size = new(width,height);
         root.Scale = Vector2.One*scale;
         root.Position = new(left ? 16 : (1280-width*scale)/2, (720-height*scale)/2);
@@ -81,6 +107,7 @@ public static class Ui
     public static void Pair(ColorRect root,int split,int height=720,float scale=.8f,int rightStart=0)
     {
         if (rightStart==0) rightStart=split;
+        scale=Mathf.Min(.96f,scale*Scale);
         int width = Mathf.RoundToInt(1248/scale);
         root.TextureFilter = CanvasItem.TextureFilterEnum.Linear;
         root.Color = Colors.Transparent;

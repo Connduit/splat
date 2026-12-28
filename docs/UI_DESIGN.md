@@ -13,7 +13,7 @@ Use the stone arch, circular wards and warm metalwork of Haven as the visual ref
 - Keep objectives and time at the top, health in the left orb and the class resource in the right orb, manual actions beside the weapon, automatic actions to the right and run XP along the bottom. Keep diagnostics opt-in. Tab explains synergy requirements. Cards preview progress before selection and the HUD announces newly completed combinations.
 - ItemSlot and InventoryView.Describe share item information across equipment and services. Use icon slots for worn gear, hover for comparison and selection to highlight valid destinations. Use hover tooltips for item details and C for character statistics. Show prices and consequences before a transaction.
 - GameShell owns profile and service navigation. K edits skills in Haven and inspects them on expedition. N opens the Talent Atlas. Esc backs out or pauses. L opens the discovered Vault map. Settings groups window shortcuts under Controls. Use the configured action name in new prompts.
-- Prefer the existing atlas and a text label to an ambiguous new symbol. The common character sprite and several reused gear and ability glyphs are placeholders. The paper doll shows slot contents, without individual wearable sprite layers.
+- Prefer the existing atlas and a text label to an ambiguous new symbol. Classes use distinct portraits. The paper doll shows slot contents, without individual wearable sprite layers.
 
 ## Follow-up
 
@@ -73,3 +73,12 @@ Stash all. These actions cover the whole pack, excluding protected starters
 and worn equipment. Highlight settings do not filter transfers. Unstash all draws from all pages and stops when the pack fills. A partial stash
 transfer fills empty cells in order. Bulk sales and recycling preview the total
 payout and require confirmation, including for rare and upgraded items.
+
+## Hover information
+
+Leave ordinary navigation buttons and unoccupied slots silent. Supply text
+only for useful details. Use a larger brass heading, light description, jade
+stats and muted tags. Keep costs and readiness explicit on the HUD. Pair coral
+warnings with the actual reason. Equipment comparisons preserve rarity borders,
+protected status, signed changes and requirements. Wrap long library lines.
+Interface scale applies to the battle HUD and framed gameplay panels.

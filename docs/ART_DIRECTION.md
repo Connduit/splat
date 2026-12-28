@@ -33,9 +33,9 @@ a raised attack pose for enemies. Alternate rest and stride for breathing.
 Use a faster stride for runners and stagger enemies by ID. The hero's four
 columns share the same feet pivot. Animate the weapon, cast glyph and reaction separately. Walk and run share poses at different speeds.
 Additional directions or skeletal rigs belong in the views. Never time a hit
-or movement from a frame. Offhand, helmet, chest and amulet use representative
-glyphs. Dedicated fitted wearables and full attack and death cycles remain
-future art work.
+or movement from a frame. The vestments and wardrobe sheets share the
+same pivot and directional order. Use fixed attachments for held items.
+Keep gear readable against the silhouette and preserve the face opening.
 
 The arena and Haven use 64 × 32 source diamonds drawn at 128 × 64, stepping
 64 horizontally and 32 vertically. Vault cells remain 48 × 48, using 24 × 24
@@ -79,6 +79,7 @@ exports and requires neither tool.
 
 ```sh
 python3 tools/art/bake.py
+python3 tools/art/vestments.py
 godot-mono --headless --import
 dotnet build
 ```

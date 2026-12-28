@@ -33,12 +33,17 @@ public partial class EnemyArena : Node2D
             if (_player.Gear.Character == null && slots[i]?.Definition != SkillCatalog.Fireball && slots[i]?.Definition != SkillCatalog.Lightning)
                 slots.Equip(i, null);
         Run = new(seed, _player.Body, slots, Hollow, definition, runId);
+        Run.ExperienceCollected += () => Sound.Play(Cue.Experience);
         Run.Leveled += () =>
         {
             Sound.Play(Cue.Level);
             _feedback.Ring(_player.Position, 75, Colors.Gold);
         };
-        Loot.Collected += () => Sound.Play(Cue.Pickup);
+        Loot.Collected += () =>
+        {
+            Sound.Play(Cue.Pickup);
+            _feedback.Ring(_player.Position,18,Colors.Wheat);
+        };
         Run.Upgrades.Gear = _player.Gear;
         Skills.Build = Run.Upgrades;
         Loot.Tables[EnemyRank.Common] = Run.Definition.Rewards;
@@ -91,6 +96,7 @@ public partial class EnemyArena : Node2D
     private Player _player = null!;
     private readonly List<HollowView> _views = new();
     private CombatView _feedback = null!;
+    internal bool BossLive => _boss.Visible;
     private int _lastPhase = -1;
     private readonly ProgressBar _bar = new() { Position = new(0,34), Size = new(400,7), ShowPercentage = false };
     private readonly CanvasLayer _debug = new() { Visible = false, Layer = 3 };
@@ -115,7 +121,11 @@ public partial class EnemyArena : Node2D
         Spawner = new(Simulation) { Batch = SpawnCount, Interval = SpawnInterval };
         Hollow = BaseEnemy();
         Combat = new(Simulation, crypt.Bounds, _player.Body);
-        Combat.Attacked += () => Sound.Play(Cue.Attack);
+        Combat.Attacked += () => Sound.Play(Equipped().Category switch
+        {
+            WeaponCategory.Bow=>Cue.Bow, WeaponCategory.Staff=>Cue.Staff,
+            WeaponCategory.Dagger=>Cue.Dagger, _=>Cue.Attack
+        });
         var feedback = new CombatView { Duration = FeedbackSeconds };
         _feedback = feedback;
         feedback.Bind(Combat);
@@ -144,6 +154,7 @@ public partial class EnemyArena : Node2D
             if (hit.Target == 0 && _player.Gear.Worn(GearSlot.Off)?.Definition.Category == ItemCategory.Shield)
                 feedback.Ring(_player.Position, 30, Colors.PowderBlue);
             if (!hit.Killed || !Simulation.TryGet(hit.Target, out var enemy)) return;
+            feedback.Fall(enemy);
             if (enemy.Type.Boss != null) feedback.Ring(enemy.Position, 150, Colors.Gold);
             Run?.Kill(enemy);
             Expedition?.Killed(enemy);
@@ -163,7 +174,24 @@ public partial class EnemyArena : Node2D
         AddChild(new ThreatView { Combat = Combat, Actor = _player });
         AddChild(new LootView { Arena = this, Player = _player, Hint = hint, ZIndex = 2 });
         AddChild(new InventoryView { Arena = this, Player = _player });
-        Skills.Cast += () => Sound.Play(Cue.Cast);
+        Skills.Cast += () =>
+        {
+            foreach (var skill in SkillCatalog.All)
+            {
+                if (skill.Name!=Skills.LastCast) continue;
+                Sound.Play(skill.Effect.Kind switch
+                {
+                    EffectKind.Summon=>Cue.Summon, EffectKind.Shield=>Cue.Ward,
+                    EffectKind.Heal=>Cue.Heal, EffectKind.Chain=>Cue.Bolt,
+                    _=>skill.Effect.Type switch
+                    {
+                        DamageType.Fire=>Cue.Fire, DamageType.Cold=>Cue.Ice,
+                        DamageType.Shadow=>Cue.Shadow, DamageType.Physical=>Cue.Heavy, _=>Cue.Cast
+                    }
+                });
+                break;
+            }
+        };
         Skills.Ring += feedback.Ring;
         Skills.Reposition += point => _player.Position = point;
         var skillView = new SkillView();
@@ -280,13 +308,18 @@ public partial class EnemyArena : Node2D
             if (enemy.Type.Boss != null)
             {
                 hasBoss = true;
-                if (enemy.Phase != _lastPhase) _feedback.Ring(enemy.Position, 120, Colors.Gold);
+                if (enemy.Phase != _lastPhase)
+                {
+                    Sound.Play(Cue.Boss);
+                    _feedback.Ring(enemy.Position,120,Colors.Gold);
+                }
                 _lastPhase = enemy.Phase;
                 _bar.MaxValue = enemy.Body.Maximum;
                 _bar.Value = enemy.Body.Health;
                 _boss.Text = $"{enemy.Type.Name}    •    Phase {enemy.Phase+1}    •    {enemy.Body.Health} / {enemy.Body.Maximum}";
             }
         }
+        if (!hasBoss) _lastPhase=-1;
         _boss.Visible = hasBoss;
         _visibleCount = count;
 

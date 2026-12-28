@@ -30,6 +30,7 @@ public partial class BattleHud : Control
     {
         if ((_refresh -= delta) > 0) return;
         _refresh = .06;
+        Scale=Vector2.One*(.9f*Ui.Scale);
         QueueRedraw();
     }
 

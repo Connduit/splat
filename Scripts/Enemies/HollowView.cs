@@ -3,7 +3,6 @@ using Godot;
 // The arena clocks the whole pool. Only changed atlas frames cross the engine boundary.
 public partial class HollowView : Sprite2D
 {
-    private int _healthWidth;
     private int _rankRow;
     private Pattern? _tell;
     public override void _Draw()
@@ -15,31 +14,22 @@ public partial class HollowView : Sprite2D
             if (_tell is {} move)
                 DrawTextureRect(Art.Icon(move switch { Pattern.Fan=>42, Pattern.Bolt=>35, Pattern.Mortar=>36, _=>32 }),new(-7,-52,14,14),false);
         }
-        if (_healthWidth == 0) return;
-        DrawRect(new(-12,-39,24,4),new Color("130f17"));
-        DrawRect(new(-11,-38,_healthWidth,2),new Color("e45656"));
     }
+
+    internal static int Row(in Enemy enemy) => enemy.Type.Rank switch
+    {
+        EnemyRank.Guardian => 10, EnemyRank.Elite => 9, EnemyRank.Runner => 5,
+        _ => enemy.Type.Role switch { Role.Archer => 7, Role.Mage => 8, Role.Heavy => 6, _ => 4 }
+    };
+
+    internal static float SizeOf(int row) => row switch { 10 => 3, 9 => 2, 6 => 1.5f, _ => 1 };
 
     private int _frame = -1;
     private bool _flash, _left;
 
     public void Present(in Enemy enemy, int tick, Pattern? tell)
     {
-        var body = enemy.Body;
-        int width = body.Dead || body.Health >= body.Maximum ? 0 :
-            Mathf.Clamp(Mathf.RoundToInt(22f*body.Health/body.Maximum),1,21);
-        if (width != _healthWidth)
-        {
-            _healthWidth = width;
-            QueueRedraw();
-        }
-        int row = enemy.Type.Rank switch
-        {
-            EnemyRank.Guardian => 10,
-            EnemyRank.Elite => 9,
-            EnemyRank.Runner => 5,
-            _ => enemy.Type.Role switch { Role.Archer => 7, Role.Mage => 8, Role.Heavy => 6, _ => 4 }
-        };
+        int row = Row(enemy);
         if (_rankRow!=row || tell!=_tell)
         {
             _rankRow=row;
@@ -51,7 +41,7 @@ public partial class HollowView : Sprite2D
             enemy.State == EnemyState.Holding ? stride / 4 % 2 : (stride / (row == 5 ? 1 : 2)) % 3;
         if (_frame / 4 != row)
         {
-            Scale = Vector2.One * (row switch { 10 => 3, 9 => 2, 6 => 1.5f, _ => 1 });
+            Scale = Vector2.One * SizeOf(row);
             ZIndex = row >= 9 ? 6 : 0;
         }
         int next = row * 4 + pose;

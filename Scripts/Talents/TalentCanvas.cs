@@ -25,6 +25,8 @@ public partial class TalentCanvas : Control
         Offset = Size/2-new Vector2(0,(max+min)*Zoom/2);
         QueueRedraw();
     }
+    public override Control _MakeCustomTooltip(string text) => Ui.Tooltip(text,talent:true);
+
     public override string _GetTooltip(Vector2 atPosition)
     {
         var n = Nodes.FirstOrDefault(t=>At(t).DistanceTo(atPosition)<Radius(t)*Zoom+4);

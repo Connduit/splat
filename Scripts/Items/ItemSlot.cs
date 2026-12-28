@@ -71,21 +71,7 @@ public partial class ItemSlot : Button
 
     public override Control _MakeCustomTooltip(string text)
     {
-        if (Item == null && string.IsNullOrWhiteSpace(text)) return null!;
-        if (Item is not { } current)
-        {
-            var tip = new VBoxContainer { Theme=Ui.Theme };
-            var parts = text.Split('\n',StringSplitOptions.RemoveEmptyEntries);
-            for (int i=0;i<parts.Length;i++)
-            {
-                var line = new Label { Text=parts[i], Modulate=new Color(i==0 ? Ui.Brass : i==1 ? Ui.Paper :
-                    parts[i].StartsWith("Need") || parts[i].StartsWith("Locked") ? "ff9381" :
-                    i==2 ? Ui.Jade : Ui.Muted) };
-                line.AddThemeFontSizeOverride("font_size",i==0 ? 18 : 15);
-                tip.AddChild(line);
-            }
-            return tip;
-        }
+        if (Item is not { } current) return Ui.Tooltip(text);
         var row = new HBoxContainer { Theme = Ui.Theme, MouseFilter = MouseFilterEnum.Ignore };
         row.AddThemeConstantOverride("separation",Ui.Gap);
         void Card(Item item,string heading)

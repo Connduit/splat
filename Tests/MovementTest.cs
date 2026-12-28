@@ -16,7 +16,14 @@ public partial class MovementTest : Node
                     var floor = GetNode<Node2D>("Crypt/Floor");
                     Check(Art.Actors.GetSize() == new Vector2(128, 440), "actor sheet loaded");
                     Check(Art.Tiles.GetSize() == new Vector2(256, 64), "ground sheet loaded");
-                    Check(Art.Icon(0).Atlas.GetSize() == new Vector2(192, 72), "icon sheet loaded");
+                    Check(Art.Icon(0).Atlas.GetSize() == new Vector2(192, 192), "icon sheet loaded");
+                    Check(Art.Heroes.GetSize() == new Vector2(128,960), "six class sheets loaded");
+                    Check(Art.Wardrobe.GetSize() == new Vector2(128,1280), "wearable layers loaded");
+                    Check(Ui.Tooltip("  ") == null, "blank hover suppressed");
+                    var tip = Ui.Tooltip("Skill\nDescription\nDamage");
+                    AddChild(tip);
+                    Check(tip.GetChildCount()==3 && tip.GetChild<Label>(0).Modulate!=tip.GetChild<Label>(2).Modulate, "skill tooltip hierarchy");
+                    tip.QueueFree();
                     Check(Art.Halo.GetSize() == new Vector2(64, 64), "light texture loaded");
                     Check(floor.ZIndex < player.ZIndex, "floor below player across all Y positions");
                     CheckBinding("move_right", Key.D, Key.Right);

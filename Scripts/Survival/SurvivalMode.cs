@@ -150,6 +150,9 @@ public partial class SurvivalMode : Node
     private void Refresh()
     {
         _refresh = .15;
+        if (Game!=null)
+            Sound.Scene(_trip?.Progress>0 ? Score.Escape : _arena.BossLive ? Score.King :
+                _trip!=null ? Score.Vault : Score.Horde);
         var director = Run.Director;
         string objective = director.FinalPhase ? director.Slain ? "King slain" :
             _arena.Simulation.TryGet(director.GuardianId, out var king) ? $"King HP {king.Body.Health}" : "Kill the King"

@@ -136,11 +136,22 @@ public partial class SkillView : Node2D
             if (ally.Skill=="skeleton") Art.Stamp(this,4,at+Vector2.Up*10,30,Colors.White);
             else DrawTextureRect(Art.Icon(Art.Glyph(ally.Skill)),new(at-new Vector2(14,22),Vector2.One*28),false);
         }
+        // Keep bars in one pass to avoid alternating solid and textured draws per sprite.
+        Rect2 visible = (GetCanvasTransform().AffineInverse()*GetViewportRect()).Grow(120);
+        foreach (ref readonly var enemy in _skills.VisibleEnemies)
+        {
+            var body=enemy.Body;
+            if (body.Dead || body.Health>=body.Maximum || !visible.HasPoint(enemy.Position)) continue;
+            float scale=HollowView.SizeOf(HollowView.Row(enemy));
+            var p=enemy.Position-new Vector2(12,39)*scale;
+            DrawRect(new(p,new Vector2(24,4)*scale),new Color("130f17"));
+            DrawRect(new(p+Vector2.One*scale,new Vector2(Mathf.Clamp(22f*body.Health/body.Maximum,1,21),2)*scale),new Color("e45656"));
+        }
         if (_skills.Statuses.Count > 0)
             foreach (var enemy in _skills.VisibleEnemies)
             {
                 var s = _skills.Statuses;
-                if (!s.Has(enemy.Id)) continue;
+                if (!visible.HasPoint(enemy.Position) || !s.Has(enemy.Id)) continue;
                 var p = enemy.Position + Vector2.Up*34;
                 if (s.Has(enemy.Id,"judgment")) DrawArc(p,6,0,Mathf.Tau,10,Colors.Gold,2);
                 Art.Stamp(this,7,p,10,s.Has(enemy.Id,"freeze") ? Colors.Cyan : s.Has(enemy.Id,"poison") ?

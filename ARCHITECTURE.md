@@ -409,3 +409,16 @@ Version 7 supports an empty roster. The active ID is empty, the active pack
 has no cells or equipment, and hero balances are zero. Shared stash, overflow,
 unlock and settlement data remain. Character creation selects the new hero.
 Older versions still require a valid active hero.
+
+## v0.3 presentation
+
+Art owns shared atlas textures and icon regions. Class order and direction select
+registered rows. Player rendering samples the current loadout and action state.
+EnemyArena updates reusable HollowView sprites and forwards death positions to
+bounded feedback. SkillView draws visible health bars together before status
+stamps. Convert viewport bounds through the inverse canvas transform for zoom.
+Boss symbols read live attack warnings. Animation never controls a damage tick.
+
+Sound owns generated buffers and a limited voice pool. Scene changes choose a
+score and gameplay events select cues. Only preferences persist. Presentation
+randomness is isolated from seeded gameplay. See [performance notes](docs/V03.md).

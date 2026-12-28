@@ -149,7 +149,7 @@ public partial class GameShell
         int width = columns*48+12;
         int height = 12+48*Math.Max(1,(count+columns-1)/columns);
         int x = center-width/2;
-        int y = 604-height;
+        int y = Mathf.RoundToInt(705-101*Ui.Scale)-height;
         _ui.Layer = BattleHud.HudLayer+1;
         _pickerBounds = new Rect2(x,y,width,height);
         Ui.Surface(_panel,x,y,width,height,Ui.Brass);

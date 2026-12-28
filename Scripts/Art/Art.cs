@@ -97,11 +97,11 @@ public static class Art
     };
     public static void Glow(Node2D parent, Vector2 at, Color color, float size)
     {
-        if (!GameShell.Lighting) return;
+        if (!GameShell.Lighting || Ui.Atmosphere==0) return;
         parent.AddChild(new Sprite2D
         {
             Position = at,
-            Modulate = color,
+            Modulate = new Color(color,color.A*Ui.Atmosphere),
             Scale = Vector2.One * (size / 64),
             Texture = Halo,
             Material = Flicker,

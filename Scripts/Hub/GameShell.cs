@@ -209,6 +209,7 @@ public partial class GameShell : Node
 
     public void Return()
     {
+        Sound.Scene(Score.Haven);
         if (_mode != null)
         {
             if (_unsaved) Save();

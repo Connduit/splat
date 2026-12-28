@@ -13,13 +13,13 @@ public partial class CrowdTest : Node
     private readonly bool _mixed = Array.Exists(OS.GetCmdlineUserArgs(), arg => arg == "--mixed");
     private long _allocated;
     private int _frames;
-    private double _frameTime;
+    private ulong _startUsec;
     private int _shots, _fields, _statuses;
 
     public override void _Process(double delta)
     {
         _frames++;
-        _frameTime += delta;
+
     }
 
     private void Stress(EnemyArena arena, Player player)
@@ -61,7 +61,9 @@ public partial class CrowdTest : Node
         {
             _allocated = GC.GetAllocatedBytesForCurrentThread();
             _frames = _shots = _fields = _statuses = 0;
-            _total = _frameTime = 0;
+            _total = 0;
+            // Fixed FPS supplies a synthetic delta even on a slow renderer.
+            _startUsec = Time.GetTicksUsec();
         }
         if (tick >= 60)
         {
@@ -74,7 +76,7 @@ public partial class CrowdTest : Node
         {
             long bytes = GC.GetAllocatedBytesForCurrentThread() - _allocated;
             GD.Print($"Mixed {count} foes, {arena.Loot.Drops.Length} items, peaks {_shots} shots {_fields} fields {_statuses} statuses, " +
-                $"sim {_total / 300:F2} ms, frame {_frameTime * 1000 / _frames:F2} ms, heap {GC.GetTotalMemory(false) / 1048576f:F1} MiB, {bytes / 300} B/tick");
+                $"sim {_total / 300:F2} ms, wall {(Time.GetTicksUsec()-_startUsec)/1000.0/Math.Max(1,_frames):F2} ms/frame, last draw calls {Performance.GetMonitor(Performance.Monitor.RenderTotalDrawCallsInFrame)}, heap {GC.GetTotalMemory(false) / 1048576f:F1} MiB, {bytes / 300} B/tick");
         }
         if (++_tick == 1080) GetTree().Quit();
     }

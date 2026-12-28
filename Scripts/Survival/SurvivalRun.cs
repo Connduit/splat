@@ -15,6 +15,7 @@ public sealed class SurvivalRun
     public ExperienceDrops Drops { get; } = new();
     public RunUpgrades Upgrades { get; private set; }
     public event Action? Leveled;
+    public event Action? ExperienceCollected;
     public int Level { get; private set; } = 1;
     public int Experience { get; private set; }
     public int Pending { get; private set; }
@@ -85,7 +86,9 @@ public sealed class SurvivalRun
         _healing += Upgrades.Regen * delta;
         _body.Heal((int)_healing);
         _healing -= (int)_healing;
-        Grant(Drops.Collect(position, delta));
+        int collected = Drops.Collect(position,delta);
+        if (collected>0) ExperienceCollected?.Invoke();
+        Grant(collected);
     }
 
     public void Grant(int amount)

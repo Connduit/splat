@@ -32,6 +32,8 @@ public partial class GameShell
 
     private void ApplyOptions(bool display)
     {
+        Ui.Scale = .9f+.1f*Option("Interface scale",1,2);
+        Ui.Atmosphere = Option("Environment glow",2,2)*.5f;
         Ui.Reduced = Option("Reduced motion",0,1) == 1;
         Lighting = Option("Atmospheric light", 1, 1) > 0;
         Numbers = Option("Damage numbers", 1, 1) > 0;
@@ -42,7 +44,7 @@ public partial class GameShell
         CameraScale = .75f + Option("Camera zoom", 1, 5) * .25f;
         Engine.MaxFps = new[] { 0, 60, 90, 120, 144 }[Option("FPS limit", 1, 4)];
         Sound.SetVolumes(Option("Master", 4, 5), Option("Music", 2, 5), Option("Effects", 4, 5),
-            Option("Ambient", 2, 5), Option("UI", 3, 5));
+            Option("Ambient", 2, 5), Option("UI", 3, 5),Option("Environment",3,5));
         if (display && DisplayServer.GetName() != "headless")
         {
             var window = GetWindow();
@@ -143,17 +145,18 @@ public partial class GameShell
                 Cycle("Fullscreen",0,"Off","On");
                 Cycle("FPS limit",1,"Free","60","90","120","144");
                 Cycle("Atmospheric light",1,"Off","On");
+                Cycle("Environment glow",2,"Off","Low","Full");
                 Cycle("Particles",1,"Off","Reduced","Full");
                 Cycle("Effect opacity",2,"25%","50%","75%","100%");
                 break;
             case 2:
-                foreach (string bus in new[]{"Master","Music","Effects","Ambient","UI"})
-                    Cycle(bus,bus is "Master" or "Effects" ? 4 : bus == "UI" ? 3 : 2,"Muted","20%","40%","60%","80%","100%");
+                foreach (string bus in new[]{"Master","Music","Effects","Ambient","UI","Environment"})
+                    Cycle(bus,bus is "Master" or "Effects" ? 4 : bus is "UI" or "Environment" ? 3 : 2,"Muted","20%","40%","60%","80%","100%");
                 break;
             case 3: Controls(); break;
             case 4:
                 Cycle("Damage numbers",1,"Off","On");
-                Text(397,201,"The interface scales with the window. Change shortcuts in Controls.",16,Ui.Muted);
+                Cycle("Interface scale",1,"90%","100%","110%");
                 break;
             case 5:
                 Cycle("Screen shake",1,"Off","Low","Full");

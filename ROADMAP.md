@@ -399,3 +399,19 @@ Haven now shows the player HUD and permanent XP. Paused menus use a compact HUD.
 Haven now supports double-click item actions, merchant buyback for the current visit and class starter restoration. Version 6 updates old default pairs.
 
 The title menu uses the last save location and omits profile selection and backup inspection. Character deletion uses a modal dialog and supports an empty roster. The player HUD is 10% smaller.
+
+## v0.3 presentation candidate
+
+| Milestone | Current state | Remaining check or work |
+| --- | --- | --- |
+| 10.1 Standards | In place | Verify Windows export |
+| 10.2 Player | Six classes rendered | Extend directional action frames |
+| 10.3 Appearance | Registered gear layers and carried weapons | Check mixed kits and portrait parity |
+| 10.4 Enemies | Roles, elite and royal cues integrated | Review both bosses through every phase |
+| 10.5 Environment | Haven and vault props integrated | Review varied dungeon seeds visually |
+| 10.6 Combat | Shared effect families integrated | Review simultaneous summons and traps |
+| 10.7 Icons | 36 skill glyphs and shared talent and gear families | Review legibility at minimum scale |
+| 10.8 Audio | Synthetic cues and scene loops integrated | Listen on hardware and refine loops |
+| 10.9 Performance | Measured, target open | Profile the 1,000 enemy scene on a physical GPU |
+
+See the [validation report and screenshots](docs/V03.md) before release.

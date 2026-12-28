@@ -213,3 +213,12 @@ New heroes receive only their class weapon. Warriors and Paladins start with
 a sword, Mages and Necromancers a staff, Rogues a dagger and Rangers a bow.
 Paladins also have a shield. Older characters retain all owned items.
 Space interacts with stations and picks up nearby loot. Enter confirms extraction.
+
+## v0.3 visual language
+
+The broken halo connects royal enemies, gate seals and circular ability effects.
+Warm brass marks Haven services. Cool stone and candlelight identify the crypt.
+Friendly powers use damage-family colors while enemy windups keep geometric
+boundaries. Worn gear changes the field silhouette. Hover reveals costs, effects
+and restrictions. No new combat action, progression rule or save revision is
+required. See [art direction](docs/ART_DIRECTION.md).

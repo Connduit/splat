@@ -64,7 +64,7 @@ public partial class GameShell
             bool chosen=h.Path==path || h.Secondary==path;
             Button(898,74,354,chosen ? h.Path==path ? "Primary" : "Secondary   /   4 point limit" :
                 $"Choose {(secondary ? "secondary" : "primary")}    •    Lv {level}",
-                ()=>Change(h.ChoosePath(path.Id,secondary)),!chosen && h.Level>=level && h.Secondary==null);
+                ()=>Change(h.ChoosePath(path.Id,secondary)),_mode==null && !chosen && h.Level>=level && h.Secondary==null);
         }
         else Text(30,82,$"{h.Name}    /    Level {h.Level}     •     Shared and class talents use general points.",18,Ui.Brass);
         Ui.Surface(_panel,26,127,838,473);
@@ -105,14 +105,15 @@ public partial class GameShell
             if (!one || fee>0) Confirm("Refund talents?", $"{list.Length} nodes    •    {fee} gold    •    Balance {Account.Pack.Gold}\nAll remaining talents must stay connected.",Apply);
             else Apply();
         }
-        bool refund=rank>0 && h.RefundTalents(Account.Pack,[n.Id],true,true);
+        bool refund=_mode==null && rank>0 && h.RefundTalents(Account.Pack,[n.Id],true,true);
+        if (_mode!=null) locked="Preview only. Train in Haven.";
         Wrap(897,434,338,(locked ?? "Ready to allocate")+(rank>0 && !refund ? "\nRefund blocked by cost or dependencies" : ""),Ui.Brass,14);
         Button(897,487,338,"Allocate   /   "+n.Cost+" pt",()=>Change(h.Train(n.Id)),locked==null,selected:locked==null);
         Button(897,537,338,$"Refund rank   /   {h.Price*n.Cost} gold",()=>Refund([n],true),refund);
         var owned=nodes.Where(t=>h.Rank(t.Id)>0).ToArray();
         var branch=owned.Where(t=>t.Branch==n.Branch).ToArray();
-        Button(897,596,164,"Reset branch",()=>Refund(branch),branch.Length>0);
-        Button(1070,596,165,"Reset tree",()=>Refund(owned),owned.Length>0);
+        Button(897,596,164,"Reset branch",()=>Refund(branch),_mode==null && branch.Length>0);
+        Button(1070,596,165,"Reset tree",()=>Refund(owned),_mode==null && owned.Length>0);
         Text(898,645,$"{Account.Pack.Gold} gold    •    {h.Price} per refunded point",14,Ui.Muted);
     }
 }

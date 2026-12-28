@@ -30,7 +30,7 @@ public partial class SurvivalMode : Node
     public SurvivalRun Run { get; private set; } = null!;
     private readonly Label _hud = new();
     private readonly Label _clock = new() { Position = new(16,16), Size = new(136,24), HorizontalAlignment = HorizontalAlignment.Center };
-    private readonly ColorRect _shade = new() { Color = new Color("090b18dd") };
+    private readonly ColorRect _shade = new() { Color = new Color("090b1855") };
     private readonly VBoxContainer _menu = new();
     private readonly Label _inspect = new() { HorizontalAlignment = HorizontalAlignment.Center };
     private RunState? _shown;
@@ -65,7 +65,12 @@ public partial class SurvivalMode : Node
         var center = new CenterContainer();
         _shade.AddChild(center);
         center.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
-        center.AddChild(_menu);
+        var popup = new PanelContainer();
+        var edge = Art.Frame(Ui.Ink,Ui.Brass);
+        edge.SetContentMarginAll(18);
+        popup.AddThemeStyleboxOverride("panel",edge);
+        center.AddChild(popup);
+        popup.AddChild(_menu);
         _menu.AddThemeConstantOverride("separation", 12);
         NewRun(Game != null, Format);
     }
@@ -335,6 +340,7 @@ public partial class SurvivalMode : Node
                 GetViewport().SetInputAsHandled();
                 return;
             }
+            if (Run.State == RunState.Active && GameShell.Shortcut(key,"passives")) return;
             if (key.Keycode == Key.N && Run.State == RunState.Active && !GetTree().Paused)
             {
                 if (key.ShiftPressed)

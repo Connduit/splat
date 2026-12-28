@@ -44,3 +44,15 @@ a separate value. Resource changes and casts request redraw alongside the timed
 cooldown refresh. C explains generation and capacity. K shows native costs,
 conversion, final amounts and automatic reserves. Missing access leaves the
 skill selectable so the player can plan the build.
+
+## In-game windows
+
+Equipment and pack, NPC services, stash, training and skills use paired
+edge panels with an open view of the world between them. The gate opens
+on the left. The talent graph, character sheet and map use wider framed
+windows. The game pauses while these menus are open. Esc returns through
+the current view. K and N work anywhere in Haven and open inspection views
+during runs. Permanent purchases and allocation stay in Haven.
+
+Haven has four stations. Stash and NPC nameplates show the name alone.
+The interaction hint follows the current binding. The gate keeps its G shortcut.

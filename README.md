@@ -58,7 +58,7 @@ Haven is safe. Move with WASD and use **Space** within 90 pixels of a station. T
 | Esc | Close a service or pause. Save and return to title from Haven pause |
 
 In Settings → Controls, choose **Show window bindings** to rebind I, C, K, N, /, L and pause.
-During a run K inspects skills and L opens the Vault map. Esc also backs out of menus.
+During a run K inspects skills, N previews training and talents, and L opens the Vault map. Esc also backs out of menus.
 Conflicting keys stay reserved. I and C pause gameplay and switch between
 windows. Press the current shortcut or Esc to resume. Configure skills and
 passives in Haven. See [run XP and synergies](docs/PROGRESSION.md).

@@ -69,7 +69,6 @@ public partial class GameShell
             InputMap.ActionEraseEvents(action);
             InputMap.ActionAddEvent(action, new InputEventKey { PhysicalKeycode = code });
         }
-        _haven?.RefreshBindings();
     }
 
     public static string Binding(string action)

@@ -44,6 +44,44 @@ public static class Ui
         return panel;
     }
 
+    // Keep the same design coordinates for controls and their input hitboxes.
+    public static void Window(ColorRect root, int width=1280, int height=720, float scale=.79f, bool left=false)
+    {
+        root.TextureFilter = CanvasItem.TextureFilterEnum.Linear;
+        root.Color = Colors.Transparent;
+        root.Size = new(width,height);
+        root.Scale = Vector2.One*scale;
+        root.Position = new(left ? 16 : (1280-width*scale)/2, (720-height*scale)/2);
+        Frame(root,0,width,height);
+    }
+
+    private static void Frame(Control root,int x,int width,int height)
+    {
+        var frame = new Panel { Position=new(x,0), Size=new(width,height), MouseFilter=Control.MouseFilterEnum.Ignore };
+        var style = Art.Frame("0c121dfb","95764a");
+        style.ShadowSize = 10;
+        style.ShadowColor = new Color("00000090");
+        frame.AddThemeStyleboxOverride("panel",style);
+        root.AddChild(frame);
+        root.MoveChild(frame,0);
+    }
+
+    // The right column keeps its local spacing as the two halves move to opposite edges.
+    public static void Pair(ColorRect root,int split,int height=720,float scale=.8f,int rightStart=0)
+    {
+        if (rightStart==0) rightStart=split;
+        int width = Mathf.RoundToInt(1248/scale);
+        root.TextureFilter = CanvasItem.TextureFilterEnum.Linear;
+        root.Color = Colors.Transparent;
+        root.Position = new(16,(720-height*scale)/2);
+        root.Scale = Vector2.One*scale;
+        root.Size = new(width,height);
+        foreach (Control child in root.GetChildren())
+            if (child.Position.X >= rightStart) child.Position += new Vector2(width-1280,0);
+        Frame(root,0,split,height);
+        Frame(root,width-1280+rightStart,1280-rightStart,height);
+    }
+
     public static void Reveal(CanvasItem view)
     {
         if (Reduced) return;

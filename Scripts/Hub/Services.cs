@@ -24,55 +24,60 @@ public partial class GameShell
 
     private void Render()
     {
-        Clear();
+        bool trade = _page is Service.Merchant or Service.Stash or Service.Forge;
+        Clear(!trade && _page is not (Service.Gate or Service.Skills or Service.Training));
+        if (_mode != null) _back = ContinuePlay;
         var h = Account.Hero;
         if (_page == Service.Talents) { TalentWindow(h); return; }
+        if (_page==Service.Gate) { Gate(); return; }
         var pack = Account.Pack;
         string title = _page switch
         {
-            Service.Gate => "Dungeon gate", Service.Stash => "Shared stash", Service.Forge => "The forge",
+            Service.Stash => "Shared stash", Service.Forge => "The forge",
             Service.Merchant => "Merchant", Service.Skills => "Skill loadout", Service.Paths => h.Class.Name+" paths",
             Service.Training => "Training", _ => "Development"
         };
         Text(42,22,title,28,Ui.Brass);
-        if (_page is Service.Merchant or Service.Stash or Service.Forge)
-            Text(580,32,$"{pack.Gold} gold    •    {pack.Iron} iron    •    {Account.Overflow.Count} pending");
-        else if (_page != Service.Gate) Text(564,32,$"{h.Name}   /   {h.Class.Name}   •   Lv {h.Level}",16,Ui.Muted);
-        Button(1060, 20, 174, "Esc    Return", Resume);
+        if (trade)
+            Text(653,32,$"{pack.Gold} gold    •    {pack.Iron} iron    •    {Account.Overflow.Count} pending");
+        else Text(_page==Service.Skills ? 726 : _page==Service.Training ? 670 : 564,32,$"{h.Name}   /   {h.Class.Name}   •   Lv {h.Level}",16,Ui.Muted);
+        Button(1060, 20, 174, "Esc    Return", _mode==null ? Resume : ContinuePlay);
         switch (_page)
         {
-            case Service.Gate: Gate(); break;
             case Service.Training: Progression(h); break;
             case Service.Paths: Paths(h); break;
             case Service.Skills: Skills(h); break;
             case Service.Stash: case Service.Merchant: case Service.Forge: Items(pack); break;
             case Service.Debug: Development(); break;
         }
-        Text(42, 666, Short(_message), 16, "f4cd91");
+        Wrap(42, 658, 560, Short(_message), "f4cd91");
+        if (_page==Service.Training) Ui.Pair(_panel,633);
+        if (trade) Ui.Pair(_panel,628);
+        if (_page==Service.Skills) Ui.Pair(_panel,698);
     }
 
     private void Gate()
     {
-        Ui.Surface(_panel,50,96,550,363);
-        Ui.Surface(_panel,636,96,575,363);
-        Text(80,120,"I    /    THE CRYPT",24,Ui.Brass);
-        Text(666,120,"II    /    SUNKEN VAULT",24,Ui.Jade);
-        foreach (var (x,glyph) in new[]{(510,0),(1120,23)})
-            _panel.AddChild(new TextureRect { Position = new(x,119),Size = new(48,48),Texture = Art.Icon(glyph) });
-        Text(80, 180, "Survival    /    Arena", 22, "86e5cb");
-        Text(80, 224, "Survive ten minutes and slay the Ash King.\nVictory keeps carried equipment, gold and iron.\nComplete for 200 XP plus up to 100 kills.");
-        Text(666, 180, "Exploration    /    Extraction", 22, "86e5cb");
-        Text(666, 224, "Clear a battle, then extract at X or finish at F.\nKeep carried loot. Fight deeper for rarer equipment.\n100 XP on exit or 200 on completion plus kills.");
-        var seed = new SpinBox { Position = new(666,332), Size = new(455,45),
-            Prefix = "Seed", Suffix = "(0 random)", MinValue = 0, MaxValue = int.MaxValue, Value = _seed };
-        seed.ValueChanged += value => _seed = (int)value;
+        Ui.Window(_panel,572,720,.91f,left:true);
+        Text(28,22,"Dungeon gate",26,Ui.Brass);
+        Button(402,18,144,"Esc   Return",Resume);
+        Ui.Surface(_panel,20,80,532,186);
+        Text(40,94,"The Crypt    /    Survival",21,Ui.Brass);
+        Text(40,133,"Survive ten minutes and slay the Ash King.\nKeep your loot and earn 200 XP plus up to 100 kill XP.",16);
+        Button(40,201,492,"Enter Survival",()=>Enter(DungeonType.Survival),Account.Unlocks.Contains("crypt"),glyph:0);
+        Ui.Surface(_panel,20,280,532,235);
+        Text(40,293,"Sunken Vault    /    Exploration",21,Ui.Jade);
+        Text(40,333,"Extract at X for 100 XP or finish at F for 200 XP.\nKeep your loot and earn up to 100 extra kill XP.",16);
+        var seed = new SpinBox { Position=new(40,392), Size=new(492,39), Prefix="Seed",
+            Suffix="(0 random)", MinValue=0, MaxValue=int.MaxValue, Value=_seed };
+        seed.ValueChanged += value => _seed=(int)value;
         _panel.AddChild(seed);
-        Button(80, 470, 555, _hard ? "Veteran    /    Both dungeons • Double mob damage and win XP" :
-            "Both dungeons   •   Standard    /    Change difficulty", () => { _hard = !_hard; Render(); });
-        Button(80, 410, 455, "Enter Survival", () => Enter(DungeonType.Survival), Account.Unlocks.Contains("crypt"));
-        Button(666, 410, 455, "Enter Sunken Vault", () => { seed.Apply(); Enter(DungeonType.Exploration); },
-            Account.Unlocks.Contains("vault"));
-        Text(80, 546, $"Death keeps owned gear, one secured find and up to 25 kill XP.\nUse {Binding("inventory")} to secure an item. Shift+N abandons the run.\nClosing during a run restores your last hub save.", 18);
+        Button(40,453,492,"Enter Sunken Vault",()=>{ seed.Apply(); Enter(DungeonType.Exploration); },
+            Account.Unlocks.Contains("vault"),glyph:23);
+        Button(20,533,532,_hard ? "Veteran    /    Double mob damage and win XP" :
+            "Standard    /    Change difficulty for both dungeons",()=>{ _hard=!_hard; Render(); });
+        Wrap(28,590,510,$"Death keeps owned gear, one secured find and up to 25 kill XP. Use {Binding("inventory")} to secure a find. Shift+N abandons a run.",Ui.Muted);
+        Wrap(28,663,510,Short(_message),Ui.Brass);
     }
 
     private void Enter(DungeonType format)
@@ -91,30 +96,31 @@ public partial class GameShell
     private void Progression(Hero h)
     {
         string xp = h.Level >= Hero.Rules.Cap ? "MAX" : $"{h.Experience}/{Hero.Rules.Required(h.Level)} XP";
-        Text(42, 87, $"{xp}    •    {h.AttributePoints} attribute points    •    {h.PassivePoints} passive points", 21);
-        var body = _haven!.Actor.Body;
+        if (_mode!=null) Text(673,92,"Preview only. Train in Haven.",16,Ui.Brass);
+        Text(42, 87, $"{xp}    •    {h.AttributePoints} attribute points    •    {h.PassivePoints} passive points", 17);
+        var body = (_haven?.Actor ?? _mode!.Actor).Body;
         var g = body.Gear;
-        Button(42,530,388,"Specializations   /   " + h.Points + " points",() => { _page = Service.Paths; Render(); });
+        Button(42,530,544,"Specializations   /   " + h.Points + " points",() => { _page = Service.Paths; Render(); });
         string[] effects = ["1% physical", "1% attack speed", "1% elemental", "5 health", "3 capacity", "1 recovery/s"];
         for (int i = 0; i < Hero.Primary.Length; i++)
         {
             var stat = Hero.Primary[i];
-            Button(42, 145 + i * 53, 388, $"+   {stat}    {g[stat]}     /    {effects[i]}",
-                () => Change(h.Allocate(stat)), h.AttributePoints > 0);
+            Button(42, 145 + i * 53, 544, $"+   {stat}    {g[stat]}     /    {effects[i]}",
+                () => Change(h.Allocate(stat)), _mode==null && h.AttributePoints > 0);
         }
-        Button(42, 476, 388, "Refund attributes", () => { h.RefundAttributes(); Change(true); });
-        Ui.Surface(_panel,458,128,767,442);
-        Text(490,156,"Talent atlas",26,Ui.Brass);
-        Text(490,206,$"{h.PassivePoints} general points    •    {h.Points} specialization points");
-        Button(490,264,325,"Shared passives",()=>OpenTree("shared"));
-        Button(838,264,325,h.Class.Name+" talents",()=>OpenTree(h.Class.Id));
-        Button(490,324,325,"Specializations",()=>{_page=Service.Paths; Render();});
-        Button(838,324,325,"Skill mastery",()=>OpenTree(h.Class.ManualSkill));
-        Text(490,403,$"Primary at level {h.Class.PrimaryLevel}    •    Secondary at level {h.Class.SecondaryLevel}\nSkill points every {Hero.SkillInterval} permanent levels per unlocked skill.");
-        Text(490,481,$"Refunds cost {h.Price} gold per point. Free before level {Hero.PaidLevel}.",16,Ui.Jade);
+        Button(42, 476, 544, "Refund attributes", () => { h.RefundAttributes(); Change(true); },_mode==null);
+        Ui.Surface(_panel,652,128,604,462);
+        Text(674,156,"Talent atlas",26,Ui.Brass);
+        Text(674,206,$"{h.PassivePoints} general points    •    {h.Points} specialization points");
+        Button(674,264,262,"Shared passives",()=>OpenTree("shared"));
+        Button(952,264,272,h.Class.Name+" talents",()=>OpenTree(h.Class.Id));
+        Button(674,324,262,"Specializations",()=>{_page=Service.Paths; Render();});
+        Button(952,324,272,"Skill mastery",()=>OpenTree(h.Class.ManualSkill));
+        Text(674,403,$"Primary at level {h.Class.PrimaryLevel}    •    Secondary at level {h.Class.SecondaryLevel}\nSkill points every {Hero.SkillInterval} permanent levels per unlocked skill.");
+        Text(674,481,$"Refunds cost {h.Price} gold per point. Free before level {Hero.PaidLevel}.",16,Ui.Jade);
         if (h.PreviousPaths.Length > 0)
-            Text(490,522,"Prior build   "+Short(string.Join("  ",h.PreviousPaths)),13,Ui.Muted);
-        Text(42,594,$"Health {body.Maximum}    Armor {body.Stats.Armor.Value}    {h.Resource.Name} {h.Resource.Capacity+g[GearStat.Mana]}    •    {Binding("character")} for full stats");
+            Wrap(674,522,535,"Prior build   "+Short(string.Join("  ",h.PreviousPaths)),Ui.Muted,13);
+        Text(42,594,$"Health {body.Maximum}    Armor {body.Stats.Armor.Value}    {h.Resource.Name} {h.Resource.Capacity+g[GearStat.Mana]}    •    {Binding("character")} for full stats",15);
     }
 
     private void Skills(Hero h)
@@ -173,7 +179,7 @@ public partial class GameShell
         Button(731,565,252,!known ? $"Unlock at Lv {Hero.UnlockAt(pick.Id)}" : _selected < 0 ? "Choose a slot" :
             !fits ? "Incompatible slot" : "Equip skill",()=>Change(h.Assign(_selected,pick.Id)),known && fits);
         Button(994,565,233,"Toggle favorite",()=>Change(h.Favor(_selected)),_selected>=0 && h.Skills[_selected]==pick.Id);
-        Text(42,640,"Choose a slot and a skill. One favorite gains 10% cooldown reduction. Run-only skills expire on return.",15);
+        Text(42,640,"Choose a slot and skill. One favorite gains 10% cooldown reduction.",15);
     }
 
     private SkillDefinition _preview = SkillCatalog.Fireball;
@@ -183,7 +189,7 @@ public partial class GameShell
 
     private void Confirm(string title,string details,Action action)
     {
-        Clear();
+        Clear(framed:false);
         _back = Render;
         Ui.Surface(_panel,310,86,660,549);
         Text(351,126,title,24,Ui.Brass);
@@ -195,8 +201,8 @@ public partial class GameShell
     private void Items(Loadout pack)
     {
         static string Space(Loadout bag) => $"{Enumerable.Range(0,bag.Capacity).Count(i=>bag.At(i)!=null)}/{bag.Capacity}";
-        Ui.Surface(_panel,25,80,598,400);
-        Ui.Surface(_panel,633,80,618,552);
+        Ui.Surface(_panel,18,80,594,400);
+        Ui.Surface(_panel,639,80,619,552);
         Text(42, 100, $"Character pack    •    {Space(pack)}", 22,Ui.Brass);
         Grid(pack, false, 42, 0);
         Button(42, 420, 178, "Sort pack", () => { pack.Sort(); Change(true); });
@@ -204,21 +210,21 @@ public partial class GameShell
             () => Change(Account.Claim()), Account.Overflow.Count > 0);
         if (_page == Service.Stash)
         {
-            Text(644, 100, $"Shared stash    {Space(Account.Stash)}    •    Page {_stashPage + 1}", 22);
-            Grid(Account.Stash, true, 644, _stashPage);
-            Button(644, 420, 200, "Sort stash", () => { Account.Stash.Sort(); Change(true); });
+            Text(656, 100, $"Shared stash    {Space(Account.Stash)}    •    Page {_stashPage + 1}", 22);
+            Grid(Account.Stash, true, 656, _stashPage);
+            Button(656, 420, 200, "Sort stash", () => { Account.Stash.Sort(); Change(true); });
             if (Account.Stash.Capacity > 20)
                 Button(860, 420, 200, "Next page", () =>
                 {
                     _stashPage = (_stashPage + 1) % ((Account.Stash.Capacity + 19) / 20);
                     Render();
                 });
-            Button(644,490,315,$"Highlight ≥ {_minimum}",()=>{
+            Button(656,490,315,$"Highlight ≥ {_minimum}",()=>{
                 _minimum = (Quality)(((int)_minimum+1)%ItemCatalog.Qualities.Count);
                 Render();
             });
             Text(42,510,"Select an item and then its destination to move or swap.\nStarter weapons stay with you. Gold and iron belong to this hero.");
-            Text(644,555,"Items below the threshold are dimmed.\nAll spaces remain available for transfers.",16,Ui.Muted);
+            Text(656,555,"Items below the threshold are dimmed.\nAll spaces remain available for transfers.",16,Ui.Muted);
             return;
         }
         var chosen = pack.At(_selected);
@@ -235,12 +241,12 @@ public partial class GameShell
                     var def = ItemCatalog.Items.Single(d=>d.Id==id);
                     var stock = ItemGenerator.Fixed(def);
                     int price = Commerce.Price(def);
-                    Button(656,172+row++*58,542,$"{def.Name}     /     {price} gold    •    {def.Description}",
+                    Button(656,172+row++*58,580,$"{def.Name}     /     {price} gold",
                         ()=>Confirm($"Buy {def.Name}   /   {price} gold",InventoryView.Describe(stock,pack),
                             ()=>Change(pack.Buy(id),"Purchased")),pack.Gold >= price && pack.Free >= 0 &&
                             pack.Level >= def.RequiredLevel,item:stock);
                 }
-                Text(656,548,pack.Free < 0 ? "Pack full" : "Choose stock to review the purchase.",17,Ui.Muted);
+                Text(656,548,pack.Free < 0 ? "Pack full" : "Hover for details. Select to review the purchase.",17,Ui.Muted);
             }
             else if (chosen is { Starter:false })
             {
@@ -254,7 +260,7 @@ public partial class GameShell
         }
         var recipe = Commerce.Temper;
         Text(658,104,"Temper equipment",22,Ui.Brass);
-        Text(658,151,$"Each rank costs {recipe.Gold} gold and {recipe.Iron} iron. Affixes stay unchanged.");
+        Text(658,151,$"Each rank costs {recipe.Gold} gold and {recipe.Iron} iron. Affixes stay unchanged.",16);
         if (chosen is not { Starter: false }) { Text(658,204,"Choose a non-starter item in your pack."); return; }
         string description = InventoryView.Describe(chosen);
         Text(658,193,description,14,LootView.Tint(chosen).ToHtml(false));

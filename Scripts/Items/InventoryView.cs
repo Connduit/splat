@@ -129,18 +129,18 @@ public partial class InventoryView : CanvasLayer
     {
         foreach (var child in _panel.GetChildren())
         {
-            ((Control)child).Hide();
+            _panel.RemoveChild(child);
             child.QueueFree();
         }
         Button(1100,16,150,"Esc    Close",Toggle);
-        if (_character) { Stats(); return; }
+        if (_character) { Ui.Window(_panel); Stats(); return; }
         var selected = Gear.At(_selected);
         int occupied = Enumerable.Range(0,Gear.Capacity).Count(i=>Gear.At(i)!=null);
         Ui.Surface(_panel,22,80,385,497);
-        Ui.Surface(_panel,421,80,835,497);
+        Ui.Surface(_panel,733,80,526,497);
         Text(32,20,"Equipment",Ui.Heading,Colors.Wheat);
-        Text(434,22,$"Pack   {occupied}/{Gear.Capacity}     •     {Gear.Gold} gold    {Gear.Iron} iron",19,Colors.Wheat);
-        Button(895,16,180,$"{GameShell.Binding("character")}   Character",()=>{ _character=true; Reset(); });
+        Text(748,22,$"Pack   {occupied}/{Gear.Capacity}     •     {Gear.Gold} gold    {Gear.Iron} iron",19,Colors.Wheat);
+        Button(218,16,180,$"{GameShell.Binding("character")}   Character",()=>{ _character=true; Reset(); });
         _panel.AddChild(new TextureRect { Position = new(151,208),Size = new(128,160),
             Texture = new AtlasTexture { Atlas = Art.Actors, Region = new((Gear.Character?.Class.Portrait ?? 0)*32,0,32,40) } });
         Text(158,389,Gear.Character?.Class.Name ?? "Training",16,Colors.Wheat);
@@ -170,7 +170,7 @@ public partial class InventoryView : CanvasLayer
             int index = n + _page * PageSize;
             if (index >= Gear.Capacity) break;
             var item = Gear.At(index);
-            Button(444 + n % 5 * 160, 100 + n / 5 * 72, 150, item != null && Gear.InDungeon && !Gear.Owned(item) ? "!" : "", () =>
+            Button(751 + n % 5 * 100, 100 + n / 5 * 72, 90, item != null && Gear.InDungeon && !Gear.Owned(item) ? "!" : "", () =>
                 {
                     if (selected != null)
                     {
@@ -185,18 +185,18 @@ public partial class InventoryView : CanvasLayer
                     }
                 }, item, _selected == index, height:62);
         }
-        Button(442, 394, 85, "Sort", () => { Gear.Sort(); Reset(); Changed(); });
-        if (Arena != null) Button(536, 394, 190, $"Ground ≥ {Arena.Loot.Minimum}", () =>
+        Button(751, 394, 72, "Sort", () => { Gear.Sort(); Reset(); Changed(); });
+        if (Arena != null) Button(831, 394, 164, $"Ground ≥ {Arena.Loot.Minimum}", () =>
         {
             Arena.Loot.Minimum = (Quality)(((int)Arena.Loot.Minimum + 1) % ItemCatalog.Qualities.Count);
             Reset();
         });
         if (Gear.Capacity > PageSize)
-            Button(734, 394, 100, "Next page", () => _page = (_page + 1) % ((Gear.Capacity + PageSize - 1) / PageSize));
-        Text(442,447,"Hover to compare. Select an item, then a highlighted slot to equip. Click worn gear to remove it.",15);
-        Text(36,528,_message,14, Colors.Wheat);
+            Button(282, 528, 100, "Next page", () => _page = (_page + 1) % ((Gear.Capacity + PageSize - 1) / PageSize));
+        Text(751,447,"Hover to compare. Select an item, then a slot to equip.",15);
+        Text(36,518,_message.Replace("hand restrictions and","hand restrictions\nand"),14, Colors.Wheat);
         if (selected != null && !Gear.Owned(selected))
-            Button(930, 394, 297, _confirm == selected ? "Confirm salvage" :
+            Button(1004, 394, 237, _confirm == selected ? "Confirm salvage" :
                 $"Salvage   +{ItemCatalog.Qualities[(int)selected.Quality].Salvage} iron", () =>
                 {
                     if (_confirm == selected)
@@ -209,23 +209,24 @@ public partial class InventoryView : CanvasLayer
                 });
         if (Gear.InDungeon)
         {
-            Text(442, 475, $"!   At risk {Gear.RiskCount} + gold and iron    •    Secure {Gear.Secure.Count}/{Gear.SecureCapacity}", 15);
+            Text(751, 475, $"!   At risk {Gear.RiskCount} + gold and iron    •    Secure {Gear.Secure.Count}/{Gear.SecureCapacity}", 15);
             if (selected != null && !Gear.Owned(selected))
-                Button(930, 514, 297, "Protect selected item", () =>
+                Button(1006, 514, 235, "Protect selected item", () =>
                     Reset(Gear.Protect(_selected) ? "Protected" : "Secure space full"));
             if (selected is { Starter: false } && Gear.Owned(selected) && Arena?.Expedition is { Stored: > 0 } trip)
-                Button(930, 514, 297, $"Swap with next stored item ({trip.Stored})", () =>
+                Button(1006, 514, 235, $"Swap with next stored item ({trip.Stored})", () =>
                     Reset(trip.Rotate(_selected) ? "Vault swap complete" : "Cannot swap"));
             if (Gear.Secure.Count > 0)
             {
                 _safeIndex %= Gear.Secure.Count;
                 var safe = Gear.Secure[_safeIndex];
-                Button(442, 514, 272, $"Protected   /   Release   /   {safe.Definition.Name}", () =>
+                Button(751, 514, 182, $"Release  {safe.Definition.Name}", () =>
                     Reset(Gear.Release(_safeIndex) ? "Returned to pack at risk" : "Pack full"), safe);
-                if (Gear.Secure.Count > 1) Button(722, 514, 106, "Next", () => _safeIndex++);
+                if (Gear.Secure.Count > 1) Button(938, 514, 61, "Next", () => _safeIndex++);
             }
         }
-        if (Arena != null && Arena.Run == null) Training();
+        if (Arena != null && Arena.Run == null) { Ui.Window(_panel); Training(); }
+        else Ui.Pair(_panel,429,600,.91f,rightStart:712);
     }
 
     private void Stats()

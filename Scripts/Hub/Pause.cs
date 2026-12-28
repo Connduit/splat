@@ -7,6 +7,7 @@ public partial class GameShell
     private void ContinuePlay()
     {
         _panel.Hide();
+        if (_haven != null) _hint.Show();
         _back = null;
         _mapOpen = false;
         GetTree().Paused = false;
@@ -14,7 +15,7 @@ public partial class GameShell
 
     private void Pause()
     {
-        Clear();
+        Clear(framed:false);
         _back = ContinuePlay;
         Ui.Surface(_panel,396,96,488,525);
         Text(464,138,"Paused",32,Ui.Brass);
@@ -52,7 +53,7 @@ public partial class GameShell
 
     private void RunSkills(SurvivalMode mode)
     {
-        Clear();
+        Clear(framed:false);
         _back = ContinuePlay;
         Text(52,30,"Current skills",28,Ui.Brass);
         Button(996,32,205,"Esc    Close",ContinuePlay);
@@ -62,7 +63,7 @@ public partial class GameShell
         for (int i=0;i<slots.Count;i++)
         {
             bool manual = i < slots.ManualCount;
-            int x = manual ? 50 : 650;
+            int x = manual ? 32 : 672;
             int y = 100+(manual ? i : i-slots.ManualCount)*132;
             Ui.Surface(_panel,x,y,575,119);
             string key = manual ? Binding($"skill_{i+1}") : "Auto "+(i-slots.ManualCount+1);
@@ -77,7 +78,9 @@ public partial class GameShell
             Text(x+18,y+72,price.Summary(skill),14,Ui.Muted);
             Text(x+18,y+92,$"{state}    •    {skill.Cooldown:0.##}s base    •    {skill.Tags}",13,Ui.Jade);
         }
-        Text(52,646,"Change permanent skills in Haven. Tab during combat shows synergies.",16);
+        Text(32,646,"Change permanent skills in Haven.",16);
+        Text(672,646,"Tab during combat shows synergies.",16);
+        Ui.Pair(_panel,640);
     }
 
     private void Map(Exploration trip)

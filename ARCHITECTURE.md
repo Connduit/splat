@@ -362,3 +362,8 @@ HollowView draws a damaged enemy's health strip on its existing sprite.
 A cached pixel width avoids additional redraw requests until the fill changes.
 The shared WeaponContact pays once per successful attack. Every third contact
 triggers Footwork, Slip, Shelter, Trickster and Trapper as applicable.
+
+Ui.Window and Ui.Pair lay out in-game controls on the shared design canvas.
+Pair offsets the right column once after a render, keeping child controls and
+their input areas together. GameShell clears transforms between pages.
+Training and skill previews read the active hero during a paused run.

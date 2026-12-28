@@ -357,3 +357,13 @@ Godot 4.5.1 .NET build and all eight regression scenes passed, including
 starter ownership, Space pickup, collision and third-hit effects. Scripted
 960×540 Warrior checks covered inventory, stash interaction and Survival.
 The virtual display run reported an ObjectDB shutdown warning.
+
+## Haven and in-game menus
+
+Removed skill and training stations and shortened NPC and stash labels.
+Added paired service windows, a left-side dungeon gate and framed previews.
+K and N inspect skills and progression during runs. Permanent edits remain
+in Haven. Build and all eight regression scenes passed. Scripted Godot checks
+at 960×540 opened equipment, stash, merchant, forge, skills, training, talents
+and gate, purchased a sword, inspected it at the forge and opened both run
+previews. Other resolutions were not visually checked in this pass.

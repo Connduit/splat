@@ -55,12 +55,23 @@ public partial class GameShell : Node
             _message = "Could not save settings";
     }
 
-    private void Clear()
+    private void Clear(bool framed=true)
     {
         foreach (var child in _panel.GetChildren())
         {
             _panel.RemoveChild(child);
             child.QueueFree();
+        }
+        _panel.TextureFilter = CanvasItem.TextureFilterEnum.ParentNode;
+        _panel.Position = Vector2.Zero;
+        _panel.Scale = Vector2.One;
+        _panel.Size = new(1280,720);
+        _panel.Color = new(Ui.Ink);
+        if (_haven != null || _mode != null)
+        {
+            _hint.Hide();
+            if (framed) Ui.Window(_panel);
+            else _panel.Color=Colors.Transparent;
         }
         _mapOpen = false;
         _main = false;
@@ -253,6 +264,7 @@ public partial class GameShell : Node
     public override void _Process(double delta)
     {
         if (_haven == null || _panel.Visible) return;
+        _hint.Visible = !GetTree().Paused;
         var h = Account.Hero;
         var key = _haven.Nearest();
         string hints = (bool)_preferences.GetValue("game","hints", true)
@@ -288,7 +300,8 @@ public partial class GameShell : Node
         {
             if (_mode.Run.State != RunState.Active) return;
             if (key.Keycode == Key.Escape || Shortcut(key,"pause_game")) Pause();
-            else if (!_mode.DebugVisible && Shortcut(key,"skills")) RunSkills(_mode);
+            else if (Shortcut(key,"passives")) OpenTraining();
+            else if (Shortcut(key,"skills")) RunSkills(_mode);
             else if (Shortcut(key,"dungeon_map") && _mode.Trip != null) Map(_mode.Trip);
             else return;
             GetViewport().SetInputAsHandled();

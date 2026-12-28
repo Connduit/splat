@@ -10,17 +10,8 @@ public partial class Haven : Crypt
         ("Dungeon gate", Service.Gate, new(105, 175)),
         ("Stash", Service.Stash, new(-175, 85)),
         ("Merchant", Service.Merchant, new(175, 85)),
-        ("Blacksmith", Service.Forge, new(345, 5)),
-        ("Training", Service.Training, new(-345, 5)),
-        ("Skills", Service.Skills, new(-120, -107))
+        ("Blacksmith", Service.Forge, new(345, 5))
     ];
-
-    private readonly System.Collections.Generic.List<Node2D> _markers = new();
-
-    public void RefreshBindings()
-    {
-        foreach (var marker in _markers) marker.QueueRedraw();
-    }
 
     public Service Nearest()
     {
@@ -48,7 +39,6 @@ public partial class Haven : Crypt
                 Service.Stash => 21,
                 Service.Merchant => 17,
                 Service.Forge => 22,
-                Service.Training => 0,
                 _ => 20
             };
             Art.Glow(this, station.Position, new Color("ff98407a"), 210);
@@ -71,17 +61,10 @@ public partial class Haven : Crypt
                     marker.DrawArc(default, 34, -2.8f, -.35f, 18, color, 2);
                 }
                 marker.DrawRect(new Rect2(-67, 34, 134, 26), new Color("101628ed"));
-                string binding = station.Page switch
-                {
-                    Service.Skills => GameShell.Binding("skills"),
-                    Service.Training => GameShell.Binding("passives"),
-                    Service.Gate => "G",
-                    _ => GameShell.Binding("interact")
-                };
-                marker.DrawString(ThemeDB.FallbackFont, new(-66, 53), $"{binding}  {station.Name}",
+                string caption = station.Page == Service.Gate ? "G  Dungeon gate" : station.Name;
+                marker.DrawString(ThemeDB.FallbackFont, new(-66, 53), caption,
                     HorizontalAlignment.Center, 132, 15, color);
             };
-            _markers.Add(marker);
             AddChild(marker);
         }
     }

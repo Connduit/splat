@@ -36,6 +36,9 @@ public sealed class EnemySimulation(int capacity, CryptBounds bounds)
     private long _lastId;
     private int _phase;
 
+    public bool Siege { get; set; }
+    public bool Raiding(in Enemy enemy) => Siege && enemy.Type.Role==Role.Melee &&
+        enemy.Type.Boss==null && enemy.Id%3!=0;
     public float MaxAttackRange { get; private set; }
     public int Capacity => _enemies.Length;
     public int Count { get; private set; }
@@ -151,7 +154,8 @@ public sealed class EnemySimulation(int capacity, CryptBounds bounds)
         for (int i = _phase; i < Count; i += 6)
         {
             ref var enemy = ref _enemies[i];
-            var offset = player - enemy.Position;
+            var target=Raiding(enemy) ? Vector2.Zero : player;
+            var offset = target - enemy.Position;
             float stop = Mathf.Min(36, enemy.Type.AttackRange);
             if (enemy.Type.Preferred > 0 && offset.LengthSquared() < enemy.Type.AttackRange * enemy.Type.AttackRange &&
                 bounds.Trace(enemy.Position, player) >= 1)
@@ -162,7 +166,7 @@ public sealed class EnemySimulation(int capacity, CryptBounds bounds)
                 continue;
             }
             enemy.State = offset.LengthSquared() < stop * stop ? EnemyState.Holding : EnemyState.Pursuing;
-            enemy.Heading = enemy.State == EnemyState.Holding ? Vector2.Zero : enemy.Position.DirectionTo(bounds.Layout?.Aim(enemy.Position, player) ?? player);
+            enemy.Heading = enemy.State == EnemyState.Holding ? Vector2.Zero : enemy.Position.DirectionTo(bounds.Layout?.Aim(enemy.Position, target) ?? target);
         }
         _phase = (_phase + 1) % 6;
         AiMilliseconds = Stopwatch.GetElapsedTime(start).TotalMilliseconds;

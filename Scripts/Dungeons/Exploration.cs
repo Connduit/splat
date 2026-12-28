@@ -33,7 +33,14 @@ public sealed class Exploration
     public int Remaining => _battles.Sum(b => b.Pending + b.Alive.Count);
     public bool Revealed { get; set; }
     public bool Ready => Definition.Goals.All(Done.Contains);
-    public bool Available => Definition.Exit.Early && (_override || Done.Contains(Goal.ClearCombat));
+    public bool Available => Definition.Exit.Early && (_override || Done.Contains(
+        Definition.Type==DungeonType.Expedition ? Goal.CollectSeal : Goal.ClearCombat));
+    public int Caches { get; private set; }
+    private bool Ward => Definition.Type==DungeonType.Hunt && (!Done.Contains(Goal.DefeatElite) ||
+        !Done.Contains(Definition.Region==Province.Woods ? Goal.ClearCombat : Goal.CollectSeal));
+    private readonly HashSet<int> _stripped=new();
+    private bool CanStrip => Definition.Type==DungeonType.Expedition && Near(RoomKind.Combat) &&
+        Cleared.Contains(Current!.Index) && !_stripped.Contains(Current.Index);
     private readonly List<Battle> _battles = new();
     private readonly Dictionary<int, Battle> _waiting = new();
     private readonly SurvivalRun _run;
@@ -118,6 +125,7 @@ public sealed class Exploration
     {
         var room = battle.Room;
         var wave = battle.Wave;
+        if (room.Template.Kind==RoomKind.Final && Ward) return false;
         if ((battle.Delay -= delta) > 0) return false;
         var spawns = room.Template.Spawns;
         for (int attempts = 0; attempts < 48 && battle.Pending > 0; attempts++)
@@ -164,14 +172,27 @@ public sealed class Exploration
         (Near(RoomKind.Final) && Definition.Exit.Completion && Ready);
 
     public string Prompt => CanExit ? $"Enter • End run and retain all loot   {Progress:0.0}/{Definition.Exit.Seconds}s" :
-        Near(RoomKind.Extraction) ? "Clear a combat room first" :
+        CanStrip ? "Enter • Raid for Epic loot (+2 pressure)" :
+        Near(RoomKind.Extraction) ? Definition.Type switch {
+            DungeonType.Expedition=>"Collect the seal at S first",
+            DungeonType.Hunt=>"No escape until the ruler falls",
+            _=>"Clear a combat room first" } :
+        Near(RoomKind.Final) && Ward ? "Ward active • finish the hunt objectives" :
         Near(RoomKind.Final) ? "Complete all objectives, then return here" :
         Current?.Template.Kind == RoomKind.Treasure && !Done.Contains(Goal.CollectSeal) ? "Touch the central seal" :
         _notice > 0 ? Notice : $"Gate {(Available ? "open" : "locked")}   •   Mapped {Seen.Count}/{Map.Rooms.Count}";
 
     public void Request()
     {
-        if (_run.State == RunState.Active && Result == null && CanExit && !_player.Body.Dead) _channel = true;
+        if (_run.State!=RunState.Active || Result!=null || _player.Body.Dead) return;
+        if (CanStrip)
+        {
+            _stripped.Add(Current!.Index);
+            Caches++;
+            Treasure(Current,Quality.Epic);
+            Notify("Cache opened • pressure rising");
+        }
+        else if (CanExit) _channel=true;
     }
 
     public void Step(float delta)
@@ -184,7 +205,7 @@ public sealed class Exploration
         if (Current != null) Discover(Current);
         if (Near(RoomKind.Treasure)) Complete(Goal.CollectSeal);
         var rules = Definition.Pressure;
-        Pressure = Math.Min(rules.Cap, (int)Elapsed / rules.Seconds + Seen.Count / rules.Rooms);
+        Pressure = Math.Min(rules.Cap, (Definition.Type==DungeonType.Expedition ? Caches*2 : (int)Elapsed / rules.Seconds) + Seen.Count / rules.Rooms);
         for (int i = _battles.Count - 1; i >= 0; i--)
             if (Advance(_battles[i], delta)) _battles.RemoveAt(i);
         if (!_channel) return;

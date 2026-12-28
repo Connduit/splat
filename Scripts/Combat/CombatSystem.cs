@@ -78,7 +78,7 @@ public sealed partial class CombatSystem(EnemySimulation enemies, CryptBounds bo
         enemies.QueryRadius(command.Origin, enemies.MaxAttackRange, _near);
         foreach (long id in _near)
         {
-            if (!enemies.TryGet(id, out var enemy) ||
+            if (!enemies.TryGet(id, out var enemy) || enemies.Raiding(enemy) ||
                 enemy.Position.DistanceTo(command.Origin) > enemy.Type.AttackRange ||
                 bounds.Trace(enemy.Position, command.Origin) < 1 || !enemies.ReadyToAttack(id)) continue;
             if (enemy.Type.Boss != null || enemy.Type.Role != Role.Melee)

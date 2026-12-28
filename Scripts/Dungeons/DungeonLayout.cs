@@ -73,9 +73,22 @@ public sealed record DungeonDefinition(string Id, string Name, DungeonType Type,
             [RoomKind.Elite] = new(7, 3, EnemyRank.Elite, 4, true),
             [RoomKind.Final] = new(10, 3, EnemyRank.Guardian, 6, true)
         }.AsReadOnly();
-        if (type == DungeonType.Survival)
-            return new("crypt", "Survival", type, "Crypt", null, pool, encounters, [], 1,
+        if (type is DungeonType.Survival or DungeonType.Siege or DungeonType.Delve)
+            return new(type==DungeonType.Survival ? "crypt" : type.ToString().ToLowerInvariant(), RouteCard.Get(type).Name, type, "Crypt", null, pool, encounters, [], 1,
                 new(.025f, .28f, .06f), new(0, 0, false, false), new(0, 0, 0));
+        if (type==DungeonType.Hunt)
+            return new("hunt","Royal Hunt",type,"Slate",Rooms with { Count=6, Branch=false },pool,
+                new Dictionary<RoomKind,Encounter>
+                {
+                    [RoomKind.Combat]=new(3,1,EnemyRank.Common,0,false),
+                    [RoomKind.Elite]=new(2,1,EnemyRank.Elite,0,true),
+                    [RoomKind.Final]=new(1,0,EnemyRank.Guardian,0,false)
+                }.AsReadOnly(),[Goal.CollectSeal,Goal.DefeatElite,Goal.ClearFinal],1,
+                new(.09f,.4f,.1f),new(1,1,false,true),new(90,6,0));
+        if (type==DungeonType.Expedition)
+            return new("expedition","Black Reliquary",type,"Slate",Rooms with { Count=11 },pool,encounters,
+                [Goal.CollectSeal,Goal.DefeatElite,Goal.ClearFinal],1,new(.22f,.6f,.25f,2,2),
+                new(3,1,true,true),new(90,4,7));
         return new("vault", "Sunken Vault", type, "Slate", Rooms, pool, encounters,
             Array.AsReadOnly(Enum.GetValues<Goal>()), 1, new(.14f, .55f, .2f),
             new(2, 1, true, true), new(45, 3, 5));

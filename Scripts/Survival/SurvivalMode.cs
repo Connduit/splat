@@ -99,7 +99,7 @@ public partial class SurvivalMode : Node
         {
             runId = Guid.NewGuid();
             player.Gear = Game.Account.Begin(runId.Value);
-            if (Hard && type == DungeonType.Survival) enemies.AttackDamage *= 2;
+            if (Hard && type is DungeonType.Survival or DungeonType.Delve or DungeonType.Siege) enemies.AttackDamage *= 2;
         }
         var definition = DungeonDefinition.Create(enemies.BaseEnemy(), type) with
         {
@@ -113,7 +113,7 @@ public partial class SurvivalMode : Node
         }
         AddChild(_crypt);
         _arena = enemies;
-        if (Game != null && type == DungeonType.Survival) Vault.Begin(player.Gear, 1);
+        if (Game != null && definition.Layout==null) Vault.Begin(player.Gear, 1);
         _arena.PrepareRun(actualSeed, definition, Vault, runId);
         _trip = _arena.Expedition;
         Run = _arena.Run!;
@@ -218,7 +218,7 @@ public partial class SurvivalMode : Node
         else if (Game != null)
         {
             var reason = _abandoned ? ExitReason.Abandoned :
-                Run.State == RunState.Victory ? ExitReason.Completed : ExitReason.Death;
+                Run.State == RunState.Victory ? Run.CanBank ? ExitReason.Extracted : ExitReason.Completed : ExitReason.Death;
             var result = Vault.Finish(Run.Id, _crypt.GetNode<Player>("Player").Gear, reason)!;
             _crypt.Hide();
             foreach (var node in _arena.GetChildren())
@@ -388,6 +388,13 @@ public partial class SurvivalMode : Node
                 or Key.Comma or Key.End or Key.Backslash or Key.H or Key.M or Key.P or Key.G
                 or Key.Key1 or Key.Key2 or Key.Key3 or Key.Key4 or Key.Key5 || (key.Keycode is Key.I or Key.C && key.ShiftPressed)))
         {
+            GetViewport().SetInputAsHandled();
+            return;
+        }
+        if (Run.AtLanding && Run.State==RunState.Active && key.Keycode==Key.Enter)
+        {
+            if (!key.ShiftPressed) _arena.Descend();
+            else if (Run.CanBank) Run.Finish(true);
             GetViewport().SetInputAsHandled();
             return;
         }

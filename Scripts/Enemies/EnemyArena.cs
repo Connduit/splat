@@ -33,6 +33,7 @@ public partial class EnemyArena : Node2D
             if (_player.Gear.Character == null && slots[i]?.Definition != SkillCatalog.Fireball && slots[i]?.Definition != SkillCatalog.Lightning)
                 slots.Equip(i, null);
         Run = new(seed, _player.Body, slots, Hollow, definition, runId);
+        Simulation.Siege=Run.Definition.Type==DungeonType.Siege;
         Run.ExperienceCollected += () => Sound.Play(Cue.Experience);
         Run.Leveled += () =>
         {
@@ -159,7 +160,7 @@ public partial class EnemyArena : Node2D
             Run?.Kill(enemy);
             Expedition?.Killed(enemy);
             Loot.Reward(enemy.Type.Rank, enemy.Position, Run?.Level ?? 20, enemy.Type.Boss?.Reward,
-                enemy.Type.Boss != null && Expedition == null && _player.Gear.InDungeon ? _player.Gear : null);
+                enemy.Type.Rank==EnemyRank.Guardian && Expedition == null && Run?.Definition.Type!=DungeonType.Delve && _player.Gear.InDungeon ? _player.Gear : null);
         };
         var hint = new Label { Position = new(16, 486) };
         BattleHud.Attach(this,_player,Skills,this);
@@ -260,6 +261,22 @@ public partial class EnemyArena : Node2D
         GetViewport().SetInputAsHandled();
     }
 
+    private readonly System.Collections.Generic.List<long> _siegeNear=new();
+
+    public bool Descend()
+    {
+        if (Run is not { AtLanding:true,State:RunState.Active } run || _player.Body.Dead) return false;
+        Simulation.Clear();
+        Combat.Clear(false);
+        Skills.Clear();
+        run.Drops.Clear();
+        Loot.Clear();
+        run.Descend();
+        Spawner.Seed(unchecked(run.Seed+run.FloorsCleared*7919));
+        _player.Position=new(0,96);
+        return true;
+    }
+
     public override void _PhysicsProcess(double delta)
     {
         if (Run != null && Run.State != RunState.Active) return;
@@ -268,8 +285,15 @@ public partial class EnemyArena : Node2D
         if (!Paused)
         {
             if (Run == null) Spawner.Update(Hollow, target, (float)delta);
-            else if (Expedition == null) Run.Director.Step((float)delta, Simulation, Spawner, target);
+            else if (Expedition == null && !Run.AtLanding) Run.Director.Step((float)delta, Simulation, Spawner, target);
             Simulation.Step(target, (float)delta);
+            if (Simulation.Siege)
+            {
+                Simulation.QueryRadius(Vector2.Zero,50,_siegeNear);
+                foreach (long id in _siegeNear)
+                    if (Simulation.TryGet(id,out var e) && Simulation.Raiding(e) && Simulation.ReadyToAttack(id))
+                        Run!.HitBell(e.Type.Damage);
+            }
         }
         if (Run != null) Skills.RunBonuses = Run.Upgrades.Bonuses;
         Skills.Step(target, _player.Facing, _player.SkillRequests, (float)delta);
@@ -279,7 +303,14 @@ public partial class EnemyArena : Node2D
         Loot.Reveal = Input.IsKeyPressed(Key.Alt);
         Loot.Sweep(target, _player.Gear);
         Expedition?.Step((float)delta);
+        bool landing=Run?.AtLanding==true;
         Run?.AfterCombat(target, (float)delta);
+        if (!landing && Run?.AtLanding==true)
+        {
+            Simulation.Clear();
+            Combat.Clear(false);
+            Skills.Clear();
+        }
         _player.Gear.Level = _player.Gear.Character?.Level ?? Run?.Level ?? 20;
         SimulationMs = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
     }

@@ -11,7 +11,14 @@ public sealed class SurvivalRun
     public int Seed { get; }
     public RunState State { get; private set; } = RunState.Preparing;
     public RunState? Outcome { get; private set; }
-    public EncounterDirector Director { get; }
+    public EncounterDirector Director { get; private set; }
+    private readonly EnemyDefinition _common;
+    public int Bell { get; private set; } = 450;
+    public int Depth => FloorsCleared+(AtLanding ? 0 : 1);
+    public bool AtLanding { get; private set; }
+    public bool CanBank => AtLanding && FloorsCleared%2==0;
+    public double PreviousTime { get; private set; }
+    public void HitBell(int damage) => Bell=Math.Max(0,Bell-damage);
     public ExperienceDrops Drops { get; } = new();
     public RunUpgrades Upgrades { get; private set; }
     public event Action? Leveled;
@@ -49,7 +56,17 @@ public sealed class SurvivalRun
         _slots = slots;
         _initialSkills = new SkillDefinition?[slots.Count];
         for (int i = 0; i < slots.Count; i++) _initialSkills[i] = slots[i]?.Definition;
-        if (Definition.ShortSurvival)
+        _common=common;
+        if (Definition.Type==DungeonType.Delve) Director=NextFloor();
+        else if (Definition.Type==DungeonType.Siege)
+        {
+            Director=new(seed,common,[
+                new("First breach",0,38,3,5,1,1,20,0),
+                new("Crossfire",55,65,2.8f,7,1.1f,1,30,22),
+                new("Last bell",120,85,3,6,1.2f,1.2f,35,28)],180);
+            Director.Guardian=Director.Guardian with { MaxHealth=850 };
+        }
+        else if (Definition.ShortSurvival)
         {
             Director = new(seed, common, EncounterDirector.ShortPhases, 300);
             var reward = BossPlan.King.Reward with { Weights = [0, 400, 460, 110, 28, 2] };
@@ -62,6 +79,27 @@ public sealed class SurvivalRun
         if (Definition.Type == DungeonType.Survival && Definition.Difficulty != 1)
             Director.Guardian = Director.Guardian with { Damage = (int)(Director.Guardian.Damage * Definition.Difficulty) };
         Upgrades = new(seed, body, slots, Drops);
+    }
+
+    private EncounterDirector NextFloor()
+    {
+        int n=Math.Min(FloorsCleared,20);
+        float scale=1+n*.1f;
+        var director=new EncounterDirector(unchecked(Seed+FloorsCleared*7919),_common,[
+            new("Descent",0,36+n*9,2.5f,5+n/3,scale,scale,15+n,n>0 ? 18 : 0),
+            new("Gatekeeper",30,50+n*9,3,4+n/3,scale,scale,25+n,22)],50);
+        director.Guardian=director.Guardian with { MaxHealth=400+n*100, Damage=10+n,
+            Boss=BossPlan.Keeper with { Reward=new(1,1,1,5+n,Math.Min(n+1,8),
+                Weights:[0,400,400,140,55+n*3,5+n]) } };
+        return director;
+    }
+
+    internal void Descend()
+    {
+        if (!AtLanding || State!=RunState.Active) return;
+        PreviousTime+=Director.Elapsed;
+        AtLanding=false;
+        Director=NextFloor();
     }
 
     public void Start()
@@ -81,9 +119,14 @@ public sealed class SurvivalRun
     public void AfterCombat(Vector2 position, float delta)
     {
         if (State != RunState.Active) return;
-        if (_body.Dead || Director.Won)
+        if (!_body.Dead && Definition.Type==DungeonType.Delve && Director.Won)
         {
-            Finish(!_body.Dead);
+            if (!AtLanding) { AtLanding=true; FloorsCleared++; }
+            return;
+        }
+        if (_body.Dead || Bell<=0 || Director.Won)
+        {
+            Finish(!_body.Dead && Bell>0);
             return;
         }
         _healing += Upgrades.Regen * delta;

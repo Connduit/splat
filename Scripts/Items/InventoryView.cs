@@ -154,7 +154,7 @@ public partial class InventoryView : CanvasLayer
         Text(748,22,$"Pack   {occupied}/{Gear.Capacity}     •     {Gear.Gold} gold    {Gear.Iron} iron",19,Colors.Wheat);
         Button(218,16,180,$"{GameShell.Binding("character")}   Character",()=>{ _character=true; Reset(); });
         _panel.AddChild(new TextureRect { Position = new(151,208),Size = new(128,160),
-            Texture = new AtlasTexture { Atlas = Art.Actors, Region = new((Gear.Character?.Class.Portrait ?? 0)*32,0,32,40) } });
+            Texture = new AtlasTexture { Atlas = Art.Heroes, Region = Art.HeroFrame(Gear.Character?.Class) } });
         Text(158,389,Gear.Character?.Class.Name ?? "Training",16,Colors.Wheat);
         (GearSlot Slot,int X,int Y)[] rack =
         [

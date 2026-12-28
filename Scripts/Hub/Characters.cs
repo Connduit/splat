@@ -69,7 +69,7 @@ public partial class GameShell
         var g = gear.Bonuses();
         var r = c.Resource;
         var portrait = new TextureRect { Position = new(1100,40), Size = new(96,120),
-            Texture = new AtlasTexture { Atlas = Art.Actors, Region = new(c.Portrait*32,0,32,40) } };
+            Texture = new AtlasTexture { Atlas = Art.Heroes, Region = Art.HeroFrame(c) } };
         _panel.AddChild(portrait);
         Text(495,48,c.Name,32,"f1cf8f");
         Text(495,105,c.Description,19);
@@ -109,8 +109,8 @@ public partial class GameShell
             {
                 badge.DrawCircle(default,50,new Color("0a111c"));
                 badge.DrawArc(default,51,.22f,Mathf.Tau-.22f,64,new Color(tint),2,true);
-                badge.DrawTextureRectRegion(Art.Actors,new(-48,-66,96,120),
-                    new(0,new[]{0,6,7}[portrait]*40,32,40),new Color(tint));
+                badge.DrawTextureRectRegion(Art.Heroes,new(-48,-66,96,120),
+                    Art.HeroFrame(h.Class,new[]{1,0,3}[portrait]),new Color(tint));
                 badge.DrawTextureRect(Art.Icon(path.Icon),new(22,11,36,36),false);
             };
             _panel.AddChild(badge);

@@ -96,6 +96,24 @@ for row in range(11):
         if row==4:
             line([(21,y+9),(29,y-4-wind*5)],ink,3)
             line([(21,y+9),(29,y-4-wind*5)],steel)
+        if row==5:
+            for side in (-1,1):
+                a=16+side*9
+                poly([(a,y+3),(a+side*5,y+10),(a+side*4,y+13),(a-side*2,y+6)],steel)
+        if row==6:
+            for j in range(3): line([(13+j*3,y+1),(13+j*3,y+5)],brass,2)
+        if row==8:
+            poly([(11,6),(16,1),(22,6),(16,9)],deep)
+            gem(16,5,3,l)
+        if row==9:
+            poly([(19,18),(30,16),(31,26),(24,31),(19,25)],iron)
+            gem(25,23,4,gold)
+        if king:
+            for s in (-1,1):
+                poly([(16+s*6,18),(16+s*12,10),(16+s*15,14),(16+s*13,22)],brass)
+                line([(16+s*6,18),(16+s*12,12),(16+s*14,14)],gold)
+                line([(16+s*6,21),(16+s*10,29),(16+s*12,32)],red,2)
+            gem(16,21,4,rose)
         if row==4:
             # Burial mask and a riveted buckler.
             orb(7,y+9,5,deep)

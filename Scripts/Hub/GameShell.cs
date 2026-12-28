@@ -153,7 +153,7 @@ public partial class GameShell : Node
                 mural.DrawCircle(center + Vector2.Up.Rotated(angle)*184,3,new Color(Ui.Brass));
             }
             mural.DrawArc(center,175,0,Mathf.Tau,100,new Color("936f42"),1);
-            mural.DrawTextureRectRegion(Art.Actors,new(715,195,256,320),new(0,0,32,40));
+            mural.DrawTextureRectRegion(Art.Heroes,new(715,195,256,320),new(0,0,32,40));
             var rng = new Random(17);
             for (int i = 0; i < 63; i++)
                 mural.DrawCircle(new(rng.Next(537,1170),rng.Next(58,590)),rng.Next(1,3),new Color("edbc7777"));

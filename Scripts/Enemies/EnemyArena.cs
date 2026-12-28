@@ -272,7 +272,11 @@ public partial class EnemyArena : Node2D
         {
             ref readonly var enemy = ref Simulation.Active[i];
             _views[i].Position = enemy.Position;
-            _views[i].Present(enemy,tick);
+            Pattern? tell = null;
+            if (enemy.Type.Boss!=null && enemy.Windup>0)
+                for (int w=0;w<Combat.Warnings.Count;w++)
+                    if (Combat.Warnings[w].Owner==enemy.Id) tell=Combat.Warnings[w].Move;
+            _views[i].Present(enemy,tick,tell);
             if (enemy.Type.Boss != null)
             {
                 hasBoss = true;

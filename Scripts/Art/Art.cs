@@ -4,6 +4,9 @@ public static class Art
 {
     public static readonly Texture2D Halo = LoadSheet("res://Art/halo.png");
     public static readonly Texture2D Heroes = LoadSheet("res://Art/vestments.png");
+    public static readonly Texture2D Wardrobe = LoadSheet("res://Art/wardrobe.png");
+    public static Rect2 HeroFrame(Calling? calling,int direction=0,int frame=0) =>
+        new(frame*32,160*(calling==null ? 0 : System.Array.IndexOf(Calling.All,calling))+40*direction,32,40);
     public static readonly Texture2D Actors = LoadSheet("res://Art/procession.png");
     public static readonly Texture2D Tiles = LoadSheet("res://Art/slate.png");
     private static readonly Texture2D Atlas = LoadSheet("res://Art/relics.png");

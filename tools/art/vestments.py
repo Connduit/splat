@@ -7,7 +7,9 @@ gold='#ffd17a'
 ice='#e1f5ff'
 steel='#738198'
 shade='#404861'
-palette=[('#812036','#fa5942',gold)]
+palette=[('#812036','#fa5942',gold),('#46388a','#9580ee','#8cf5ff'),('#30263c','#b94260','#ff9369'),
+         ('#30553c','#9dc969','#e9ff96'),('#56375e','#b885bb','#74ffc5'),('#9a7755','#fff0be','#ffe79a')]
+layers=Image.new('RGBA',(128,40*4*8))
 sheet=Image.new('RGBA',(128,40*4*len(palette)))
 for k,(cloth,rim,eye) in enumerate(palette):
     for face in range(4):
@@ -44,7 +46,12 @@ for k,(cloth,rim,eye) in enumerate(palette):
                     shape(c,(a-4,21),(a-3,16),(a,15),(a+3,16),(a+4,21),(a,23))
                     line(l,(a-3,18),(a-2,16),(a+1,16),(a+2,17))
                     line(brass,(a-3,20),(a,21),(a+3,20))
-            coat(shade,ice,8)
+            plate=k in (0,5)
+            coat((shade if k==0 else steel) if plate else cloth,ice if plate else rim,8 if plate else 6)
+            if k in (1,4):
+                shape(cloth,(11,21),(21,21),(24-step,34),(16,32),(8-step,34))
+                line(rim,(12,23),(11-step,32),(16,30),(21-step,32),(20,23))
+                line(brass,(16,26),(16,31))
             def arms(c):
                 for s in [-1,1]:
                     x=16+s*9
@@ -65,10 +72,53 @@ for k,(cloth,rim,eye) in enumerate(palette):
                     for i in (-3,2): slab(eye,a+i,13,a+i+1,14)
                     line(brass,(a,10),(a,16))
                     line(l,(a-5,11),(a-1,12),(a+5,11))
-            helm(steel,ice)
-            shape(cloth,(12,7),(8-step,5),(6-step,7),(7-step,3),(13,1),(17,3),(17,9))
-            line(rim,(8-step,4),(12,2),(15,3))
+            helm(steel if plate else cloth,ice if plate else rim)
+            if k==1:
+                shape(cloth,(6,11),(10,8),(14,1),(23,2),(19,5),(23,9),(27,12),(20,11),(15,12))
+                line(rim,(9,9),(14,2),(20,2))
+                stone(16+side,9,eye)
+            if k==2:
+                shape(cloth,(8,12),(10,7),(16,3),(21,6),(24,13),(16,9))
+                line('#665271',(10,10),(16,5),(21,8))
+                shape('#922036',(3-step,20),(11,15),(23,15),(18,21),(9,18))
+                line(rim,(4-step,19),(12,16),(19,17))
+            if k==3:
+                shape(rim,(19,9),(24,2),(29,1),(26,6))
+                line(gold,(20,9),(26,4))
+                for j in range(3):
+                    line(brass,(6+j*2,9-j),(11+j*2,17))
+                    slab(ice,5+j*2,8-j,6+j*2,10-j)
+            if k==4:
+                for sign in (-1,1):
+                    x=16+sign*6
+                    shape('#e2ceb4',(x,13),(x+sign*6,8),(x+sign*7,2),(x+sign*3,7),(x,7))
+                    line('#f6e3ca',(x-sign*2,20),(x-sign*5,23))
+                if not back:
+                    for j in [-2,0,2]: line(ice,(16+j+side*2,16),(16+j+side*2,18))
+            if k==5:
+                for s in [-1,1]:
+                    shape(ice,(16+s*6,15),(16+s*11,11),(16+s*12,3),(16+s*7,8))
+                    line(gold,(16+s*6,12),(16+s*10,8))
+                line(gold,(16+side,5),(16+side,11),n=2)
+            if k==0:
+                shape(cloth,(12,7),(8-step,5),(6-step,7),(7-step,3),(13,1),(17,3),(17,9))
+                line(rim,(8-step,4),(12,2),(15,3))
             line(cloth,(10,17),(16,20),(22,17),n=2)
             stone(16,20,eye)
             sheet.paste(im,(frame*32,(k*4+face)*40))
+            if k==0:
+                for layer in range(8):
+                    im=Image.new('RGBA',(32,40))
+                    d=ImageDraw.Draw(im)
+                    if layer<3: coat(['#345967','#844c37','#727d95'][layer],[ice, gold, ice][layer],6+layer)
+                    if layer==3: helm(shade,gold)
+                    if layer==4: arms(brass)
+                    if layer==5: feet(steel)
+                    if layer==6: stone(16,21,'#70ffff')
+                    if layer==7:
+                        slab(ink,9,24,22,27)
+                        slab(brass,10,25,21,26)
+                        slab(gold,15,24,17,27)
+                    layers.paste(im,(frame*32,(layer*4+face)*40))
 sheet.save('Art/vestments.png')
+layers.save('Art/wardrobe.png')

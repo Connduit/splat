@@ -184,7 +184,7 @@ public partial class SurvivalMode : Node
             // The world has already stopped. Let the result screen own the final pose.
             var portrait = new TextureRect
             {
-                Texture = new AtlasTexture { Atlas = Art.Actors, Region = new Rect2(0,0,32,40) },
+                Texture = new AtlasTexture { Atlas = Art.Heroes, Region = Art.HeroFrame(Actor.Gear.Character?.Class) },
                 CustomMinimumSize = new(64,80), SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter,
                 StretchMode = TextureRect.StretchModeEnum.Scale, PivotOffset = new(32,55)
             };

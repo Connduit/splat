@@ -42,12 +42,12 @@ public partial class GameShell
 
     internal void ConfirmAbandon()
     {
-        Clear();
+        Clear(framed:false);
         _back = Pause;
         Ui.Surface(_panel,305,192,670,336);
         Text(350,235,"Abandon this run?",28,Ui.Brass);
         Text(350,301,"You lose unprotected finds and run currency.\nYour original gear and protected items are safe.");
-        Button(350,407,274,"Keep playing",ContinuePlay);
+        Button(350,407,274,"Keep playing",ContinuePlay,selected:true);
         Button(644,407,274,"Abandon",()=>{ ContinuePlay(); _mode!.Abandon(); });
     }
 

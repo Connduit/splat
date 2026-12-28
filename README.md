@@ -257,8 +257,7 @@ on the ground. **I** pauses play and opens the inventory. I or Esc resumes.
 
 ## Explore the Sunken Vault
 
-Choose Enter Sunken Vault at the gate. Set a positive seed in the menu for
-repeatable rooms or use zero for a random layout. Tab shows the running seed.
+Choose Enter Sunken Vault at the gate. Each entry generates a random layout. Tab shows the running seed.
 Follow the corridors. The gold ring on the minimap tracks you.
 
 | Map | Action |

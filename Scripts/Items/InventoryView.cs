@@ -32,8 +32,15 @@ public partial class InventoryView : CanvasLayer
         if (input is not InputEventKey { Pressed: true, Echo: false } key) return;
         bool stats = GameShell.Shortcut(key,"character");
         bool pack = GameShell.Shortcut(key,"inventory");
+        var shell = Hub ?? GetTree().CurrentScene as GameShell;
+        if (_panel.Visible && shell?.IsPanelShortcut(key) == true)
+        {
+            Toggle();
+            return; // Let GameShell open the requested panel on this same input.
+        }
         if (!pack && !stats && !(key.Keycode == Key.Escape && _panel.Visible)) return;
-        if (!_panel.Visible && (GetTree().Paused || Arena?.Run is { State: not RunState.Active })) return;
+        if (!_panel.Visible && Arena?.Run is { State: not RunState.Active }) return;
+        if (!_panel.Visible && GetTree().Paused && shell?.LeavePanelForInventory() != true) return;
         if (_panel.Visible && (stats || pack) && stats != _character)
         {
             _character = stats;

@@ -60,25 +60,21 @@ public partial class GameShell
     {
         Ui.Window(_panel,572,720,.91f,left:true);
         Text(28,22,"Dungeon gate",26,Ui.Brass);
-        Button(402,18,144,"Esc   Return",Resume);
+        Button(402,18,144,"Return",Resume);
         Ui.Surface(_panel,20,80,532,186);
         Text(40,94,"The Crypt    /    Survival",21,Ui.Brass);
         Text(40,133,"Survive and slay the Ash King.\n5 min has easier waves and lower rare loot odds.",16);
         bool unlocked = Account.Unlocks.Contains("crypt");
         Button(40,201,240,"5 min   /   Easy",()=>Enter(DungeonType.Survival,true),unlocked,glyph:0);
         Button(292,201,240,"10 min   /   Classic",()=>Enter(DungeonType.Survival),unlocked,glyph:0);
-        Ui.Surface(_panel,20,280,532,235);
+        Ui.Surface(_panel,20,280,532,186);
         Text(40,293,"Sunken Vault    /    Exploration",21,Ui.Jade);
         Text(40,333,"Extract at X for 100 XP or finish at F for 200 XP.\nKeep your loot and earn up to 100 extra kill XP.",16);
-        var seed = new SpinBox { Position=new(40,392), Size=new(492,39), Prefix="Seed",
-            Suffix="(0 random)", MinValue=0, MaxValue=int.MaxValue, Value=_seed };
-        seed.ValueChanged += value => _seed=(int)value;
-        _panel.AddChild(seed);
-        Button(40,453,492,"Enter Sunken Vault",()=>{ seed.Apply(); Enter(DungeonType.Exploration); },
+        Button(40,401,492,"Enter Sunken Vault",()=>Enter(DungeonType.Exploration),
             Account.Unlocks.Contains("vault"),glyph:23);
-        Button(20,533,532,_hard ? "Veteran    /    Double mob damage and win XP" :
+        Button(20,485,532,_hard ? "Veteran    /    Double mob damage and win XP" :
             "Standard    /    Change difficulty for both dungeons",()=>{ _hard=!_hard; Render(); });
-        Wrap(28,590,510,$"Death keeps owned gear, one secured find and up to 25 kill XP. Use {Binding("inventory")} to secure a find. Shift+N abandons a run.",Ui.Muted);
+        Wrap(28,540,510,"Death keeps owned gear, one secured find and up to 25 kill XP. Secure a find in your inventory.",Ui.Muted);
         Wrap(28,663,510,Short(_message),Ui.Brass);
     }
 
@@ -89,7 +85,7 @@ public partial class GameShell
         _panel.Hide();
         GetTree().Paused = false;
         _mode = new SurvivalMode { Game = this, Format = format, Hard = _hard, ShortSurvival = shortSurvival,
-            FixedSeed = format == DungeonType.Exploration ? _seed : 0, ProcessMode = ProcessModeEnum.Always };
+            ProcessMode = ProcessModeEnum.Always };
         AddChild(_mode);
     }
 

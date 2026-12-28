@@ -78,9 +78,9 @@ public partial class Haven : Crypt
                     marker.DrawTextureRect(Art.Icon(glyph), new(-24, -24, 48, 48), false);
                     marker.DrawArc(default, 34, -2.8f, -.35f, 18, color, 2);
                 }
-                marker.DrawRect(new Rect2(-67, 34, 134, 26), new Color("101628ed"));
-                string caption = station.Page == Service.Gate ? "G  Dungeon gate" : station.Name;
-                marker.DrawString(ThemeDB.FallbackFont, new(-66, 53), caption,
+                int top = station.Page is Service.Merchant or Service.Forge ? -96 : -65;
+                marker.DrawRect(new Rect2(-67, top, 134, 26), new Color("101628ed"));
+                marker.DrawString(ThemeDB.FallbackFont, new(-66, top+19), station.Name,
                     HorizontalAlignment.Center, 132, 15, color);
             };
             AddChild(marker);

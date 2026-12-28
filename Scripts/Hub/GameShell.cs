@@ -19,7 +19,6 @@ public partial class GameShell : Node
     private bool _unsaved;
     private int _slot;
     private bool _hard;
-    private int _seed;
     private Service _page;
     private Action? _back;
     private bool _main;
@@ -250,10 +249,27 @@ public partial class GameShell : Node
             (_unsaved ? "\n" + Short(_message) : "");
     }
 
+    internal bool IsPanelShortcut(InputEventKey key) =>
+        (_haven != null || _mode?.Run.State == RunState.Active) &&
+        (Shortcut(key,"skills") || Shortcut(key,"passives") ||
+         _haven != null && key.Keycode == Key.G ||
+         _mode?.Trip != null && Shortcut(key,"dungeon_map"));
+
+    internal bool LeavePanelForInventory()
+    {
+        if (!_panel.Visible || _capture != null || (_haven == null && _mode?.Run.State != RunState.Active))
+            return false;
+        if (_haven != null) Resume();
+        else ContinuePlay();
+        return true;
+    }
+
     public override void _Input(InputEvent input)
     {
         if (_capture != null && input is InputEventKey { Pressed: true, Echo: false } pressed) { Capture(pressed); return; }
         if (input is not InputEventKey { Pressed:true, Echo:false } key) return;
+        if (_panel.Visible && !(_mapOpen && Shortcut(key,"dungeon_map")) && IsPanelShortcut(key))
+            ContinuePlay();
         if (_panel.Visible)
         {
             if (_main && OS.IsDebugBuild() && key.CtrlPressed && key.Keycode == Key.P)

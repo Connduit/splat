@@ -35,7 +35,7 @@ public partial class GameShell
         else
         {
             if (_mode.Trip is { } trip)
-                Button(464,345,352,Binding("dungeon_map")+"    Vault map",()=>Map(trip));
+                Button(464,345,352,Binding("dungeon_map")+"    Dungeon map",()=>Map(trip));
             Button(464,409,352,"Abandon run…",ConfirmAbandon);
             Text(462,505,$"Level {_mode.Run.Level}   •   {_mode.Run.Kills} defeated   •   {_mode.Run.Upgrades.History.Count} upgrades",16,Ui.Muted);
         }
@@ -90,11 +90,11 @@ public partial class GameShell
         Clear();
         _mapOpen = true;
         _back = ContinuePlay;
-        Text(162,42,"Sunken Vault",28,Ui.Brass);
-        Text(162,95,$"Mapped {trip.Seen.Count}/{trip.Map.Rooms.Count}    •    {trip.Current?.Template.Tag}    •    {(trip.Available ? "Extraction open" : "Clear a battle to extract")}",16);
+        Text(162,42,trip.Definition.Region.Name+"   /   "+trip.Definition.Name,28,Ui.Brass);
+        Text(162,95,$"Mapped {trip.Seen.Count}/{trip.Map.Rooms.Count}    •    {trip.Current?.Template.Tag}    •    {(trip.Available ? "Extraction open" : RouteCard.Get(trip.Definition.Type).Exit)}",16);
         Button(933,45,181,"Esc    Close",ContinuePlay);
         _panel.AddChild(new DungeonMap { Run=trip, Player=_mode!.Actor, Position=new(640,360),Expanded=true });
         Text(164,611,"A   Entrance      C   Combat      S   Seal      E   Elite      X   Extraction      F   Final chamber",17,Ui.Jade);
-        Text(164,651,"Gold ring   You     •     Teal   Cleared     •     Only discovered rooms are shown.",16,Ui.Muted);
+        Text(164,651,"Gold ring   You     •     ?   Discovery     •     Teal   Cleared     •     Only discovered rooms are shown.",16,Ui.Muted);
     }
 }

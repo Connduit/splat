@@ -64,35 +64,71 @@ public partial class GameShell
         if (_page==Service.Skills) Ui.Pair(_panel,698);
     }
 
+    private Province _region=Province.Crypt;
+    private RouteCard _route=RouteCard.All[0];
+
     private void Gate()
     {
-        Ui.Window(_panel,572,720,.91f,left:true);
-        Text(28,22,"Dungeon gate",26,Ui.Brass);
-        Button(402,18,144,"Return",Resume);
-        Ui.Surface(_panel,20,80,532,186);
-        Text(40,94,"The Crypt    /    Survival",21,Ui.Brass);
-        Text(40,133,"Survive and slay the Ash King.\n5 min has easier waves and lower rare loot odds.",16);
-        bool unlocked = Account.Unlocks.Contains("crypt");
-        Button(40,201,240,"5 min   /   Easy",()=>Enter(DungeonType.Survival,true),unlocked,glyph:0);
-        Button(292,201,240,"10 min   /   Classic",()=>Enter(DungeonType.Survival),unlocked,glyph:0);
-        Ui.Surface(_panel,20,280,532,186);
-        Text(40,293,"Sunken Vault    /    Exploration",21,Ui.Jade);
-        Text(40,333,"Extract at X for 100 XP or finish at F for 200 XP.\nKeep your loot and earn up to 100 extra kill XP.",16);
-        Button(40,401,492,"Enter Sunken Vault",()=>Enter(DungeonType.Exploration),
-            Account.Unlocks.Contains("vault"),glyph:23);
-        Button(20,485,532,_hard ? "Veteran    /    Double mob damage and win XP" :
-            "Standard    /    Change difficulty for both dungeons",()=>{ _hard=!_hard; Render(); });
-        Wrap(28,540,510,"Death keeps owned gear, one secured find and up to 25 kill XP. Secure a find in your inventory.",Ui.Muted);
-        Wrap(28,663,510,Short(_message),Ui.Brass);
+        Ui.Window(_panel,890,720,.87f,left:true);
+        var world=Account.World;
+        bool Open(Province p)=>world.Open(p,Account.Hero.Level);
+        Text(28,20,"Dungeon gate    /    World routes",26,Ui.Brass);
+        Button(718,18,146,"Return",Resume);
+        int x=26;
+        foreach (var place in Province.All)
+        {
+            Button(x,82,270,place.Name+(Open(place) ? "" : $"   •   Lv {place.Level}"),()=>{
+                _region=place;
+                Render();
+            },selected:place==_region);
+            x+=284;
+        }
+        Ui.Surface(_panel,26,142,270,376);
+        int y=160;
+        foreach (var route in RouteCard.All)
+        {
+            Button(40,y,242,route.Name,()=>{ _route=route; Render(); },selected:route==_route);
+            y+=57;
+        }
+        Ui.Surface(_panel,310,142,554,376);
+        Text(330,156,_region.Faction+"    /    "+_region.Sovereign,21,_region.Tint);
+        Text(330,197,$"{_region.Hazard}   •   {_region.Element}   /   Loot focus   •   {_region.Focus}",16);
+        Wrap(330,237,506,_route.Aim,Ui.Brass,18);
+        Wrap(330,294,506,_route.Exit,Ui.Jade);
+        string key=_region.Id+"/"+_route.Type;
+        Text(330,350,$"Best kills   {world.BestKills.GetValueOrDefault(key)}    •    Rulers defeated   {world.Bosses.GetValueOrDefault(_region.Id)}    •    Best depth   {world.Depth}",15);
+        bool available=Open(_region);
+        if (!available)
+            Wrap(330,392,506,_region==Province.Woods ? "Reach level 3 or return successfully from a run." :
+                "Reach level 6 or defeat the Rootbound Warden.",Ui.Brass);
+        else if (_route.Type==DungeonType.Survival)
+        {
+            Text(330,392,"Easy has lighter waves and fewer rare drops.",16,Ui.Muted);
+            Button(330,446,244,"5 min   /   Easy",()=>Enter(DungeonType.Survival,true));
+            Button(588,446,252,"10 min   /   Classic",()=>Enter(DungeonType.Survival));
+        }
+        else
+        {
+            Wrap(330,392,505,_route.Type==DungeonType.Hunt ?
+                $"Defeat {_region.Captain} and "+(_region==Province.Woods ? "clear a combat room." : "take the seal.") :
+                "Pick up ground loot before leaving. Uncollected items stay behind.",Ui.Muted);
+            Button(330,446,510,"Enter "+_route.Name,()=>Enter(_route.Type));
+        }
+        Button(26,536,270,_hard ? "Veteran" : "Standard",()=>{ _hard=!_hard; Render(); });
+        Wrap(310,536,546,"Veteran doubles enemy damage and victory XP. Death keeps owned gear and one secured find.",Ui.Muted);
+        Wrap(30,607,820,world.Fragments.Contains(_region.Id) ? _region.Story :
+            "Return with loot to uncover this region’s history.",_region.Tint);
+        Wrap(30,666,816,Short(_message),Ui.Brass);
     }
 
     private void Enter(DungeonType format, bool shortSurvival = false)
     {
+        if (!Account.World.Open(_region,Account.Hero.Level)) return;
         if (!Save()) { Render(); return; }
         LeaveHub();
         _panel.Hide();
         GetTree().Paused = false;
-        _mode = new SurvivalMode { Game = this, Format = format, Hard = _hard, ShortSurvival = shortSurvival,
+        _mode = new SurvivalMode { Game = this, Region=_region, Format = format, Hard = _hard, ShortSurvival = shortSurvival,
             ProcessMode = ProcessModeEnum.Always };
         AddChild(_mode);
     }

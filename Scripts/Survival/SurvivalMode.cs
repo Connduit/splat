@@ -13,7 +13,7 @@ public partial class SurvivalMode : Node
     [Export] public float AttractionRadius { get; set; } = 130;
 
     public GameShell? Game { get; init; }
-    public Province Region { get; init; } = Province.Crypt;
+    public Province Region { get; set; } = Province.Crypt;
     public DungeonType Format { get; init; }
     public bool ShortSurvival { get; set; }
     public bool Hard { get; init; }
@@ -164,11 +164,18 @@ public partial class SurvivalMode : Node
             Sound.Scene(_trip?.Progress>0 ? Score.Escape : _arena.BossLive ? Score.King :
                 _trip!=null ? Score.Vault : Score.Horde);
         var director = Run.Director;
-        string objective = director.FinalPhase ? director.Slain ? "King slain" :
-            _arena.Simulation.TryGet(director.GuardianId, out var king) ? $"King HP {king.Body.Health}" : "Kill the King"
+        string objective = director.FinalPhase ? director.Slain ? "Ruler slain" :
+            _arena.Simulation.TryGet(director.GuardianId, out var king) ? $"{Region.Sovereign} HP {king.Body.Health}" : "Kill the ruler"
             : "Survive";
         _clock.Text = $"{Clock(director.Elapsed)}   /   {Clock(director.Duration)}";
-        _hud.Text = $"CRYPT    •    {director.Index+1}   {director.Current.Name}\n{objective}     •     {Run.Kills} slain";
+        string stage=Run.Definition.Type switch
+        {
+            DungeonType.Siege=>$"Bell   {Run.Bell}/450",
+            DungeonType.Delve=>$"Depth {Run.Depth}",
+            _=>director.Current.Name
+        };
+        if (Run.AtLanding) objective="Enter ↓ Descend"+(Run.CanBank ? "   •   Shift+Enter extract" : "");
+        _hud.Text = $"{Region.Name}    •    {stage}\n{objective}     •     {Run.Kills} slain";
         if (_trip != null) ExpeditionHud(_trip);
         if (_arena.DebugVisible) _inspect.GetParent<Control>().Hide();
         if (_inspect.GetParent<Control>().Visible)
@@ -227,8 +234,10 @@ public partial class SurvivalMode : Node
             _hud.Text = "";
             _inspect.GetParent<Control>().Hide();
             Text(reason.ToString().ToUpperInvariant(), 32);
-            Text($"{Clock(director.Elapsed)}   •   {Run.Kills} kills   •   Run level {Run.Level}", 18);
-            Text($"Objectives    •    {(director.Slain ? "King slain" : "King alive")}    •    Phase {director.Index+1}",16);
+            Text($"{Region.Name}   /   {Run.Definition.Name}   •   Seed {Run.Seed}",17);
+            Text($"{Clock(Run.PreviousTime+director.Elapsed)}   •   {Run.Kills} kills   •   Run level {Run.Level}", 18);
+            Text($"{Region.Sovereign}   ×{Run.RulersSlain}   •   "+(Run.Definition.Type==DungeonType.Delve ?
+                $"{Run.FloorsCleared} floors cleared" : Run.Definition.Type==DungeonType.Siege ? $"Bell {Run.Bell}/450" : $"Phase {director.Index+1}"),16);
             RewardColumns(result);
             Commit(result);
         }

@@ -14,7 +14,7 @@ public partial class SurvivalMode
     private void Selection()
     {
         Text("SPLAT    /    Choose a dungeon", 32);
-        Text("Survival   •   Survive and defeat the Ash King.\nSunken Vault   •   Clear a battle, then extract at X or press on to F.", 17);
+        Text("Survival   •   Survive and defeat the Hollow King.\nSunken Vault   •   Clear a battle, then extract at X or press on to F.", 17);
         Text($"WASD move   •   Mouse attack   •   Z Fireball\n{GameShell.Binding("interact")} pick up   •   I inventory and secure slot   •   Enter at gate to leave", 16);
         ShortSurvival = false;
         Button("5 min    Easy Survival • fewer rare drops", () => { ShortSurvival = true; NewRun(true); });
@@ -36,11 +36,11 @@ public partial class SurvivalMode
         string pending = string.Join("  •  ", trip.Definition.Goals.Where(g => !trip.Done.Contains(g)).Select(g => g switch
         {
             Goal.ClearCombat => "Clear C", Goal.ReachGate => "Find X", Goal.CollectSeal => "Take seal at S",
-            Goal.DefeatElite => "Kill warden at E", _ => "Clear F"
+            Goal.DefeatElite => "Kill captain at E", _ => "Clear F"
         }));
         _clock.Text = Clock(trip.Elapsed);
-        _hud.Text = $"{trip.Definition.Name}   •   Pressure {trip.Pressure}   •   {GameShell.Binding("dungeon_map")} Map\n{trip.Prompt}\n" +
-            (trip.Ready ? "Return to F to complete the vault" : pending.Replace("  •  ","  ·  "));
+        _hud.Text = $"{Region.Name} / {trip.Definition.Name}   •   Pressure {trip.Pressure}   •   {GameShell.Binding("dungeon_map")} Map\n{trip.Prompt}\n" +
+            (trip.Ready ? "Return to F to finish" : pending.Replace("  •  ","  ·  "));
     }
 
     private void Results(Exploration trip)
@@ -48,11 +48,12 @@ public partial class SurvivalMode
         var result = trip.Result!;
         Text(result.Reason switch
         {
-            ExitReason.Extracted => "EXTRACTED", ExitReason.Completed => "VAULT COMPLETE",
+            ExitReason.Extracted => "EXTRACTED", ExitReason.Completed => "COMPLETE",
             ExitReason.Death => "DEATH", _ => "ABANDONED"
         }, 32);
         Text($"{Clock(trip.Elapsed)}   •   {Run.Kills} kills   •   {trip.Seen.Count} rooms   •   Level {trip.FinalLevel}   •   Seed {Run.Seed}", 17);
-        Text($"{trip.Done.Count}/{trip.Definition.Goals.Count} objectives   •   {trip.Cleared.Count} encounters cleared", 16);
+        Text($"{Region.Name} / {trip.Definition.Name}   •   {trip.Definition.Goals.Count(trip.Done.Contains)}/{trip.Definition.Goals.Count} goals   •   Pressure {trip.Pressure}   •   {trip.Caches} caches",16);
+        if (trip.Resolved) Text("Recovered fragment   /   "+trip.Event!.Name,15);
         RewardColumns(result);
         if (Game != null) Commit(result);
         else

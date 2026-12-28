@@ -9,7 +9,7 @@ public partial class GameShell
         Clear();
         _back = MainMenu;
         Ui.Surface(_panel,42,114,1178,466);
-        Text(65,38,"CHARACTERS     /     PROFILE " + _slot,28,"f1cf8f");
+        Text(65,38,"CHARACTERS",28,"f1cf8f");
         Text(65,84,"Each hero keeps their own pack and balances. The stash and pending rewards are shared.");
         int row = 0;
         foreach (var h in Account.Characters)
@@ -18,23 +18,32 @@ public partial class GameShell
             Button(65,y,910,$"{h.Name}     /     {h.Class.Name}     •     {h.Path?.Name ?? "Unspecialized"}     •     Level {h.Level}",
                 () => { if (Account.Select(h.Id) && Save()) Return(); else MainMenu(); },
                 selected:h == Account.Hero, glyph:h.Class.Icon);
-            Button(992,y,208,"Delete…",() =>
-            {
-                Clear();
-                _back = Roster;
-                Text(160,215,$"Delete {h.Name}   /   {h.Class.Name}   •   Level {h.Level}?",25,"ffac91");
-                Text(160,276,"This removes this hero, equipped items, pack, gold and iron. Shared stash items remain.");
-                Button(160,345,300,"Cancel",Roster);
-                Button(485,345,300,"Confirm deletion",() =>
-                {
-                    if (Account.Delete(h.Id) && Save()) Roster();
-                    else MainMenu();
-                });
-            }, Account.Characters.Count() > 1);
+            Button(992,y,208,"Delete…",()=>ConfirmDelete(h));
         }
+        if (row == 0) Text(65,146,"No characters yet. Create a hero to enter Haven.",20,Ui.Muted);
         Button(65,602,400,"Create character",() => Creation(false,Calling.All[0],""), row < Profile.Limit);
         Button(992,602,208,"Back",MainMenu);
-        Text(65,660,"Keep at least one hero per profile. Select a hero to enter Haven.");
+    }
+
+    private void ConfirmDelete(Hero hero)
+    {
+        var dialog = new ConfirmationDialog
+        {
+            Title = "Delete character?",
+            DialogText = $"{hero.Name}   •   {hero.Class.Name}   •   Level {hero.Level}\n\n" +
+                "This removes the character, gear, gold and iron.\nShared stash and pending rewards stay available.",
+            OkButtonText = "Delete character", CancelButtonText = "Cancel",
+            Exclusive = true, Theme = Ui.Theme, ProcessMode = ProcessModeEnum.Always
+        };
+        _panel.AddChild(dialog);
+        dialog.Canceled += dialog.QueueFree;
+        dialog.Confirmed += () => Callable.From(() =>
+        {
+            if (Account.Delete(hero.Id) && Save()) Roster();
+            else MainMenu();
+        }).CallDeferred();
+        dialog.PopupCentered(new Vector2I(500,210));
+        dialog.GetCancelButton().GrabFocus();
     }
 
     private void Creation(bool first, Calling c, string value)

@@ -230,7 +230,7 @@ extracted and protected rewards, applies XP and records the ID together.
 ProfileStore saves this single snapshot. Death and explicit abandonment
 retain secured equipment. An interrupted run never commits or resumes.
 
-ProfileData v6 stores plain JSON records with GUIDs, stable item, stat,
+ProfileData v7 stores plain JSON records with GUIDs, stable item, stat,
 skill and passive identifiers, rolled ranges, values and temper ranks.
 ItemData adapts the previous main branch's SavedGear capture and restore
 pattern. The old game's files have a different schema. Migration from v1
@@ -403,3 +403,8 @@ only the previous two-slot default pair without a favorite. Other layouts stay
 intact. Restore class starters uses the ordinary assignment and swap rules.
 The merchant keeps single sales in a visit-local stack. Buying back transfers
 the same item instance at the sale price. Bulk sales remain final.
+
+Version 7 supports an empty roster. The active ID is empty, the active pack
+has no cells or equipment, and hero balances are zero. Shared stash, overflow,
+unlock and settlement data remain. Character creation selects the new hero.
+Older versions still require a valid active hero.

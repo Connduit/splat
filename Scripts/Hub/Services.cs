@@ -411,6 +411,6 @@ public partial class GameShell
         });
         Button(678,527,300,"Inspect talents",()=>OpenTree(h.Class.Id,true));
         Text(42,590,$"{h.Class.Name}    {h.Resource.Name}    {h.Resource.Sources}    •    {h.Path?.Effect}\n{string.Join("    ",h.Bonuses())}",14);
-        Button(360, 413, 300, "Reload", () => Load(false), !_unsaved);
+        Button(360, 413, 300, "Reload", Load, !_unsaved);
     }
 }

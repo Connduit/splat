@@ -22,18 +22,18 @@ In this cloud workspace, first run `source /workspace/sdk/activate` and
 substitute `"$GODOT"` for `godot`. The local SDK uses the engine's bundled
 NuGet packages. These tools live outside the checkout.
 
-## Start a profile
+## Characters
 
-Choose an empty slot, select New game, name a hero, choose a class and
-confirm. Each of three independent profiles supports eight heroes. Continue
-loads the last active hero. Characters lets you create, switch or confirm
-deletion of a hero while retaining at least one. Packs, equipment, gold,
-iron and progression belong to each hero. The stash and overflow are shared.
-Older Wayfarers keep their stats, gear and skills with access to Mage paths.
+Choose New character, enter a name and pick a class. Continue loads the active
+hero. Characters lets you create up to eight heroes, switch between them and
+delete them through a confirmation dialog. Deleting the last hero leaves New
+character available. Packs, equipment, gold, iron and progression belong to
+each hero. Shared stash items and pending rewards survive an empty roster.
+Older Wayfarers keep access to Mage paths.
 
 In Haven use N for [talents and specializations](docs/TALENT_SYSTEM.md), K for skill slots and a favorite, and C
 for stats. See [classes, resource rules and all 18 paths](docs/CLASSES.md).
-Settings remembers the selected slot and stores controls, video,
+Settings stores controls, video,
 sound, effects and hints in preferences.cfg separately from character data.
 Click an option to cycle it. Choose a binding, then press an unused key
 from the displayed list. Esc cancels and Reset controls restores defaults.
@@ -71,11 +71,10 @@ new item. Equipped finds are still at risk. **Shift+N** asks for confirmation be
 stash, then a saved overflow queue. Free a pack slot and claim pending rewards
 at the stash. In-run equipment swaps and temporary upgrades end with the run.
 
-Each slot saves to `user://slot-N/profile.json` under Godot's application
+The game keeps the previously selected save location (default N = 1) at `user://slot-N/profile.json` under Godot's application
 data directory. On Linux this is normally under
 `~/.local/share/godot/app_userdata/Splat/`. The last distinct version is
-`profile.json.bak`. Inspect backup, then confirm to restore it. The replaced
-file is archived. Closing during a dungeon restores the last hub save on
+`profile.json.bak`. Closing during a dungeon restores the last hub save on
 Continue and forfeits the unfinished run, including secured finds. Wait for
 Saved on results. Retry save failures via Esc in Haven before quitting.
 

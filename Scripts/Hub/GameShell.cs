@@ -162,39 +162,14 @@ public partial class GameShell : Node
         Ui.Reveal(mural);
         Text(88,72,"S P L A T",66,Ui.Brass);
         Text(94,158,"THE WAYFARER’S REST",18,Ui.Muted);
-        Button(92,554,320,$"Profile {_slot} of 3     ›", () =>
-        {
-            _slot = _slot % 3 + 1;
-            Preferences();
-            _message = "";
-            MainMenu();
-        });
-        Button(92,245,320,"Continue", () => Load(false), _store.Exists,selected:_store.Exists);
-        if (!_store.Exists)
-        {
-            Button(92,305,320,"New character", () => Creation(true,Calling.All[0],""));
-        }
-        else
-        {
-            Button(92,305,320,"Characters", () =>
-            {
-                var profile = _store.Read();
-                if (profile == null) { _message = _store.Error; MainMenu(); return; }
-                Account = profile;
-                Roster();
-            });
-            Button(92,606,320,"Inspect backup", () =>
-            {
-                var old = _store.Read(true);
-                if (old == null) { _message = _store.Error; MainMenu(); return; }
-                Clear();
-                _back = MainMenu;
-                Text(330, 225, $"Backup    /    {old.Hero.Name}    Level {old.Hero.Level}    {old.Pack.Gold} gold", 23);
-                Text(330, 285, "Restore this older version? The current file will be archived.");
-                Button(330, 353, 290, "Restore backup", () => Load(true));
-                Button(636, 353, 290, "Cancel", MainMenu);
-            }, File.Exists(_store.Backup));
-        }
+        var saved = _store.Exists ? _store.Read() : null;
+        if (saved != null) Account = saved;
+        else if (_store.Exists) _message = _store.Error;
+        bool playable = saved?.HasCharacters == true;
+        Button(92,245,320,"Continue",Load,playable,selected:playable);
+        if (playable) Button(92,305,320,"Characters",Roster);
+        else Button(92,305,320,"New character",()=>Creation(saved==null,Calling.All[0],""),
+            saved!=null || !_store.Exists);
         Button(92,365,320, "Settings", Settings);
         Button(92,425,320, "Exit", _sound.Close);
         Text(92,666,Short(_message),Ui.Small,"ffb28d");
@@ -202,10 +177,10 @@ public partial class GameShell : Node
 
     private static string Short(string value) => value.Length <= 110 ? value : value[..107] + "...";
 
-    private void Load(bool backup)
+    private void Load()
     {
-        var profile = _store.Read(backup);
-        if (profile == null || (backup && !_store.Save(profile, recover: true)))
+        var profile = _store.Read();
+        if (profile == null || !profile.HasCharacters)
         {
             if (_haven != null) { _message = _store.Error; Render(); return; }
             _message = $"Unable to load. {_store.Error}";
@@ -214,7 +189,7 @@ public partial class GameShell : Node
         }
         Account = profile;
         _unsaved = false;
-        _message = backup ? "Backup restored" : "";
+        _message = "";
         Return();
     }
 

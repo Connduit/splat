@@ -82,10 +82,12 @@ public sealed record StoredPack(PackData Pack, int Gold, int Iron);
 
 public sealed class Profile
 {
-    public const int Version = 6;
+    public const int Version = 7;
     public Guid Id { get; private init; } = Guid.NewGuid();
-    public Hero Hero { get; private set; }
-    public Loadout Pack { get; private set; }
+    private Loadout? _selected;
+    public bool HasCharacters => _selected != null;
+    public Hero Hero => Pack.Character!;
+    public Loadout Pack => _selected ?? throw new InvalidOperationException("No active character");
     public Loadout Stash { get; private init; }
     public List<Item> Overflow { get; } = new();
     public HashSet<string> Unlocks { get; } = ["crypt", "vault"];
@@ -96,11 +98,11 @@ public sealed class Profile
     private readonly Dictionary<Guid, Loadout> _packs = new();
     public IEnumerable<Hero> Characters => _packs.Values.Select(p => p.Character!);
 
-    public Profile(string name, int stashSize = 20, Calling? calling = null)
+    private Profile(Loadout stash) => Stash = stash;
+
+    public Profile(string name, int stashSize = 20, Calling? calling = null) : this(new Loadout(stashSize,false))
     {
-        Stash = new(stashSize, false);
-        Pack = Start(name, calling);
-        Hero = Pack.Character!;
+        _selected = Start(name, calling);
         _packs.Add(Hero.Id, Pack);
     }
 
@@ -138,15 +140,15 @@ public sealed class Profile
     public bool Select(Guid id)
     {
         if (_active != null || !_packs.TryGetValue(id, out var pack)) return false;
-        Pack = pack;
-        Hero = pack.Character!;
+        _selected = pack;
         return true;
     }
 
     public bool Delete(Guid id)
     {
-        if (_active != null || _packs.Count <= 1 || !_packs.Remove(id)) return false;
-        return Hero.Id != id || Select(_packs.Keys.First());
+        if (_active != null || !_packs.Remove(id,out var removed)) return false;
+        if (_selected == removed) _selected = _packs.Values.FirstOrDefault();
+        return true;
     }
 
     public void Grant(int xp)
@@ -157,7 +159,7 @@ public sealed class Profile
 
     public Loadout Begin(Guid id)
     {
-        if (id == Guid.Empty || _active != null || _committed.Contains(id)) throw new InvalidOperationException("Invalid run");
+        if (!HasCharacters || id == Guid.Empty || _active != null || _committed.Contains(id)) throw new InvalidOperationException("Invalid run");
         var copy = Loadout.Restore(Pack.Capture(), Hero, new());
         _active = id;
         return copy;
@@ -198,8 +200,9 @@ public sealed class Profile
         return true;
     }
 
-    public ProfileData Capture() => new(Version, Id, Hero.Id, Characters.ToArray(), Pack.Capture(), Stash.Capture(),
-        Overflow.Select(ItemData.Capture).ToArray(), Pack.Gold, Pack.Iron, Unlocks.ToArray(), _committed.ToArray(),
+    public ProfileData Capture() => new(Version, Id, _selected?.Character?.Id ?? Guid.Empty,
+        Characters.ToArray(), _selected?.Capture() ?? new PackData([],new()), Stash.Capture(),
+        Overflow.Select(ItemData.Capture).ToArray(), _selected?.Gold ?? 0, _selected?.Iron ?? 0, Unlocks.ToArray(), _committed.ToArray(),
         _packs.Where(pair => pair.Key != Hero.Id).ToDictionary(pair => pair.Key,
             pair => new StoredPack(pair.Value.Capture(), pair.Value.Gold, pair.Value.Iron)));
 
@@ -224,25 +227,26 @@ public sealed class Profile
             data = data with { Version = 5 };
         }
         bool migratePair = data.Version == 5;
-        if ((!migratePair && data.Version != Version) || data.Id == Guid.Empty || data.Active == Guid.Empty ||
-            data.Characters.Length is < 1 or > Limit || data.Gold < 0 || data.Iron < 0 || data.Committed == null ||
-            data.Others == null || data.Others.Count != data.Characters.Length - 1)
+        bool empty = data.Characters.Length == 0;
+        if (empty && (data.Version != Version || data.Pack.Bag.Length != 0 || data.Pack.Worn.Count != 0 ||
+            data.Gold != 0 || data.Iron != 0)) throw new InvalidDataException("Invalid empty roster");
+        if (data.Version is < 5 or > Version || data.Id == Guid.Empty || (data.Active == Guid.Empty) != empty ||
+            data.Characters.Length > Limit || data.Gold < 0 || data.Iron < 0 || data.Committed == null ||
+            data.Others == null || data.Others.Count != Math.Max(0,data.Characters.Length - 1))
             throw new InvalidDataException("Unsupported or incomplete profile");
         var ids = new HashSet<Guid>();
-        var active = data.Characters.Single(h => h.Id == data.Active);
-        var profile = new Profile(active.Name) { Id = data.Id, Stash = Loadout.Restore(data.Stash, null, ids) };
-        profile._packs.Clear();
+        var profile = new Profile(Loadout.Restore(data.Stash,null,ids)) { Id = data.Id };
         foreach (var hero in data.Characters)
         {
             Validate(hero);
             if (migratePair) hero.MigrateClassPair();
-            var saved = hero == active ? new StoredPack(data.Pack, data.Gold, data.Iron) : data.Others[hero.Id];
+            var saved = hero.Id == data.Active ? new StoredPack(data.Pack, data.Gold, data.Iron) : data.Others[hero.Id];
             if (saved.Gold < 0 || saved.Iron < 0) throw new InvalidDataException("Invalid balance");
             var gear = Loadout.Restore(saved.Pack, hero, ids);
             gear.Collect(saved.Gold, saved.Iron);
             profile._packs.Add(hero.Id, gear);
         }
-        profile.Select(active.Id);
+        if (!empty && !profile.Select(data.Active)) throw new InvalidDataException("Missing active character");
         foreach (var saved in data.Overflow)
         {
             var item = saved.Restore(ids);

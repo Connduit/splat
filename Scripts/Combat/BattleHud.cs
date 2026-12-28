@@ -18,6 +18,7 @@ public partial class BattleHud : Control
         var hud = new BattleHud
         {
             Name = "PlayerHud", Actor = actor, Arena = arena, Position = new(16,600),
+            PivotOffset = new(624,112), Scale = Vector2.One*.9f,
             MouseFilter = MouseFilterEnum.Ignore, Skills = skills
         };
         layer.AddChild(hud);

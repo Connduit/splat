@@ -33,6 +33,15 @@ public partial class ProfileTest : Node
     {
         var store = new ProfileStore(Path.Combine(Path.GetTempPath(), $"classes-{Guid.NewGuid()}"));
         var account = new Profile("Legacy");
+        var solo = new Profile("Solo",calling:Calling.All[0]);
+        var shared = ItemGenerator.Fixed(ItemCatalog.Items.First());
+        Check(solo.Stash.Add(shared) && solo.Delete(solo.Hero.Id) && !solo.HasCharacters &&
+            !solo.Characters.Any() && store.Save(solo,true),"save empty roster");
+        var empty = store.Read()!;
+        Check(!empty.HasCharacters && empty.Stash.At(0)?.Id==shared.Id &&
+            empty.Create("New",Calling.All[1]) && empty.Hero.ClassId=="mage" &&
+            store.Save(empty) && store.Read()!.Stash.At(0)?.Id==shared.Id,"repopulate roster");
+        store = new ProfileStore(Path.Combine(Path.GetTempPath(), $"classes-{Guid.NewGuid()}"));
         var previous = new Profile("Old rogue",calling:Calling.Find("rogue"));
         var rogue = previous.Hero;
         rogue.Unlocked.Clear();

@@ -313,6 +313,46 @@ public partial class GameShell
         Text(42,557,"Applies to pack items only. Equipped gear and starters stay put.",15,Ui.Muted);
     }
 
+    private void Filters()
+    {
+        Clear(framed:false);
+        _back=Render;
+        var hero=Account.Hero;
+        var f=hero.Filter;
+        Ui.Surface(_panel,260,52,760,610);
+        void Edit(Action change) { change(); Save(); Filters(); }
+        void Field<T>(int i,string label,T value,T[] options,Action<T> apply)
+        {
+            string shown=value?.ToString() ?? "";
+            Button(286+i%2*356,146+i/2*54,344,label+"   /   "+(shown=="" ? "Any" : shown),
+                ()=>Edit(()=>apply(options[(Array.IndexOf(options,value)+1)%options.Length])));
+        }
+        Button(286,78,344,$"Profile {hero.FilterIndex+1}   /   {f.Name}",
+            ()=>Edit(()=>hero.FilterIndex=(hero.FilterIndex+1)%hero.Filters.Count));
+        Button(642,78,162,"New",()=>Edit(()=>{
+            hero.Filters.Add(new(){Name="Custom "+(hero.Filters.Count+1)});
+            hero.FilterIndex=hero.Filters.Count-1;
+        }),hero.Filters.Count<12);
+        Button(818,78,168,"Done",Render);
+        Field(0,"Minimum",f.Minimum,Enum.GetValues<Quality>(),v=>f.Minimum=v);
+        Field(1,"Category",f.Category,new[]{ItemCategory.Equipment,ItemCategory.Weapon,ItemCategory.Armor,ItemCategory.Shield,ItemCategory.Accessory,ItemCategory.Offhand},v=>f.Category=v);
+        Field(2,"Level ≥",f.Level,new[]{1,3,5,8,10,13,15,20},v=>f.Level=v);
+        Field(3,"Class",f.Kind,LootFilter.Kinds,v=>f.Kind=v);
+        Field(4,"Base",f.BaseId,ItemCatalog.Items.Select(d=>d.Id).Prepend("").ToArray(),v=>f.BaseId=v);
+        Field(5,"Affix",f.Affix,ItemCatalog.Affixes.Select(a=>(GearStat?)a.Stat).Prepend(null).ToArray(),v=>f.Affix=v);
+        Field(6,"Tier or better",f.Tier,new[]{4,3,2,1},v=>f.Tier=v);
+        Field(7,"Open socket",f.Socket,new[]{false,true},v=>f.Socket=v);
+        Button(286,376,344,f.Highlight ? "Highlight matches" : "Hide other drops",()=>Edit(()=>f.Highlight=!f.Highlight));
+        Button(642,376,344,f.Notify ? "Sound on matches" : "Silent",()=>Edit(()=>f.Notify=!f.Notify));
+        Button(286,435,700,f.Recycle ? "Auto-recycle ON   /   Disable" : "Auto-recycle off   /   Configure",()=>{
+            if (f.Recycle) Edit(()=>f.Recycle=false);
+            else Confirm("Enable auto-recycling?", "At the blacksmith, destroy newly extracted Common and\nUncommon pack items outside this filter for iron.\nSpecial, protected and modified gear is excluded.",
+                ()=>Edit(()=>f.Recycle=true));
+        });
+        Text(286,506,"All rules must match. Hold Alt to reveal hidden drops.\nTier 4 accepts items without affixes unless an affix is selected.\nAuto-recycling applies only to fresh, ordinary low-tier drops at the forge.",16,Ui.Muted);
+        Ui.Window(_panel);
+    }
+
     private int _recipe, _target, _choice;
     private void Forge(Loadout pack,Item? item)
     {
@@ -389,7 +429,7 @@ public partial class GameShell
                 Render();
             });
             Text(42,594,"Double-click or drag to transfer in either direction.",15);
-            Text(656,555,"Items below the threshold are dimmed.\nUnstash all fills free pack slots from all pages.",16,Ui.Muted);
+            Button(656,554,576,"Loot filters   /   "+Account.Hero.Filter.Name,Filters);
             return;
         }
         var chosen = pack.At(_selected);

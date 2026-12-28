@@ -50,6 +50,6 @@ public sealed class ItemGenerator(int seed)
             var eligible = Inscription.All.Where(m=>m.BaseId==definition.Id).ToArray();
             if (eligible.Length>0) mark = eligible[_random.Next(eligible.Length)];
         }
-        return new(definition, level, rarity, rolled, rolls.ToArray()) { Mark=mark };
+        return new(definition, level, rarity, rolled, rolls.ToArray()) { Mark=mark, Sockets=rarity>=Quality.Rare && _random.Next(4)==0 ? 1 : 0 };
     }
 }

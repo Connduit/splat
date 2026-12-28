@@ -29,6 +29,8 @@ public sealed partial class Loadout
             At(index) is not { Starter: false } item || item.Owner != this ||
             (uint)slot >= destination.Capacity || destination.At(slot) is { Starter: true }) return false;
         var previous = destination.At(slot);
+        item.PendingRecycle=false;
+        if (previous!=null) previous.PendingRecycle=false;
         _bag[index] = previous;
         destination._bag[slot] = item;
         item.Owner = destination;
@@ -90,6 +92,7 @@ public sealed partial class Loadout
     public bool Sell(int index, Item item, Stack<Item>? sold = null)
     {
         if (_closed || InDungeon || item.Starter || item.Locked || item.Favorite || At(index) != item) return false;
+        item.PendingRecycle=false;
         _bag[index] = null;
         Gold += Commerce.Offer(item);
         item.Salvaged = sold == null;

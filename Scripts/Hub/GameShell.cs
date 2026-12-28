@@ -335,9 +335,18 @@ public partial class GameShell : Node
                 _skillPage = 0;
                 _preview = SkillCatalog.All.Single(s => s.Id == Account.Hero.Class.ManualSkill);
             }
+            if (!_unsaved) _message = "";
+            if (page==Service.Forge)
+            {
+                int count=Account.Pack.RecycleRewards(Account.Hero.Filter);
+                if (count>0)
+                {
+                    Save();
+                    _message=$"Recycled {count} extracted items";
+                }
+            }
             _page = page;
             _selected = -1;
-            if (!_unsaved) _message = "";
             Render();
         }
         else return;

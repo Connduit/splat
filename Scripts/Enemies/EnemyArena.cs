@@ -25,7 +25,7 @@ public partial class EnemyArena : Node2D
     public void PrepareRun(int seed, DungeonDefinition? definition = null, SessionVault? vault = null, System.Guid? runId = null)
     {
         Spawner.Seed(seed);
-        Loot = new(seed ^ 0x2849);
+        Loot = new(seed ^ 0x2849) { Filter=_player.Gear.Character?.Filter };
         _player.Gear.Level = _player.Gear.Character?.Level ?? 1;
         Skills.Training = false;
         var slots = Skills.Slots;

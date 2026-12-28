@@ -44,8 +44,8 @@ public partial class LootView : Node2D
                 DrawTextureRect(Art.Icon(drop.Gold > 0 ? 17 : 9), new Rect2(p - Vector2.One * 7, Vector2.One * 14), false);
                 continue;
             }
-            if (item.Quality < loot.Minimum) continue;
-            var color = Tint(item);
+            if (!loot.Visible(item)) continue;
+            var color = loot.Filter is { Highlight:true } f && f.Matches(item) ? Colors.Gold : Tint(item);
             Art.Stamp(this,7,p,16,color);
             if (Player.Position.DistanceSquaredTo(p) > 360 * 360 || labels++ >= 8) continue;
             var origin = p + new Vector2(-80, -14);

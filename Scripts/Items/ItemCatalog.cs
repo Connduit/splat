@@ -69,6 +69,7 @@ public sealed class Item
     public int Sockets { get; internal init; }
     public GearStat[] Runes { get; internal init; } = [];
     public GearStat? Enchant { get; internal init; }
+    public bool PendingRecycle { get; internal set; }
     public bool Locked { get; internal set; }
     public bool Favorite { get; internal set; }
     public Guid Id { get; internal init; } = Guid.NewGuid();

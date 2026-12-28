@@ -7,11 +7,11 @@ using System.Text.Json.Serialization;
 public sealed record RollData(GearStat Stat, int Tier, int Minimum, int Maximum, int Value);
 public sealed record ItemData(Guid Id, string Definition, int Level, Quality Quality, int Base,
     bool Starter, int Upgrade, RollData[] Rolls, string? Mark = null,
-    int Sockets=0, GearStat[]? Runes=null, GearStat? Enchant=null, bool Locked=false, bool Favorite=false)
+    int Sockets=0, GearStat[]? Runes=null, GearStat? Enchant=null, bool Locked=false, bool Favorite=false, bool PendingRecycle=false)
 {
     public static ItemData Capture(Item item) => new(item.Id, item.Definition.Id, item.Level, item.Quality,
         item.Base.Value, item.Starter, item.Upgrade, item.Rolls.Select(r =>
-            new RollData(r.Definition.Stat, r.Tier, r.Minimum, r.Maximum, r.Value)).ToArray(), item.Mark?.Id,item.Sockets,item.Runes.ToArray(),item.Enchant,item.Locked,item.Favorite);
+            new RollData(r.Definition.Stat, r.Tier, r.Minimum, r.Maximum, r.Value)).ToArray(), item.Mark?.Id,item.Sockets,item.Runes.ToArray(),item.Enchant,item.Locked,item.Favorite,item.PendingRecycle);
 
     public Item Restore(HashSet<Guid> ids)
     {
@@ -42,7 +42,7 @@ public sealed record ItemData(Guid Id, string Definition, int Level, Quality Qua
             Enchant!=null && !Smithing.Enchants.Any(e=>e.Stat==Enchant) || Starter && (Sockets>0 || Enchant!=null))
             throw new InvalidDataException("Invalid sockets or enchantment");
         return new Item(d, Level, Quality, Starter ? default : d.Base with { Value = Base },
-            Rolls.Select(Roll).ToArray(), Starter) { Id = Id, Upgrade = Upgrade, Mark=mark, Sockets=Sockets, Runes=runes.ToArray(), Enchant=Enchant, Locked=Locked, Favorite=Favorite };
+            Rolls.Select(Roll).ToArray(), Starter) { Id = Id, Upgrade = Upgrade, Mark=mark, Sockets=Sockets, Runes=runes.ToArray(), Enchant=Enchant, Locked=Locked, Favorite=Favorite, PendingRecycle=PendingRecycle };
     }
 }
 
@@ -185,7 +185,12 @@ public sealed class Profile
         var copies = rewards.Select(i => ItemData.Capture(i).Restore(new())).ToArray();
         foreach (var item in copies)
         {
-            if (Pack.Add(item) || Stash.Add(item)) continue;
+            if (Pack.Add(item))
+            {
+                item.PendingRecycle=Hero.Filter.Junk(item) && result.Extracted.Any(r=>r.Id==item.Id);
+                continue;
+            }
+            if (Stash.Add(item)) continue;
             item.Owner = this;
             Overflow.Add(item);
         }
@@ -271,7 +276,8 @@ public sealed class Profile
 
     private static void Validate(Hero h)
     {
-        if (h.Id == Guid.Empty || h.Name.Trim().Length is < 1 or > 24 || !h.ValidPaths() ||
+        if (h.Filters.Count is <1 or >12 || (uint)h.FilterIndex>=h.Filters.Count || h.Filters.Any(f=>!f.Valid()) ||
+            h.Id == Guid.Empty || h.Name.Trim().Length is < 1 or > 24 || !h.ValidPaths() ||
             h.Archetype != (h.Legacy ? "Wayfarer" : h.Class.Name) || h.Level < 1 || h.Level > Hero.Rules.Cap ||
             h.Experience < 0 || (h.Level == Hero.Rules.Cap && h.Experience != 0) || h.Experience >= Hero.Rules.Required(h.Level) ||
             h.AttributePoints < 0 || h.PassivePoints < 0 || h.Allocated.Any(p => !Hero.Primary.Contains(p.Key) || p.Value < 0) ||

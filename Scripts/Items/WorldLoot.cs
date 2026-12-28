@@ -15,6 +15,9 @@ public sealed class WorldLoot(int seed)
     private readonly List<Drop> _drops = new();
     public ReadOnlySpan<Drop> Drops => System.Runtime.InteropServices.CollectionsMarshal.AsSpan(_drops);
     public float Radius { get; set; } = 96;
+    public LootFilter? Filter { get; set; }
+    public bool Visible(Item item) => Input.IsKeyPressed(Key.Alt) ||
+        item.Quality>=Minimum && (Filter==null || Filter.Highlight || Filter.Matches(item));
     public Quality Minimum { get; set; }
     public Dictionary<EnemyRank, LootTable> Tables { get; } = new()
     {
@@ -30,8 +33,11 @@ public sealed class WorldLoot(int seed)
         if (rank == EnemyRank.Elite && _random.Next(8) == 0)
             _drops.Add(new(position,null,0,0,true));
         var table = reward ?? Tables[rank];
+        var category=table.Categories;
+        if (category==ItemCategory.Equipment && rank is EnemyRank.Elite or EnemyRank.Guardian && _random.Next(3)==0)
+            category=rank==EnemyRank.Elite ? ItemCategory.Accessory : ItemCategory.Weapon;
         if (_random.NextSingle() < table.Equipment &&
-            _generator.Generate(level + table.LevelBonus, table.Categories, weights: table.Weights) is { } item)
+            _generator.Generate(level + table.LevelBonus, category, weights: table.Weights) is { } item)
         {
             if (recipient != null) recipient.Award(item);
             else Place(item, position);
@@ -47,6 +53,7 @@ public sealed class WorldLoot(int seed)
     public bool Place(Item item, Vector2 position)
     {
         if (item.Owner != null || item.Salvaged) return false;
+        if (Filter is { Notify:true } filter && filter.Matches(item)) Sound.Play(Cue.Pickup);
         item.Owner = this;
         _drops.Add(new(position, item, 0, 0));
         return true;
@@ -78,7 +85,7 @@ public sealed class WorldLoot(int seed)
         for (int i = 0; i < _drops.Count; i++)
         {
             var drop = _drops[i];
-            if (drop.Item == null || drop.Item.Quality < Minimum) continue;
+            if (drop.Item == null || !Visible(drop.Item)) continue;
             float distance = position.DistanceSquaredTo(drop.Position);
             if (distance > best) continue;
             best = distance;

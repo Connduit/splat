@@ -91,6 +91,14 @@ public partial class ItemTest : Node
         Check(stash.Transfer(0,pack,2) && pack.Equip(2,GearSlot.Ring1) && stash.Transfer(1,pack,3),"withdraw");
         Check(pack.Bulk(Loadout.Batch.Recycle,stash)==(1,1) && pack.Iron==1 && pack.Worn(GearSlot.Ring1)==ring &&
             pack.Items().Count(i=>i.Starter)==3 && pack.Bulk(Loadout.Batch.Recycle,stash).Count==0,"protected bulk");
+        var small = new Loadout(2,false);
+        Check(small.Add(Fixed("boots")) && stash.Add(Fixed("ring")) && stash.Add(Fixed("shield")),"prepare withdrawal");
+        var first = stash.At(0);
+        Check(stash.Bulk(Loadout.Batch.Stash,small,true).Count==1 && stash.At(0)==first &&
+            stash.Bulk(Loadout.Batch.Stash,small).Count==1 && small.At(1)==first &&
+            stash.At(0)==null && stash.At(1)!=null && stash.Bulk(Loadout.Batch.Stash,small).Count==0,"partial unstash");
+        Check(stash.Bulk(Loadout.Batch.Stash,pack).Count==1 && !stash.Items().Any(),"unstash remaining");
+        GD.Print("PASS bulk withdrawal, full pack and overflow");
         GD.Print("PASS gear swaps, preview, partial stash, sell and recycle");
     }
 

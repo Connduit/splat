@@ -66,6 +66,6 @@ drop leaves both items in place. The existing click controls still work.
 
 The merchant offers Sell all, the forge offers Recycle all and the stash offers
 Stash all. These actions cover the whole pack, excluding protected starters
-and worn equipment. Highlight settings do not filter transfers. A partial stash
+and worn equipment. Highlight settings do not filter transfers. Unstash all draws from all pages and stops when the pack fills. A partial stash
 transfer fills empty cells in order. Selling and recycling preview the total
 payout and require confirmation, including for rare and upgraded items.

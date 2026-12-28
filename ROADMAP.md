@@ -375,3 +375,5 @@ merchant, stash and forge actions. All eight regression scenes passed,
 including partial transfers and protection checks. Scripted Godot input at
 960×540 exercised gear dragging, stash transfers in both directions, sale
 cancellation and all three bulk actions in an isolated profile.
+
+The stash now offers one-click withdrawal across all pages. A full pack leaves remaining items in storage.

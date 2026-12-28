@@ -249,12 +249,18 @@ public partial class GameShell
                     _stashPage = (_stashPage + 1) % ((Account.Stash.Capacity + 19) / 20);
                     Render();
                 });
+            int available = Account.Stash.Bulk(Loadout.Batch.Stash,pack,preview:true).Count;
+            Button(986,490,246,$"Unstash all    /    {available}",() =>
+            {
+                int moved = Account.Stash.Bulk(Loadout.Batch.Stash,pack).Count;
+                Change(moved>0,moved==1 ? "Withdrew 1 item" : $"Withdrew {moved} items");
+            },available>0);
             Button(656,490,315,$"Highlight ≥ {_minimum}",()=>{
                 _minimum = (Quality)(((int)_minimum+1)%ItemCatalog.Qualities.Count);
                 Render();
             });
             Text(42,594,"Drag to transfer. Items that don’t fit stay in your pack.",15);
-            Text(656,555,"Items below the threshold are dimmed.\nAll spaces remain available for transfers.",16,Ui.Muted);
+            Text(656,555,"Items below the threshold are dimmed.\nUnstash all fills free pack slots from all pages.",16,Ui.Muted);
             return;
         }
         var chosen = pack.At(_selected);

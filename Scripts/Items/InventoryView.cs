@@ -29,7 +29,7 @@ public partial class InventoryView : CanvasLayer
     public override void _Input(InputEvent input)
     {
         if (input is not InputEventKey { Pressed: true, Echo: false } key) return;
-        if (_panel.Visible && GetViewport().GuiGetFocusOwner() is LineEdit && key.Keycode!=Key.Escape) return;
+        if (GetViewport().GuiGetFocusOwner() is LineEdit && key.Keycode!=Key.Escape) return;
         bool stats = GameShell.Shortcut(key,"character");
         bool pack = GameShell.Shortcut(key,"inventory");
         var shell = Hub ?? GetTree().CurrentScene as GameShell;

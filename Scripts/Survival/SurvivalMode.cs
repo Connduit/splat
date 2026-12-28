@@ -16,7 +16,7 @@ public partial class SurvivalMode : Node
     public Province Region { get; set; } = Province.Crypt;
     public DungeonType Format { get; init; }
     public bool ShortSurvival { get; set; }
-    public Contract? Challenge { get; init; }
+    public Contract? Challenge { get; set; }
     public bool Hard { get; init; }
     private bool _abandoned;
     private bool _settled;
@@ -84,7 +84,18 @@ public partial class SurvivalMode : Node
             if (Enum.TryParse<DungeonType>(Option("--route="),true,out var route) && Enum.IsDefined(route))
             {
                 Region=Province.All.FirstOrDefault(p=>p.Id==Option("--region=")) ?? Province.Crypt;
-                NewRun(true,route,int.TryParse(Option("--seed="),out int seed) ? seed : null);
+                int seed=int.TryParse(Option("--seed="),out int specified) ? specified : Random.Shared.Next();
+                if (int.TryParse(Option("--tier="),out int tier) && tier>=1 && tier<=Endgame.Last)
+                {
+                    Challenge=new Contract(Region.Id,route,tier,seed).Roll(seed);
+                    if (Option("--mods=") is {} list)
+                    {
+                        var forced=Challenge with { Mods=list.Split(',') };
+                        if (forced.Compatible()) Challenge=forced;
+                    }
+                    GD.Print($"{Challenge.Label} risk {Challenge.Risk} drops +{Challenge.Bonus}% {string.Join(",",Challenge.Mods)}");
+                }
+                NewRun(true,route,seed);
                 return;
             }
         }
@@ -94,6 +105,7 @@ public partial class SurvivalMode : Node
     public void NewRun(bool start, DungeonType type = DungeonType.Survival, int? seed = null)
     {
         if (_trip is { Result: null } || (Game != null && _crypt != null)) return;
+        if (!start || Challenge==null || Challenge.Format!=type || Challenge.Region!=Region.Id) Challenge=null;
         _teleport = 0;
         if (_crypt != null)
         {
@@ -191,7 +203,7 @@ public partial class SurvivalMode : Node
         };
         if (Run.Definition.Type==DungeonType.Siege && !director.FinalPhase) objective="Protect the bell";
         if (Run.CurrentPlan?.Endless==true) stage=$"Abyssal round {Run.Depth}";
-        if (Run.AtLanding) objective="Enter ↓ Descend"+(Run.CanBank ? "   •   Shift+Enter extract" : "");
+        if (Run.AtLanding) objective=(Run.CurrentPlan?.Endless==true ? "Enter • Continue" : "Enter ↓ Descend")+(Run.CanBank ? "   •   Shift+Enter extract" : "");
         _hud.Text = $"{Region.Name}    •    {stage}\n{objective}     •     {Run.Kills} slain";
         if (_trip != null) ExpeditionHud(_trip);
         if (Run.CurrentPlan is {} plan)
@@ -304,24 +316,24 @@ public partial class SurvivalMode : Node
         if (_settled || Game == null) return;
         _settled = true;
         int before = Game.Account.Hero.Level;
-        int xp = Game.Account.Commit(result, Run.Kills, Hard || Challenge!=null);
-        if (xp < 0) { Text("Invalid result. Original save preserved.", 16); return; }
-        Game.Account.World.Record(Run,_trip,result.Reason);
-        Game.Account.Hero.Journey.Record(Run,result.Reason);
-        if (Challenge!=null && result.Reason is ExitReason.Completed or ExitReason.Extracted)
-        {
-            var mastery=Game.Account.Hero.Mastery;
-            int value=20+Challenge.Tier*2+Challenge.Risk+Math.Min(20,Run.FloorsCleared*2)+
-                (Challenge.Trial!=null ? 40 : 0)+(_trip?.Resolved==true ? 10 : 0);
-            int earned=before==Hero.Rules.Cap ? Math.Min(value,Mastery.Max*Mastery.Step-mastery.Experience) : 0;
-            mastery.Experience+=earned;
-            Game.Account.World.Renown=Math.Min(900,Game.Account.World.Renown+value);
-            Text($"+{earned} mastery XP   •   Account {Game.Account.World.Renown}/900   •   Rulers {Run.RulersSlain}",14);
-        }
-        Game.Account.World.Unlock(Game.Account.Hero.Level);
         var hero = Game.Account.Hero;
-        if (Challenge!=null) Text($"{Challenge.Label}   /   "+string.Join(" · ",Challenge.Active.Select(m=>m.Name))+
-            $"   •   Open T{hero.Journey.Open(Challenge.Format)}",14);
+        int masteryBefore=hero.Mastery.Experience;
+        int previous=hero.Journey.Open(Run.Definition.Type);
+        int xp = Game.Account.Commit(result,Run.Kills,Hard || Challenge!=null,Run,_trip);
+        if (xp < 0) { Text("Invalid result. Original save preserved.",16); return; }
+        if (Run.CurrentPlan is {} contract)
+        {
+            int open=hero.Journey.Open(contract.Format);
+            string record=contract.Format switch
+            {
+                DungeonType.Delve=>$"Best depth {hero.Journey.Depth}",
+                DungeonType.Survival=>$"Best {Clock(hero.Journey.Seconds)}",
+                _=>$"Rulers {Run.RulersSlain}"
+            };
+            Text($"{contract.Label}   /   "+string.Join(" · ",contract.Active.Select(m=>m.Name)),14);
+            Text($"+{hero.Mastery.Experience-masteryBefore} mastery XP   •   Account {Game.Account.World.Renown}/900   •   {record}   •   "+
+                (open>previous ? $"Unlocked T{open}" : $"Open T{open}"),14);
+        }
         if (result.Reason is ExitReason.Completed or ExitReason.Extracted)
         {
             var learned = SkillCatalog.All.Where(s => !hero.Unlocked.Contains(s.Id))

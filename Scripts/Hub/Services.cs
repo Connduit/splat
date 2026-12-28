@@ -140,7 +140,7 @@ public partial class GameShell
         {
             if (!challenge.Allowed(Account.Hero,Account.World,_region,format)) return;
             var old=journey.Plan;
-            if (old==challenge || old?.Mods==challenge.Mods) journey.Plan=null;
+            if (old!=null && old==(challenge with { Endless=false })) journey.Plan=null;
             journey.Sequence++;
             if (!Save()) { journey.Sequence--; journey.Plan=old; Render(); return; }
         }
@@ -640,6 +640,20 @@ public partial class GameShell
         Text(42, 110, "DEVELOPMENT    /    Changes affect the selected profile", 23);
         Text(42, 166, $"{_store.Path}\nAccount {Account.Id}    Character {Account.Hero.Id}\nVersion {Profile.Version}    XP {Account.Hero.Experience}    Stash {Account.Stash.Items().Count()}    Pack {Account.Pack.Items().Count()}");
         var h = Account.Hero;
+        if (OS.IsDebugBuild() && OS.GetCmdlineUserArgs().Contains("--playtest"))
+            Button(42,235,540,"Endgame test   /   cap, routes, mastery, funds",()=>{
+                Account.Grant(int.MaxValue);
+                Account.Pack.Collect(500,100);
+                foreach(var region in Province.All)
+                {
+                    Account.World.Victories.Add(region.Id+"/Hunt");
+                    Account.World.Bosses[region.Id]=1;
+                }
+                foreach(var card in RouteCard.All) h.Journey.Completed[card.Type]=Endgame.Last;
+                h.Mastery.Experience=Mastery.Max*Mastery.Step;
+                Account.World.Renown=900;
+                Change(true);
+            });
         Button(42, 298, 300, "+500 permanent XP", () => { Account.Grant(500); Change(true); });
         Button(360, 298, 300, "+5 attribute points", () => { h.AttributePoints += 5; Change(true); });
         Button(678, 298, 300, "+5 passive points", () => { h.PassivePoints += 5; Change(true); });

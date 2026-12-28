@@ -32,6 +32,7 @@ public sealed class ItemGenerator(int seed)
         var rarity = quality ?? Pick(Enum.GetValues<Quality>(),
             q => weights?[(int)q] ?? ItemCatalog.Qualities[(int)q].Weight);
         Inscription? target=null;
+        GearStat? rune=null;
         if (challenge!=null)
         {
             if (rarity<Quality.Mythic && _random.Next(100)<challenge.Bonus/3+(challenge.Has("fine") ? 8 : 0)) rarity++;
@@ -39,8 +40,18 @@ public sealed class ItemGenerator(int seed)
                 major && challenge.Trial!=null && _random.Next(100)<35 ? challenge.Trial.Prize : null;
             if (prize!=null)
             {
-                target=Inscription.All.Single(i=>i.Id==prize);
-                definition=ItemCatalog.Items.Single(d=>d.Id==target.BaseId);
+                var focus=LootFocus.All.Single(i=>i.Id==prize);
+                if (focus.Rune!=null) rune=focus.Rune;
+                else if (focus.Category!=0)
+                {
+                    var options=ItemCatalog.Items.Where(d=>d.Drops && d.Category==focus.Category && d.RequiredLevel<=level).ToArray();
+                    if (options.Length>0) definition=options[_random.Next(options.Length)];
+                }
+                else
+                {
+                    target=Inscription.All.Single(i=>i.Id==prize);
+                    definition=ItemCatalog.Items.Single(d=>d.Id==target.BaseId);
+                }
                 level=Math.Max(level,definition.RequiredLevel);
                 if (rarity<Quality.Rare) rarity=Quality.Rare;
             }
@@ -64,6 +75,6 @@ public sealed class ItemGenerator(int seed)
             var eligible = Inscription.All.Where(m=>m.BaseId==definition.Id).ToArray();
             if (eligible.Length>0) mark = eligible[_random.Next(eligible.Length)];
         }
-        return new(definition, level, rarity, rolled, rolls.ToArray()) { Mark=target ?? mark, Sockets=rarity>=Quality.Rare && _random.Next(4)==0 ? 1 : 0 };
+        return new(definition, level, rarity, rolled, rolls.ToArray()) { Mark=target ?? mark, Sockets=rune!=null || rarity>=Quality.Rare && _random.Next(4)==0 ? 1 : 0, Runes=rune is {} stat ? [stat] : [] };
     }
 }

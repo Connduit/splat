@@ -33,6 +33,12 @@ public partial class CrowdTest : Node
             arena.Skills.Clear();
             arena.Loot.Clear();
             sim.Clear();
+            if (Array.Exists(OS.GetCmdlineUserArgs(),arg=>arg=="--tier20"))
+            {
+                sim.Challenge=new Contract("depths",DungeonType.Survival,20,97) { Mods=["rush","armor","force","arcane","elites"] };
+                for (int i=0;i<6;i++) arena.Spawner.Spawn(Factions.Modify(arena.Hollow with {
+                    Rank=EnemyRank.Elite,Role=Role.Heavy,AttackRange=75,MaxHealth=20000 },i),player.Position,count/60);
+            }
             var common = arena.Hollow with { MaxHealth = 20000 };
             int specialists = count / 50;
             foreach (var role in new[] { Role.Mage, Role.Archer, Role.Heavy })

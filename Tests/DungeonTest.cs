@@ -18,6 +18,8 @@ public partial class DungeonTest : Node
             Ownership();
             Play();
             WorldRoutes();
+            Challenges();
+            TierCombat();
             GD.Print("PASS layouts, navigation, room encounters, exits, vault and loss");
             GetTree().Quit();
         }
@@ -302,4 +304,96 @@ public partial class DungeonTest : Node
         Check(mode.GetNode<EnemyArena>("Crypt/Enemies").Combat.Warnings.Count == 0, "cancel hazards");
         Check(fresh.Result?.Reason == ExitReason.Abandoned, "abandon");
     }
+    private void Challenges()
+    {
+        foreach(var region in new[]{Province.Crypt,Province.Depths})
+        {
+            var mode=GD.Load<PackedScene>("res://Scenes/Survival.tscn").Instantiate<SurvivalMode>();
+            mode.Region=region;
+            AddChild(mode);
+            mode.Challenge=new Contract(region.Id,DungeonType.Hunt,5,7) { Mods=["rush","ward"] };
+            mode.NewRun(true,DungeonType.Hunt,7);
+            var arena=mode.GetNode<EnemyArena>("Crypt/Enemies");
+            var trip=arena.Expedition!;
+            var player=mode.Actor;
+            var trial=mode.Challenge.Trial!;
+            void HitAll()
+            {
+                foreach(var enemy in arena.Simulation.Active)
+                    arena.Combat.Strike(enemy,new(0,DamageType.Physical,99999,0,1),default);
+                arena.Combat.Step(new(player.Position,Vector2.Right,false),Weapon.Sword,.016f);
+                trip.Step(6);
+            }
+            foreach(var room in trip.Map.Rooms)
+            {
+                player.Position=room.Center;
+                trip.Step(.1f);
+                if(room.Template.Kind==RoomKind.Final)
+                {
+                    Check(arena.Simulation.Active.ToArray().Count(e=>e.Type.Name==trial.Beacon)==2,"beacons");
+                    HitAll();
+                    trip.Step(2);
+                    var ruler=arena.Simulation.Active.ToArray().Single(e=>e.Type.Name==trial.Name);
+                    // Move out from behind the arena pillars before requesting a windup.
+                    var aim=ruler.Position.MoveToward(room.Center,30);
+                    arena.Combat.Step(new(aim,Vector2.Right,false),Weapon.Sword,.016f);
+                    Check(arena.Combat.Warnings.Count>=3,"pinnacle warning "+region.Id+" "+arena.Combat.Warnings.Count);
+                    for(int phase=1;phase<=2;phase++)
+                    {
+                        arena.Combat.Strike(ruler,new(0,DamageType.Physical,ruler.Body.Maximum*.36f,0,1),default);
+                        arena.Simulation.Step(player.Position,.016f);
+                        Check(arena.Simulation.TryGet(ruler.Id,out var live) && live.Phase==phase,"pinnacle phases");
+                    }
+                }
+                for(int i=0;i<5;i++) HitAll();
+            }
+            trip.Request();
+            trip.Step(3);
+            Check(trip.Result?.Reason==ExitReason.Completed,"pinnacle completion");
+            var j=new Journey();
+            j.Completed[DungeonType.Hunt]=4;
+            j.Record(mode.Run,ExitReason.Completed);
+            Check(j.Trials.Contains(trial.Id),"pinnacle record");
+            mode.QueueFree();
+        }
+        GD.Print("PASS both pinnacle objective gates, attack warnings, phases, exits and records");
+    }
+
+    private void TierCombat()
+    {
+        var scene=GD.Load<PackedScene>("res://Scenes/Environment/Crypt.tscn");
+        var watch=Stopwatch.StartNew();
+        int hits=0;
+        foreach(var path in PathRule.All)
+        {
+            var profile=new Profile("Trial",calling:Calling.Find(path.ClassId));
+            profile.Grant(int.MaxValue);
+            profile.Hero.ChoosePath(path.Id);
+            var crypt=scene.Instantiate<Crypt>();
+            var player=crypt.GetNode<Player>("Player");
+            player.Gear=profile.Begin(Guid.NewGuid());
+            AddChild(crypt);
+            var arena=crypt.GetNode<EnemyArena>("Enemies");
+            var plan=new Contract("crypt",DungeonType.Survival,20,91).Roll(91);
+            arena.PrepareRun(91,Factions.Bind(DungeonDefinition.Create(arena.Hollow,DungeonType.Survival) with { Contract=plan }));
+            player.Position=new(0,120);
+            var run=arena.Run!;
+            run.Start();
+            Check(arena.Simulation.TrySpawn(arena.Hollow,new(45,120),player.Position),"training target");
+            for(int i=0;i<90;i++)
+            {
+                if (i==0) arena.Skills.TryCast(0,player.Position,Vector2.Right);
+                arena.Combat.Step(new(player.Position,Vector2.Right,true),player.Gear.Main,1f/60);
+                arena._PhysicsProcess(1f/60);
+                if (run.State!=RunState.Active) break;
+            }
+            if (arena.Combat.Dealt>0) hits++;
+            Check(arena.Simulation.Challenge==plan && run.Director.Current.Batch>6,"scaled waves");
+            RemoveChild(crypt);
+            crypt.Free();
+        }
+        GD.Print($"T20 short probes on 18 paths, {hits} dealt damage, {watch.ElapsedMilliseconds} ms including setup and teardown");
+        Check(hits==PathRule.All.Count(),"combat probe");
+    }
+
 }

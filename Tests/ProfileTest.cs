@@ -20,6 +20,7 @@ public partial class ProfileTest : Node
             BranchChecks();
             Classes();
             Smith();
+            EndgameChecks();
             GD.Print("PASS profile, progression, loadouts, economy, settlement, recovery");
             GetTree().Quit();
         }
@@ -612,4 +613,120 @@ public partial class ProfileTest : Node
         account = Profile.Restore(account.Capture());
         Check(account.Pack.Salvage(3, account.Pack.At(3)!) && account.Claim() && !account.Claim(), "claim once");
     }
+    private static void EndgameChecks()
+    {
+        var seeds=new Random(676);
+        var seen=new System.Collections.Generic.HashSet<string>();
+        foreach(var region in Province.All)
+        foreach(var card in RouteCard.All)
+        for(int tier=1;tier<=20;tier++)
+        for(int n=0;n<8;n++)
+        {
+            int seed=seeds.Next();
+            var c=new Contract(region.Id,card.Type,tier,seed);
+            var roll=c.Roll(seed);
+            Check(roll.Compatible() && roll.Risk>0 && roll.Bonus<=90 && roll.Mods.SequenceEqual(c.Roll(seed).Mods),"roll");
+            seen.UnionWith(roll.Mods);
+        }
+        Check(seen.Count==DungeonMod.Pool.Length,"modifier coverage "+string.Join(",",DungeonMod.Pool.Where(m=>!seen.Contains(m.Id)).Select(m=>m.Id)));
+        var plan=new Contract("crypt",DungeonType.Hunt,1,32).Roll(32);
+        foreach(var focus in LootFocus.All)
+        {
+            var generator=new ItemGenerator(47);
+            bool found=false;
+            var target=plan with { Target=focus.Id };
+            for(int i=0;i<70 && !found;i++)
+            {
+                var item=generator.Generate(20,challenge:target,major:true)!;
+                ItemData.Capture(item).Restore(new());
+                found=focus.Rune is {} rune ? item.Runes.Contains(rune) :
+                    focus.Category!=0 ? item.Definition.Category==focus.Category : item.Mark?.Id==focus.Id;
+            }
+            Check(found,"attunement "+focus.Id);
+        }
+        Check(!(plan with { Mods=["force","frail"] }).Compatible() &&
+            !(plan with { Mods=["rush","rush"] }).Compatible(),"modifier exclusions");
+        var profile=new Profile("Trial",calling:Calling.All[0]);
+        var previous=new ProfileStore(Path.Combine(Path.GetTempPath(),"splat-v9-"+Guid.NewGuid()));
+        Check(previous.Save(profile,true),"stage v9");
+        var json=System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(previous.Path))!;
+        json["Version"]=9;
+        foreach(string key in new[]{"Journey","Builds","Mastery"}) json["Characters"]![0]!.AsObject().Remove(key);
+        json["World"]!.AsObject().Remove("Renown");
+        string original=json.ToJsonString();
+        File.WriteAllText(previous.Path,original);
+        var old=previous.Read()!;
+        Check(previous.Save(old) && File.ReadAllText(previous.Path+$".v9-{profile.Id}.bak")==original &&
+            old.Pack.Worn(GearSlot.Main)!.Id==profile.Pack.Worn(GearSlot.Main)!.Id,"archive and preserve v9");
+        Check(old.Hero.Journey.Open(DungeonType.Hunt)==1 && !plan.Allowed(old.Hero,old.World,Province.Crypt,DungeonType.Hunt),"fresh gate");
+        profile.Grant(int.MaxValue);
+        var h=profile.Hero;
+        profile.World.Victories.Add("crypt/Exploration");
+        profile.World.Bosses["crypt"]=1;
+        Check(plan.Allowed(h,profile.World,Province.Crypt,DungeonType.Hunt) && !(plan with { Tier=2 }).Allowed(h,profile.World,Province.Crypt,DungeonType.Hunt),"tier gate");
+        h.Journey.Plan=plan;
+        var bag=profile.Pack;
+        bag.Collect(100,10);
+        int gold=bag.Gold;
+        Check(!bag.Fund(12,2,()=>false) && gold==bag.Gold,"failed craft rollback");
+        var ring=ItemGenerator.Fixed(ItemCatalog.Items.Single(d=>d.Id=="ring"));
+        int index=bag.Free;
+        Check(bag.Add(ring) && bag.Equip(index,GearSlot.Ring1),"wear");
+        h.Mastery.Experience=1000;
+        var build=SavedBuild.Capture("Archive",profile);
+        h.Builds.Add(build);
+        Check(bag.Unequip(GearSlot.Ring1) && bag.Transfer(index,profile.Stash,0),"stash reference");
+        for(int n=0;n<3;n++) Check(h.Mastery.Allocate(Mastery.Nodes[0]),"bounded rank");
+        Check(!h.Mastery.Allocate(Mastery.Nodes[0]),"rank cap");
+        var next=build.Preview(profile,out int fee);
+        Check(fee==6 && next.Pack.Gold==gold-6 && bag.Gold==gold && profile.Stash.At(0)==ring &&
+            next.Stash.At(0)==null && next.Pack.Worn(GearSlot.Ring1)?.Id==ring.Id,"transaction preview");
+        var store=new ProfileStore(Path.Combine(Path.GetTempPath(),"splat-e-"+Guid.NewGuid()));
+        Check(store.Save(next,true),"endgame save");
+        var loaded=store.Read()!;
+        Check(loaded.Hero.Journey.Plan!.Mods.SequenceEqual(plan.Mods) && loaded.Hero.Builds.Single().Name=="Archive","build roundtrip");
+        build.Equipment[GearSlot.Ring1]=Guid.NewGuid();
+        try { build.Preview(profile,out _); Check(false,"missing gear"); }
+        catch(InvalidDataException) { Check(profile.Stash.At(0)==ring && bag.Gold==gold,"safe failure"); }
+        foreach(var path in PathRule.All)
+        {
+            var account=new Profile("Loadout",calling:Calling.Find(path.ClassId));
+            account.Grant(int.MaxValue);
+            Check(account.Hero.ChoosePath(path.Id),"path "+path.Id);
+            var snapshot=SavedBuild.Capture("Path",account);
+            account.Hero.Builds.Add(snapshot);
+            Check(snapshot.Preview(account,out _).Hero.PathId==path.Id,"build "+path.Id);
+        }
+        var common=new EnemyDefinition("Trial",90,30);
+        var endless=new Contract("crypt",DungeonType.Survival,20,7) { Endless=true,Mods=["rush","ward"] };
+        var def=DungeonDefinition.Create(common,DungeonType.Survival) with { Contract=endless };
+        var run=new SurvivalRun(7,new Combatant(0,new(300,240,4,1)),new SkillLoadout(),common,def);
+        run.Start();
+        for(int round=0;round<3;round++)
+        {
+            var sim=new EnemySimulation(200,new CryptBounds(10));
+            var d=run.Director;
+            Check(d.Duration==(round==0 ? 600 : 120),"abyss clock");
+            d.Step(d.Duration,sim,new EnemySpawner(sim),default);
+            Check(d.GuardianId>0,"abyss ruler");
+            d.Killed(d.GuardianId);
+            run.AfterCombat(default,.01f);
+            Check(run.CanBank,"abyss checkpoint");
+            if (round<2) run.Descend();
+        }
+        Check(run.CurrentPlan!.Mods.Length==3 && run.CurrentPlan.Compatible(),"abyss escalation");
+        var capped=new Profile("Endgame",calling:Calling.All[0]);
+        capped.Grant(int.MaxValue);
+        capped.Hero.Journey.Completed[DungeonType.Survival]=19;
+        var vault=new SessionVault();
+        var copy=capped.Begin(run.Id);
+        vault.Begin(copy,1);
+        var result=vault.Finish(run.Id,copy,ExitReason.Extracted)!;
+        Check(capped.Commit(result,0,true,run)==0 && capped.Hero.Journey.Seconds==840,"abyss record");
+        int earned=capped.Hero.Mastery.Experience;
+        Check(earned>0 && capped.Commit(result,0,true,run)<0 && capped.Hero.Mastery.Experience==earned &&
+            capped.World.Renown==earned,"single settlement");
+        GD.Print($"PASS 2880 rolls, {seen.Count} modifiers, gate, paid rollback, mastery, builds and 18 paths");
+    }
+
 }

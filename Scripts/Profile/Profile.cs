@@ -178,8 +178,9 @@ public sealed class Profile
         return copy;
     }
 
-    public int Commit(RewardResult result, int kills, bool hard)
+    public int Commit(RewardResult result, int kills, bool hard, SurvivalRun? run=null, Exploration? trip=null)
     {
+        if (run!=null && run.Id!=result.RunId) return -1;
         if (_active != result.RunId || _committed.Contains(result.RunId) || !Enum.IsDefined(result.Reason) ||
             result.Gold < 0 || result.Iron < 0 || (result.Reason is ExitReason.Death or ExitReason.Abandoned &&
                 (result.Extracted.Count != 0 || result.Gold != 0 || result.Iron != 0))) return -1;
@@ -202,7 +203,21 @@ public sealed class Profile
         int remaining = -Hero.Experience;
         for (int level = Hero.Level; level < Hero.Rules.Cap; level++) remaining += Hero.Rules.Required(level);
         int xp = Math.Min(remaining, Hero.Rules.Reward(result.Reason, kills, hard));
+        bool atCap=Hero.Level==Hero.Rules.Cap;
         Grant(xp);
+        if (run!=null)
+        {
+            World.Record(run,trip,result.Reason);
+            World.Unlock(Hero.Level);
+            Hero.Journey.Record(run,result.Reason);
+            if (run.CurrentPlan is {} contract && result.Reason is ExitReason.Completed or ExitReason.Extracted)
+            {
+                int value=20+contract.Tier*2+contract.Risk+Math.Min(20,run.FloorsCleared*2)+
+                    (contract.Trial!=null ? 40 : 0)+(trip?.Resolved==true ? 10 : 0);
+                if (atCap) Hero.Mastery.Experience=Math.Min(Mastery.Max*Mastery.Step,Hero.Mastery.Experience+value);
+                World.Renown=Math.Min(900,World.Renown+value);
+            }
+        }
         _committed.Add(result.RunId);
         _active = null;
         return xp;

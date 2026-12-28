@@ -62,7 +62,7 @@ Haven is safe. Move with WASD and use **Space** within 90 pixels of a station. T
 
 In Settings → Controls, choose **Show window bindings** to rebind I, C, K, N, /, L and pause.
 Hover a HUD skill for details. Click a skill or empty slot to assign, swap or clear
-a compatible ability. Manual and automatic slots are separate. Haven edits save
+a compatible ability from the icons above the bar. Click another slot to switch, or × to clear. Manual and automatic slots are separate. Haven edits save
 to your character. Run edits last until the run ends. Right-click or Esc cancels.
 
 During a run K inspects skills, N previews training and talents, and L opens the Vault map. Esc also backs out of menus.

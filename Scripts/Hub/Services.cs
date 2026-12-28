@@ -127,6 +127,7 @@ public partial class GameShell
     }
 
     private Rect2? _pickerBounds;
+    internal int PickingSlot => _panel.Visible && _pickerBounds.HasValue ? _selected : -1;
 
     internal void PickSkill(int index,int center)
     {
@@ -140,14 +141,18 @@ public partial class GameShell
             (h.Unlocked.Contains(s.Id) || _mode?.Run.Upgrades.History.Any(u=>u.Learn==s)==true)).ToArray();
         Clear(framed:false);
         _back = ContinuePlay;
-        int columns = choices.Length > 8 ? 3 : choices.Length > 4 ? 2 : 1;
-        int width = columns*230+24;
-        int height = 116+48*((choices.Length+columns-1)/columns);
-        int x = Math.Clamp(center-width/2,16,1264-width);
-        int y = 596-height;
+        if (_haven != null) _hint.Show();
+        _selected = index;
+        bool occupied = slots[index]!=null;
+        int count = choices.Length + (occupied ? 1 : 0);
+        int columns = Math.Clamp(count,1,6);
+        int width = columns*48+12;
+        int height = 12+48*Math.Max(1,(count+columns-1)/columns);
+        int x = center-width/2;
+        int y = 604-height;
+        _ui.Layer = BattleHud.HudLayer+1;
         _pickerBounds = new Rect2(x,y,width,height);
-        Ui.Surface(_panel,x,y,width,height);
-        Text(x+16,y+13,binding+"    /    "+(_mode==null ? "Saved skills" : "This run"),18,Ui.Brass);
+        Ui.Surface(_panel,x,y,width,height,Ui.Brass);
 
         void Assign(SkillDefinition? choice)
         {
@@ -165,15 +170,18 @@ public partial class GameShell
             }
             ContinuePlay();
         }
-        for (int i=0;i<choices.Length;i++)
+        for (int i=0;i<count;i++)
         {
-            var skill = choices[i];
-            Button(x+14+i%columns*230,y+48+i/columns*48,224,skill.Name,()=>Assign(skill),
-                selected:slots[index]?.Definition.Id==skill.Id,glyph:Art.Glyph(skill.Id)).TooltipText =
-                $"{skill.Description}\n{skills.PaymentFor(skill).Summary(skill)}";
+            var skill = i<choices.Length ? choices[i] : null;
+            var button = Button(x+9+i%columns*48,y+9+i/columns*48,42,skill==null ? "×" : "",
+                ()=>Assign(skill),selected:skill!=null && slots[index]?.Definition.Id==skill.Id,
+                glyph:skill==null ? -1 : Art.Glyph(skill.Id));
+            button.IconAlignment = HorizontalAlignment.Center;
+            string scope = _mode==null ? "Saved" : "This run";
+            button.TooltipText = skill==null ? $"Clear {binding}    •    {scope}" :
+                $"{skill.Name}    •    {binding}    •    {scope}\n{skill.Description}\n{skills.PaymentFor(skill).Summary(skill)}";
         }
-        Button(x+14,y+height-56,108,"Clear",()=>Assign(null),slots[index]!=null);
-        Button(x+width-122,y+height-56,108,"Cancel",ContinuePlay);
+        if (count==0) Text(x+18,y+16,"—",18,Ui.Muted);
     }
 
     private int _skillPage;

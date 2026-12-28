@@ -72,6 +72,7 @@ public partial class GameShell : Node
             if (framed) Ui.Window(_panel);
             else _panel.Color=Colors.Transparent;
         }
+        _ui.Layer = 15;
         _pickerBounds = null;
         _mapOpen = false;
         _main = false;

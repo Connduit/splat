@@ -99,7 +99,7 @@ public partial class BattleHud : Control
     public override void _Input(InputEvent input)
     {
         if (input is not InputEventMouseButton { Pressed:true, ButtonIndex:MouseButton.Left } ||
-            GetTree().Paused || GetTree().CurrentScene is not GameShell game) return;
+            GetTree().CurrentScene is not GameShell game || GetTree().Paused && game.PickingSlot<0) return;
         var mouse = GetLocalMousePosition();
         var slots = Skills.Slots;
         for (int i=0;i<slots.Count;i++)
@@ -107,6 +107,7 @@ public partial class BattleHud : Control
             int x = SlotX(i,slots.ManualCount);
             if (!new Rect2(x,0,78,83).HasPoint(mouse)) continue;
             int center = Mathf.RoundToInt((GetGlobalTransformWithCanvas()*new Vector2(x+39,0)).X);
+            if (game.PickingSlot==i) return; // Outside click closes the picker.
             game.PickSkill(i,center);
             GetViewport().SetInputAsHandled();
             return;
@@ -152,7 +153,8 @@ public partial class BattleHud : Control
         string level = run != null ? $"RUN LEVEL {run.Level}" : hero != null ? $"LEVEL {hero.Level}" : "Training";
         string progress = capped ? $"{level}   MAX" : $"{level}   {xp} / {required} XP";
 
-        if (GetTree().Paused && (hero != null || run != null))
+        int picking = (GetTree().CurrentScene as GameShell)?.PickingSlot ?? -1;
+        if (picking<0 && GetTree().Paused && (hero != null || run != null))
         {
             DrawStyleBox(_panel,new(0,90,1248,30));
             Caption(0,111,176,$"Health  {body.Health}/{body.Maximum}",Colors.Salmon);
@@ -245,8 +247,10 @@ public partial class BattleHud : Control
             string detail = off ? "Off" : low ? reason! : skill.Waiting ? "Waiting" :
                 price.Amount > 0 ? price.Label : skill.Remaining > 0 ? "Recast" : "Ready";
             Tile(x,Art.Glyph(def.Id),key,detail,skill.Remaining,skill.LastCooldown,low || off,auto);
-            if (new Rect2(x,0,78,83).HasPoint(mouse)) SkillTooltip(skill,x+39,-68);
+            if (picking<0 && new Rect2(x,0,78,83).HasPoint(mouse)) SkillTooltip(skill,x+39,-68);
         }
+        if (picking>=0)
+            DrawRect(new(SlotX(picking,slots.ManualCount),0,78,83),Gold,false,3);
         _effects.Clear();
         if (run != null)
         {

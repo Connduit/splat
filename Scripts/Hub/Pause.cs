@@ -7,6 +7,7 @@ public partial class GameShell
     private void ContinuePlay()
     {
         _panel.Hide();
+        _ui.Layer = 15;
         if (_haven != null) _hint.Show();
         _back = null;
         _mapOpen = false;

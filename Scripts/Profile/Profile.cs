@@ -272,7 +272,7 @@ public sealed class Profile
             profile.Overflow.Add(item);
         }
         profile.World=data.World ?? new();
-        if (profile.World.Regions==null || profile.World.Bosses==null || profile.World.BestKills==null || profile.World.Depth<0 || profile.World.Bosses.Any(x=>x.Value<0) ||
+        if (profile.World.Renown is <0 or >900 || profile.World.Regions==null || profile.World.Bosses==null || profile.World.BestKills==null || profile.World.Depth<0 || profile.World.Bosses.Any(x=>x.Value<0) ||
             profile.World.BestKills.Any(x=>x.Value<0) || profile.World.Victories==null ||
             profile.World.Fragments==null || profile.World.Objectives==null)
             throw new InvalidDataException("Invalid world records");
@@ -285,7 +285,7 @@ public sealed class Profile
 
     private static void Validate(Hero h)
     {
-        if (h.Journey==null || !h.Journey.Valid() || h.Supports.Any(p=>!h.CanSupport(p.Key,p.Value)) || h.Filters.Count is <1 or >12 || (uint)h.FilterIndex>=h.Filters.Count || h.Filters.Any(f=>!f.Valid()) ||
+        if (h.Mastery==null || !h.Mastery.Valid(h.Level) || h.Journey==null || !h.Journey.Valid() || h.Supports.Any(p=>!h.CanSupport(p.Key,p.Value)) || h.Filters.Count is <1 or >12 || (uint)h.FilterIndex>=h.Filters.Count || h.Filters.Any(f=>!f.Valid()) ||
             h.Id == Guid.Empty || h.Name.Trim().Length is < 1 or > 24 || !h.ValidPaths() ||
             h.Archetype != (h.Legacy ? "Wayfarer" : h.Class.Name) || h.Level < 1 || h.Level > Hero.Rules.Cap ||
             h.Experience < 0 || (h.Level == Hero.Rules.Cap && h.Experience != 0) || h.Experience >= Hero.Rules.Required(h.Level) ||

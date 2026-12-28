@@ -39,6 +39,8 @@ public sealed class Journey
 {
     public Dictionary<DungeonType,int> Completed { get; init; }=new();
     public HashSet<string> Trials { get; init; }=new();
+    public int Depth { get; set; }
+    public int Seconds { get; set; }
     public int Sequence { get; set; }
     public Contract? Plan { get; set; }
     public int Open(DungeonType type)=>Math.Min(Endgame.Last,Completed.GetValueOrDefault(type)+1);
@@ -47,7 +49,10 @@ public sealed class Journey
 
     public void Record(SurvivalRun run,ExitReason reason)
     {
-        if (run.Definition.Contract is not {} plan || !Endgame.Cleared(plan.Format,reason,run.FloorsCleared)) return;
+        if (run.Definition.Contract is not {} plan) return;
+        Depth=Math.Max(Depth,run.FloorsCleared);
+        if (plan.Format==DungeonType.Survival) Seconds=Math.Max(Seconds,(int)run.Director.Elapsed);
+        if (!Endgame.Cleared(plan.Format,reason,run.FloorsCleared)) return;
         if (plan.Trial!=null) Trials.Add(plan.Trial.Id);
         Completed[plan.Format]=Math.Max(Completed.GetValueOrDefault(plan.Format),plan.Tier);
     }
@@ -55,5 +60,6 @@ public sealed class Journey
 
 public sealed partial class Hero
 {
+    public Mastery Mastery { get; init; }=new();
     public Journey Journey { get; init; }=new();
 }

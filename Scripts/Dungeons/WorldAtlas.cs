@@ -33,6 +33,8 @@ public sealed record RouteCard(DungeonType Type, string Name, string Aim, string
 
 public sealed class WorldRecord
 {
+    public int Renown { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore] public int BuildLimit=>2+Renown/300;
     public int Depth { get; set; }
     public HashSet<string> Regions { get; init; } = new();
     public void Unlock(int level)

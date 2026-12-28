@@ -142,6 +142,8 @@ public sealed partial class Hero
 
     public IEnumerable<Bonus> Bonuses()
     {
+        foreach (var node in Mastery.Nodes)
+            for (int rank=0;rank<Mastery.Ranks.GetValueOrDefault(node.Id);rank++) yield return node.Bonus;
         for (int i = 0; i < Primary.Length; i++)
             yield return new(Primary[i], (Legacy ? 1 : Class.Attributes[i]) + Allocated.GetValueOrDefault(Primary[i]));
         if (!Legacy)

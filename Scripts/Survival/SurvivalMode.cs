@@ -307,6 +307,16 @@ public partial class SurvivalMode : Node
         if (xp < 0) { Text("Invalid result. Original save preserved.", 16); return; }
         Game.Account.World.Record(Run,_trip,result.Reason);
         Game.Account.Hero.Journey.Record(Run,result.Reason);
+        if (Challenge!=null && result.Reason is ExitReason.Completed or ExitReason.Extracted)
+        {
+            var mastery=Game.Account.Hero.Mastery;
+            int value=20+Challenge.Tier*2+Challenge.Risk+Math.Min(20,Run.FloorsCleared*2)+
+                (Challenge.Trial!=null ? 40 : 0)+(_trip?.Resolved==true ? 10 : 0);
+            int earned=before==Hero.Rules.Cap ? Math.Min(value,Mastery.Max*Mastery.Step-mastery.Experience) : 0;
+            mastery.Experience+=earned;
+            Game.Account.World.Renown=Math.Min(900,Game.Account.World.Renown+value);
+            Text($"+{earned} mastery XP   •   Account {Game.Account.World.Renown}/900   •   Rulers {Run.RulersSlain}",14);
+        }
         Game.Account.World.Unlock(Game.Account.Hero.Level);
         var hero = Game.Account.Hero;
         if (Challenge!=null) Text($"{Challenge.Label}   /   "+string.Join(" · ",Challenge.Active.Select(m=>m.Name))+

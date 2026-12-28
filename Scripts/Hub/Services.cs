@@ -28,6 +28,7 @@ public partial class GameShell
         Clear(!trade && _page is not (Service.Gate or Service.Skills));
         if (_mode != null) _back = ContinuePlay;
         var h = Account.Hero;
+        if (_page==Service.Honours) { AtlasTabs(h); Honours(h); return; }
         if (_page is Service.Training or Service.Paths or Service.Talents)
         {
             AtlasTabs(h);

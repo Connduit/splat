@@ -86,13 +86,14 @@ public sealed partial class Loadout
 
 public sealed record ProfileData(int Version, Guid Id, Guid Active, Hero[] Characters, PackData Pack,
     PackData Stash, ItemData[] Overflow, [property: JsonRequired] int Gold, [property: JsonRequired] int Iron,
-    string[] Unlocks, Guid[]? Committed, Dictionary<Guid, StoredPack>? Others = null);
+    string[] Unlocks, Guid[]? Committed, Dictionary<Guid, StoredPack>? Others = null, WorldRecord? World=null);
 
 public sealed record StoredPack(PackData Pack, int Gold, int Iron);
 
 public sealed class Profile
 {
-    public const int Version = 8;
+    public const int Version = 9;
+    public WorldRecord World { get; private set; } = new();
     public Guid Id { get; private init; } = Guid.NewGuid();
     private Loadout? _selected;
     public bool HasCharacters => _selected != null;
@@ -219,7 +220,7 @@ public sealed class Profile
         Characters.ToArray(), _selected?.Capture() ?? new PackData([],new()), Stash.Capture(),
         Overflow.Select(ItemData.Capture).ToArray(), _selected?.Gold ?? 0, _selected?.Iron ?? 0, Unlocks.ToArray(), _committed.ToArray(),
         _packs.Where(pair => pair.Key != Hero.Id).ToDictionary(pair => pair.Key,
-            pair => new StoredPack(pair.Value.Capture(), pair.Value.Gold, pair.Value.Iron)));
+            pair => new StoredPack(pair.Value.Capture(), pair.Value.Gold, pair.Value.Iron)),World);
 
     public static Profile Restore(ProfileData data)
     {
@@ -269,6 +270,11 @@ public sealed class Profile
             item.Owner = profile;
             profile.Overflow.Add(item);
         }
+        profile.World=data.World ?? new();
+        if (profile.World.Depth<0 || profile.World.Bosses.Any(x=>x.Value<0) ||
+            profile.World.BestKills.Any(x=>x.Value<0) || profile.World.Victories==null ||
+            profile.World.Fragments==null || profile.World.Objectives==null)
+            throw new InvalidDataException("Invalid world records");
         profile.Unlocks.Clear();
         profile.Unlocks.UnionWith(data.Unlocks);
         profile._committed.UnionWith(data.Committed);

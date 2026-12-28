@@ -1,0 +1,58 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+public sealed record Province(string Id,string Name,int Level,string Faction,string Sovereign,string Captain,
+    string Tint,string Hazard,DamageType Element,ItemCategory Focus,string Story)
+{
+    public static readonly Province Crypt=new("crypt","Ancient Crypt",1,"Ossuary","Hollow King","Bell Knight",
+        "b8d8ef","Grave pulse",DamageType.Shadow,ItemCategory.Accessory,
+        "The first bell sealed Haven. Its keeper still counts the names of those left outside.");
+    public static readonly Province Woods=new("woods","Withering Woods",3,"Briar Host","Rootbound Warden","Thorncaller",
+        "85deb0","Spore bloom",DamageType.Poison,ItemCategory.Offhand,
+        "Roots drink the bell's echoes. The foresters bound their hearts to a single tree.");
+    public static readonly Province Depths=new("depths","Ashen Depths",6,"Kiln Guard","Ashforged Colossus","Cinder Giant",
+        "ffa172","Steam vent",DamageType.Fire,ItemCategory.Weapon,
+        "Haven's bell was cast here. The furnaces are building a body to carry it home.");
+    public static readonly IReadOnlyList<Province> All=Array.AsReadOnly(new[]{Crypt,Woods,Depths});
+    public static readonly string[] Planned=["Frozen Citadel","Fallen Kingdom","Abyss"];
+}
+
+public sealed record RouteCard(DungeonType Type,string Name,string Aim,string Exit)
+{
+    public static readonly RouteCard[] All=[
+        new(DungeonType.Survival,"Survival","Endure the waves and slay the ruler.","Automatic victory after time and boss kill."),
+        new(DungeonType.Exploration,"Exploration","Find the seal and defeat the captain and ruler.","Clear one battle for X or complete at F."),
+        new(DungeonType.Delve,"Endless delve","Clear each floor. Keep run upgrades as you descend.","Enter descends. Extract every second floor."),
+        new(DungeonType.Hunt,"Boss hunt","Break the ward, defeat the captain and hunt the ruler.","No early gate. Complete at F."),
+        new(DungeonType.Siege,"Siege","Defend the bell for three minutes and kill the ruler.","Both you and the bell must survive."),
+        new(DungeonType.Expedition,"Expedition","Steal the seal. Extra caches raise pressure.","Escape at X with the seal or risk the final fight.")
+    ];
+    public static RouteCard Get(DungeonType type) => All.Single(r=>r.Type==type);
+}
+
+public sealed class WorldRecord
+{
+    public int Depth { get; set; }
+    public HashSet<string> Victories { get; init; } = new();
+    public HashSet<string> Fragments { get; init; } = new();
+    public HashSet<string> Objectives { get; init; } = new();
+    public Dictionary<string,int> Bosses { get; init; } = new();
+    public Dictionary<string,int> BestKills { get; init; } = new();
+    public bool Open(Province region,int level) => level>=region.Level || region==Province.Woods && Victories.Count>0 ||
+        region==Province.Depths && Bosses.ContainsKey("woods");
+
+    public void Record(SurvivalRun run,Exploration? trip,ExitReason reason)
+    {
+        var region=run.Definition.Region;
+        string key=region.Id+"/"+run.Definition.Type;
+        BestKills[key]=Math.Max(BestKills.GetValueOrDefault(key),run.Kills);
+        Depth=Math.Max(Depth,run.FloorsCleared);
+        if (run.RulersSlain>0) Bosses[region.Id]=Bosses.GetValueOrDefault(region.Id)+run.RulersSlain;
+        if (reason is not (ExitReason.Completed or ExitReason.Extracted)) return;
+        Victories.Add(key);
+        Fragments.Add(region.Id);
+        if (trip!=null)
+            foreach (var goal in trip.Done) Objectives.Add(key+"/"+goal);
+    }
+}

@@ -274,6 +274,7 @@ public partial class SurvivalMode : Node
         int before = Game.Account.Hero.Level;
         int xp = Game.Account.Commit(result, Run.Kills, Hard);
         if (xp < 0) { Text("Invalid result. Original save preserved.", 16); return; }
+        Game.Account.World.Record(Run,_trip,result.Reason);
         var hero = Game.Account.Hero;
         if (result.Reason is ExitReason.Completed or ExitReason.Extracted)
         {

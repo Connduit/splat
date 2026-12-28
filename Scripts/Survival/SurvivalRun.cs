@@ -19,6 +19,8 @@ public sealed class SurvivalRun
     public int Level { get; private set; } = 1;
     public int Experience { get; private set; }
     public int Pending { get; private set; }
+    public int FloorsCleared { get; internal set; }
+    public int RulersSlain { get; internal set; }
     public int Kills { get; private set; }
     public int ChoiceCount { get; set; } = 3;
     public int BaseXp { get; set; } = 80;

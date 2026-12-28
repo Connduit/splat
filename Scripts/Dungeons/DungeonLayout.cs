@@ -3,7 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-public enum DungeonType { Survival, Exploration }
+public enum DungeonType { Survival, Exploration, Delve, Hunt, Siege, Expedition }
 public enum RoomKind { Entrance, Combat, Treasure, Extraction, Elite, Final }
 public enum Goal { ReachGate, ClearCombat, CollectSeal, DefeatElite, ClearFinal }
 public sealed record Encounter(int Count, int Runners, EnemyRank Leader, int Reinforcements, bool Reward);
@@ -18,6 +18,7 @@ public sealed record DungeonDefinition(string Id, string Name, DungeonType Type,
     IReadOnlyDictionary<RoomKind, Encounter> Encounters, IReadOnlyList<Goal> Goals,
     float Difficulty, LootTable Rewards, ExitRules Exit, PressureRules Pressure)
 {
+    public Province Region { get; init; } = Province.Crypt;
     public bool ShortSurvival { get; init; }
 
     private static RoomTemplate Room(string tag, RoomKind kind, int weight, params Vector2I[] pillars) =>

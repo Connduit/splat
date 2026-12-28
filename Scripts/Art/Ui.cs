@@ -18,6 +18,17 @@ public static class Ui
         t.SetStylebox("panel","TooltipPanel",tip);
         foreach (string type in new[]{"Panel","PanelContainer","PopupPanel"})
             t.SetStylebox("panel",type,Art.Frame(Ink,Edge));
+        var border = Art.Frame(Ink,Edge);
+        border.ExpandMarginTop = 40;
+        t.SetStylebox("embedded_border","Window",border);
+        t.SetStylebox("embedded_unfocused_border","Window",border);
+        t.SetConstant("title_height","Window",40);
+        t.SetConstant("close_v_offset","Window",28);
+        t.SetColor("title_color","Window",new(Brass));
+        t.SetFontSize("title_font_size","Window",Heading);
+        var dialog = Art.Frame(Slate,Edge);
+        dialog.SetContentMarginAll(24);
+        t.SetStylebox("panel","AcceptDialog",dialog);
         t.SetStylebox("normal","LineEdit",Art.Frame("0a1019",Edge));
         t.SetStylebox("focus","LineEdit",Art.Frame("121c27",Brass));
         t.SetStylebox("background","ProgressBar",Art.Frame(Ink,Edge));

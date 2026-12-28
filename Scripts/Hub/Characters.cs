@@ -35,6 +35,10 @@ public partial class GameShell
             OkButtonText = "Delete character", CancelButtonText = "Cancel",
             Exclusive = true, Theme = Ui.Theme, ProcessMode = ProcessModeEnum.Always
         };
+        Art.Dress(dialog.GetCancelButton(),selected:true);
+        Art.Dress(dialog.GetOkButton());
+        dialog.GetCancelButton().CustomMinimumSize = new(190,42);
+        dialog.GetOkButton().CustomMinimumSize = new(190,42);
         _panel.AddChild(dialog);
         dialog.Canceled += dialog.QueueFree;
         dialog.Confirmed += () => Callable.From(() =>

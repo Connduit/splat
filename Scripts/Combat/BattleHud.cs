@@ -94,6 +94,25 @@ public partial class BattleHud : Control
         Caption(x-55,57,110,$"{value} / {maximum}",Colors.White,15);
     }
 
+    private static int SlotX(int slot,int manual) => slot < manual ? 329+82*slot : 685+82*(slot-manual);
+
+    public override void _Input(InputEvent input)
+    {
+        if (input is not InputEventMouseButton { Pressed:true, ButtonIndex:MouseButton.Left } ||
+            GetTree().Paused || GetTree().CurrentScene is not GameShell game) return;
+        var mouse = GetLocalMousePosition();
+        var slots = Skills.Slots;
+        for (int i=0;i<slots.Count;i++)
+        {
+            int x = SlotX(i,slots.ManualCount);
+            if (!new Rect2(x,0,78,83).HasPoint(mouse)) continue;
+            int center = Mathf.RoundToInt((GetGlobalTransformWithCanvas()*new Vector2(x+39,0)).X);
+            game.PickSkill(i,center);
+            GetViewport().SetInputAsHandled();
+            return;
+        }
+    }
+
     private readonly StyleBoxFlat _tooltip = Art.Frame("101721",Ui.Brass);
 
     private void SkillTooltip(SkillInstance skill, int center, int top)
@@ -212,7 +231,7 @@ public partial class BattleHud : Control
         for (int i = 0; i < slots.Count; i++)
         {
             bool auto = i >= slots.ManualCount;
-            int x = auto ? 685 + 82*(i-slots.ManualCount) : 329 + 82*i;
+            int x = SlotX(i,slots.ManualCount);
             string key = auto ? $"Auto {i-slots.ManualCount+1}" : GameShell.Binding($"skill_{i+1}");
             if (slots[i] is not { } skill) { Tile(x,-1,key,"",0,0,false,auto); continue; }
             var def = skill.Definition;

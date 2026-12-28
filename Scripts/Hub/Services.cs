@@ -25,33 +25,41 @@ public partial class GameShell
     private void Render()
     {
         bool trade = _page is Service.Merchant or Service.Stash or Service.Forge;
-        Clear(!trade && _page is not (Service.Gate or Service.Skills or Service.Training));
+        Clear(!trade && _page is not (Service.Gate or Service.Skills));
         if (_mode != null) _back = ContinuePlay;
         var h = Account.Hero;
-        if (_page == Service.Talents) { TalentWindow(h); return; }
+        if (_page is Service.Training or Service.Paths or Service.Talents)
+        {
+            AtlasTabs(h);
+            if (_page==Service.Talents) TalentWindow(h);
+            else
+            {
+                if (_page==Service.Paths) Paths(h);
+                else Progression(h);
+                Wrap(42,658,760,Short(_message),Ui.Brass);
+            }
+            return;
+        }
         if (_page==Service.Gate) { Gate(); return; }
         var pack = Account.Pack;
         string title = _page switch
         {
             Service.Stash => "Shared stash", Service.Forge => "The forge",
-            Service.Merchant => "Merchant", Service.Skills => "Skill loadout", Service.Paths => h.Class.Name+" paths",
-            Service.Training => "Training", _ => "Development"
+            Service.Merchant => "Merchant", Service.Skills => "Skill loadout",
+            _ => "Development"
         };
         Text(42,22,title,28,Ui.Brass);
         if (trade)
             Text(653,32,$"{pack.Gold} gold    •    {pack.Iron} iron    •    {Account.Overflow.Count} pending");
-        else Text(_page==Service.Skills ? 726 : _page==Service.Training ? 670 : 564,32,$"{h.Name}   /   {h.Class.Name}   •   Lv {h.Level}",16,Ui.Muted);
+        else Text(_page==Service.Skills ? 726 : 564,32,$"{h.Name}   /   {h.Class.Name}   •   Lv {h.Level}",16,Ui.Muted);
         Button(1060, 20, 174, "Esc    Return", _mode==null ? Resume : ContinuePlay);
         switch (_page)
         {
-            case Service.Training: Progression(h); break;
-            case Service.Paths: Paths(h); break;
             case Service.Skills: Skills(h); break;
             case Service.Stash: case Service.Merchant: case Service.Forge: Items(pack); break;
             case Service.Debug: Development(); break;
         }
         Wrap(42, 658, 560, Short(_message), "f4cd91");
-        if (_page==Service.Training) Ui.Pair(_panel,633);
         if (trade) Ui.Pair(_panel,628);
         if (_page==Service.Skills) Ui.Pair(_panel,698);
     }
@@ -98,7 +106,6 @@ public partial class GameShell
         Text(42, 87, $"{xp}    •    {h.AttributePoints} attribute points    •    {h.PassivePoints} passive points", 17);
         var body = (_haven?.Actor ?? _mode!.Actor).Body;
         var g = body.Gear;
-        Button(42,530,544,"Specializations   /   " + h.Points + " points",() => { _page = Service.Paths; Render(); });
         string[] effects = ["1% physical", "1% attack speed", "1% elemental", "5 health", "3 capacity", "1 recovery/s"];
         for (int i = 0; i < Hero.Primary.Length; i++)
         {
@@ -108,17 +115,65 @@ public partial class GameShell
         }
         Button(42, 476, 544, "Refund attributes", () => { h.RefundAttributes(); Change(true); },_mode==null);
         Ui.Surface(_panel,652,128,604,462);
-        Text(674,156,"Talent atlas",26,Ui.Brass);
+        Text(674,156,"Training",26,Ui.Brass);
         Text(674,206,$"{h.PassivePoints} general points    •    {h.Points} specialization points");
-        Button(674,264,262,"Shared passives",()=>OpenTree("shared"));
-        Button(952,264,272,h.Class.Name+" talents",()=>OpenTree(h.Class.Id));
-        Button(674,324,262,"Specializations",()=>{_page=Service.Paths; Render();});
-        Button(952,324,272,"Skill mastery",()=>OpenTree(h.Class.ManualSkill));
+        Text(674,261,$"Health   {body.Maximum}     •     Armor   {body.Stats.Armor.Value}",18);
+        Text(674,303,$"{h.Resource.Name}   {h.Resource.Capacity+g[GearStat.Mana]}     •     Recovery   {h.Resource.Regen+g[GearStat.ManaRegen]}/s",18);
+        Text(674,345,$"{h.Points} specialization points",18,Ui.Jade);
         Text(674,403,$"Primary at level {h.Class.PrimaryLevel}    •    Secondary at level {h.Class.SecondaryLevel}\nSkill points every {Hero.SkillInterval} permanent levels per unlocked skill.");
         Text(674,481,$"Refunds cost {h.Price} gold per point. Free before level {Hero.PaidLevel}.",16,Ui.Jade);
         if (h.PreviousPaths.Length > 0)
             Wrap(674,522,535,"Prior build   "+Short(string.Join("  ",h.PreviousPaths)),Ui.Muted,13);
-        Text(42,594,$"Health {body.Maximum}    Armor {body.Stats.Armor.Value}    {h.Resource.Name} {h.Resource.Capacity+g[GearStat.Mana]}    •    {Binding("character")} for full stats",15);
+    }
+
+    private Rect2? _pickerBounds;
+
+    internal void PickSkill(int index,int center)
+    {
+        if (_mode != null && _mode.Run.State != RunState.Active) return;
+        var h = Account.Hero;
+        var skills = _mode?.Skills ?? _haven!.Hud.Skills;
+        var slots = skills.Slots;
+        bool manual = index < slots.ManualCount;
+        string binding = manual ? Binding($"skill_{index+1}") : $"Auto {index-slots.ManualCount+1}";
+        var choices = SkillCatalog.All.Where(s => manual == (s.Activation==Activation.Manual) &&
+            (h.Unlocked.Contains(s.Id) || _mode?.Run.Upgrades.History.Any(u=>u.Learn==s)==true)).ToArray();
+        Clear(framed:false);
+        _back = ContinuePlay;
+        int columns = choices.Length > 8 ? 3 : choices.Length > 4 ? 2 : 1;
+        int width = columns*230+24;
+        int height = 116+48*((choices.Length+columns-1)/columns);
+        int x = Math.Clamp(center-width/2,16,1264-width);
+        int y = 596-height;
+        _pickerBounds = new Rect2(x,y,width,height);
+        Ui.Surface(_panel,x,y,width,height);
+        Text(x+16,y+13,binding+"    /    "+(_mode==null ? "Saved skills" : "This run"),18,Ui.Brass);
+
+        void Assign(SkillDefinition? choice)
+        {
+            if (_mode==null)
+            {
+                if (!h.Assign(index,choice?.Id)) return;
+                RefreshActor();
+                Save();
+            }
+            else
+            {
+                if (!slots.Equip(index,choice)) return;
+                if (choice!=null && choice.Id==h.Favored)
+                    slots[index]!.Modify(new(CooldownReduction:.1f));
+            }
+            ContinuePlay();
+        }
+        for (int i=0;i<choices.Length;i++)
+        {
+            var skill = choices[i];
+            Button(x+14+i%columns*230,y+48+i/columns*48,224,skill.Name,()=>Assign(skill),
+                selected:slots[index]?.Definition.Id==skill.Id,glyph:Art.Glyph(skill.Id)).TooltipText =
+                $"{skill.Description}\n{skills.PaymentFor(skill).Summary(skill)}";
+        }
+        Button(x+14,y+height-56,108,"Clear",()=>Assign(null),slots[index]!=null);
+        Button(x+width-122,y+height-56,108,"Cancel",ContinuePlay);
     }
 
     private int _skillPage;

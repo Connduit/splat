@@ -52,7 +52,7 @@ Haven is safe. Move with WASD and use **Space** within 90 pixels of a station. T
 | --- | --- |
 | I | Manage equipment and inventory |
 | C | Inspect character stats and advanced bonuses |
-| N | Train attributes, talents, specializations and skill mastery |
+| N | Open the Talent Atlas, including Training for attributes |
 | K | Assign skills, clear a slot or restore the class starter pair |
 | Space at stash | Double-click to transfer in either direction, or drag to swap |
 | Space at merchant | Double-click stock to buy or pack items to sell. Buy back individual sales before leaving |
@@ -61,6 +61,10 @@ Haven is safe. Move with WASD and use **Space** within 90 pixels of a station. T
 | Esc | Close a service or pause. Save and return to title from Haven pause |
 
 In Settings → Controls, choose **Show window bindings** to rebind I, C, K, N, /, L and pause.
+Hover a HUD skill for details. Click a skill or empty slot to assign, swap or clear
+a compatible ability. Manual and automatic slots are separate. Haven edits save
+to your character. Run edits last until the run ends. Right-click or Esc cancels.
+
 During a run K inspects skills, N previews training and talents, and L opens the Vault map. Esc also backs out of menus.
 Conflicting keys stay reserved. I and C pause gameplay and switch between
 windows. Press the current shortcut or Esc to resume. Configure skills and

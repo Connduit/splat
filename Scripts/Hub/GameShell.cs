@@ -72,6 +72,7 @@ public partial class GameShell : Node
             if (framed) Ui.Window(_panel);
             else _panel.Color=Colors.Transparent;
         }
+        _pickerBounds = null;
         _mapOpen = false;
         _main = false;
         _back = null;
@@ -266,6 +267,13 @@ public partial class GameShell : Node
 
     public override void _Input(InputEvent input)
     {
+        if (_panel.Visible && _pickerBounds is {} bounds && input is InputEventMouseButton { Pressed:true } click &&
+            (click.ButtonIndex==MouseButton.Right || click.ButtonIndex==MouseButton.Left && !bounds.HasPoint(click.Position)))
+        {
+            ContinuePlay();
+            GetViewport().SetInputAsHandled();
+            return;
+        }
         if (_capture != null && input is InputEventKey { Pressed: true, Echo: false } pressed) { Capture(pressed); return; }
         if (input is not InputEventKey { Pressed:true, Echo:false } key) return;
         if (_panel.Visible && !(_mapOpen && Shortcut(key,"dungeon_map")) && IsPanelShortcut(key))
@@ -292,7 +300,7 @@ public partial class GameShell : Node
         {
             if (_mode.Run.State != RunState.Active) return;
             if (key.Keycode == Key.Escape || Shortcut(key,"pause_game")) Pause();
-            else if (Shortcut(key,"passives")) OpenTraining();
+            else if (Shortcut(key,"passives")) OpenTree("shared");
             else if (Shortcut(key,"skills")) RunSkills(_mode);
             else if (Shortcut(key,"dungeon_map") && _mode.Trip != null) Map(_mode.Trip);
             else return;
@@ -308,6 +316,12 @@ public partial class GameShell : Node
         if (key.Keycode == Key.Escape || Shortcut(key,"pause_game")) Pause();
         else if (page != Service.None)
         {
+            if (page == Service.Training)
+            {
+                OpenTree("shared");
+                GetViewport().SetInputAsHandled();
+                return;
+            }
             if (page == Service.Merchant)
             {
                 _buyback.Clear();

@@ -122,7 +122,6 @@ public partial class GameShell
             string state = h.Path == path ? "Primary" : h.Secondary == path ? "Secondary" : available ? "Available" : "Locked";
             Button(x+20,500,348,state+"    /    Preview",()=>OpenTree(path.Id),selected:owned);
         }
-        Button(42,596,372,"Training",OpenTraining);
         Button(449,596,372,"Reset specializations",()=>ResetPaths(h),_mode==null && h.Path != null);
         Text(850,595,"Secondary permits tiers 1–2 only.\nFour points maximum.",16);
     }

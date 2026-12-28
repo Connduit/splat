@@ -50,7 +50,7 @@ Haven is safe. Move with WASD and use **Space** within 90 pixels of a station. T
 
 | Key | In Haven |
 | --- | --- |
-| I | Manage equipment, inventory and salvage |
+| I | Manage equipment and inventory |
 | C | Inspect character stats and advanced bonuses |
 | N | Train attributes, talents, specializations and skill mastery |
 | K | Assign skills, clear a slot or restore the class starter pair |
@@ -249,11 +249,10 @@ on the ground. **I** pauses play and opens the inventory. I or Esc resumes.
   or a second pack slot to move or swap. Click the same item to cancel.
 - Double-click a pack item to equip it. Drag items between pack, equipment and stash cells, or click worn gear to unequip. Q/E/R select protected swords, bows and staves when owned. Leave a spare slot when stowing an offhand.
 - Sort by rarity and name. Cycle Show to set the minimum ground rarity.
-  Select a non-starter pack item and confirm salvage to turn it into iron.
+  Only the blacksmith in Haven can salvage gear for iron, individually or in bulk.
 - For development, press Y at the menu and I in training. Cycle category
   and rarity, then use Add or Drop. Equipment and Random allow any category
-  and weighted rarity. Clear pack requires confirmation and salvages all
-  non-starter pack items. Training uses level 20. Profiles use permanent level for gear.
+  and weighted rarity. Training uses level 20. Profiles use permanent level for gear.
 
 ## Explore the Sunken Vault
 

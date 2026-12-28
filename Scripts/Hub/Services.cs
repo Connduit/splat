@@ -226,7 +226,8 @@ public partial class GameShell
         {
             Service.Stash => Loadout.Batch.Stash,
             Service.Merchant => Loadout.Batch.Sell,
-            _ => Loadout.Batch.Recycle
+            Service.Forge => Loadout.Batch.Recycle,
+            _ => throw new InvalidOperationException("Unknown item service")
         };
         var stash = Account.Stash;
         var quote = pack.Bulk(action,stash,preview:true);

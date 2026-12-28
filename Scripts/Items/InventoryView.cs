@@ -14,8 +14,7 @@ public partial class InventoryView : CanvasLayer
         ItemCategory.Armor, ItemCategory.Shield, ItemCategory.Accessory, ItemCategory.Offhand];
     private int _safeIndex;
     private int _selected = -1, _category, _quality, _page;
-    private Item? _confirm;
-    private bool _clear, _character, _advanced;
+    private bool _character, _advanced;
     private string _message = "";
     private const int PageSize = 20;
 
@@ -72,8 +71,6 @@ public partial class InventoryView : CanvasLayer
     private void Reset(string message = "")
     {
         _selected = -1;
-        _confirm = null;
-        _clear = false;
         _message = message;
     }
 
@@ -220,18 +217,6 @@ public partial class InventoryView : CanvasLayer
             Button(282, 528, 100, "Next page", () => _page = (_page + 1) % ((Gear.Capacity + PageSize - 1) / PageSize));
         Text(751,447,"Drag or click items to move, equip or unequip.",15);
         Text(36,518,_message.Replace("hand restrictions and","hand restrictions\nand"),14, Colors.Wheat);
-        if (selected != null && !Gear.Owned(selected))
-            Button(1004, 394, 237, _confirm == selected ? "Confirm salvage" :
-                $"Salvage   +{ItemCatalog.Qualities[(int)selected.Quality].Salvage} iron", () =>
-                {
-                    if (_confirm == selected)
-                    {
-                        bool ok = Gear.Salvage(_selected, selected);
-                        Reset(ok ? "Salvaged" : "Item changed");
-                        if (ok) Changed();
-                    }
-                    else _confirm = selected;
-                });
         if (Gear.InDungeon)
         {
             Text(751, 475, $"!   At risk {Gear.RiskCount} + gold and iron    •    Secure {Gear.Secure.Count}/{Gear.SecureCapacity}", 15);
@@ -315,22 +300,12 @@ public partial class InventoryView : CanvasLayer
 
     private void Training()
     {
-        Text(310, 598, "TRAINING   /   Generate or clear non-starter pack items", 14);
+        Text(310, 598, "TRAINING   /   Generate non-starter pack items", 14);
         Button(310, 625, 147, Categories[_category].ToString(), () => _category = (_category + 1) % Categories.Length);
         Button(464, 625, 140, _quality == 0 ? "Random" : ((Quality)(_quality - 1)).ToString(),
             () => _quality = (_quality + 1) % (ItemCatalog.Qualities.Count + 1));
         Item Generate() => _generator.Generate(Gear.Level, Categories[_category], _quality == 0 ? null : (Quality)(_quality - 1))!;
         Button(612, 625, 95, "Add", () => Reset(Gear.Add(Generate()) ? "Added" : "Pack full"));
         Button(714, 625, 95, "Drop", () => { Arena!.Loot.Place(Generate(), Player.Position); Reset("Dropped at feet"); });
-        Button(816, 625, 175, _clear ? "Confirm salvage all" : "Clear pack", () =>
-        {
-            if (_clear)
-            {
-                for (int i = 0; i < Gear.Capacity; i++)
-                    if (Gear.At(i) is { } item) Gear.Salvage(i, item);
-                Reset("Pack cleared");
-            }
-            else { Reset(); _clear = true; }
-        });
     }
 }

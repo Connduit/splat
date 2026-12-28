@@ -87,10 +87,10 @@ public partial class DungeonTest : Node
         Check(gear.Add(risk) && gear.Equip(2, GearSlot.Off) && gear.At(2) == first && gear.Add(safe) &&
             gear.Protect(10), "replacement");
         var scrap = generator.Generate(2)!;
-        Check(gear.Add(scrap) && gear.Salvage(10, scrap), "salvage");
+        Check(gear.Add(scrap) && !gear.Salvage(10, scrap) && gear.At(10)==scrap && gear.Iron==0, "no salvage during a run");
         gear.Collect(1, 2);
         var death = vault.Finish(Guid.NewGuid(), gear, ExitReason.Death)!;
-        Check(death.Lost.Single() == risk && death.Protected.Single() == safe && death.LostIron > 2 &&
+        Check(death.Lost.Count == 2 && death.Lost.Contains(risk) && death.Lost.Contains(scrap) && death.Protected.Single() == safe && death.LostIron == 2 &&
             vault.Count == 19 && vault.Iron == 20 && vault.Gold == 10, "loss and retention");
     }
 

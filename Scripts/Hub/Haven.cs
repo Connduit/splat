@@ -1,6 +1,6 @@
 using Godot;
 
-public enum Service { None, Gate, Contracts, Honours, Stash, Merchant, Forge, Training, Skills, Paths, Talents, Debug }
+public enum Service { None, Gate, Contracts, Honours, Builds, Stash, Merchant, Forge, Training, Skills, Paths, Talents, Debug }
 
 public partial class Haven : Crypt
 {

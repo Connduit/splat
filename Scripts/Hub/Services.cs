@@ -28,6 +28,7 @@ public partial class GameShell
         Clear(!trade && _page is not (Service.Gate or Service.Skills));
         if (_mode != null) _back = ContinuePlay;
         var h = Account.Hero;
+        if (_page==Service.Builds && _mode==null) { BuildMenu(h); return; }
         if (_page==Service.Honours) { AtlasTabs(h); Honours(h); return; }
         if (_page is Service.Training or Service.Paths or Service.Talents)
         {
@@ -139,7 +140,7 @@ public partial class GameShell
         {
             if (!challenge.Allowed(Account.Hero,Account.World,_region,format)) return;
             var old=journey.Plan;
-            if (old==challenge) journey.Plan=null;
+            if (old==challenge || old?.Mods==challenge.Mods) journey.Plan=null;
             journey.Sequence++;
             if (!Save()) { journey.Sequence--; journey.Plan=old; Render(); return; }
         }

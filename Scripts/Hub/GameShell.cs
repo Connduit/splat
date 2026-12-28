@@ -278,6 +278,7 @@ public partial class GameShell : Node
         }
         if (_capture != null && input is InputEventKey { Pressed: true, Echo: false } pressed) { Capture(pressed); return; }
         if (input is not InputEventKey { Pressed:true, Echo:false } key) return;
+        if (_panel.Visible && _page==Service.Builds && GetViewport().GuiGetFocusOwner() is LineEdit && key.Keycode!=Key.Escape) return;
         if (_panel.Visible && !(_mapOpen && Shortcut(key,"dungeon_map")) && IsPanelShortcut(key))
             ContinuePlay();
         if (_panel.Visible)

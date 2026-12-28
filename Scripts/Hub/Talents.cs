@@ -51,7 +51,8 @@ public partial class GameShell
         Button(366,18,190,"Specializations",ShowPaths,selected:_page==Service.Paths || preview);
         Button(564,18,164,"Skill mastery",()=>OpenTree(h.Class.ManualSkill),selected:node?.Kind==TreeKind.Skill);
         Button(736,18,142,"Training",OpenTraining,selected:_page==Service.Training);
-        Button(886,18,198,"Mastery",()=>{ _page=Service.Honours; Render(); },selected:_page==Service.Honours);
+        Button(886,18,100,"Mastery",()=>{ _page=Service.Honours; Render(); },selected:_page==Service.Honours);
+        Button(993,18,101,"Builds",()=>{ _page=Service.Builds; Render(); },_mode==null,selected:_page==Service.Builds);
         Button(1104,18,148,preview ? "Esc   Back" : "Esc   Close",_back);
     }
 

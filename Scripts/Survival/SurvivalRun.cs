@@ -16,7 +16,8 @@ public sealed class SurvivalRun
     public int Bell { get; private set; } = 450;
     public int Depth => FloorsCleared+(AtLanding ? 0 : 1);
     public bool AtLanding { get; private set; }
-    public bool CanBank => AtLanding && FloorsCleared%Math.Max(1,Definition.LandingInterval)==0;
+    public bool CanBank => AtLanding && (Definition.Contract?.Endless==true || FloorsCleared%Math.Max(1,Definition.LandingInterval)==0);
+    public Contract? CurrentPlan { get; private set; }
     public double PreviousTime { get; private set; }
     public void HitBell(int damage) => Bell=Math.Max(0,Bell-damage);
     public ExperienceDrops Drops { get; } = new();
@@ -58,6 +59,7 @@ public sealed class SurvivalRun
         for (int i = 0; i < slots.Count; i++) _initialSkills[i] = slots[i]?.Definition;
         common=Definition.Pool[EnemyRank.Common];
         _common=common;
+        CurrentPlan=Definition.Contract;
         if (Definition.Type==DungeonType.Delve) Director=NextFloor();
         else if (Definition.Type==DungeonType.Siege)
         {
@@ -103,8 +105,23 @@ public sealed class SurvivalRun
         if (!AtLanding || State!=RunState.Active) return;
         PreviousTime+=Director.Elapsed;
         AtLanding=false;
+        if (CurrentPlan!=null)
+        {
+            int seed=unchecked(Seed+FloorsCleared*7919);
+            if (FloorsCleared%2==0) CurrentPlan=CurrentPlan.Add(seed) ?? CurrentPlan;
+            if (CurrentPlan.Endless)
+            {
+                int n=Math.Min(FloorsCleared,20);
+                Director=new(seed,_common,[
+                    new("Abyssal",0,200+n*25,1.4f,10+n/2,1.5f,.95f,30,14),
+                    new("Last bell",80,300+n*25,2,8+n/2,1.7f,1,35,12)],120);
+                Director.Guardian=Factions.Ruler(Director.Guardian with { MaxHealth=1800+90*n },Definition.Region);
+                Director.Apply(CurrentPlan);
+                return;
+            }
+        }
         Director=NextFloor();
-        Director.Apply(Definition.Contract);
+        Director.Apply(CurrentPlan);
     }
 
     public void Start()
@@ -124,7 +141,7 @@ public sealed class SurvivalRun
     public void AfterCombat(Vector2 position, float delta)
     {
         if (State != RunState.Active) return;
-        if (!_body.Dead && Definition.Type==DungeonType.Delve && Director.Won)
+        if (!_body.Dead && (Definition.Type==DungeonType.Delve || CurrentPlan?.Endless==true) && Director.Won)
         {
             if (!AtLanding) { AtLanding=true; FloorsCleared++; }
             return;

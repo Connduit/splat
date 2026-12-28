@@ -30,8 +30,9 @@ public sealed partial record Contract(string Region,DungeonType Format,int Tier,
     [System.Text.Json.Serialization.JsonIgnore] public string Label=>$"{Endgame.Band(Tier).Name} T{Tier}";
     [System.Text.Json.Serialization.JsonIgnore] public Pinnacle? Trial=>Format==DungeonType.Hunt && Tier>=5 ?
         Region=="crypt" ? Pinnacle.Hollow : Region=="depths" ? Pinnacle.Ash : null : null;
+    public bool Endless { get; init; }
     public bool Allowed(Hero hero,WorldRecord world,Province region,DungeonType format)=>
-        Compatible() && Region==region.Id && Format==format && Endgame.Eligible(hero,world,region) &&
+        (!Endless || Format==DungeonType.Survival && Tier==Endgame.Last) && Compatible() && Region==region.Id && Format==format && Endgame.Eligible(hero,world,region) &&
         Tier>=1 && Tier<=hero.Journey.Open(format);
 }
 
@@ -50,9 +51,9 @@ public sealed class Journey
     public void Record(SurvivalRun run,ExitReason reason)
     {
         if (run.Definition.Contract is not {} plan) return;
-        Depth=Math.Max(Depth,run.FloorsCleared);
-        if (plan.Format==DungeonType.Survival) Seconds=Math.Max(Seconds,(int)run.Director.Elapsed);
-        if (!Endgame.Cleared(plan.Format,reason,run.FloorsCleared)) return;
+        if (plan.Format==DungeonType.Delve) Depth=Math.Max(Depth,run.FloorsCleared);
+        if (plan.Format==DungeonType.Survival) Seconds=Math.Max(Seconds,(int)(run.PreviousTime+run.Director.Elapsed));
+        if (!Endgame.Cleared(plan.Format,reason,run.FloorsCleared) && !(plan.Endless && reason==ExitReason.Extracted)) return;
         if (plan.Trial!=null) Trials.Add(plan.Trial.Id);
         Completed[plan.Format]=Math.Max(Completed.GetValueOrDefault(plan.Format),plan.Tier);
     }

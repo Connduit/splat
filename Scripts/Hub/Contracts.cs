@@ -102,6 +102,8 @@ public partial class GameShell
             Text(32,607,$"T5+   •   {boss.Name}   /   Destroy both {boss.Beacon}s   •   Chance for {Inscription.All.Single(i=>i.Id==boss.Prize).Name}"+
                 (journey.Trials.Contains(boss.Id) ? "   ✓" : ""),15,Ui.Brass);
         }
+        if (type==DungeonType.Survival && _tier==Endgame.Last)
+            Button(32,594,490,"Abyssal   /   10 min then bank every 2 min",()=>Enter(type,challenge:plan with { Endless=true }));
         Button(712,643,310,"Enter "+plan.Label,()=>Enter(type,challenge:plan));
         Wrap(32,649,650,_message,Ui.Brass);
     }

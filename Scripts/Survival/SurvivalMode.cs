@@ -190,10 +190,11 @@ public partial class SurvivalMode : Node
             _=>$"{director.Index+1}   {director.Current.Name}"
         };
         if (Run.Definition.Type==DungeonType.Siege && !director.FinalPhase) objective="Protect the bell";
+        if (Run.CurrentPlan?.Endless==true) stage=$"Abyssal round {Run.Depth}";
         if (Run.AtLanding) objective="Enter ↓ Descend"+(Run.CanBank ? "   •   Shift+Enter extract" : "");
         _hud.Text = $"{Region.Name}    •    {stage}\n{objective}     •     {Run.Kills} slain";
         if (_trip != null) ExpeditionHud(_trip);
-        if (Run.Definition.Contract is {} plan)
+        if (Run.CurrentPlan is {} plan)
             _hud.Text+=$"\nT{plan.Tier}   •   "+string.Join(" · ",plan.Active.Select(m=>m.Name));
         if (_arena.DebugVisible) _inspect.GetParent<Control>().Hide();
         if (_inspect.GetParent<Control>().Visible)

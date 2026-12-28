@@ -19,6 +19,7 @@ public sealed record DungeonDefinition(string Id, string Name, DungeonType Type,
     float Difficulty, LootTable Rewards, ExitRules Exit, PressureRules Pressure)
 {
     public Province Region { get; init; } = Province.Crypt;
+    public int LandingInterval { get; init; } = 2;
     public bool ShortSurvival { get; init; }
 
     private static RoomTemplate Room(string tag, RoomKind kind, int weight, params Vector2I[] pillars) =>

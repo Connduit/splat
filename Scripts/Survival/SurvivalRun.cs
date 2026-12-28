@@ -16,7 +16,7 @@ public sealed class SurvivalRun
     public int Bell { get; private set; } = 450;
     public int Depth => FloorsCleared+(AtLanding ? 0 : 1);
     public bool AtLanding { get; private set; }
-    public bool CanBank => AtLanding && FloorsCleared%2==0;
+    public bool CanBank => AtLanding && FloorsCleared%Math.Max(1,Definition.LandingInterval)==0;
     public double PreviousTime { get; private set; }
     public void HitBell(int damage) => Bell=Math.Max(0,Bell-damage);
     public ExperienceDrops Drops { get; } = new();
@@ -65,7 +65,7 @@ public sealed class SurvivalRun
                 new("First breach",0,38,3,5,1,1,20,0),
                 new("Crossfire",55,65,2.8f,7,1.1f,1,30,22),
                 new("Last bell",120,85,3,6,1.2f,1.2f,35,28)],180);
-            Director.Guardian=Director.Guardian with { MaxHealth=850 };
+            Director.Guardian=Director.Guardian with { MaxHealth=850, Damage=(int)(16*Definition.Difficulty) };
         }
         else if (Definition.ShortSurvival)
         {
@@ -77,7 +77,7 @@ public sealed class SurvivalRun
             };
         }
         else Director = new(seed, common);
-        Director.Guardian=Factions.Ruler(Director.Guardian,Definition.Region);
+        if (Definition.Type!=DungeonType.Delve) Director.Guardian=Factions.Ruler(Director.Guardian,Definition.Region);
         if (Definition.Type == DungeonType.Survival && Definition.Difficulty != 1)
             Director.Guardian = Director.Guardian with { Damage = (int)(Director.Guardian.Damage * Definition.Difficulty) };
         Upgrades = new(seed, body, slots, Drops);
@@ -90,7 +90,7 @@ public sealed class SurvivalRun
         var director=new EncounterDirector(unchecked(Seed+FloorsCleared*7919),_common,[
             new("Descent",0,36+n*9,2.5f,5+n/3,scale,scale,15+n,n>0 ? 18 : 0),
             new("Gatekeeper",30,50+n*9,3,4+n/3,scale,scale,25+n,22)],50);
-        director.Guardian=director.Guardian with { MaxHealth=400+n*100, Damage=10+n,
+        director.Guardian=director.Guardian with { MaxHealth=400+n*100, Damage=(int)((10+n)*Definition.Difficulty),
             Boss=BossPlan.Keeper with { Reward=new(1,1,1,5+n,Math.Min(n+1,8),
                 Weights:[0,400,400,140,55+n*3,5+n]) } };
         director.Guardian=Factions.Ruler(director.Guardian,Definition.Region);

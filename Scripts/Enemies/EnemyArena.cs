@@ -36,6 +36,7 @@ public partial class EnemyArena : Node2D
         _field.QueueRedraw();
         Sound.Climate(Run.Definition.Region);
         Simulation.Siege=Run.Definition.Type==DungeonType.Siege;
+        Spawner.AssaultRoutes=Simulation.Siege ? [new(-840,0),new(840,0),new(0,435),new(0,-435)] : [];
         Run.ExperienceCollected += () => Sound.Play(Cue.Experience);
         Run.Leveled += () =>
         {
@@ -106,7 +107,7 @@ public partial class EnemyArena : Node2D
     private readonly CanvasLayer _debug = new() { Visible = false, Layer = 3 };
     private readonly PanelContainer _metrics = new() { Position = new(12,194) };
     public bool DebugVisible => _debug.Visible;
-    private readonly Label _boss = new() { Position = new(440,72), Size = new(400,40),
+    private readonly Label _boss = new() { Position = new(440,14), Size = new(400,40),
         HorizontalAlignment = HorizontalAlignment.Center, Visible = false };
     private readonly Label _stats = new();
     private bool _grid;
@@ -260,7 +261,10 @@ public partial class EnemyArena : Node2D
                     Key.Key4 => 500, Key.Key5 => 1000, _ => 0
                 };
                 if (amount == 0) return;
-                Spawner.Spawn(Hollow, _player.Position, amount);
+                var unit=Run?.Definition.Pool[EnemyRank.Common] ?? Hollow;
+                if (key.AltPressed && Run!=null)
+                    unit=Factions.Modify(Run.Definition.Pool[EnemyRank.Elite] with { Boss=null,AttackRange=75,Preferred=0 },amount%6);
+                Spawner.Spawn(unit, _player.Position, amount);
                 break;
         }
         GetViewport().SetInputAsHandled();

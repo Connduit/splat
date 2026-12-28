@@ -577,6 +577,14 @@ public partial class ProfileTest : Node
         account = store.Read()!;
         Check(account.Pack.Gold == before + 32 && account.Commit(death, 1, false) == -1, "restart protection");
         var data = account.Capture();
+        var old=Profile.Restore(data with { Version=8,World=null });
+        Check(old.World.Open(Province.Crypt,1) && !new WorldRecord().Open(Province.Woods,1),"v8 defaults");
+        old.World.Victories.Add("crypt/Survival");
+        old.World.Bosses["woods"]=1;
+        old.World.Depth=2;
+        var updatedWorld=Profile.Restore(System.Text.Json.JsonSerializer.Deserialize<ProfileData>(
+            System.Text.Json.JsonSerializer.Serialize(old.Capture()))!).World;
+        Check(updatedWorld.Depth==2 && updatedWorld.Open(Province.Woods,1) && updatedWorld.Open(Province.Depths,1),"world JSON");
         Check(Profile.Restore(data with { Version = 1, Committed = null }).Id == account.Id, "migration");
         string save = File.ReadAllText(store.Path);
         string missing = save.Replace("\"Definition\": \"ring\"", "\"Definition\": \"absent\"");

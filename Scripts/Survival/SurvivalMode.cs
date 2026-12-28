@@ -47,7 +47,7 @@ public partial class SurvivalMode : Node
         _unlockNotice.AddThemeStyleboxOverride("normal",Art.Frame(Ui.Ink,Ui.Brass));
         _unlockNotice.AddThemeColorOverride("font_color",new(Ui.Jade));
         ui.AddChild(_unlockNotice);
-        var bar = new PanelContainer { Position = new(16, 42), CustomMinimumSize = new(335, 52) };
+        var bar = new PanelContainer { Position = new(16, 42), CustomMinimumSize = new(392, 52) };
         bar.AddThemeStyleboxOverride("panel", Art.Frame("101827ee"));
         ui.AddChild(bar);
         _clock.AddThemeStyleboxOverride("normal",Art.Frame(Ui.Ink));
@@ -56,6 +56,7 @@ public partial class SurvivalMode : Node
         ui.AddChild(_clock);
         _shade.Theme = Ui.Theme;
         bar.AddChild(_hud);
+        _hud.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _hud.AddThemeFontSizeOverride("font_size",15);
         var details = new PanelContainer { Position = new(285, 150), CustomMinimumSize = new(710, 44), Visible = false };
         details.AddThemeStyleboxOverride("panel", Art.Frame("101827ee"));
@@ -74,6 +75,18 @@ public partial class SurvivalMode : Node
         center.AddChild(popup);
         popup.AddChild(_menu);
         _menu.AddThemeConstantOverride("separation", 12);
+        // Standalone scene only. These arguments never open an account or write a save.
+        if (Game==null && OS.IsDebugBuild())
+        {
+            var args=OS.GetCmdlineUserArgs();
+            string? Option(string prefix)=>args.FirstOrDefault(s=>s.StartsWith(prefix,StringComparison.Ordinal))?[prefix.Length..];
+            if (Enum.TryParse<DungeonType>(Option("--route="),true,out var route) && Enum.IsDefined(route))
+            {
+                Region=Province.All.FirstOrDefault(p=>p.Id==Option("--region=")) ?? Province.Crypt;
+                NewRun(true,route,int.TryParse(Option("--seed="),out int seed) ? seed : null);
+                return;
+            }
+        }
         NewRun(Game != null, Format);
     }
 
@@ -170,10 +183,11 @@ public partial class SurvivalMode : Node
         _clock.Text = $"{Clock(director.Elapsed)}   /   {Clock(director.Duration)}";
         string stage=Run.Definition.Type switch
         {
-            DungeonType.Siege=>$"Bell   {Run.Bell}/450",
-            DungeonType.Delve=>$"Depth {Run.Depth}",
-            _=>director.Current.Name
+            DungeonType.Siege=>$"Wave {director.Index+1}/3   •   Bell {Run.Bell}/450",
+            DungeonType.Delve=>$"Depth {Run.Depth}   •   Exit at {((Run.Depth-1)/Run.Definition.LandingInterval+1)*Run.Definition.LandingInterval}",
+            _=>$"{director.Index+1}   {director.Current.Name}"
         };
+        if (Run.Definition.Type==DungeonType.Siege && !director.FinalPhase) objective="Protect the bell";
         if (Run.AtLanding) objective="Enter ↓ Descend"+(Run.CanBank ? "   •   Shift+Enter extract" : "");
         _hud.Text = $"{Region.Name}    •    {stage}\n{objective}     •     {Run.Kills} slain";
         if (_trip != null) ExpeditionHud(_trip);
@@ -288,6 +302,7 @@ public partial class SurvivalMode : Node
         int xp = Game.Account.Commit(result, Run.Kills, Hard);
         if (xp < 0) { Text("Invalid result. Original save preserved.", 16); return; }
         Game.Account.World.Record(Run,_trip,result.Reason);
+        Game.Account.World.Unlock(Game.Account.Hero.Level);
         var hero = Game.Account.Hero;
         if (result.Reason is ExitReason.Completed or ExitReason.Extracted)
         {
@@ -393,7 +408,7 @@ public partial class SurvivalMode : Node
             field.ReleaseFocus();
         }
         if (Run.State == RunState.Active && GetTree().Paused) return;
-        if (Game != null && (!OS.IsDebugBuild() || !_arena.DebugVisible) && Run.State == RunState.Active &&
+        if (Game != null && (!OS.IsDebugBuild() || !_arena.DebugVisible || !OS.GetCmdlineUserArgs().Contains("--playtest")) && Run.State == RunState.Active &&
             (key.Keycode is Key.O or Key.Equal or Key.Bracketright or Key.Bracketleft or Key.Semicolon
                 or Key.Comma or Key.End or Key.Backslash or Key.H or Key.M or Key.P or Key.G
                 or Key.Key1 or Key.Key2 or Key.Key3 or Key.Key4 or Key.Key5 || (key.Keycode is Key.I or Key.C && key.ShiftPressed)))

@@ -65,6 +65,7 @@ public partial class GameShell
     }
 
     private Province _region=Province.Crypt;
+    private int _fragment;
     private RouteCard _route=RouteCard.All[0];
 
     private void Gate()
@@ -79,6 +80,7 @@ public partial class GameShell
         {
             Button(x,82,270,place.Name+(Open(place) ? "" : $"   •   Lv {place.Level}"),()=>{
                 _region=place;
+                _fragment=0;
                 Render();
             },selected:place==_region);
             x+=284;
@@ -116,8 +118,13 @@ public partial class GameShell
         }
         Button(26,536,270,_hard ? "Veteran" : "Standard",()=>{ _hard=!_hard; Render(); });
         Wrap(310,536,546,"Veteran doubles enemy damage and victory XP. Death keeps owned gear and one secured find.",Ui.Muted);
-        Wrap(30,607,820,world.Fragments.Contains(_region.Id) ? _region.Story :
+        var journal=SideEvent.Pool.Where(e=>world.Fragments.Contains(_region.Id+"/"+e.Id))
+            .Select(e=>e.Name+"   /   "+e.Fragment).Prepend(_region.Story).ToArray();
+        _fragment%=journal.Length;
+        Wrap(30,607,682,world.Fragments.Contains(_region.Id) ? journal[_fragment] :
             "Return with loot to uncover this region’s history.",_region.Tint);
+        if (journal.Length>1)
+            Button(726,603,138,$"Lore  {_fragment+1}/{journal.Length}  ›",()=>{ _fragment++; Render(); });
         Wrap(30,666,816,Short(_message),Ui.Brass);
     }
 

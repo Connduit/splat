@@ -46,6 +46,8 @@ public sealed class WorldLoot(int seed)
         }
         int gold = _random.NextSingle() < table.Gold ? table.Amount : 0;
         int iron = _random.NextSingle() < table.Iron ? table.Amount : 0;
+        if (iron>0 && Region==Province.Depths && rank is EnemyRank.Guardian or EnemyRank.Elite)
+            iron+=2;
         if (recipient != null) recipient.Collect(gold, iron);
         else if (gold + iron > 0) _drops.Add(new(position, null, gold, iron));
     }

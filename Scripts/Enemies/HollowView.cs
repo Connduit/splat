@@ -13,6 +13,16 @@ public partial class HollowView : Sprite2D
         if (_rankRow==9) DrawTextureRect(Art.Icon(23),new(-6,-48,12,12),false);
         if (_rankRow==10)
         {
+            if (_faction==Province.Woods)
+            {
+                foreach (int sign in new[]{-1,1})
+                {
+                    DrawLine(new(5*sign,-30),new(13*sign,-43),Colors.MediumAquamarine,2);
+                    DrawLine(new(10*sign,-38),new(16*sign,-39),Colors.MediumAquamarine,2);
+                }
+            }
+            else if (_faction==Province.Depths)
+                for (int i=-1;i<=1;i++) DrawRect(new(i*4-1,-22,2,7),Colors.OrangeRed);
             DrawArc(new(0,-20),16,-2.9f,-.25f,16,new Color("ffd481"),1);
             if (_tell is {} move)
                 DrawTextureRect(Art.Icon(move switch { Pattern.Fan=>42, Pattern.Bolt=>35, Pattern.Mortar=>36, _=>32 }),new(-7,-52,14,14),false);
@@ -34,7 +44,7 @@ public partial class HollowView : Sprite2D
     {
         int row = Row(enemy);
         string? trait=row==9 && enemy.Type.Boss==null ? enemy.Type.Name : null;
-        if (_rankRow!=row || tell!=_tell || trait!=_trait)
+        if (_rankRow!=row || tell!=_tell || trait!=_trait || _faction!=enemy.Type.Faction)
         {
             _trait=trait;
             _rankRow=row;

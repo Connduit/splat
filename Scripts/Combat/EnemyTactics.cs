@@ -80,7 +80,7 @@ public sealed partial class CombatSystem
             {
                 var point = enemy.Position + Vector2.FromAngle(i * Mathf.Pi) * 75;
                 if (point.DistanceTo(playerPosition) > 65 && enemies.TrySpawn(
-                    new("Retainer", 130, 26, enemy.Type.Damage / 3, Rank: EnemyRank.Runner), point, playerPosition))
+                    new("Retainer", 130, 26, enemy.Type.Damage / 3, Rank: EnemyRank.Runner,Faction:enemy.Type.Faction), point, playerPosition))
                     Summoned?.Invoke(enemy.Id, enemies.Active[^1].Id);
             }
         }
@@ -136,7 +136,7 @@ public sealed partial class CombatSystem
                 var volley = spread > 0 ? new HashSet<long>() : null;
                 for (int j = -spread; j <= spread; j++)
                     Launch(w.Origin, w.Origin.DirectionTo(w.Target).Rotated(j * .33f),
-                        new(DamageType.Fire, 540, 260, 2.1f, 0), damage, hostile: true, volley: volley);
+                        new(damage.Type, 540, 260, 2.1f, 0), damage, hostile: true, volley: volley);
             }
             else if (target.DistanceTo(w.Target) <= w.Radius && Visible(w.Target, target))
                 Hurt(damage, target);

@@ -3,15 +3,21 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-public sealed record SideEvent(string Id,string Name,string Objective,Encounter? Fight,Quality? Prize)
+public sealed record SideEvent(string Id,string Name,string Objective,Encounter? Fight,Quality? Prize,string Fragment)
 {
     public static readonly SideEvent[] Pool=[
-        new("curse","Cursed coffer","Beat its guards",new(5,2,EnemyRank.Common,4,false),Quality.Epic),
-        new("shrine","Silent shrine","Restore health",null,null),
-        new("duel","Exile","Defeat a champion",new(1,0,EnemyRank.Elite,0,false),Quality.Rare),
-        new("raid","Incursion","Repel two waves",new(8,6,EnemyRank.Runner,8,false),Quality.Epic),
-        new("rite","Last rites","Hold the center for 5s",null,Quality.Epic),
-        new("cache","Lost cache","Recover a relic",null,Quality.Rare)
+        new("curse","Cursed coffer","Beat its guards",new(5,2,EnemyRank.Common,4,false),Quality.Epic,
+            "The seal on this chest bears the names of those who locked themselves out."),
+        new("shrine","Silent shrine","Restore health",null,null,
+            "Keep the bronze warm. While it sings, nothing dead may pass into Haven."),
+        new("duel","Exile","Defeat a champion",new(1,0,EnemyRank.Elite,0,false),Quality.Rare,
+            "The captain cut out my name. Still the bell finds me."),
+        new("raid","Incursion","Repel two waves",new(8,6,EnemyRank.Runner,8,false),Quality.Epic,
+            "Each time we ring for aid, something answers from below."),
+        new("rite","Last rites","Hold the center for 5s",null,Quality.Epic,
+            "A bell must rest between names, or the dead will rise together."),
+        new("cache","Lost cache","Recover a relic",null,Quality.Rare,
+            "Bring the broken seals home. The bell is cracking at the lip.")
     ];
 }
 
@@ -155,7 +161,7 @@ public sealed class Exploration
     {
         var room = battle.Room;
         var wave = battle.Wave;
-        if (room.Template.Kind==RoomKind.Final && Ward) return false;
+        if (room.Template.Kind==RoomKind.Final && (Ward || battle.Spawned==0 && Current!=room)) return false;
         if ((battle.Delay -= delta) > 0) return false;
         var spawns = room.Template.Spawns;
         for (int attempts = 0; attempts < 48 && battle.Pending > 0; attempts++)
@@ -185,7 +191,7 @@ public sealed class Exploration
         if (!battle.Reinforced)
         {
             battle.Reinforced = true;
-            battle.Pending = wave.Reinforcements + Pressure;
+            battle.Pending = wave.Reinforcements + (Side(room) && _started && wave.Reinforcements==0 ? 0 : Pressure);
             battle.Delay = Math.Max(1, 5 - Pressure);
             return false;
         }

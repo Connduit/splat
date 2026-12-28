@@ -32,14 +32,19 @@ public partial class SurvivalMode
 
     private void ExpeditionHud(Exploration trip)
     {
-        var gear = Actor.Gear;
         string pending = string.Join("  •  ", trip.Definition.Goals.Where(g => !trip.Done.Contains(g)).Select(g => g switch
         {
             Goal.ClearCombat => "Clear C", Goal.ReachGate => "Find X", Goal.CollectSeal => "Take seal at S",
             Goal.DefeatElite => "Kill captain at E", _ => "Clear F"
         }));
         _clock.Text = Clock(trip.Elapsed);
-        _hud.Text = $"{Region.Name} / {trip.Definition.Name}   •   Pressure {trip.Pressure}   •   {GameShell.Binding("dungeon_map")} Map\n{trip.Prompt}\n" +
+        string details=trip.Definition.Type switch
+        {
+            DungeonType.Expedition=>$"{trip.Caches} caches  •  Pressure {trip.Pressure}",
+            DungeonType.Hunt=>Region.Sovereign,
+            _=>$"Pressure {trip.Pressure}"
+        };
+        _hud.Text = $"{trip.Definition.Name}   •   {details}   •   {GameShell.Binding("dungeon_map")} Map\n{trip.Prompt}\n" +
             (trip.Ready ? "Return to F to finish" : pending.Replace("  •  ","  ·  "));
     }
 
@@ -53,12 +58,12 @@ public partial class SurvivalMode
         }, 32);
         Text($"{Clock(trip.Elapsed)}   •   {Run.Kills} kills   •   {trip.Seen.Count} rooms   •   Level {trip.FinalLevel}   •   Seed {Run.Seed}", 17);
         Text($"{Region.Name} / {trip.Definition.Name}   •   {trip.Definition.Goals.Count(trip.Done.Contains)}/{trip.Definition.Goals.Count} goals   •   Pressure {trip.Pressure}   •   {trip.Caches} caches",16);
-        if (trip.Resolved) Text("Recovered fragment   /   "+trip.Event!.Name,15);
+        if (trip.Resolved) Text((result.Reason is ExitReason.Extracted or ExitReason.Completed ? "Recovered" : "Lost")+" fragment   /   "+trip.Event!.Name,15);
         RewardColumns(result);
         if (Game != null) Commit(result);
         else
         {
-            Button("Enter    New random vault", () => Explore(0));
+            Button("Enter    New route", () => NewRun(true,trip.Definition.Type));
             Button("Esc    Dungeon selection", () => NewRun(false));
         }
         _hud.Text = "";
@@ -73,9 +78,9 @@ public partial class SurvivalMode
     {
         if (trip.Result != null)
         {
-            if (key.Keycode == Key.Enter) Explore(0);
+            if (key.Keycode == Key.Enter) NewRun(true,trip.Definition.Type);
             else if (key.Keycode == Key.Escape) NewRun(false);
-            else if (key.Keycode == Key.N) Explore(Run.Seed);
+            else if (key.Keycode == Key.N) NewRun(true,trip.Definition.Type,Run.Seed);
             return true;
         }
         if (Run.State != RunState.Active) return key.Keycode == Key.N;

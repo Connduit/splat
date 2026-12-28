@@ -165,6 +165,7 @@ public sealed class Profile
     public void Grant(int xp)
     {
         Hero.Grant(xp);
+        World.Unlock(Hero.Level);
         Pack.Level = Hero.Level;
     }
 
@@ -271,10 +272,11 @@ public sealed class Profile
             profile.Overflow.Add(item);
         }
         profile.World=data.World ?? new();
-        if (profile.World.Depth<0 || profile.World.Bosses.Any(x=>x.Value<0) ||
+        if (profile.World.Regions==null || profile.World.Bosses==null || profile.World.BestKills==null || profile.World.Depth<0 || profile.World.Bosses.Any(x=>x.Value<0) ||
             profile.World.BestKills.Any(x=>x.Value<0) || profile.World.Victories==null ||
             profile.World.Fragments==null || profile.World.Objectives==null)
             throw new InvalidDataException("Invalid world records");
+        foreach (var savedHero in data.Characters) profile.World.Unlock(savedHero.Level);
         profile.Unlocks.Clear();
         profile.Unlocks.UnionWith(data.Unlocks);
         profile._committed.UnionWith(data.Committed);

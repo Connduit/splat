@@ -17,6 +17,7 @@ public partial class DungeonTest : Node
             Layouts();
             Ownership();
             Play();
+            WorldRoutes();
             GD.Print("PASS layouts, navigation, room encounters, exits, vault and loss");
             GetTree().Quit();
         }
@@ -92,6 +93,134 @@ public partial class DungeonTest : Node
         var death = vault.Finish(Guid.NewGuid(), gear, ExitReason.Death)!;
         Check(death.Lost.Count == 2 && death.Lost.Contains(risk) && death.Lost.Contains(scrap) && death.Protected.Single() == safe && death.LostIron == 2 &&
             vault.Count == 19 && vault.Iron == 20 && vault.Gold == 10, "loss and retention");
+    }
+
+    private void WorldRoutes()
+    {
+        var mode=GD.Load<PackedScene>("res://Scenes/Survival.tscn").Instantiate<SurvivalMode>();
+        AddChild(mode);
+        foreach (var region in Province.All)
+        foreach (var format in new[]{DungeonType.Hunt,DungeonType.Expedition,DungeonType.Exploration})
+        {
+            mode.Region=region;
+            int seed=120+(region==Province.Crypt ? 0 : region==Province.Woods ? 2 : 4)+(format==DungeonType.Expedition ? 1 : 0);
+            mode.NewRun(true,format,seed);
+            var arena=mode.GetNode<EnemyArena>("Crypt/Enemies");
+            var player=mode.Actor;
+            var trip=arena.Expedition!;
+            var rooms=trip.Map.Rooms;
+            void Visit(Room room)
+            {
+                player.Position=room.Center;
+                trip.Step(.1f);
+            }
+            void Fight()
+            {
+                for (int i=0;i<5;i++)
+                {
+                    foreach (var enemy in arena.Simulation.Active)
+                        arena.Combat.Strike(enemy,new(0,DamageType.Physical,9999,0,1),default);
+                    arena.Combat.Step(new(player.Position,Vector2.Right,false),Weapon.Sword,.01f);
+                    trip.Step(6);
+                }
+            }
+            var final=rooms.Single(r=>r.Template.Kind==RoomKind.Final);
+            if (format==DungeonType.Hunt)
+            {
+                Visit(final);
+                Check(arena.Simulation.Count==0 && !trip.Available,"ward");
+            }
+            Visit(rooms[1]);
+            Fight();
+            if (format==DungeonType.Expedition)
+            {
+                trip.Request();
+                trip.Request();
+                trip.Step(.1f);
+                Check(!trip.Available && trip.Caches==1 && trip.Pressure>=2,"optional pressure");
+            }
+            if (format!=DungeonType.Hunt)
+            {
+                Visit(rooms[^1]);
+                Fight();
+                trip.Request();
+                trip.Step(.1f);
+                Fight();
+                Check(trip.Resolved,"event "+trip.Event?.Id);
+                int drops=arena.Loot.Drops.Length;
+                trip.Request();
+                trip.Step(6);
+                Check(arena.Loot.Drops.Length==drops && trip.Remaining==0,"no repeat event");
+            }
+            Visit(rooms[2]);
+            Visit(rooms[3]);
+            if (format==DungeonType.Expedition)
+            {
+                Visit(rooms[2]);
+                trip.Request();
+                trip.Step(4);
+                Check(trip.Result?.Reason==ExitReason.Extracted,"expedition escape");
+                continue;
+            }
+            Visit(rooms.Single(r=>r.Template.Kind==RoomKind.Elite));
+            Check(arena.Simulation.Active.ToArray().Any(e=>e.Type.Name==region.Captain),"captain");
+            Fight();
+            Visit(final);
+            Check(arena.Simulation.Active.ToArray().Any(e=>e.Type.Name==region.Sovereign),$"regional boss {region.Id} {format} {trip.Notice}");
+            Fight();
+            trip.Request();
+            trip.Step(4);
+            Check(trip.Result?.Reason==ExitReason.Completed,"completion "+region.Id+format);
+        }
+        foreach (var region in Province.All)
+        {
+            mode.Region=region;
+            mode.NewRun(true,DungeonType.Siege,42);
+            var defense=mode.GetNode<EnemyArena>("Crypt/Enemies");
+            var body=mode.Actor.Body;
+            int hp=body.Health;
+            defense.Pulse(5.5f,default);
+            Check(body.Health==hp,"hazard telegraph");
+            defense.Pulse(1.6f,new(240,0));
+            Check(body.Health==hp,"escaped hazard");
+            defense.Pulse(region==Province.Crypt ? 10.5f : 7.5f,default);
+            defense.Pulse(1.6f,default);
+            Check(body.Health<hp,"hazard damage");
+            var director=mode.Run.Director;
+            director.Step(180,defense.Simulation,defense.Spawner,mode.Actor.Position);
+            Check(defense.Simulation.TryGet(director.GuardianId,out var ruler),"assault");
+            defense.Combat.Strike(ruler,new(0,DamageType.Physical,9999,0,1),default);
+            defense._PhysicsProcess(.016);
+            Check(mode.Run.State==RunState.Victory,"bell survived");
+            var loot=new WorldLoot(83){ Region=region };
+            var hunt=Factions.Bind(DungeonDefinition.Create(defense.Hollow,DungeonType.Hunt) with { Region=region });
+            loot.Reward(EnemyRank.Guardian,default,1,hunt.Pool[EnemyRank.Guardian].Boss!.Reward);
+            Check(loot.Drops[0].Item?.Definition.Category==region.Focus,"targeted reward");
+        }
+        mode.NewRun(true,DungeonType.Siege,54);
+        var siege=mode.GetNode<EnemyArena>("Crypt/Enemies");
+        Check(siege.Simulation.TrySpawn(siege.Hollow,default,mode.Actor.Position),"raider");
+        siege._PhysicsProcess(.016);
+        Check(mode.Run.Bell<450,"bell damaged");
+        mode.Run.HitBell(450);
+        siege._PhysicsProcess(.016);
+        Check(mode.Run.State==RunState.Defeat,"bell broken");
+        mode.NewRun(true,DungeonType.Delve,23);
+        var delve=mode.GetNode<EnemyArena>("Crypt/Enemies");
+        for (int floor=1;floor<=2;floor++)
+        {
+            var director=mode.Run.Director;
+            director.Step(51,delve.Simulation,delve.Spawner,mode.Actor.Position);
+            Check(delve.Simulation.TryGet(director.GuardianId,out var boss),"floor boss");
+            delve.Combat.Strike(boss,new(0,DamageType.Physical,9999,0,1),default);
+            delve._PhysicsProcess(.016);
+            Check(mode.Run.AtLanding && mode.Run.CanBank==(floor==2),"landing "+floor);
+            if (floor==1) Check(delve.Descend() && mode.Run.Depth==2,"descent");
+        }
+        mode.Run.Finish(true);
+        Check(mode.Run.State==RunState.Victory,"delve bank");
+        mode.QueueFree();
+        GD.Print("PASS regional objectives, six one-shot events, pressure, siege failure and delve landings");
     }
 
     private void Play()

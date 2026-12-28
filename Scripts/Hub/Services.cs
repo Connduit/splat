@@ -239,13 +239,18 @@ public partial class GameShell
         Text(731,226,Details(pick),14,Ui.Jade);
         Text(731,275,"Mastery   •   "+string.Join(" / ",Branches(pick.Id)),14);
         Text(731,298,h.Favored==pick.Id ? "Favorite   •   −10% cooldown" : "No favorite bonus",14,Ui.Muted);
-        int y = 330;
+        var links=new ScrollContainer { Position=new(731,326), Size=new(496,104),
+            HorizontalScrollMode=ScrollContainer.ScrollMode.Disabled };
+        var connections=new VBoxContainer { CustomMinimumSize=new(468,0) };
+        links.AddChild(connections);
+        _panel.AddChild(links);
         foreach (var link in Synergy.All.Append(Synergy.Signature(h.Class)).Where(s=>s.Skills.Contains(pick)))
         {
-            Text(731,y,link.Name+"   •   "+string.Join(" + ",link.Skills.Select(s=>s.Name))+(link.Rank>1 ? $" (rank {link.Rank})" : "")+
-                (link.Support == null ? "" : " + Quick hands ×2"),15,Ui.Jade);
-            Text(731,y+22,link.Description,14);
-            y += 51;
+            var label=new Label { Text=link.Name+"   •   "+string.Join(" + ",link.Skills.Select(s=>s.Name))+
+                (link.Rank>1 ? $" (rank {link.Rank})" : "")+(link.Support==null ? "" : " + Quick hands ×2")+
+                "\n"+link.Description, Modulate=new Color(Ui.Jade), AutowrapMode=TextServer.AutowrapMode.WordSmart };
+            label.AddThemeFontSizeOverride("font_size",14);
+            connections.AddChild(label);
         }
         var options=SupportRule.All.Where(r=>r.Fits(pick)).ToArray();
         if (options.Length>0)
@@ -292,7 +297,11 @@ public partial class GameShell
         _back = Render;
         Ui.Surface(_panel,310,86,660,549);
         Text(351,126,title,24,Ui.Brass);
-        Text(351,192,details,16);
+        var scroll=new ScrollContainer { Position=new(351,182), Size=new(566,348),
+            HorizontalScrollMode=ScrollContainer.ScrollMode.Disabled };
+        scroll.AddChild(new Label { Text=details, AutowrapMode=TextServer.AutowrapMode.WordSmart,
+            CustomMinimumSize=new(540,0) });
+        _panel.AddChild(scroll);
         Button(351,550,264,"Cancel",Render);
         Button(636,550,284,"Confirm",action,selected:true);
     }
@@ -404,10 +413,34 @@ public partial class GameShell
         int target=_target, choice=_choice;
         var issue=pack.CraftIssue(index,item,r,target,choice);
         Text(660,360,issue ?? "Ready   •   Review before applying",16,issue==null ? Ui.Jade : "ff9381");
-        Button(660,396,554,"Review craft",()=>Confirm(r.Name,
-            (r.Action==Method.Create ? "One random uncommon item" : item!.Name)+"\n"+r.Cost+
-            "\nReplaced affixes, enchantments and removed runes are lost.",
-            ()=>Change(pack.Craft(index,item,r,target,choice),"Crafted")),issue==null);
+        Button(660,396,554,"Review craft",()=>
+        {
+            var details=r.Action==Method.Create ? "One random Uncommon item" : item!.Name;
+            string Target() => item!.Rolls[target].Definition.Name;
+            string effect=r.Action switch
+            {
+                Method.Replace => $"Lose {Target()} and roll a random {(AffixKind)(choice+1)}.",
+                Method.Add => $"Roll one random {(AffixKind)(choice+1)}.",
+                Method.Roll => $"Reroll {Target()} in [{item!.Rolls[target].Minimum}–{item.Rolls[target].Maximum}].",
+                Method.Raise => $"{Target()} becomes T{item!.Rolls[target].Tier-1}. The value rolls again.",
+                Method.Reforge => "Lose every explicit roll. Generate the same number of new affixes.",
+                Method.Preserve => $"Keep {Target()}. Replace the other affixes randomly.",
+                Method.Remove => $"Remove {Target()} and leave an empty affix slot.",
+                Method.Drill => $"Socket count   {item!.Sockets} → {item.Sockets+1}",
+                Method.Inlay => $"Add rune   {Smithing.Runes[choice]}",
+                Method.Extract => $"Destroy rune   {item!.Runes[^1]}",
+                Method.Enchant => $"Replace {item!.Enchant?.ToString() ?? "empty enchantment"} with {Smithing.Enchants[choice]}",
+                Method.Cleanse => $"Remove {item!.Enchant}",
+                _ => "The base and affix are random."
+            };
+            Confirm(r.Name,$"{details}\n{r.Cost}\n\n{effect}",()=>
+            {
+                if (!pack.Craft(index,item,r,target,choice)) { Change(false); return; }
+                _message="Crafted   •   "+r.Name;
+                Save();
+                Render();
+            });
+        },issue==null);
     }
 
     private void Items(Loadout pack)
@@ -480,10 +513,11 @@ public partial class GameShell
             }
             else if (chosen is { Starter:false })
             {
-                Text(656,166,InventoryView.Describe(chosen),16,LootView.Tint(chosen).ToHtml(false));
+                Button(656,174,540,chosen.Name+"   •   Hover to inspect",()=>{},item:chosen);
+                Text(656,245,chosen.Locked || chosen.Favorite ? "Unlock or clear favorite before selling." : chosen.Definition.Description,15);
                 string sale = $"Sell {chosen.Name} for {Commerce.Offer(chosen)} gold";
                 Button(656,510,520,sale,()=>Confirm(sale,InventoryView.Describe(chosen),
-                    ()=>SellOne(pack,_selected,chosen)));
+                    ()=>SellOne(pack,_selected,chosen)),!chosen.Locked && !chosen.Favorite);
             }
             else Text(656,177,"Choose a non-starter item in your pack.");
             return;
@@ -501,7 +535,7 @@ public partial class GameShell
             $"\nCost    {recipe.Gold} gold   {recipe.Iron} iron",()=>Change(pack.UpgradeItem(_selected,chosen))),
             !chosen.Locked && chosen.Upgrade < recipe.Limit && pack.Gold >= recipe.Gold && pack.Iron >= recipe.Iron);
         string salvage = $"Salvage permanently    /    +{ItemCatalog.Qualities[(int)chosen.Quality].Salvage} iron"+(chosen.Quality>=Quality.Rare ? "   +1 dust" : "");
-        Button(658,573,520,salvage,()=>Confirm(salvage,description,()=>Change(pack.Salvage(_selected,chosen),"Salvaged")));
+        Button(658,573,520,salvage,()=>Confirm(salvage,description,()=>Change(pack.Salvage(_selected,chosen),"Salvaged")),!chosen.Locked && !chosen.Favorite);
     }
 
     private void Grid(Loadout bag, bool stash, int x, int page)
@@ -537,7 +571,7 @@ public partial class GameShell
                         Change(bag.Transfer(index,destination,destination.Free),stash ? "Withdrawn" : "Stashed");
                     }
                     else if (_page==Service.Merchant) SellOne(bag,index,item);
-                    else if (_page==Service.Forge)
+                    else if (_page==Service.Forge && !item.Locked && !item.Favorite)
                         Confirm($"Recycle {item.Name} for {ItemCatalog.Qualities[(int)item.Quality].Salvage} iron?",
                             InventoryView.Describe(item),()=>Change(bag.Salvage(index,item),"Salvaged"));
                 };

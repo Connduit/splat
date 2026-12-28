@@ -1,0 +1,35 @@
+# Loot, extraction and filters
+
+Use the stash's Loot filters button to cycle profiles, create a custom profile
+or edit the current one. Changes save per character. Start with Show all,
+Hide common, Rare and above or Caster. Twelve profiles fit per character.
+Conditions combine with AND. Select a minimum rarity and level, category,
+base ID, classification, open socket and an affix at or above a particular
+tier. T4 by itself allows unrolled items. Select highlight mode for gold
+matches, or hide nonmatches. Optional sounds play when a matching item is
+placed. The pack's ground threshold is an additional run filter. Hold Alt
+to reveal and pick up hidden items. Hiding leaves the drop in the world.
+
+Normal rank and difficulty tables still roll equipment and currencies.
+When the table permits all equipment, one third of elite rolls target
+accessories and one third of guardian rolls target weapons. Other sources
+remain open. Named gear can appear on eligible Uncommon or higher bases
+from level 3. Rare and better drops have a 25% socket chance.
+
+## Ownership
+
+Begin copies permanent gear and its IDs into a disposable run. No selling,
+smithing or stash deposit is available there. Death and abandonment keep
+secure rewards. Success also commits extracted equipment and balances.
+The original pack survives temporary swaps. Settlement checks the run ID
+and item IDs and uses stash and pending overflow if the pack fills.
+
+Auto-recycling is off by default. Enabling it explicitly marks fresh
+extracted Common and Uncommon items outside the selected filter only if
+they fit the permanent pack. No secured reward, named gear, starter,
+favorite, lock, temper, socket or enchantment is eligible. Equipping,
+selling and transferring cancel eligibility. At the next smith visit,
+the current filter and protections are checked again, and the queue is
+consumed once. No item is salvaged in the dungeon. Manual bulk recycling
+and selling skip starters, locked and favorite gear, but can consume
+high rarities on confirmation.

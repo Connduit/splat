@@ -230,7 +230,7 @@ extracted and protected rewards, applies XP and records the ID together.
 ProfileStore saves this single snapshot. Death and explicit abandonment
 retain secured equipment. An interrupted run never commits or resumes.
 
-ProfileData v7 stores plain JSON records with GUIDs, stable item, stat,
+ProfileData v8 stores plain JSON records with GUIDs, stable item, stat,
 skill and passive identifiers, rolled ranges, values and temper ranks.
 ItemData adapts the previous main branch's SavedGear capture and restore
 pattern. The old game's files have a different schema. Migration from v1
@@ -422,3 +422,19 @@ Boss symbols read live attack warnings. Animation never controls a damage tick.
 Sound owns generated buffers and a limited voice pool. Scene changes choose a
 score and gameplay events select cues. Only preferences persist. Presentation
 randomness is isolated from seeded gameplay. See [performance notes](docs/V03.md).
+
+## v0.4 items and skills
+
+ItemCatalog and Inscription describe equipment. The instance stores a
+reference to its inscription, rune stat IDs, sockets, one enchantment and
+protection flags. ItemData captures those alongside explicit rolls. A
+smithing transaction validates a candidate through the same restore path
+before replacing the object in its pack slot. Dust lives in PackData.
+The instance GUID survives the replacement. Existing projectiles keep their
+payload snapshots. GearBonuses resolves sets and runes on equipment changes.
+
+Hero stores filter profiles and supports. EnemyArena supplies reveal input
+to WorldLoot. Profile.Commit marks eligible extracted rewards only after
+settlement. RecycleRewards checks current protections at the blacksmith.
+SkillSystem.Resolve applies attached effects through existing modifiers.
+ResourcePlan selects a single cost conversion. See [v0.4](docs/V04.md).

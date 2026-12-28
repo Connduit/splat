@@ -10,6 +10,10 @@ public sealed partial class SkillSystem
     private float _chainTime, _rushTime, _riposteTime;
     private int PowerOf(Power type) => _powers[(int)type] + (type switch
     {
+        Power.Pickup => _player.Gear[GearStat.FindRadius],
+        Power.Penetration => _player.Gear[GearStat.ArmorPiercing],
+        Power.Leech => _player.Gear[GearStat.OnHitHeal],
+        Power.Finisher => _player.Gear[GearStat.StackDamage],
         Power.Block => _player.Gear[GearStat.BlockChance],
         Power.Evade => _player.Gear[GearStat.Evasion],
         Power.StrikeGain => _player.Gear[GearStat.HitRestore],

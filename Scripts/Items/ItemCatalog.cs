@@ -19,7 +19,7 @@ public enum GearStat
 {
     Health, Speed, PhysicalDamage, ElementalDamage, AttackSpeed, CritChance, CritMultiplier,
     Armor, Resistance, Strength, Dexterity, Intelligence, Vitality, Wisdom, Willpower,
-    Mana, ManaRegen, Cooldown, Area, WeaponDamage, AreaDamage, Duration, StatusDuration, SummonDamage, ProjectileDamage, MeleeDamage, Efficiency, BlockChance, Evasion, KillHealFlat, KillRestore, HitRestore, MagicAccess, FuryAccess, Chains, Shots, Pierce, Blades
+    Mana, ManaRegen, Cooldown, Area, WeaponDamage, AreaDamage, Duration, StatusDuration, SummonDamage, ProjectileDamage, MeleeDamage, Efficiency, FindRadius, ArmorPiercing, OnHitHeal, StackDamage, ShadowDamage, HolyDamage, ArcaneDamage, AilmentDamage, BarrierBonus, BlockChance, Evasion, KillHealFlat, KillRestore, HitRestore, MagicAccess, FuryAccess, Chains, Shots, Pierce, Blades
 }
 [Flags]
 public enum AffixKind { Prefix = 1, Suffix = 2 }
@@ -31,13 +31,22 @@ public readonly record struct Bonus(GearStat Stat, int Value)
     {
         bool percent = Stat is GearStat.Speed or GearStat.PhysicalDamage or GearStat.ElementalDamage
             or GearStat.AttackSpeed or GearStat.CritChance or GearStat.CritMultiplier
-            or GearStat.Resistance or GearStat.Cooldown or GearStat.Area or GearStat.AreaDamage or GearStat.Duration or GearStat.StatusDuration or GearStat.SummonDamage or GearStat.ProjectileDamage or GearStat.MeleeDamage;
+            or GearStat.Resistance or GearStat.Cooldown or GearStat.Area or GearStat.AreaDamage or GearStat.Duration or GearStat.StatusDuration or GearStat.SummonDamage or GearStat.ProjectileDamage or GearStat.MeleeDamage
+            or GearStat.ArmorPiercing or GearStat.StackDamage or GearStat.AilmentDamage or GearStat.ShadowDamage
+            or GearStat.ArcaneDamage or GearStat.HolyDamage or GearStat.BlockChance or GearStat.Evasion;
         string label = Stat switch
         {
             GearStat.MagicAccess => "Mana pool access", GearStat.FuryAccess => "Rage pool + projectile Mana → 90% Rage",
-            GearStat.BlockChance => "% block chance", GearStat.Evasion => "% evade chance",
+            GearStat.BlockChance => "block chance", GearStat.Evasion => "evade chance",
             GearStat.HitRestore => "resource per weapon contact", GearStat.KillRestore => "resource per kill (0.2s gate)",
             GearStat.KillHealFlat => "life per kill", GearStat.Efficiency => "cost reduction",
+            GearStat.FindRadius => "pickup radius", GearStat.ArmorPiercing => "resistance penetration",
+            GearStat.StackDamage => "damage per spent secondary stack", GearStat.AilmentDamage => "status damage",
+            GearStat.OnHitHeal => "life per weapon contact", GearStat.BarrierBonus => "shield skill barrier",
+            GearStat.Duration => "skill duration", GearStat.StatusDuration => "status duration",
+            GearStat.ProjectileDamage => "projectile damage", GearStat.SummonDamage => "summon damage",
+            GearStat.MeleeDamage => "melee damage", GearStat.ShadowDamage => "shadow damage",
+            GearStat.ArcaneDamage => "arcane damage", GearStat.HolyDamage => "holy damage",
             GearStat.Mana => "capacity", GearStat.ManaRegen => "recovery/s",
             GearStat.AttackSpeed => "attack speed", GearStat.PhysicalDamage => "physical damage",
             GearStat.ElementalDamage => "elemental damage", GearStat.CritChance => "crit chance",
@@ -97,7 +106,7 @@ public sealed class Item
     {
         if (Starter) yield break;
         if (Mark is { Set:null } mark) yield return mark.Effect;
-        if (Kind=="Curse") yield return new(GearStat.Resistance,-25);
+        if (Kind=="Curse") yield return new(GearStat.Speed,-15);
         foreach (var bonus in Smithing.Runes)
             if (Array.IndexOf(Runes,bonus.Stat)>=0) yield return bonus;
         foreach (var bonus in Smithing.Enchants)
@@ -218,6 +227,18 @@ public static class ItemCatalog
     private const ItemCategory Offensive = ItemCategory.Weapon | ItemCategory.Accessory | ItemCategory.Offhand;
     public static readonly IReadOnlyList<Affix> Affixes = Array.AsReadOnly(new Affix[]
     {
+        new("Umbral", GearStat.ShadowDamage, AffixKind.Prefix, 6, 12, 6, Offensive, Group:"power"),
+        new("Radiant", GearStat.HolyDamage, AffixKind.Prefix, 6, 12, 6, Offensive, Group:"power"),
+        new("Astral", GearStat.ArcaneDamage, AffixKind.Prefix, 6, 12, 6, Offensive, Group:"power"),
+        new("Festering", GearStat.AilmentDamage, AffixKind.Prefix, 5, 10, 6, Offensive),
+        new("of Breach", GearStat.ArmorPiercing, AffixKind.Suffix, 1, 3, 4, Offensive, 4),
+        new("of Shelter", GearStat.BarrierBonus, AffixKind.Suffix, 4, 9, 5, ItemCategory.Shield | ItemCategory.Armor),
+        new("of Deflection", GearStat.BlockChance, AffixKind.Suffix, 1, 3, 5, ItemCategory.Shield),
+        new("of Veils", GearStat.Evasion, AffixKind.Suffix, 1, 2, 4, ItemCategory.Armor),
+        new("of Thirst", GearStat.OnHitHeal, AffixKind.Suffix, 1, 1, 3, ItemCategory.Weapon, 4),
+        new("of Gathering", GearStat.FindRadius, AffixKind.Suffix, 5, 10, 6, ItemCategory.Accessory),
+        new("of Release", GearStat.StackDamage, AffixKind.Suffix, 1, 2, 4, ItemCategory.Accessory, 5),
+        new("of Renewal", GearStat.HitRestore, AffixKind.Suffix, 1, 1, 4, ItemCategory.Offhand | ItemCategory.Weapon, 3),
         new("Seismic", GearStat.AreaDamage, AffixKind.Prefix, 3, 7, 8, Offensive),
         new("Lasting", GearStat.Duration, AffixKind.Prefix, 3, 6),
         new("of Malice", GearStat.StatusDuration, AffixKind.Suffix, 4, 9),

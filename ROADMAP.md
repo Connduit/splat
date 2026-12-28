@@ -415,3 +415,21 @@ The title menu uses the last save location and omits profile selection and backu
 | 10.9 Performance | Measured, target open | Profile the 1,000 enemy scene on a physical GPU |
 
 See the [validation report and screenshots](docs/V03.md) before release.
+
+## v0.4 itemization candidate
+
+| Milestone | Implemented | Further work |
+| --- | --- | --- |
+| 11.1 Bases | 34 definitions, new attack profiles and quivers | Distinct held art for shared families |
+| 11.2 Affixes | 37 stat rolls, category and family rules | Expand skill-specific rolls after balance review |
+| 11.3 Rarity | Six budgets and weighted T4–T1 rolls | Sample endgame distribution |
+| 11.4 Uniques | 12 including Spellbreaker's Oath | More conditional effects |
+| 11.5 Sets | Four sets of three, two thresholds | Compare mixed outfits with full sets |
+| 11.6 Relics | Three accessory relics and three curses | More varied drawbacks |
+| 11.7 Sockets | Six crafted runes and three enchantments | Evaluate material costs |
+| 11.8 Crafting | 13 recipes plus tempering and salvage | Long-session economy review |
+| 11.9 Loot | Targeted tables, saved filters and smith recycling | Further filter usability testing |
+| 11.10 Supports | 20 rules, one per skill | Full combination playtesting |
+| 11.11 Economy | Gold, iron and dust | Long-run pacing across all paths |
+
+[Report, screenshots and validation limits](docs/V04.md)

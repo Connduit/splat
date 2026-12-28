@@ -136,7 +136,7 @@ public sealed partial class SkillSystem
     }
 
     private StatusPayload Status(StatusDefinition status, SkillModifiers modifiers) =>
-        new(status, Payload(status.Type, status.Power, modifiers), status.Duration * (1 + modifiers.Duration + modifiers.StatusDuration));
+        new(status, Payload(status.Type, status.Power, modifiers with { Damage=modifiers.Damage+_player.Gear.Percent(GearStat.AilmentDamage) }), status.Duration * (1 + modifiers.Duration + modifiers.StatusDuration));
 
     private bool Nearest(Vector2 center, float range, out Enemy best)
     {
@@ -184,6 +184,7 @@ public sealed partial class SkillSystem
             StatusDuration = mod.StatusDuration + bonus.StatusDuration
         };
         var stats = _player.Gear;
+        if (effect.Kind==EffectKind.Shield) effect=effect with { Power=effect.Power+stats[GearStat.BarrierBonus] };
         bool projectile = effect.Kind == EffectKind.Projectile;
         mod = mod with
         {

@@ -19,6 +19,7 @@ public partial class ProfileTest : Node
             TalentChecks();
             BranchChecks();
             Classes();
+            Smith();
             GD.Print("PASS profile, progression, loadouts, economy, settlement, recovery");
             GetTree().Quit();
         }
@@ -27,6 +28,126 @@ public partial class ProfileTest : Node
             GD.PushError(e.ToString());
             GetTree().Quit(1);
         }
+    }
+
+    private static void Smith()
+    {
+        var store=new ProfileStore(Path.Combine(Path.GetTempPath(), $"smith-{Guid.NewGuid()}"));
+        var legacy=new Profile("Seventh",calling:Calling.All[0]);
+        var oldStore=new ProfileStore(Path.Combine(Path.GetTempPath(),$"old-{Guid.NewGuid()}"));
+        Check(oldStore.Save(legacy,true),"prepare previous format");
+        var json=System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(oldStore.Path))!;
+        json["Version"]=7;
+        var character=json["Characters"]![0]!.AsObject();
+        foreach (var key in new[]{"Filters","FilterIndex","Supports"}) character.Remove(key);
+        var oldPack=json["Pack"]!;
+        oldPack.AsObject().Remove("Dust");
+        var oldWeapon=oldPack["Worn"]!["Main"]!.AsObject();
+        foreach (var key in new[]{"Mark","Sockets","Runes","Enchant","Favorite","Locked","PendingRecycle"}) oldWeapon.Remove(key);
+        var bytes=json.ToJsonString();
+        File.WriteAllText(oldStore.Path,bytes);
+        var migrated=oldStore.Read()!;
+        Check(migrated.Pack.Worn(GearSlot.Main)!.Id==legacy.Pack.Worn(GearSlot.Main)!.Id &&
+            !migrated.Hero.Filter.Recycle && oldStore.Save(migrated) &&
+            File.ReadAllText(oldStore.Path+$".v7-{legacy.Id}.bak")==bytes,"v7 identity and backup");
+        var account=new Profile("Smith",calling:Calling.All[0]);
+        var pack=account.Pack;
+        var gen=new ItemGenerator(34);
+        pack.Collect(2000,500);
+        for (int n=0;n<5;n++)
+        {
+            var dust=gen.Generate(1,quality:Quality.Rare)!;
+            Check(pack.Add(dust) && pack.Salvage(0,dust),"rare salvage");
+        }
+        var item=gen.Generate(1,quality:Quality.Rare)!;
+        Check(pack.Add(item),"forge input");
+        void Craft(Method method,int choice=0)
+        {
+            var old=pack.At(0)!;
+            var recipe=Smithing.Recipes.Single(r=>r.Action==method);
+            int gold=pack.Gold,iron=pack.Iron,dust=pack.Dust;
+            Check(pack.Craft(0,old,recipe,0,choice),method.ToString());
+            Check(pack.At(0)!.Id==item.Id && !pack.Craft(0,old,recipe,0,choice) &&
+                pack.Gold==gold-recipe.Gold && pack.Iron==iron-recipe.Iron && pack.Dust==dust-recipe.Dust,
+                "stable identity and no replay");
+        }
+        Craft(Method.Roll);
+        var kept=pack.At(0)!.Rolls[0];
+        Craft(Method.Preserve);
+        Check(pack.At(0)!.Rolls[0]==kept,"locked roll");
+        Craft(Method.Reforge);
+        Craft(Method.Replace,1);
+        Craft(Method.Remove);
+        Craft(Method.Add);
+        Craft(Method.Drill);
+        Craft(Method.Inlay);
+        Craft(Method.Extract);
+        Craft(Method.Inlay,1);
+        Craft(Method.Enchant);
+        Craft(Method.Cleanse);
+        Craft(Method.Enchant,2);
+        var before=pack.At(0)!;
+        before.Locked=true;
+        Check(!pack.Sell(0,before) && !pack.Salvage(0,before) && !pack.UpgradeItem(0,before),"locked");
+        var rare=Enumerable.Range(0,100).Select(_=>gen.Generate(15,quality:Quality.Rare)!).First(i=>i.Rolls[0].Tier==4);
+        Check(pack.Add(rare) && pack.Craft(1,rare,Smithing.Recipes.Single(r=>r.Action==Method.Raise),0,0)
+            && pack.At(1)!.Rolls[0].Tier==3,"tier improvement");
+        Check(pack.Craft(-1,null,Smithing.Recipes.Single(r=>r.Action==Method.Create),0,0),"create");
+        var hero=account.Hero;
+        Check(hero.Attach("cleave",Support.FocusedImpact) && !hero.Attach("cleave",Support.Multishot),"support eligibility");
+        hero.FilterIndex=2;
+        hero.Filter.Recycle=true;
+        Check(store.Save(account,true),store.Error);
+        account=store.Read()!;
+        pack=account.Pack;
+        Check(pack.At(0) is { Locked:true, Enchant:GearStat.KillHealFlat } saved &&
+            saved.Runes.SequenceEqual(before.Runes) && saved.Id==before.Id && pack.Dust==0 &&
+            account.Hero.Attached("cleave")==Support.FocusedImpact && account.Hero.Filter.Recycle,"craft save");
+        var id=Guid.NewGuid();
+        var run=account.Begin(id);
+        var vault=new SessionVault();
+        vault.Begin(run,1);
+        var drop=gen.Generate(1,quality:Quality.Common)!;
+        var safe=gen.Generate(1,quality:Quality.Common)!;
+        int slot=run.Free;
+        Check(run.Add(safe) && run.Protect(slot) && run.Add(drop) && !run.Craft(slot,drop,Smithing.Recipes[7],0,0),"extraction boundary");
+        var result=vault.Finish(id,run,ExitReason.Extracted)!;
+        Check(account.Commit(result,0,false)>=0 && account.Commit(result,0,false)<0,"single commit");
+        Check(pack.RecycleRewards(account.Hero.Filter)==1 && pack.RecycleRewards(account.Hero.Filter)==0 &&
+            pack.Items().Any(i=>i.Id==safe.Id) && !pack.Items().Any(i=>i.Id==drop.Id),"smith excludes protected reward");
+        var world=new WorldLoot(7) { Filter=account.Hero.Filter };
+        world.Place(gen.Generate(1,quality:Quality.Common)!,Vector2.Zero);
+        Check(world.Nearest(Vector2.Zero)<0 && world.Drops.Length==1,"hidden retained");
+        world.Reveal=true;
+        Check(world.Nearest(Vector2.Zero)==0,"temporary reveal");
+        Item Named(Inscription mark)
+        {
+            var original=ItemGenerator.Fixed(ItemCatalog.Items.Single(d=>d.Id==mark.BaseId));
+            return (ItemData.Capture(original) with { Mark=mark.Id }).Restore(new());
+        }
+        foreach (var mark in Inscription.All)
+        {
+            var named=Named(mark);
+            Check(ItemData.Capture(named).Restore(new()).Mark==mark,"mark roundtrip");
+            if (mark.Set is {} set)
+            {
+                var pieces=Inscription.All.Where(m=>m.Set==set).Select(Named).ToArray();
+                var pair=new GearBonuses(pieces.Take(2));
+                var duplicate=new GearBonuses([pieces[0],Named(pieces[0].Mark!)]);
+                Check(pair[set.Pair.Stat]>=set.Pair.Value && new GearBonuses(pieces)[set.Trio.Stat]>=set.Trio.Value &&
+                    duplicate[set.Trio.Stat]==0,"distinct set thresholds");
+            }
+        }
+        var hands=new Loadout(5,false) { Level=20 };
+        Item Fixed(string name)=>ItemGenerator.Fixed(ItemCatalog.Items.Single(i=>i.Id==name));
+        Check(hands.Add(Fixed("crossbow")) && hands.Equip(0,GearSlot.Main) && hands.Add(Fixed("quiver")) &&
+            hands.Equip(0,GearSlot.Off) && hands.Add(Fixed("greatsword")) && hands.Equip(0,GearSlot.Main) &&
+            hands.Worn(GearSlot.Off)==null && !hands.Equip(1,GearSlot.Off),"compatible quiver and automatic stow");
+        var curse=Named(Inscription.All.Single(i=>i.Id=="hollow"));
+        Check(hands.Add(curse) && hands.Equip(2,GearSlot.Helmet) && hands.Bonuses()[GearStat.Speed]==-15 &&
+            hands.Unequip(GearSlot.Helmet) && hands.Bonuses()[GearStat.Speed]==0,"curse removal");
+        GD.Print("PASS v7 archive, quiver compatibility and curse removal");
+        GD.Print("PASS smithing, locks, inscriptions, saved supports, extraction and auto-recycling");
     }
 
     private static void Classes()

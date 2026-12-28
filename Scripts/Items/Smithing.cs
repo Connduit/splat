@@ -17,7 +17,7 @@ public static class Smithing
         new(Method.Reforge,"Replace all affixes randomly",15,4),
         new(Method.Preserve,"Reforge others • keep selected",24,5,1),
         new(Method.Raise,"Improve tier • random new value",30,6,2),
-        new(Method.Drill,"Open socket",15,4), new(Method.Inlay,"Forge and insert rune",10,3),
+        new(Method.Drill,"Open socket",15,3), new(Method.Inlay,"Forge and insert rune",10,3),
         new(Method.Extract,"Destroy last rune",4,1),
         new(Method.Enchant,"Apply or replace enchantment",20,4,1),
         new(Method.Cleanse,"Erase enchantment",5,1),
@@ -31,12 +31,26 @@ public static class Smithing
         new(GearStat.Efficiency,1), new(GearStat.StatusDuration,20), new(GearStat.KillHealFlat,2)
     ];
     public static int Limit(ItemDefinition d) => d.Category==ItemCategory.Accessory ? 1 : 2;
+    // Tier numbers are stable in saves. Category restrictions come from the affix.
+    private static readonly (int Level,int Scale,int Weight)[] Tiers =
+        [(13,4,10),(9,3,20),(5,2,30),(1,1,40)];
+
     public static int Best(int level, Quality quality) =>
-        Math.Max(ItemCatalog.Qualities[(int)quality].BestTier,Math.Clamp(4-(level-1)/4,1,4));
+        Math.Max(ItemCatalog.Qualities[(int)quality].BestTier,Array.FindIndex(Tiers,t=>level>=t.Level)+1);
+
+    public static int PickTier(int best,Random random)
+    {
+        int total=0;
+        for (int i=best-1;i<Tiers.Length;i++) total+=Tiers[i].Weight;
+        int roll=random.Next(total);
+        for (int i=best-1;i<Tiers.Length;i++)
+            if ((roll-=Tiers[i].Weight)<0) return i+1;
+        throw new InvalidOperationException("Empty tier pool");
+    }
 
     public static GearRoll Roll(Affix a,int tier,Random random)
     {
-        int min=a.Min*(5-tier), max=a.Max*(5-tier);
+        int min=a.Min*Tiers[tier-1].Scale, max=a.Max*Tiers[tier-1].Scale;
         return new(a,tier,min,max,random.Next(min,max+1));
     }
 
@@ -81,7 +95,7 @@ public static class Smithing
                         !rolls.Any(r=>r.Definition.Family==a.Family)).ToArray();
                     if (pool.Length==0) return "No eligible affix in this group.";
                     var a=pool[random?.Next(pool.Length) ?? 0];
-                    rolls.Add(random==null ? new(a,4,0,0,0) : Roll(a,random.Next(best,5),random));
+                    rolls.Add(random==null ? new(a,4,0,0,0) : Roll(a,PickTier(best,random),random));
                 }
                 break;
             case Method.Remove: rolls.RemoveAt(target); break;

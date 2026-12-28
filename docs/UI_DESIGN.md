@@ -82,3 +82,13 @@ stats and muted tags. Keep costs and readiness explicit on the HUD. Pair coral
 warnings with the actual reason. Equipment comparisons preserve rarity borders,
 protected status, signed changes and requirements. Wrap long library lines.
 Interface scale applies to the battle HUD and framed gameplay panels.
+
+## v0.4 equipment and supports
+
+Search in Haven's pack dims nonmatches. Select a pack item to lock or
+favorite it. Both protect from selling and recycling. Lock also excludes
+crafting. Hold Shift before hovering for tier ranges. The forge cycles
+recipes and shows target, cost and restrictions before confirmation.
+The stash opens a separate filter editor. Skills keeps compatible supports
+in its right-hand panel. The active support and current candidate are
+separate. The stats panel has scrollable breakdowns for large loadouts.

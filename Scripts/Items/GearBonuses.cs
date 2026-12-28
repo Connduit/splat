@@ -43,7 +43,10 @@ public sealed class GearBonuses
     public float DamageBonus(DamageType type) => type switch
     {
         DamageType.Physical => Percent(PhysicalDamage),
-        DamageType.Fire or DamageType.Cold or DamageType.Lightning or DamageType.Holy or DamageType.Shadow or DamageType.Arcane => Percent(ElementalDamage),
+        DamageType.Holy => Percent(ElementalDamage)+Percent(HolyDamage),
+        DamageType.Shadow => Percent(ElementalDamage)+Percent(ShadowDamage),
+        DamageType.Arcane => Percent(ElementalDamage)+Percent(ArcaneDamage),
+        DamageType.Fire or DamageType.Cold or DamageType.Lightning => Percent(ElementalDamage),
         _ => 0
     };
 

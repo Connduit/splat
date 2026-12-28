@@ -86,6 +86,11 @@ public partial class ItemSlot : Button
             void Line(string value,Color tint,int size)
             {
                 var label = new Label { Text = value, Modulate = tint };
+                if (ThemeDB.FallbackFont.GetStringSize(value,fontSize:size).X>340)
+                {
+                    label.CustomMinimumSize=new(340,0);
+                    label.AutowrapMode=TextServer.AutowrapMode.WordSmart;
+                }
                 label.AddThemeFontSizeOverride("font_size",size);
                 lines.AddChild(label);
             }

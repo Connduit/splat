@@ -119,3 +119,9 @@ One status entry per target and kind refreshes remaining time without resetting 
 The last 48 kills leave eight-second corpse positions. Burst consumes one. Rain uses three delayed area hits, not independent arrow physics. Ember Trap arms after 0.45 seconds and waits up to 7 seconds for proximity. Battle Cry grants 30% direct damage for 5 seconds. Divine Shield grants 85 temporary barrier for 5 seconds. Flurry strikes every 0.12 seconds for 0.36 seconds.
 
 Summons use stable negative IDs, owner damage snapshots and a shared 12-unit limit with six per skill at most. The wolf, orb and three skeletons persist until unequipped, cleared or killed with their owner. Echo lasts four seconds and three souls last five. Empty slots refill on eligible casts. At capacity the cast is skipped. Summons steer directly, reacquire through the enemy grid and regroup if separated. They cannot tank or navigate complex obstacles independently. The existing specialization hawk and bound souls remain separate. Pixel sigils stand in for animated summon sprites. Balance and long-run resource pacing remain provisional.
+
+## v0.4
+
+Each learned skill accepts one [compatible support](SKILL_SUPPORTS.md).
+Combat, HUD and Haven use the same resolution path for active modifiers
+and payments. Skill definitions retain their base costs and tags.

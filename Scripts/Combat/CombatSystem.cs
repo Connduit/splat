@@ -52,6 +52,8 @@ public sealed partial class CombatSystem(EnemySimulation enemies, CryptBounds bo
             _cooldown = Period = 1 / rate;
             Attacked?.Invoke();
             var payload = player.Attack(weapon.Type, Random.Shared.Next(weapon.MinDamage, weapon.MaxDamage + 1));
+            var stat=weapon.Behavior==AttackBehavior.Arc ? GearStat.MeleeDamage : GearStat.ProjectileDamage;
+            payload=payload with { Amount=payload.Amount with { Added=payload.Amount.Added+player.Gear.Percent(stat) } };
             if (Specialist != null) payload = Specialist.Attack(command.Origin, payload);
             var aim = command.Aim.Normalized();
             if (weapon.Behavior == AttackBehavior.Arc)
@@ -63,7 +65,7 @@ public sealed partial class CombatSystem(EnemySimulation enemies, CryptBounds bo
             }
             else
                 Launch(command.Origin, aim, new(weapon.Type, weapon.Range*(Specialist?.WeaponReach ?? 1), weapon.Speed*(Specialist?.Flight ?? 1),
-                    weapon.Lifetime*(Specialist?.WeaponReach ?? 1), weapon.Blast, weapon.MaxHits + (Specialist?.Pierce ?? 0)), payload);
+                    weapon.Lifetime*(Specialist?.WeaponReach ?? 1), weapon.Blast, weapon.MaxHits + (Specialist?.Pierce ?? 0) + (weapon.Blast==0 ? Math.Min(2,player.Gear[GearStat.Pierce]) : 0)), payload);
         }
 
         for (int i = _shots.Count - 1; i >= 0; i--)

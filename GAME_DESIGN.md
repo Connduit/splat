@@ -96,15 +96,15 @@ upgrades affect stats, pickup range, skills and all equipped weapon types.
 Glass cannon requires Might and excludes Bastion, which requires Stone skin.
 The curve, encounter schedule, cap and values are provisional.
 
-## Equipment prototype
+## Equipment
 
-A new character starts with an equipped sword and a bow and staff in the pack.
-These protected weapons preserve the original combat values. Looted swords
+A new character starts with one protected class weapon. Older profiles can retain
+their original three weapons. Looted swords
 and daggers fit either hand. A second blade contributes 40% of its rolled
 weapon damage, rounded down at each end, to the main attack and contributes
 its full modifiers. The main weapon determines speed and behavior. A shield
 needs a one-handed weapon and a Sword Knot needs a sword. A bow or staff
-uses both hands. Incompatible offhands move to a free slot when switching.
+uses both hands, with a quiver exception for bow profiles. Incompatible offhands move to a free slot when switching.
 With no space, the entire switch fails. Remove the offhand before going unarmed.
 
 All ten slots contribute to a single character. Increasing maximum HP or resource capacity
@@ -129,8 +129,7 @@ the attempt and lethal damage takes priority. Combat continues during exit.
 
 Previously owned gear survives every outcome. Fresh equipment remains at
 risk even when worn. The secure slot accepts one fresh equipment item from
-the pack. Secured items grant no bonuses. Gold, iron and salvage proceeds
-are at risk until extraction. Owned and secured items cannot be salvaged.
+the pack. Secured items grant no bonuses. Gold and iron are at risk until extraction. Salvage is available only at the Haven blacksmith.
 Death or abandonment loses unprotected finds and stacks. Extraction and
 completion keep all carried finds. Run levels, upgrades and skills reset.
 Development sandbox runs are isolated from profiles.
@@ -178,7 +177,7 @@ value. Sale value is one third of list price rounded down plus three per
 rarity above Common and two per temper rank. The forge increases an item's
 rolled base by two per rank for 15 gold and three iron, up to three times.
 Affixes and item identity survive tempering. The pack and stash default
-to 20 slots each. Gold and iron use shared balances. Starter weapons
+to 20 slots each. Gold, iron and dust belong to the character. Starter weapons
 cannot be sold, stored, tempered or salvaged.
 
 ## Threats and counterplay
@@ -222,3 +221,12 @@ Friendly powers use damage-family colors while enemy windups keep geometric
 boundaries. Worn gear changes the field silhouette. Hover reveals costs, effects
 and restrictions. No new combat action, progression rule or save revision is
 required. See [art direction](docs/ART_DIRECTION.md).
+
+## v0.4 itemization
+
+Keep build choice independent of rarity. Set thresholds, special gear and
+one support per skill can change a build across class lines. The current
+secondary mechanics remain Rogue Combo Points, Archmage Arcane Charges
+and talent-enabled Faith. No removed action or resource returns with gear.
+See [equipment](docs/ITEMIZATION.md), [smithing](docs/CRAFTING.md) and
+[ownership](docs/LOOT_SYSTEM.md) for the working rules and provisional costs.

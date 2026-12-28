@@ -118,8 +118,14 @@ public partial class SurvivalMode : Node
         Run.BaseXp = Math.Max(1, InitialXp);
         Run.Growth = Math.Max(1, XpGrowth);
         Run.Acceleration = Math.Max(0, XpAcceleration);
-        Run.Drops.Radius = Math.Max(0, PickupRadius)+Skills.PickupBonus;
-        _arena.Loot.Radius += Skills.PickupBonus;
+        float baseRadius=_arena.Loot.Radius;
+        void UpdatePickup(GearBonuses gear)
+        {
+            Run.Drops.Radius = Math.Max(0, PickupRadius)+Skills.PickupBonus;
+            _arena.Loot.Radius = baseRadius+Skills.PickupBonus;
+        }
+        UpdatePickup(player.Body.Gear);
+        player.Gear.Changed+=UpdatePickup;
         Run.Drops.Attraction = Math.Max(0, AttractionRadius);
         if (start) Run.Start();
         _inspect.GetParent<Control>().Hide();

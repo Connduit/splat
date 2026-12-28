@@ -30,7 +30,8 @@ public sealed record ItemData(Guid Id, string Definition, int Level, Quality Qua
                 ?? throw new InvalidDataException($"Missing affix {r.Stat}");
             if (!families.Add(a.Family) || r.Tier is < 1 or > 4 || r.Minimum < 0 ||
                 r.Maximum > 10000 || r.Value < r.Minimum || r.Value > r.Maximum ||
-                (a.Categories & d.Category) == 0 || a.Level > Level)
+                (a.Categories & d.Category) == 0 || (a.Kind & d.Allowed)==0 || a.Level > Level ||
+                r.Tier<Smithing.Best(Level,Quality))
                 throw new InvalidDataException("Invalid roll");
             return new(a, r.Tier, r.Minimum, r.Maximum, r.Value);
         }

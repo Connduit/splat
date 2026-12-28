@@ -1,3 +1,4 @@
+using System.Linq;
 using Godot;
 using System;
 using System.Collections.Generic;
@@ -159,6 +160,20 @@ public partial class SkillTest : Node
             Run();
             Library();
             Combinations();
+            foreach (var rule in SupportRule.All)
+                Check(SkillCatalog.All.Any(rule.Fits),"eligible skill for "+rule.Id);
+            var mage=new Profile("Arcanist",calling:Calling.Find("mage"));
+            Check(mage.Hero.Attach("fireball",Support.Multishot),"attach multishot");
+            var zone=new CryptBounds(10);
+            var foes=new EnemySimulation(3,zone);
+            var caster=new Combatant(0,new(300,240,0,1,0,2));
+            var battle=new CombatSystem(foes,zone,caster);
+            var casting=new SkillSystem(foes,battle,caster,mage.Hero.CreateSlots());
+            casting.Configure(mage.Pack);
+            Check(casting.TryCast(0,Vector2.Zero,Vector2.Right) && battle.Shots.Count==3,"supported cast");
+            Check(mage.Hero.Attach("fireball",Support.FuryInfusion) &&
+                casting.PaymentFor(SkillCatalog.Fireball).Fuel=="Rage","support payment");
+            GD.Print("PASS support coverage, multishot cast and Rage conversion");
             GD.Print("PASS skill costs, slots, triggers, modifiers, targeting, fields, statuses and healing");
             GetTree().Quit();
         }

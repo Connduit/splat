@@ -29,6 +29,7 @@ public partial class InventoryView : CanvasLayer
     public override void _Input(InputEvent input)
     {
         if (input is not InputEventKey { Pressed: true, Echo: false } key) return;
+        if (_panel.Visible && GetViewport().GuiGetFocusOwner() is LineEdit && key.Keycode!=Key.Escape) return;
         bool stats = GameShell.Shortcut(key,"character");
         bool pack = GameShell.Shortcut(key,"inventory");
         var shell = Hub ?? GetTree().CurrentScene as GameShell;
@@ -37,7 +38,6 @@ public partial class InventoryView : CanvasLayer
             Toggle();
             return; // Let GameShell open the requested panel on this same input.
         }
-        if (_panel.Visible && _panel.GetViewport().GuiGetFocusOwner() is LineEdit && key.Keycode!=Key.Escape) return;
         if (!pack && !stats && !(key.Keycode == Key.Escape && _panel.Visible)) return;
         if (!_panel.Visible && Arena?.Run is { State: not RunState.Active }) return;
         if (!_panel.Visible && GetTree().Paused && shell?.LeavePanelForInventory() != true) return;
@@ -140,7 +140,7 @@ public partial class InventoryView : CanvasLayer
                     text += $"\n{set.Name}   {worn}/3\n2   {set.Pair}   •   3   {set.Trio}";
                 }
                 else text += $"\n{mark.Effect}";
-                if (item.Kind=="Curse") text += "\nCurse   −25% resistance";
+                if (item.Kind=="Curse") text += "\nCurse   −15% movement speed";
             }
             if (item.Sockets>0) text += $"\nSockets {item.Runes.Length}/{item.Sockets}   {string.Join(", ",item.Runes)}";
             foreach (var rune in Smithing.Runes.Where(r=>item.Runes.Contains(r.Stat))) text += $"\nRune   {rune}";
@@ -210,7 +210,9 @@ public partial class InventoryView : CanvasLayer
             int index = n + _page * PageSize;
             if (index >= Gear.Capacity) break;
             var item = Gear.At(index);
-            var cell = Button(751 + n % 5 * 100, 100 + n / 5 * 72, 90, item != null && Gear.InDungeon && !Gear.Owned(item) ? "!" : "", () =>
+            string badge=item==null ? "" : Gear.InDungeon && !Gear.Owned(item) ? "!" :
+                item.Locked ? "Lock" : item.Favorite ? "★" : item.Kind;
+            var cell = Button(751 + n % 5 * 100, 100 + n / 5 * 72, 90, badge, () =>
                 {
                     if (selected != null)
                     {
@@ -320,8 +322,12 @@ public partial class InventoryView : CanvasLayer
             void Breakdown(int x,string title,GearBonuses bonuses)
             {
                 Text(x,508,title,16,Colors.Wheat);
-                var rows = Enum.GetValues<GearStat>().Where(k => bonuses[k] != 0).Select(k => new Bonus(k,bonuses[k]).ToString()).Chunk(2);
-                Text(x,536,string.Join("\n",rows.Select(row=>string.Join("    ",row))),14,Colors.LightSteelBlue);
+                var rows = Enum.GetValues<GearStat>().Where(k => bonuses[k] != 0).Select(k => new Bonus(k,bonuses[k]).ToString());
+                var scroll=new ScrollContainer { Position=new(x,536), Size=new(412,152) };
+                var label=new Label { Text=string.Join("\n",rows), Modulate=Colors.LightSteelBlue };
+                label.AddThemeFontSizeOverride("font_size",14);
+                scroll.AddChild(label);
+                _panel.AddChild(scroll);
             }
             Breakdown(40,"Permanent bonuses over base",new GearBonuses([],hero));
             Breakdown(488,"Equipment before attribute scaling",new GearBonuses(Enum.GetValues<GearSlot>().Select(Gear.Worn).OfType<Item>()));

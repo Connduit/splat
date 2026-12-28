@@ -129,3 +129,11 @@ interaction remain future work. Branch names alone do not confer extra mechanics
 - Only the highest priority conversion applies. The sword beats support, followed by Fury Infusion, Quick Blood and starter conversions. Round up once. Unavailable destinations block casting.
 
 These values are provisional. The existing point budgets and path restrictions still apply.
+
+## v0.4 equipment interactions
+
+Equipment power contributions are read from current gear totals. They
+never buy nodes or meet point requirements. An affix scaling spent stacks
+requires a spend from the existing Rogue, Archmage or Faith mechanic.
+The one attached [support](SKILL_SUPPORTS.md) modifies the talent-adjusted
+cast. Rank gates, synergy requirements and the single cost conversion remain.

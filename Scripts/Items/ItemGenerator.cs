@@ -39,7 +39,7 @@ public sealed class ItemGenerator(int seed)
         while (rolls.Count < rule.Count && pool.Count > 0)
         {
             var affix = Pick(pool, a => a.Weight);
-            int tier = _random.Next(best, 5);
+            int tier = Smithing.PickTier(best,_random);
             rolls.Add(Smithing.Roll(affix,tier,_random));
             pool.RemoveAll(a => a.Family == affix.Family);
         }

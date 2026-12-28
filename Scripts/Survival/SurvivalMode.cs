@@ -16,6 +16,7 @@ public partial class SurvivalMode : Node
     public Province Region { get; set; } = Province.Crypt;
     public DungeonType Format { get; init; }
     public bool ShortSurvival { get; set; }
+    public Contract? Challenge { get; init; }
     public bool Hard { get; init; }
     private bool _abandoned;
     private bool _settled;
@@ -116,7 +117,7 @@ public partial class SurvivalMode : Node
         }
         var definition = DungeonDefinition.Create(enemies.BaseEnemy(), type) with
         {
-            Region=Region, Difficulty = Hard ? 2 : 1,
+            Contract=Challenge, Region=Region, Difficulty = Hard ? 2 : 1,
             ShortSurvival = start && type == DungeonType.Survival && ShortSurvival
         };
         definition=Factions.Bind(definition);
@@ -302,6 +303,7 @@ public partial class SurvivalMode : Node
         int xp = Game.Account.Commit(result, Run.Kills, Hard);
         if (xp < 0) { Text("Invalid result. Original save preserved.", 16); return; }
         Game.Account.World.Record(Run,_trip,result.Reason);
+        Game.Account.Hero.Journey.Record(Run,result.Reason);
         Game.Account.World.Unlock(Game.Account.Hero.Level);
         var hero = Game.Account.Hero;
         if (result.Reason is ExitReason.Completed or ExitReason.Extracted)

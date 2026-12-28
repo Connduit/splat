@@ -18,6 +18,7 @@ public sealed record DungeonDefinition(string Id, string Name, DungeonType Type,
     IReadOnlyDictionary<RoomKind, Encounter> Encounters, IReadOnlyList<Goal> Goals,
     float Difficulty, LootTable Rewards, ExitRules Exit, PressureRules Pressure)
 {
+    public Contract? Contract { get; init; }
     public Province Region { get; init; } = Province.Crypt;
     public int LandingInterval { get; init; } = 2;
     public bool ShortSurvival { get; init; }

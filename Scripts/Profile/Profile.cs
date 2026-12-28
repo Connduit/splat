@@ -92,7 +92,7 @@ public sealed record StoredPack(PackData Pack, int Gold, int Iron);
 
 public sealed class Profile
 {
-    public const int Version = 9;
+    public const int Version = 10;
     public WorldRecord World { get; private set; } = new();
     public Guid Id { get; private init; } = Guid.NewGuid();
     private Loadout? _selected;
@@ -285,7 +285,7 @@ public sealed class Profile
 
     private static void Validate(Hero h)
     {
-        if (h.Supports.Any(p=>!h.CanSupport(p.Key,p.Value)) || h.Filters.Count is <1 or >12 || (uint)h.FilterIndex>=h.Filters.Count || h.Filters.Any(f=>!f.Valid()) ||
+        if (h.Journey==null || !h.Journey.Valid() || h.Supports.Any(p=>!h.CanSupport(p.Key,p.Value)) || h.Filters.Count is <1 or >12 || (uint)h.FilterIndex>=h.Filters.Count || h.Filters.Any(f=>!f.Valid()) ||
             h.Id == Guid.Empty || h.Name.Trim().Length is < 1 or > 24 || !h.ValidPaths() ||
             h.Archetype != (h.Legacy ? "Wayfarer" : h.Class.Name) || h.Level < 1 || h.Level > Hero.Rules.Cap ||
             h.Experience < 0 || (h.Level == Hero.Rules.Cap && h.Experience != 0) || h.Experience >= Hero.Rules.Required(h.Level) ||

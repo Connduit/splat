@@ -1,0 +1,52 @@
+using Godot;
+
+public partial class EnemyArena
+{
+    private readonly Node2D _field=new() { ZIndex=3 };
+    private Vector2 _mark;
+    private float _nextPulse=7;
+    private const float WarningTime=1.6f;
+    private float Radius => Run!.Definition.Region==Province.Woods ? 96 : 76;
+
+    private void Pulse(float delta,Vector2 target)
+    {
+        if (Run==null) return;
+        if (Run.AtLanding || Expedition!=null && (Expedition.Current?.Template.Kind is not
+            (RoomKind.Combat or RoomKind.Elite or RoomKind.Final) || Expedition.Remaining==0))
+        {
+            _nextPulse=7;
+            _field.QueueRedraw();
+            return;
+        }
+        float before=_nextPulse;
+        _nextPulse-=delta;
+        if (_nextPulse>WarningTime) return;
+        if (before>WarningTime)
+        {
+            _mark=target;
+            Sound.Play(Cue.Warning);
+        }
+        _field.QueueRedraw();
+        if (_nextPulse>0) return;
+        var region=Run.Definition.Region;
+        if (target.DistanceTo(_mark)<=Radius)
+            Combat.Hazard(region.Element,region==Province.Depths ? 22 : 14,target);
+        _feedback.Ring(_mark,Radius,new Color(region.Tint));
+        _nextPulse=region==Province.Crypt ? 12 : 9;
+    }
+
+    private void DrawField()
+    {
+        if (Simulation.Siege)
+        {
+            _field.DrawCircle(default,36,new Color("171320"));
+            _field.DrawArc(default,36,0,Mathf.Tau,32,Colors.Gold,3);
+            _field.DrawTextureRect(Art.Icon(19),new(-24,-30,48,48),false);
+        }
+        if (_nextPulse>WarningTime) return;
+        var tint=new Color(Run!.Definition.Region.Tint);
+        _field.DrawCircle(_mark,Radius,new Color(tint,.2f));
+        _field.DrawArc(_mark,Radius,0,Mathf.Tau,48,Colors.OrangeRed,4);
+        _field.DrawArc(_mark,Radius*_nextPulse/WarningTime,0,Mathf.Tau,48,tint,3);
+    }
+}

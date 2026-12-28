@@ -33,6 +33,8 @@ public partial class EnemyArena : Node2D
             if (_player.Gear.Character == null && slots[i]?.Definition != SkillCatalog.Fireball && slots[i]?.Definition != SkillCatalog.Lightning)
                 slots.Equip(i, null);
         Run = new(seed, _player.Body, slots, Hollow, definition, runId);
+        _field.QueueRedraw();
+        Sound.Climate(Run.Definition.Region);
         Simulation.Siege=Run.Definition.Type==DungeonType.Siege;
         Run.ExperienceCollected += () => Sound.Play(Cue.Experience);
         Run.Leveled += () =>
@@ -47,6 +49,7 @@ public partial class EnemyArena : Node2D
         };
         Run.Upgrades.Gear = _player.Gear;
         Skills.Build = Run.Upgrades;
+        Loot.Region=Run.Definition.Region;
         Loot.Tables[EnemyRank.Common] = Run.Definition.Rewards;
         if (Run.Definition.ShortSurvival)
         {
@@ -129,6 +132,8 @@ public partial class EnemyArena : Node2D
         });
         var feedback = new CombatView { Duration = FeedbackSeconds };
         _feedback = feedback;
+        _field.Draw+=DrawField;
+        AddChild(_field);
         feedback.Bind(Combat);
         AddChild(feedback);
         YSortEnabled = true;
@@ -286,6 +291,7 @@ public partial class EnemyArena : Node2D
         {
             if (Run == null) Spawner.Update(Hollow, target, (float)delta);
             else if (Expedition == null && !Run.AtLanding) Run.Director.Step((float)delta, Simulation, Spawner, target);
+            Pulse((float)delta,target);
             Simulation.Step(target, (float)delta);
             if (Simulation.Siege)
             {

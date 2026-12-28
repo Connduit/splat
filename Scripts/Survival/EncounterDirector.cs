@@ -83,7 +83,7 @@ public sealed class EncounterDirector
         {
             var elite = common with { Name = "Knight", MaxHealth = common.MaxHealth * 5,
                 Damage = common.Damage * 2, Experience = 30, Role = Role.Heavy, AttackRange = 75, AttackRate = .5f, Rank = EnemyRank.Elite };
-            if (spawner.Spawn(elite, player, 1) > 0)
+            if (spawner.Spawn(Factions.Modify(elite,_random.Next(6)), player, 1) > 0)
             {
                 budget--;
                 _nextElite = Elapsed + phase.EliteInterval;
@@ -99,7 +99,7 @@ public sealed class EncounterDirector
             if (_random.Next(100) < phase.RunnerPercent) runners++;
         spawner.Spawn(common, player, budget - runners);
         if (runners > 0)
-            spawner.Spawn(common with { Name = "Runner", Speed = common.Speed * 1.55f,
-                Experience = 8, Rank = EnemyRank.Runner }, player, runners);
+            spawner.Spawn(Factions.Runner(common with { Name = "Runner", Speed = common.Speed * 1.55f,
+                Experience = 8, Rank = EnemyRank.Runner },common.Faction), player, runners);
     }
 }

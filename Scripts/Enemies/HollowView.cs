@@ -3,10 +3,13 @@ using Godot;
 // The arena clocks the whole pool. Only changed atlas frames cross the engine boundary.
 public partial class HollowView : Sprite2D
 {
+    private Province? _faction;
+    private string? _trait;
     private int _rankRow;
     private Pattern? _tell;
     public override void _Draw()
     {
+        if (_trait!=null) DrawString(ThemeDB.FallbackFont,new(-50,-51),_trait,HorizontalAlignment.Center,100,9,Colors.Wheat);
         if (_rankRow==9) DrawTextureRect(Art.Icon(23),new(-6,-48,12,12),false);
         if (_rankRow==10)
         {
@@ -30,8 +33,10 @@ public partial class HollowView : Sprite2D
     public void Present(in Enemy enemy, int tick, Pattern? tell)
     {
         int row = Row(enemy);
-        if (_rankRow!=row || tell!=_tell)
+        string? trait=row==9 && enemy.Type.Boss==null ? enemy.Type.Name : null;
+        if (_rankRow!=row || tell!=_tell || trait!=_trait)
         {
+            _trait=trait;
             _rankRow=row;
             _tell=tell;
             QueueRedraw();
@@ -47,10 +52,11 @@ public partial class HollowView : Sprite2D
         int next = row * 4 + pose;
         if (_frame != next) Frame = _frame = next;
         bool flash = GameShell.Flashes && enemy.Flash > 0;
-        if (_flash != flash)
+        if (_flash != flash || _faction!=enemy.Type.Faction)
         {
+            _faction=enemy.Type.Faction;
             _flash = flash;
-            Modulate = flash ? new Color(2, 2, 2) : Colors.White;
+            Modulate = flash ? new Color(2, 2, 2) : _faction==null ? Colors.White : new Color(_faction.Tint);
         }
         if (enemy.Heading.X != 0 && _left != (enemy.Heading.X < 0))
         {

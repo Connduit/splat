@@ -16,9 +16,15 @@ public partial class Sound : Node
     private readonly Random _random = new(113);
     private Score _score;
     private float _effects, _ui, _environment, _musicDb, _beat, _ember;
+    public static void Climate(Province region)
+    {
+        if (_active is {} sound)
+            sound._air.PitchScale=region==Province.Depths ? .64f : region==Province.Woods ? 1.35f : 1;
+    }
     public static void Scene(Score score)
     {
         if (_active is not {} sound || sound._score==score) return;
+        if (score==Score.Haven) Climate(Province.Crypt);
         sound._score=score;
         sound._pulse.Stream=sound._scores[(int)score];
         sound._beat=0;

@@ -38,7 +38,22 @@ public partial class Crypt : Node2D
         {
             if (pillar) Bounds.AddPillar(position);
             var block = new Masonry { Position = position, IsPillar = pillar };
+            if (pillar && Region!=Province.Crypt)
+                block.Draw+=()=>Landmark(block,new(0,-38),Region);
             AddChild(block);
+        }
+    }
+
+    internal static void Landmark(Node2D canvas,Vector2 p,Province region)
+    {
+        bool wood=region==Province.Woods;
+        canvas.DrawRect(new(p+new Vector2(-5,-16),new Vector2(10,34)),new Color("342329"));
+        for (int i=-1;i<=1;i++)
+        {
+            var q=p+new Vector2(i*12,Mathf.Abs(i)*9-5);
+            canvas.DrawColoredPolygon([q+new Vector2(-10,12),q+new Vector2(i*5,-23),q+new Vector2(10,12)],
+                new Color(wood ? "1a5547" : "592a36"));
+            canvas.DrawLine(q+new Vector2(i*5,-22),q+new Vector2(8,9),new Color(region.Tint),3);
         }
     }
 

@@ -56,6 +56,7 @@ public sealed class SurvivalRun
         _slots = slots;
         _initialSkills = new SkillDefinition?[slots.Count];
         for (int i = 0; i < slots.Count; i++) _initialSkills[i] = slots[i]?.Definition;
+        common=Definition.Pool[EnemyRank.Common];
         _common=common;
         if (Definition.Type==DungeonType.Delve) Director=NextFloor();
         else if (Definition.Type==DungeonType.Siege)
@@ -76,6 +77,7 @@ public sealed class SurvivalRun
             };
         }
         else Director = new(seed, common);
+        Director.Guardian=Factions.Ruler(Director.Guardian,Definition.Region);
         if (Definition.Type == DungeonType.Survival && Definition.Difficulty != 1)
             Director.Guardian = Director.Guardian with { Damage = (int)(Director.Guardian.Damage * Definition.Difficulty) };
         Upgrades = new(seed, body, slots, Drops);
@@ -91,6 +93,7 @@ public sealed class SurvivalRun
         director.Guardian=director.Guardian with { MaxHealth=400+n*100, Damage=10+n,
             Boss=BossPlan.Keeper with { Reward=new(1,1,1,5+n,Math.Min(n+1,8),
                 Weights:[0,400,400,140,55+n*3,5+n]) } };
+        director.Guardian=Factions.Ruler(director.Guardian,Definition.Region);
         return director;
     }
 

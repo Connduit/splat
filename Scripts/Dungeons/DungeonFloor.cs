@@ -25,6 +25,7 @@ public partial class DungeonFloor : StaticBody2D
 
     public override void _Draw()
     {
+        var region=GetParent<Crypt>().Region;
         const int tile = DungeonLayout.Tile;
         var half = Vector2.One * (tile / 2);
         foreach (var cell in Layout.Floor)
@@ -32,14 +33,15 @@ public partial class DungeonFloor : StaticBody2D
             var p = (Vector2)cell * tile;
             int hash = Mathf.Abs(cell.X * 131 + cell.Y * 47 + cell.X * cell.Y);
             int variant = hash % 11 == 0 ? 2 : hash % 5 == 0 ? 1 : 0;
-            DrawTextureRectRegion(Art.Tiles, new(p - half, half * 2), new(64 * variant, 32, 24, 24));
+            DrawTextureRectRegion(Art.Tiles, new(p - half, half * 2), new(64 * variant, 32, 24, 24),new Color(region.Tint));
         }
         foreach (var wall in Layout.Walls)
         {
             var p = (Vector2)wall * tile;
-            DrawTextureRectRegion(Art.Tiles, new(p - half, half * 2), new(192, 32, 24, 24));
+            DrawTextureRectRegion(Art.Tiles, new(p - half, half * 2), new(192, 32, 24, 24),new Color(region.Tint));
             if ((wall.X + wall.Y * 3) % 7 == 0)
             {
+                if (region!=Province.Crypt) { Crypt.Landmark(this,p,region); continue; }
                 DrawRect(new(p - new Vector2(10, 15), new Vector2(20, 29)), new Color("181a2c"));
                 DrawRect(new(p - new Vector2(2, 11), new Vector2(4, 18)), Colors.SlateGray);
                 DrawRect(new(p - new Vector2(7, 6), new Vector2(14, 4)), Colors.SlateGray);

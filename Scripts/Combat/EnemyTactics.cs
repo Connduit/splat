@@ -22,7 +22,7 @@ public static class EnemyTactics
     {
         Role.Heavy => basis with
         {
-            Name = "Breaker",
+            Name = basis.Faction==Province.Woods ? "Treant" : basis.Faction==Province.Depths ? "Anvil" : "Breaker",
             Role = role,
             Speed = basis.Speed * .72f,
             MaxHealth = basis.MaxHealth * 3,
@@ -33,7 +33,7 @@ public static class EnemyTactics
         },
         Role.Archer => basis with
         {
-            Name = "Slinger",
+            Name = basis.Faction==Province.Woods ? "Thornbow" : basis.Faction==Province.Depths ? "Gunner" : "Slinger",
             Role = role,
             AttackRange = 390,
             Preferred = 245,
@@ -42,7 +42,7 @@ public static class EnemyTactics
         },
         Role.Mage => basis with
         {
-            Name = "Hexer",
+            Name = basis.Faction==Province.Woods ? "Spore witch" : basis.Faction==Province.Depths ? "Smelter" : "Hexer",
             Role = role,
             AttackRange = 360,
             Preferred = 210,
@@ -87,6 +87,25 @@ public sealed partial class CombatSystem
         float duration = move is Pattern.Fan or Pattern.Bolt ? .6f : .9f;
         float radius = move == Pattern.Slam ? (enemy.Type.Boss == null ? 92 : 130) :
             move == Pattern.Mortar ? 74 : 13;
+        if (enemy.Type.Role==Role.Archer && (enemy.Type.Faction==Province.Woods || enemy.Type.Rank==EnemyRank.Elite))
+            move=Pattern.Fan;
+        if (enemy.Type.Faction==Province.Depths)
+        {
+            duration+=.25f;
+            if (move is Pattern.Slam or Pattern.Mortar) radius+=24;
+        }
+        if (move==Pattern.Slam && enemy.Type.AttackRange==120) radius=145;
+        if (move==Pattern.Mortar && enemy.Type.Faction is { } zone && zone!=Province.Crypt)
+        {
+            var offset=zone==Province.Woods ? Vector2.Right : Vector2.Down;
+            int count=enemy.Type.Boss==null ? 1 : 2;
+            for (int i=0;i<count;i++)
+            {
+                float delay=duration+.35f*(i+1);
+                _warnings.Add(new(enemy.Id,move,enemy.Position,playerPosition+offset*(i==0 ? 125 : -125),
+                    radius,delay,delay));
+            }
+        }
         enemies.CommitAttack(enemy.Id, duration);
         _warnings.Add(new(enemy.Id, move, enemy.Position, move == Pattern.Slam ? enemy.Position : playerPosition,
             radius, duration, duration));
@@ -110,7 +129,7 @@ public sealed partial class CombatSystem
             }
             _warnings.RemoveAt(i);
             Executed?.Invoke(w);
-            var damage = enemy.Body.Attack(w.Move == Pattern.Slam ? DamageType.Physical : DamageType.Fire);
+            var damage = enemy.Body.Attack(w.Move == Pattern.Slam ? DamageType.Physical : enemy.Type.Faction?.Element ?? DamageType.Fire);
             if (w.Move is Pattern.Bolt or Pattern.Fan)
             {
                 int spread = w.Move == Pattern.Fan ? 2 : 0;
@@ -123,6 +142,9 @@ public sealed partial class CombatSystem
                 Hurt(damage, target);
         }
     }
+
+    internal void Hazard(DamageType type,int amount,Vector2 target) =>
+        Hurt(new(-1,type,amount,0,1),target);
 
     private void Hurt(Damage damage, Vector2 point)
     {

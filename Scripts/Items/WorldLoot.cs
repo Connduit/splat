@@ -16,6 +16,7 @@ public sealed class WorldLoot(int seed)
     public ReadOnlySpan<Drop> Drops => System.Runtime.InteropServices.CollectionsMarshal.AsSpan(_drops);
     public float Radius { get; set; } = 96;
     public LootFilter? Filter { get; set; }
+    public Province? Region { get; set; }
     public bool Reveal { get; set; }
     public bool Visible(Item item) => Reveal ||
         item.Quality>=Minimum && (Filter==null || Filter.Highlight || Filter.Matches(item));
@@ -36,7 +37,7 @@ public sealed class WorldLoot(int seed)
         var table = reward ?? Tables[rank];
         var category=table.Categories;
         if (category==ItemCategory.Equipment && rank is EnemyRank.Elite or EnemyRank.Guardian && _random.Next(3)==0)
-            category=rank==EnemyRank.Elite ? ItemCategory.Accessory : ItemCategory.Weapon;
+            category=Region?.Focus ?? (rank==EnemyRank.Elite ? ItemCategory.Accessory : ItemCategory.Weapon);
         if (_random.NextSingle() < table.Equipment &&
             _generator.Generate(level + table.LevelBonus, category, weights: table.Weights) is { } item)
         {

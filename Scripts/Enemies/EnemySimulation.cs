@@ -6,7 +6,7 @@ using System.Diagnostics;
 public enum EnemyRank { Common, Runner, Elite, Guardian }
 public sealed record EnemyDefinition(string Name, float Speed, int MaxHealth,
     int Damage = 5, float AttackRange = 38, float AttackRate = 1, int Experience = 5, EnemyRank Rank = EnemyRank.Common,
-    Role Role = Role.Melee, float Preferred = 0, BossPlan? Boss = null)
+    Role Role = Role.Melee, float Preferred = 0, BossPlan? Boss = null, Province? Faction=null)
 {
     public CharacterStats Stats => new(MaxHealth, Speed, Damage, AttackRate);
 }
@@ -100,7 +100,7 @@ public sealed class EnemySimulation(int capacity, CryptBounds bounds)
         if (!_indices.TryGetValue(id, out int i)) return false;
         ref var enemy = ref _enemies[i];
         float rate = enemy.Body.Stats.AttackSpeed.Value;
-        if (enemy.Body.SpeedFactor == 0 || enemy.Windup > 0 || enemy.Cooldown > .00001f || rate <= 0 || enemy.Body.Dead) return false;
+        if (enemy.Body.SpeedFactor == 0 && enemy.Type.Boss==null || enemy.Windup > 0 || enemy.Cooldown > .00001f || rate <= 0 || enemy.Body.Dead) return false;
         enemy.Cooldown = 1 / rate;
         return true;
     }
@@ -206,7 +206,7 @@ public sealed class EnemySimulation(int capacity, CryptBounds bounds)
                 enemy.Turn = 0;
             }
             enemy.Cooldown = Mathf.Max(0, enemy.Cooldown - delta);
-            float speed = enemy.Body.Stats.MoveSpeed.Value * enemy.Body.SpeedFactor * Mathf.Max(0, 1 - _pressure[i] / 8);
+            float speed = enemy.Body.Stats.MoveSpeed.Value * (enemy.Type.Boss==null ? enemy.Body.SpeedFactor : Mathf.Max(.5f,enemy.Body.SpeedFactor)) * Mathf.Max(0, 1 - _pressure[i] / 8);
             var velocity = enemy.Impulse + enemy.Heading * (enemy.Windup > 0 ? 0 : speed) +
                 _push[i] * SeparationStrength * (enemy.Type.Role == Role.Heavy ? .6f : 1);
             enemy.Impulse = enemy.Impulse.MoveToward(Vector2.Zero, 1600 * delta);

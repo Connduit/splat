@@ -206,13 +206,14 @@ public partial class BattleHud : Control
             foreach (var link in run.Upgrades.Links)
                 if (run.Upgrades.Progress(link) == link.Needed) _effects.Add(link.Name);
         }
-        foreach (var field in skills.Fields)
-            _effects.Add($"{(field.Anchor != null ? "Inferno" : field.Effect.Kind == EffectKind.Orbit ? "Orbit" : "Whirlwind")} {field.Duration-field.Elapsed:F1}s");
         if (body.SpeedFactor < 1) _effects.Add("Slowed");
         if (_effects.Count > 0)
         {
-            DrawStyleBox(_panel,new(210,-36,828,28));
-            Caption(210,-16,828,string.Join("    •    ",_effects),Colors.Aquamarine,14);
+            string text = string.Join("    •    ",_effects);
+            int width = Mathf.Min(828, Mathf.CeilToInt(ThemeDB.FallbackFont.GetStringSize(text,fontSize:14).X) + 24);
+            int x = 624 - width/2;
+            DrawStyleBox(_panel,new(x,-36,width,28));
+            Caption(x,-16,width,text,Colors.Aquamarine,14);
         }
     }
 }

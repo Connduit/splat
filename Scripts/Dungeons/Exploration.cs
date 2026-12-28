@@ -34,6 +34,7 @@ public sealed class Exploration
         public float Delay;
         public bool Reinforced;
         public long Leader;
+        public bool Beacons;
     }
 
     public DungeonDefinition Definition { get; }
@@ -112,6 +113,11 @@ public sealed class Exploration
                     Reinforcements=wave.Reinforcements+(plan.Has("reserve") ? 3 : 0) };
             }
             var battle = new Battle(room, wave);
+            if (room.Template.Kind==RoomKind.Final && Definition.Contract?.Trial!=null)
+            {
+                battle.Beacons=true;
+                battle.Pending=2;
+            }
             var anchors = room.Template.Spawns;
             for (int i = 0; i < wave.Count; i++)
             {
@@ -187,6 +193,8 @@ public sealed class Exploration
                 type=Factions.Modify(type with { Boss=null,AttackRange=75,Preferred=0 },_random.Next(6));
             if (!leader && rank == EnemyRank.Common && battle.Spawned == wave.Runners + 1)
                 type = EnemyTactics.Specialist(type, (Role)(1 + room.Index % 3));
+            if (battle.Beacons)
+                type=new(Definition.Contract!.Trial!.Beacon,0,130,6,360,.32f,Role:Role.Mage,Rank:EnemyRank.Elite,Faction:Definition.Region);
             if (Definition.Difficulty != 1) type = type with { Damage = (int)(type.Damage * Definition.Difficulty) };
             if (!_arena.Simulation.TrySpawn(type, p, _player.Position)) continue;
             long id = _arena.Simulation.Active[^1].Id;
@@ -196,6 +204,16 @@ public sealed class Exploration
             battle.Spawned++;
         }
         if (battle.Pending > 0) return false;
+        if (battle.Beacons)
+        {
+            if (battle.Alive.Count!=0) return false;
+            battle.Beacons=false;
+            battle.Spawned=0;
+            battle.Pending=wave.Count;
+            battle.Delay=1;
+            Notify(Definition.Contract!.Trial!.Name+" awakens");
+            return false;
+        }
         if (!battle.Reinforced)
         {
             battle.Reinforced = true;
@@ -219,6 +237,8 @@ public sealed class Exploration
         (Near(RoomKind.Final) && Definition.Exit.Completion && Ready);
 
     public string Prompt =>
+        Current?.Template.Kind==RoomKind.Final && !Ward && _battles.Any(b=>b.Beacons) ?
+            $"Destroy both {Definition.Contract!.Trial!.Beacon}s" :
         AtEvent && !_started ? $"Enter • {Event!.Name} • {Event.Objective}" :
         Side(Current) && !Resolved && _started ? Event!.Id=="rite" ? $"Hold center • {_ritual:0.0}/5" : Event.Objective :
         Side(Current) && !Resolved && Cleared.Contains(Current!.Index) ? "A glint at the center…" :

@@ -121,6 +121,7 @@ public partial class SurvivalMode : Node
             ShortSurvival = start && type == DungeonType.Survival && ShortSurvival
         };
         definition=Factions.Bind(definition);
+        if (Challenge?.Trial is {} trial) definition=trial.Bind(definition);
         if (definition.Layout is { } config)
         {
             _crypt.Bounds.Layout = DungeonLayout.Generate(config, actualSeed);

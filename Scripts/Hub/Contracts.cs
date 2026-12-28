@@ -96,6 +96,12 @@ public partial class GameShell
         Wrap(32,511,965,$"Gear level +{plan.LevelBonus}   •   {_route.Aim}   {_route.Exit}",Ui.Jade);
         Wrap(32,560,965,"Advance by "+(type==DungeonType.Expedition ? "extracting or finishing." : type==DungeonType.Delve ? "banking at a checkpoint." : "completing all objectives.")+
             " Death loses unsecured finds. Paid changes are spent on entry.",Ui.Muted);
+        if (type==DungeonType.Hunt && _region!=Province.Woods)
+        {
+            var boss=_region==Province.Crypt ? Pinnacle.Hollow : Pinnacle.Ash;
+            Text(32,607,$"T5+   •   {boss.Name}   /   Destroy both {boss.Beacon}s   •   Chance for {Inscription.All.Single(i=>i.Id==boss.Prize).Name}"+
+                (journey.Trials.Contains(boss.Id) ? "   ✓" : ""),15,Ui.Brass);
+        }
         Button(712,643,310,"Enter "+plan.Label,()=>Enter(type,challenge:plan));
         Wrap(32,649,650,_message,Ui.Brass);
     }

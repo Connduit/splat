@@ -41,7 +41,7 @@ public partial class SurvivalMode
         string details=trip.Definition.Type switch
         {
             DungeonType.Expedition=>$"{trip.Caches} caches  •  Pressure {trip.Pressure}",
-            DungeonType.Hunt=>Region.Sovereign,
+            DungeonType.Hunt=>trip.Definition.Contract?.Trial?.Arena ?? Region.Sovereign,
             _=>$"Pressure {trip.Pressure}"
         };
         _hud.Text = $"{trip.Definition.Name}   •   {details}   •   {GameShell.Binding("dungeon_map")} Map\n{trip.Prompt}\n" +

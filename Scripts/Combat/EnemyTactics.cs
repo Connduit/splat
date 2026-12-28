@@ -95,7 +95,9 @@ public sealed partial class CombatSystem
             if (move is Pattern.Slam or Pattern.Mortar) radius+=24;
         }
         if (move==Pattern.Slam && enemy.Type.AttackRange==120) radius=145;
-        if (move==Pattern.Mortar && enemy.Type.Faction is { } zone && zone!=Province.Crypt)
+        if (enemy.Type.Rank==EnemyRank.Guardian && enemies.Challenge?.Trial is {} trial && enemy.Turn%2==0)
+            trial.Telegraph(_warnings,enemy,playerPosition);
+        else if (move==Pattern.Mortar && enemy.Type.Faction is { } zone && zone!=Province.Crypt)
         {
             var offset=zone==Province.Woods ? Vector2.Right : Vector2.Down;
             int count=enemy.Type.Boss==null ? 1 : 2;

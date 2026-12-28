@@ -13,7 +13,7 @@ public partial class Masonry : StaticBody2D
 
     public override void _Ready()
     {
-        if (IsPillar) Art.Glow(this, new(0, -100), GetParent() is Haven ? new("ff9343") : new("63c8f1"), 205);
+        if (IsPillar) Art.Glow(this, new(0, -100), GetParent() is Haven ? new("ff9343") : new("ff904b"), 205);
         AddChild(new CollisionPolygon2D { Polygon = Footprint });
     }
 
@@ -33,6 +33,8 @@ public partial class Masonry : StaticBody2D
         {
             Block(64, 0, 42, slate);
             Block(63, 42, 50, slate.Lightened(.12f));
+            if (Position.Y<0 && ((int)Position.X/64)%3==0)
+                Art.Prop(this,GetParent() is Haven ? 7 : 4,new(0,4),64);
             return;
         }
 
@@ -43,6 +45,7 @@ public partial class Masonry : StaticBody2D
         Block(38, 84, 95, slate);
         for (int i = 0; i < 3; i++)
             DrawLine(new(-25, -32 - i * 15), new(0, -19 - i * 15), new Color("232238"), 2);
+        Art.Prop(this,7,new(-21,-4),38);
         DrawTextureRect(Art.Icon(23), new(-11, -52, 22, 22), false);
         DrawTextureRect(Art.Icon(19), new(-21, -134, 42, 42), false);
     }

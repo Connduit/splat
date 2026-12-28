@@ -97,16 +97,22 @@ public partial class CombatView : Node2D
         {
             var shot = _combat.Shots[i];
             if (shot.Hostile) continue;
-            DrawLine(shot.Position, shot.Position - shot.Direction * 22, Tint(shot.Spec), 3);
+            var tint = Tint(shot.Spec);
+            DrawSetTransform(shot.Position,shot.Direction.Angle());
+            Art.Stamp(this,shot.Spec.Type==DamageType.Physical ? 1 : 0,new(-9,0),shot.Spec.Blast>0 ? 36 : 24,tint);
+            DrawSetTransform(default);
             if (shot.Spec.Blast > 0 && GameShell.Lighting && GameShell.Effects > 0 && i < 20)
                 DrawTextureRect(Art.Halo, new(shot.Position - Vector2.One * 35, Vector2.One * 70), false,
                     new Color(Tint(shot.Spec), GameShell.Opacity));
-            DrawCircle(shot.Position, shot.Spec.Blast > 0 ? 7 : 3, Tint(shot.Spec));
+            if (shot.Spec.Type!=DamageType.Physical)
+                Art.Stamp(this,3,shot.Position,shot.Spec.Blast>0 ? 16 : 9,Colors.White);
         }
         foreach (var fx in _effects)
         {
             float progress = 1 - (fx.End - _time) / Duration;
             if (GameShell.Effects > 0) DrawArc(fx.Point, fx.Radius * (.4f + progress), 0, Mathf.Tau, 24, new Color(fx.Color, GameShell.Opacity * (1 - progress)), 3);
+            if (GameShell.Effects>0 && progress<.5f)
+                Art.Stamp(this,3,fx.Point,Mathf.Min(52,fx.Radius+18)*(1-progress),new Color(fx.Color,GameShell.Opacity));
             if (GameShell.Effects > 0 && fx.Death)
             {
                 for (int i = 0; i < 5; i++)

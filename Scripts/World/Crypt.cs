@@ -47,8 +47,16 @@ public partial class Crypt : Node2D
             floor.DrawSetTransform(center);
             int variant = random.RandiRange(0, 2);
             if ((x + y) % 4 == 0 && (x - y) % 4 == 0) variant = 3;
+            bool path = this is Haven && (Mathf.Abs(center.Y-64)<48 || (x==y && y>=0));
             floor.DrawTextureRectRegion(Art.Tiles, new(-64,-32,128,64), new(64*variant,0,64,32),
-                this is Haven ? new Color("ffdfc2") : new Color("b8d8ef"));
+                path ? new Color(1.42f,1.12f,.88f) : this is Haven ? new Color("ffdfc2") : new Color("b8d8ef"));
+            if (path)
+            {
+                floor.DrawLine(new(-54,0),new(0,26),new Color("88654a"),2);
+                floor.DrawLine(new(0,26),new(54,0),new Color("88654a"),2);
+            }
+            else if (this is not Haven && random.RandiRange(0,14)==0)
+                Art.Prop(floor,6,new(0,11),42);
         }
     }
 }

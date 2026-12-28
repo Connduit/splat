@@ -8,10 +8,14 @@ public static class Art
     public static Rect2 HeroFrame(Calling? calling,int direction=0,int frame=0) =>
         new(frame*32,160*(calling==null ? 0 : System.Array.IndexOf(Calling.All,calling))+40*direction,32,40);
     public static readonly Texture2D Actors = LoadSheet("res://Art/procession.png");
+    private static readonly Texture2D Props = LoadSheet("res://Art/cloister.png");
+    public static void Prop(CanvasItem view,int index,Vector2 foot,float size) =>
+        view.DrawTextureRectRegion(Props,new(foot-new Vector2(.5f,.86f)*size,Vector2.One*size),new(index*64,0,64,64));
+
     public static readonly Texture2D Tiles = LoadSheet("res://Art/slate.png");
     private static readonly Texture2D Atlas = LoadSheet("res://Art/relics.png");
     private static readonly ShaderMaterial Flicker = new() { Shader = GD.Load<Shader>("res://Art/ember.gdshader") };
-    private static readonly AtlasTexture?[] Icons = new AtlasTexture[54];
+    private static readonly AtlasTexture?[] Icons = new AtlasTexture[60];
 
     private static Texture2D LoadSheet(string path)
     {
@@ -26,36 +30,13 @@ public static class Art
         return ImageTexture.CreateFromImage(image);
     }
 
-    private static readonly System.Lazy<Texture2D> Sigils = new(() =>
-    {
-        // Each pair of hex digits is a seven-pixel row, drawn on a 24px tile.
-        string[] masks = [
-            "03070e1c384060", "11224411224411", "49241249241200", "081c3e08080808", "7f002a2a2a5555",
-            "1c222a221c0808", "1c3e6b7f142a1c", "08087f1c080808", "08491c7f1c4941", "28554a2a4a5528",
-            "08491c2a1c4908", "0103060c183060", "020509122c7478", "1c22495549221c", "03060912182448",
-            "4141221c1c2241", "32494932264949", "00364936493600", "085d2a2a494100", "081c2a5d2a1c08",
-            "412255001c3e36", "08142a5d41227f", "49082a1c2a0849", "1c222a1c081408", "1c22495549227f",
-            "1c222a1c2a2a2a", "08081c3e7f0808", "1c3e6b77221c08", "081c3e086b3e1c", "08142a492a1408",
-        ];
-        using var image = Image.CreateEmpty(192,168,false,Image.Format.Rgba8);
-        image.Fill(new Color("191421"));
-        for (int i=0; i<masks.Length; i++)
-        {
-            var tint = Color.FromHsv((.09f+i*.381966f)%1,.56f,1);
-            for (int y=0; y<7; y++)
-            {
-                int row = System.Convert.ToInt32(masks[i].Substring(y*2,2),16);
-                for (int x=0; x<7; x++)
-                    if ((row & (64 >> x)) != 0)
-                        image.FillRect(new(i%8*24+2+x*3,(3+i/8)*24+2+y*3,3,3),tint.Lightened((6-y)*.055f));
-            }
-        }
-        return ImageTexture.CreateFromImage(image);
-    });
+    private static readonly Texture2D Sparks = LoadSheet("res://Art/sparks.png");
+    public static void Stamp(CanvasItem view,int id,Vector2 center,float size,Color tint) =>
+        view.DrawTextureRectRegion(Sparks,new Rect2(center-Vector2.One*(size/2),Vector2.One*size),new(id*24,0,24,24),tint);
 
     public static AtlasTexture Icon(int i) => Icons[i] ??= new AtlasTexture
     {
-        Atlas = i < 24 ? Atlas : Sigils.Value,
+        Atlas = Atlas,
         Region = new(i % 8 * 24, i / 8 * 24, 24, 24),
         FilterClip = true
     };
@@ -66,7 +47,13 @@ public static class Art
         "staff" => 2,
         "dagger" => 3,
         "shield" => 4,
-        "light" or "medium" or "heavy" => 5,
+        "light" => 59,
+        "medium" => 58,
+        "heavy" => 5,
+        "belt" => 55,
+        "amulet" => 56,
+        "guard" => 57,
+        "oath" => 54,
         "helm" => 6,
         "boots" => 7,
         "gloves" => 18,

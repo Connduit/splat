@@ -46,8 +46,7 @@ public partial class LootView : Node2D
             }
             if (item.Quality < loot.Minimum) continue;
             var color = Tint(item);
-            DrawRect(new Rect2(p - Vector2.One * 6, Vector2.One * 12), Colors.Black);
-            DrawRect(new Rect2(p - Vector2.One * 4, Vector2.One * 8), color);
+            Art.Stamp(this,7,p,16,color);
             if (Player.Position.DistanceSquaredTo(p) > 360 * 360 || labels++ >= 8) continue;
             var origin = p + new Vector2(-80, -14);
             DrawRect(new Rect2(origin - new Vector2(0, 16), new Vector2(160, 21)), new Color("101321cf"));

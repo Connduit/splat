@@ -66,19 +66,17 @@ public partial class Haven : Crypt
                 if (station.Page is Service.Merchant or Service.Forge)
                 {
                     bool smith = station.Page == Service.Forge;
+                    Art.Prop(marker,smith ? 1 : 0,new Vector2(35,-3),118);
                     marker.DrawCircle(new(0,-6),20,new Color("05091088"));
-                    marker.DrawTextureRectRegion(Art.Actors,new(-32,-66,64,80),
-                        new(0,smith ? 240 : 280,32,40),smith ? new Color("ffc18b") : new Color("8affdd"));
+                    marker.DrawTextureRectRegion(Art.Heroes,new(-32,-66,64,80),
+                        Art.HeroFrame(Calling.Find(smith ? "warrior" : "ranger")),smith ? new Color("ffdbb0") : new Color("abdfda"));
                     marker.DrawTextureRect(Art.Icon(glyph),new(12,-33,30,30),false);
                 }
                 else
                 {
-                    marker.DrawCircle(Vector2.Zero, 30, new Color("161c30"));
-                    marker.DrawArc(Vector2.Zero, 30, 0, Mathf.Tau, 36, color, 2);
-                    marker.DrawTextureRect(Art.Icon(glyph), new(-24, -24, 48, 48), false);
-                    marker.DrawArc(default, 34, -2.8f, -.35f, 18, color, 2);
+                    Art.Prop(marker,station.Page==Service.Gate ? 3 : 2,new(0,20),88);
                 }
-                int top = station.Page is Service.Merchant or Service.Forge ? -96 : -65;
+                int top = station.Page is Service.Merchant or Service.Forge ? -126 : -80;
                 marker.DrawRect(new Rect2(-67, top, 134, 26), new Color("101628ed"));
                 marker.DrawString(ThemeDB.FallbackFont, new(-66, top+19), station.Name,
                     HorizontalAlignment.Center, 132, 15, color);

@@ -254,3 +254,230 @@ for x in range(64):
         alpha=max(0,1-hypot(x-31.5,y-31.5)/32)**2
         draw.point((x,y),(255,255,255,int(alpha*255)))
 sprite.save('Art/halo.png')
+
+# Architecture. 64px square cells, grounded at (32,55).
+props=Image.new('RGBA',(512,64))
+for i in range(8):
+    cell(64,64)
+    draw.ellipse((4,44,60,61),'#100e1c90')
+    if i in (0,1):  # shop and smithy
+        box(7,22,56,53,ink)
+        for x in range(9,55,5):
+            box(x,22,x+3,51,'#643e37')
+            box(x,23,x,52,'#956146')
+        box(16,25,47,42,deep)
+        for x in [10,49]:
+            box(x,22,x+4,56,rust)
+            box(x,23,x+1,54,brass)
+            box(x-1,46,x+5,47,gold)
+        box(6,41,57,45,ink)
+        box(7,41,56,42,brass)
+        if i:
+            box(40,4,50,20,ink)
+            for j in range(4): box(41,5+j*4,49,7+j*4,iron)
+            draw.arc((18,24,43,54),180,360,steel,4)
+            for x in [27,34,37,30]: flame(x,38)
+            for x in (14,49): box(x,32,x+2,39,steel)
+        else:
+            for x in [16,21,26,41,46]:
+                orb(x,37,3,rng.choice([sea,red,brass]))
+                box(x-1,32,x+1,34,gold)
+        for j in range(8):
+            x=4+7*j
+            c=(iron if j%2 else deep) if i else ('#6b2636' if j%2 else '#9e3f40')
+            poly([(x,23),(x+4,11),(x+9,11),(x+7,23),(x+4,26)],c)
+            line([(x+1,22),(x+6,22)],brass)
+        line([(8,10),(55,10)],gold,2)
+        gem(32,14,6,gold if i else mint)
+        for x in (6,57):
+            box(x,25,x,31,ink)
+            box(x-2,30,x+2,37,brass)
+            box(x-1,31,x+1,35,gold)
+    if i==2: # sealed reliquary
+        box(10,29,54,55,ink)
+        for y in range(30,54,5): box(11,y,53,y+3,'#774338')
+        for x in (14,46):
+            box(x,29,x+4,54,brass)
+            box(x,30,x+1,52,gold)
+        box(10,38,54,41,brass)
+        box(10,38,54,38,gold)
+        gem(32,41,7,mint)
+    if i==3:
+        draw.ellipse((9,6,54,53),'#0c1728',ink,3)
+        for r,c in [(24,iron),(21,brass),(19,jade),(14,sea),(9,mint)]:
+            draw.arc((32-r,30-r,32+r,30+r),-55+r*7,260+r*7,c,3)
+        for x in (7,51):
+            box(x,33,x+6,55,deep)
+            box(x,33,x+5,34,brass)
+            gem(x+3,30,4,mint)
+        gem(32,30,6,mint)
+    if i in (4,5):
+        poly([(10,18),(21,8),(43,8),(54,18),(48,56),(16,56)],deep)
+        poly([(12,16),(22,6),(42,6),(52,16),(46,50),(18,50)],iron,brass)
+        line([(15,16),(23,9),(41,9),(48,16)],steel,2)
+        if i==4:
+            line([(32,12),(32,40)],deep,5)
+            line([(23,21),(41,21)],deep,5)
+            gem(32,21,4,gold)
+        else:
+            orb(32,23,10,'#b0a799')
+            for x in (28,36): orb(x,24,3,ink)
+            box(29,30,35,35,'#b0a799')
+            for x in (30,33): box(x,31,x,35,deep)
+        for x in (13,49):
+            box(x-2,39,x+2,49,'#c6ad81')
+            flame(x,38)
+    if i==6:
+        for j in range(13):
+            x,y=rng.randint(6,52),rng.randint(24,54)
+            poly([(x,y),(x+2,y-5),(x+6,y-3),(x+7,y)],iron)
+        for x,y in [(16,32),(24,48),(40,37)]:
+            line([(x,y),(x+9,y-6)],'#afa392',3)
+            for t,b in [(x,y),(x+9,y-6)]: orb(t,b,2,'#afa392')
+    if i==7:
+        for x,y in [(18,42),(30,36),(42,46)]:
+            box(x-3,y,x+3,54,'#be906c')
+            box(x-2,y,x-1,51,'#ffe4bf')
+            flame(x,y-4)
+    props.paste(sprite,(64*i,0))
+props.save('Art/cloister.png')
+
+# Relic register. Skill and equipment emblems grouped by their actual effect.
+for i in range(24,60):
+    cell(24,24)
+    c=(mint if i in (26,30,48) else '#ac85f5' if i in (29,35,37,38,40,41,46,47,49)
+       else rose if i in (24,32,33,36,39,45) else '#82dcff' if i in (25,27,28,42,43,44)
+       else gold)
+    draw.ellipse((2,2,21,21),fill='#201b28',outline='#473442')
+    def slash(x,y,u,v,col):
+        line([(x,y),(u,v)],ink,5)
+        line([(x,y),(u,v)],col,3)
+        line([(x,y),(u,v)],snow)
+    def target():
+        draw.ellipse((4,4,20,20),outline=c,width=2)
+        for p in [(12,1),(12,23),(1,12),(23,12)]:
+            line([p,((p[0]+12)//2,(p[1]+12)//2)],snow)
+    def skull(x,y):
+        orb(x,y,6,'#dfd5b9')
+        box(x-3,y+3,x+3,y+7,'#dfd5b9')
+        for j in (-3,2): box(x+j,y,x+j+1,y+2,ink)
+        for j in (-2,0,2): box(x+j,y+5,x+j,y+7,deep)
+    if i==24:
+        draw.arc((0,1,22,23),200,340,c,3)
+        slash(4,20,18,6,gold)
+        line([(4,12),(12,20)],brass,2)
+    if i in (25,26,28):
+        for j in (0,5,10):
+            if i==28: slash(7+j,3,2+j,19,c);gem(3+j,18,3,c)
+            else: slash(2+j,18-j//3,11+j,6-j//3,c)
+        if i==26: orb(16,16,4,sea);orb(15,15,2,mint)
+    if i in (27,35,42):
+        for end in ([(3,4),(13,2),(21,8)] if i==42 else [(21,3)]):
+            slash(6,20,*end,c)
+            gem(*end,3,c)
+        if i==35: draw.arc((3,4,18,20),45,236,c,2)
+        if i==27: line([(3,11),(11,21)],gold,2)
+    if i in (29,37,49):
+        for x,y in ([(6,11),(17,8),(13,18)] if i==49 else [(12,12)]):
+            orb(x,y,4 if i==49 else 7,deep,c)
+            gem(x,y,3 if i==49 else 5,c)
+        if i==29: line([(2,22),(9,11),(14,17),(20,6)],mint,2)
+        if i==37: draw.ellipse((1,9,22,16),outline=snow)
+    if i in (30,46,48):
+        for j in range(8):
+            t=j*pi/4
+            line([(12,12),(12+11*cos(t),12+11*sin(t))],c,3)
+        if i==48:
+            for x,y in [(8,14),(16,14),(12,7)]: orb(x,y,4,jade,c)
+        else: skull(12,10)
+        if i==30: line([(2,21),(2,7),(5,3)],mint,2)
+    if i in (31,39,54):
+        slash(4,20,20,3,c)
+        line([(3,11),(13,21)],brass,3)
+        if i==39: slash(19,20,4,4,steel)
+        else: gem(8,7,5,c)
+    if i==32:
+        for x in [3,9,15]: poly([(x,19),(x+2,8),(x+6,16),(x+6,22)],iron)
+        line([(17,1),(10,9),(14,10),(9,18)],c,3)
+    if i==33:
+        poly([(2,4),(7,14),(19,9),(22,16),(11,21),(5,19)],brass)
+        line([(3,4),(9,15),(20,11)],gold,2)
+        draw.arc((7,1,21,14),270,350,c,2)
+    if i in (34,51):
+        poly([(3,4),(12,1),(21,4),(19,15),(12,22),(5,15)],iron,brass)
+        if i==34:
+            for j in [6,11,16]: line([(j,15),(j+2,6)],snow,2)
+        else: box(11,5,13,17,gold);box(7,8,17,10,snow)
+    if i==36:
+        poly([(3,14),(20,1),(16,8),(23,5),(15,19)],rose)
+        orb(9,15,7,brass); orb(9,15,5,iron,gold);orb(7,14,2,deep)
+    if i in (38,40):
+        for x in ([7,16] if i==40 else [15]):
+            poly([(x-6,14),(x-4,7),(x,3),(x+6,9),(x+6,18),(x,21)],deep,c)
+            line([(x-3,11),(x,12),(x+3,11)],snow)
+        if i==38:
+            for j in (7,12,17): line([(1,j),(10,j-3)],c,2)
+    if i==41:
+        for j in range(6): orb(5+3*j,14-j%3*3,4,iron,c)
+        draw.arc((4,5,20,20),0,180,deep,3)
+    if i in (43,53):
+        target()
+        if i==43: gem(12,12,3,rose)
+        else: line([(8,10),(12,15),(16,10)],gold,2)
+    if i==44:
+        poly([(2,2),(9,7),(15,7),(22,2),(19,16),(12,22),(5,16)],steel)
+        line([(4,8),(12,17),(20,8)],snow,2)
+        box(10,16,14,18,ink)
+    if i==45:
+        flame(12,15)
+        line([(2,12),(8,19),(17,19),(22,12)],steel,3)
+        for x in [4,9,14,19]: line([(x,17),(x,13)],gold)
+    if i==47:
+        draw.arc((1,1,21,21),90,365,c,3)
+        poly([(7,15),(12,3),(17,15),(12,20)],red)
+        line([(10,15),(12,17)],rose)
+    if i in (50,52):
+        draw.ellipse((1,14,22,21),outline=c,width=2)
+        if i==50: slash(12,2,12,18,gold);line([(5,7),(19,7)],snow,2)
+        else:
+            for j in [5,12,19]: gem(j,9+(j!=12)*4,4,c)
+    if i==55:
+        box(1,7,22,16,rust)
+        box(8,6,16,17,gold);box(10,8,14,15,deep)
+    if i==56: line([(3,2),(12,15),(21,2)],gold,2);gem(12,15,6,rose)
+    if i==57: line([(3,9),(12,12),(21,9)],brass,4);line([(12,10),(6,21)],red,3)
+    if i in (58,59):
+        poly([(3,4),(9,2),(12,7),(16,2),(21,4),(18,19),(6,19)],rust if i==58 else jade)
+        for y in [8,12,16]: line([(6,y),(12,y+2),(18,y)],gold if i==58 else mint)
+    if i==24:
+        codex=Image.new('RGBA',(192,192))
+        codex.paste(atlas,(0,0))
+    codex.paste(sprite,(24*(i%8),24*(i//8)))
+codex.save('Art/relics.png')
+
+# Single-texture combat stamps. Neutral white takes the damage type tint.
+effects=Image.new('RGBA',(192,24))
+for i in range(8):
+    cell(24,24)
+    if i==0:
+        poly([(0,12),(16,6),(22,12),(16,18)],'#ffffff99',None)
+        poly([(4,12),(16,9),(22,12),(16,15)],'white',None)
+    if i==1:
+        poly([(1,11),(13,10),(13,6),(23,12),(13,18),(13,14),(1,13)],'white')
+    if i==2:
+        for x in (5,12,19): poly([(x-3,13),(x,3),(x+3,13),(x,19)],'white')
+    if i==3:
+        poly([(0,12),(8,10),(12,0),(15,10),(23,12),(15,14),(12,23),(10,14)],'white',None)
+    if i==4:
+        skull(12,9);box(8,18,16,22,jade)
+    if i==5:
+        poly([(1,5),(10,11),(13,11),(22,5),(18,14),(12,17),(7,15)],gold)
+        gem(12,13,3,snow)
+    if i==6:
+        poly([(3,18),(9,10),(21,3),(15,14)],steel)
+        line([(6,17),(20,4)],snow,2)
+        gem(5,18,3,gold)
+    if i==7:
+        poly([(2,11),(11,2),(21,11),(11,21)],'white',ink)
+    effects.paste(sprite,(24*i,0))
+effects.save('Art/sparks.png')

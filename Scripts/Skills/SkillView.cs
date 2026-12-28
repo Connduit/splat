@@ -13,7 +13,7 @@ public partial class SkillView : Node2D
     private Color _color;
     internal static Color Tint(DamageType type) => type switch
     {
-        DamageType.Shadow => Colors.MediumPurple, DamageType.Poison => Colors.YellowGreen,
+        DamageType.Lightning => Colors.SkyBlue, DamageType.Shadow => Colors.MediumPurple, DamageType.Poison => Colors.YellowGreen,
         DamageType.Holy => Colors.Gold, DamageType.Cold => Colors.Cyan,
         DamageType.Fire => Colors.OrangeRed, DamageType.Arcane => Colors.DeepSkyBlue,
         _ => Colors.Wheat
@@ -132,8 +132,9 @@ public partial class SkillView : Node2D
         foreach (var ally in _skills.Allies)
         {
             var at = ally.Position;
-            DrawCircle(at,12,Tint(ally.Effect.Type).Darkened(.65f));
-            DrawTextureRect(Art.Icon(Art.Glyph(ally.Skill)),new(at-Vector2.One*9,Vector2.One*18),false);
+            DrawCircle(at,11,new Color("090c17ab"));
+            if (ally.Skill=="skeleton") Art.Stamp(this,4,at+Vector2.Up*10,30,Colors.White);
+            else DrawTextureRect(Art.Icon(Art.Glyph(ally.Skill)),new(at-new Vector2(14,22),Vector2.One*28),false);
         }
         if (_skills.Statuses.Count > 0)
             foreach (var enemy in _skills.VisibleEnemies)
@@ -142,7 +143,7 @@ public partial class SkillView : Node2D
                 if (!s.Has(enemy.Id)) continue;
                 var p = enemy.Position + Vector2.Up*34;
                 if (s.Has(enemy.Id,"judgment")) DrawArc(p,6,0,Mathf.Tau,10,Colors.Gold,2);
-                DrawCircle(p,3,s.Has(enemy.Id,"freeze") ? Colors.Cyan : s.Has(enemy.Id,"poison") ?
+                Art.Stamp(this,7,p,10,s.Has(enemy.Id,"freeze") ? Colors.Cyan : s.Has(enemy.Id,"poison") ?
                     Colors.YellowGreen : s.Has(enemy.Id,"burn") ? Colors.OrangeRed : Colors.Lavender);
             }
         if (_skills.Trap is { } trap) DrawArc(trap,110,0,Mathf.Tau,48,Colors.LightBlue,2);
@@ -150,10 +151,18 @@ public partial class SkillView : Node2D
         {
             var p = _skills.Companion(i);
             if (_skills.Hawk)
-                DrawPolyline([p+new Vector2(-13,-6),p,p+new Vector2(13,-6)],Colors.Gold,4);
-            else DrawCircle(p,6,Colors.MediumPurple);
+                Art.Stamp(this,5,p,34,Colors.White);
+            else Art.Stamp(this,3,p,22,Colors.MediumPurple);
         }
-        foreach (var arc in _arcs) DrawLine(arc.From, arc.To, Colors.SkyBlue, 4);
+        foreach (var arc in _arcs)
+        {
+            var bend = (arc.To-arc.From).Normalized().Orthogonal()*8;
+            var a = arc.From.Lerp(arc.To,.36f)+bend;
+            var b = arc.From.Lerp(arc.To,.59f)-bend;
+            DrawLine(arc.From,a,Colors.SkyBlue,3);
+            DrawLine(a,b,Colors.White,3);
+            DrawLine(b,arc.To,Colors.SkyBlue,3);
+        }
         for (int i = 0; i < _skills.Fields.Count; i++)
         {
             var field = _skills.Fields[i];
@@ -164,14 +173,24 @@ public partial class SkillView : Node2D
                 DrawArc(field.Center,field.Radius,0,Mathf.Tau,48,new Color(color,.55f),2);
                 if (field.Elapsed < field.Effect.Delay)
                     DrawArc(field.Center,field.Radius*field.Elapsed/field.Effect.Delay,0,Mathf.Tau,32,color,3);
-                if (field.Effect.Kind == EffectKind.Trap) DrawCircle(field.Center,6,color);
+                if (field.Effect.Kind == EffectKind.Trap)
+                    DrawTextureRect(Art.Icon(45),new(field.Center-Vector2.One*15,Vector2.One*30),false);
+                if (GameShell.Effects>0)
+                    for (int j=0;j<6;j++)
+                    {
+                        var ray = Vector2.FromAngle(j*Mathf.Tau/6+field.Elapsed*.4f);
+                        Art.Stamp(this,field.Effect.Type==DamageType.Cold ? 2 : 3,field.Center+ray*field.Radius,
+                            16,new Color(color,GameShell.Opacity));
+                    }
                 continue;
             }
             for (int j = 0; j < field.Effect.Count; j++)
             {
                 var point = field.Blade(j);
                 var tangent = (point - field.Center).Normalized().Orthogonal();
-                DrawLine(point - tangent * 13, point + tangent * 13, Colors.Gold, 5);
+                DrawSetTransform(point,tangent.Angle()+Mathf.Pi/4);
+                Art.Stamp(this,6,default,38,Colors.White);
+                DrawSetTransform(default);
             }
         }
     }

@@ -57,8 +57,7 @@ public partial class DungeonFloor : StaticBody2D
             foreach (var block in room.Template.Obstacles)
             {
                 var p = room.Center + (Vector2)block * tile;
-                DrawRect(new(p - half, half * 2), new Color("bd945d"), false, 2);
-                DrawTextureRect(Art.Icon(19), new(p - half, half * 2), false);
+                Art.Prop(this,4+Mathf.Abs(block.X+block.Y)%2,p+new Vector2(0,22),58);
             }
             foreach (var dir in room.Template.Doors)
             {
@@ -76,7 +75,9 @@ public partial class DungeonFloor : StaticBody2D
             }
             for (int i = 0; i < 4; i++)
                 DrawArc(room.Center, 76, i * Mathf.Pi / 2 + .12f, (i + 1) * Mathf.Pi / 2 - .12f, 18, color, 2);
-            if (room.Template.Kind is RoomKind.Treasure or RoomKind.Extraction or RoomKind.Final)
+            if (room.Template.Kind==RoomKind.Extraction)
+                Art.Prop(this,3,room.Center+new Vector2(0,24),84);
+            else if (room.Template.Kind is RoomKind.Treasure or RoomKind.Final)
                 DrawTextureRect(Art.Icon(room.Template.Kind == RoomKind.Treasure ? 21 : 23),
                     new(room.Center - new Vector2(24, 24), new Vector2(48, 48)), false, color);
             DrawString(ThemeDB.FallbackFont, room.Center - new Vector2(120, 86),

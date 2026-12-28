@@ -7,7 +7,7 @@
 | 2 | Implemented and stress tested | Centralized enemies, grid, crowd movement, spawning and diagnostics |
 | 3 | Implemented and playtested | Shared damage, weapons, projectiles, enemy attacks and defeat |
 | 4 | Implemented and playtested | Manual and automatic skills, Mana, statuses, modifiers and triggers |
-| 5 | Implemented and playtested | Survival, encounter phases, XP pickups, run upgrades and results |
+| 5 | Implemented | Five-minute Easy and ten-minute Classic Survival, encounter phases, XP pickups, run upgrades and results |
 | 6 | Implemented and playtested | Run equipment, weighted affixes, drops, inventory and salvage |
 | 7 | Implemented and playtested | Sunken Vault, connected rooms, pressure, extraction, secure gear and session rewards |
 | 8 | Implemented and playtested | Persistent profiles, Haven, permanent progression, stash, trade and tempering |

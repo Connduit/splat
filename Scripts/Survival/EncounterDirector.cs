@@ -17,6 +17,14 @@ public sealed class EncounterDirector
         new("Ash King", 540, 760, 1.4f, 10, 1.7f, 1.6f, 25, 24)
     });
 
+    public static readonly IReadOnlyList<Phase> ShortPhases = Array.AsReadOnly(new Phase[]
+    {
+        new("Awakening", 0, 45, 2, 5, .8f, .8f, 0, 0),
+        new("Pursuit", 90, 90, 1.8f, 6, .9f, .8f, 10, 50),
+        new("Flood", 180, 130, 1.6f, 7, 1, .9f, 15, 40),
+        new("Ash King", 240, 150, 2, 5, 1, 1, 10, 45)
+    });
+
     private readonly Random _random;
     private readonly IReadOnlyList<Phase> _phases;
     private readonly EnemyDefinition _base;

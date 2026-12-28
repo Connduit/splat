@@ -66,8 +66,16 @@ These are examples for tuning. Advanced skill trees remain open.
 
 A new character starts with the sword, Fireball and Chain Lightning. The other
 skills can be acquired within the run. Training keeps the full starting kit.
-Defeat ends the attempt. Victory requires both ten minutes survived and
-the Ash King slain. After ten minutes scheduled waves stop. The King has 1,800 HP. Profile victories grant completion rewards.
+Victory requires surviving the timer and killing the Ash King. Waves stop
+at the time limit. Both lengths keep the same XP rules and Veteran option.
+
+| Survival | King arrival | King HP | Rare or better among equipment drops (common / runner, elite, King) |
+| --- | --- | --- | --- |
+| 5 min Easy | 4:00 | 900 | 8%, 27%, 60% |
+| 10 min Classic | 9:00 | 1,800 | 18%, 55%, 100% |
+
+Easy caps waves at 45, 90, 130 and 150 enemies at 0:00, 1:30, 3:00 and 4:00.
+Classic uses the following schedule.
 
 | Start | Phase | Active cap | Batch / interval | Runners | Elite interval |
 | --- | --- | ---: | --- | ---: | --- |

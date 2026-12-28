@@ -18,6 +18,8 @@ public sealed record DungeonDefinition(string Id, string Name, DungeonType Type,
     IReadOnlyDictionary<RoomKind, Encounter> Encounters, IReadOnlyList<Goal> Goals,
     float Difficulty, LootTable Rewards, ExitRules Exit, PressureRules Pressure)
 {
+    public bool ShortSurvival { get; init; }
+
     private static RoomTemplate Room(string tag, RoomKind kind, int weight, params Vector2I[] pillars) =>
         new(tag, kind, weight, new(6, 4), DungeonLayout.Directions, Array.AsReadOnly(pillars),
             Array.AsReadOnly<Vector2I>([new(-4,-2), new(4,2), new(-4,2), new(4,-2)]), new(0, 1));

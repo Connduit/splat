@@ -42,6 +42,13 @@ public partial class EnemyArena : Node2D
         Run.Upgrades.Gear = _player.Gear;
         Skills.Build = Run.Upgrades;
         Loot.Tables[EnemyRank.Common] = Run.Definition.Rewards;
+        if (Run.Definition.ShortSurvival)
+        {
+            foreach (var rank in new[] { EnemyRank.Common, EnemyRank.Runner })
+                Loot.Tables[rank] = Loot.Tables[rank] with { Weights = [640, 280, 55, 19, 5, 1] };
+            Loot.Tables[EnemyRank.Elite] = Loot.Tables[EnemyRank.Elite] with { Weights = [260, 470, 200, 55, 14, 1] };
+            Loot.Tables[EnemyRank.Guardian] = Run.Director.Guardian.Boss!.Reward;
+        }
         if (GetParent<Crypt>().Bounds.Layout is { } map)
         {
             Expedition = new(map, this, _player, vault!);

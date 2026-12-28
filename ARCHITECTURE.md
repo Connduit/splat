@@ -134,6 +134,10 @@ guard and non-echo key presses protect successive offers. CharacterStats
 and SkillModifiers carry bonuses. Weapon copies are cached until equipment
 or upgrade count changes. Status duration and orbit count have separate tags.
 
+DungeonDefinition.ShortSurvival selects a five-minute phase schedule and
+lighter King in SurvivalRun. EnemyArena applies rarity weights per run.
+The King carries his reward in BossPlan because boss kills override rank tables.
+
 EncounterDirector uses the same bounded EnemySpawner as training. The last
 phase reserves space for the King and tracks his stable ID. Direct debug
 spawns can exceed a phase budget but never the simulation capacity. The

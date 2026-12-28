@@ -85,8 +85,9 @@ below apply to that sandbox. Gameplay debugging keys can affect debug saves.
 
 ## Play Survival
 
-Choose Enter Survival at the gate. Survive ten minutes and kill the red
-Ash King, who arrives at nine minutes. If time runs out first, finish the
+Choose **5 min / Easy** or **10 min / Classic** at the gate. Easy has lighter
+waves, a weaker boss and fewer rare items. Survive the timer and kill the
+Ash King, who arrives one minute before the end. If time runs out first, finish the
 fight against the remaining enemies. Use WASD, Space to interact, the mouse
 to aim, and hold left click to attack. New heroes start with one class weapon. Equip finds in inventory.
 Standalone Survival starts with Fireball (Z) and automatic Chain Lightning. Profile runs use the character loadout.
@@ -105,7 +106,7 @@ In a debug profile run, show diagnostics with / before using developer shortcuts
 | --- | --- |
 | N | Start a clean run from Survival, or open Survival from training |
 | O / = | Grant 100 XP / grant exactly the XP needed for the next level |
-| ] | Advance to the next phase, then advance to ten minutes |
+| ] | Advance to the next phase, then advance to the time limit |
 | Backslash | Deal a lethal debug hit to the active King |
 | End | End the active run as a defeat |
 | 1–5 | Inject training enemies up to the simulation cap outside selection |

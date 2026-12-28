@@ -14,6 +14,7 @@ public partial class SurvivalMode : Node
 
     public GameShell? Game { get; init; }
     public DungeonType Format { get; init; }
+    public bool ShortSurvival { get; set; }
     public bool Hard { get; init; }
     private bool _abandoned;
     private bool _settled;
@@ -97,7 +98,11 @@ public partial class SurvivalMode : Node
             player.Gear = Game.Account.Begin(runId.Value);
             if (Hard && type == DungeonType.Survival) enemies.AttackDamage *= 2;
         }
-        var definition = DungeonDefinition.Create(enemies.BaseEnemy(), type) with { Difficulty = Hard ? 2 : 1 };
+        var definition = DungeonDefinition.Create(enemies.BaseEnemy(), type) with
+        {
+            Difficulty = Hard ? 2 : 1,
+            ShortSurvival = start && type == DungeonType.Survival && ShortSurvival
+        };
         if (definition.Layout is { } config)
         {
             _crypt.Bounds.Layout = DungeonLayout.Generate(config, actualSeed);

@@ -46,7 +46,16 @@ public sealed class SurvivalRun
         _slots = slots;
         _initialSkills = new SkillDefinition?[slots.Count];
         for (int i = 0; i < slots.Count; i++) _initialSkills[i] = slots[i]?.Definition;
-        Director = new(seed, common);
+        if (Definition.ShortSurvival)
+        {
+            Director = new(seed, common, EncounterDirector.ShortPhases, 300);
+            var reward = BossPlan.King.Reward with { Weights = [0, 400, 460, 110, 28, 2] };
+            Director.Guardian = Director.Guardian with
+            {
+                MaxHealth = 900, Damage = 12, Boss = BossPlan.King with { Reward = reward }
+            };
+        }
+        else Director = new(seed, common);
         if (Definition.Type == DungeonType.Survival && Definition.Difficulty != 1)
             Director.Guardian = Director.Guardian with { Damage = (int)(Director.Guardian.Damage * Definition.Difficulty) };
         Upgrades = new(seed, body, slots, Drops);

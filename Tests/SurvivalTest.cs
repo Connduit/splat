@@ -160,14 +160,26 @@ public partial class SurvivalTest : Node
         for (int i = 0; i < 5; i++) Check(upgrades.Apply(Find("life")), "life stack");
         Check(!upgrades.Apply(Find("life")) && body.Maximum == 550, "stack limit");
 
+        CheckDuration(false, 600);
+        CheckDuration(true, 300);
+    }
+
+    private static void CheckDuration(bool easy, int duration)
+    {
         var sim = new EnemySimulation(1000, new CryptBounds(10));
-        var director = new EncounterDirector(12, new("Hollow", 90, 30));
+        var common = new EnemyDefinition("Hollow", 90, 30);
+        var definition = DungeonDefinition.Create(common, DungeonType.Survival) with { ShortSurvival = easy };
+        var run = new SurvivalRun(12, new Combatant(0, new(300, 240, 4, 1)), new SkillLoadout(), common, definition);
+        var director = run.Director;
+        Check(director.Duration == duration && director.Guardian.MaxHealth == (easy ? 900 : 1800), "duration and boss");
+        Check(director.Guardian.Boss!.Reward.Weights!.Skip(2).Sum() == (easy ? 600 : 1000), "king rarity");
         var spawner = new EnemySpawner(sim);
-        for (int second = 0; second < 600; second++)
+        for (int second = 0; second < duration; second++)
         {
             director.Step(1, sim, spawner, Vector2.Zero);
             Check(sim.Count <= director.Current.Limit, "phase cap");
-            if (second == 540)
+            if (second + 1 < duration - 60) Check(director.GuardianId == 0, "early king");
+            if (second + 1 == duration - 60)
             {
                 Check(director.GuardianId != 0, "scheduled king");
                 director.Killed(director.GuardianId);

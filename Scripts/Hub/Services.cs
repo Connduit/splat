@@ -63,8 +63,10 @@ public partial class GameShell
         Button(402,18,144,"Esc   Return",Resume);
         Ui.Surface(_panel,20,80,532,186);
         Text(40,94,"The Crypt    /    Survival",21,Ui.Brass);
-        Text(40,133,"Survive ten minutes and slay the Ash King.\nKeep your loot and earn 200 XP plus up to 100 kill XP.",16);
-        Button(40,201,492,"Enter Survival",()=>Enter(DungeonType.Survival),Account.Unlocks.Contains("crypt"),glyph:0);
+        Text(40,133,"Survive and slay the Ash King.\n5 min has easier waves and lower rare loot odds.",16);
+        bool unlocked = Account.Unlocks.Contains("crypt");
+        Button(40,201,240,"5 min   /   Easy",()=>Enter(DungeonType.Survival,true),unlocked,glyph:0);
+        Button(292,201,240,"10 min   /   Classic",()=>Enter(DungeonType.Survival),unlocked,glyph:0);
         Ui.Surface(_panel,20,280,532,235);
         Text(40,293,"Sunken Vault    /    Exploration",21,Ui.Jade);
         Text(40,333,"Extract at X for 100 XP or finish at F for 200 XP.\nKeep your loot and earn up to 100 extra kill XP.",16);
@@ -80,13 +82,13 @@ public partial class GameShell
         Wrap(28,663,510,Short(_message),Ui.Brass);
     }
 
-    private void Enter(DungeonType format)
+    private void Enter(DungeonType format, bool shortSurvival = false)
     {
         if (!Save()) { Render(); return; }
         LeaveHub();
         _panel.Hide();
         GetTree().Paused = false;
-        _mode = new SurvivalMode { Game = this, Format = format, Hard = _hard,
+        _mode = new SurvivalMode { Game = this, Format = format, Hard = _hard, ShortSurvival = shortSurvival,
             FixedSeed = format == DungeonType.Exploration ? _seed : 0, ProcessMode = ProcessModeEnum.Always };
         AddChild(_mode);
     }

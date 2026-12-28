@@ -14,9 +14,11 @@ public partial class SurvivalMode
     private void Selection()
     {
         Text("SPLAT    /    Choose a dungeon", 32);
-        Text("Survival   •   Hold the crypt for ten minutes and defeat the Ash King.\nSunken Vault   •   Clear a battle, then extract at X or press on to F.", 17);
+        Text("Survival   •   Survive and defeat the Ash King.\nSunken Vault   •   Clear a battle, then extract at X or press on to F.", 17);
         Text($"WASD move   •   Mouse attack   •   Z Fireball\n{GameShell.Binding("interact")} pick up   •   I inventory and secure slot   •   Enter at gate to leave", 16);
-        Button("Enter    Survival", Start);
+        ShortSurvival = false;
+        Button("5 min    Easy Survival • fewer rare drops", () => { ShortSurvival = true; NewRun(true); });
+        Button("Enter    10 min    Classic Survival", Start);
         Button("D    Sunken Vault", () => Explore(_selectedSeed));
         Text($"Session vault   •   {Vault.Count} items    {Vault.Gold} gold    {Vault.Iron} iron", 16);
         var seed = new SpinBox { MinValue = 0, MaxValue = int.MaxValue, Value = _selectedSeed,

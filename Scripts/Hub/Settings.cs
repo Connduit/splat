@@ -4,7 +4,7 @@ using System.Linq;
 
 public partial class GameShell
 {
-    private static readonly string[] Actions = ["move_up","move_left","move_down","move_right","dodge",
+    private static readonly string[] Actions = ["move_up","move_left","move_down","move_right","interact",
         "skill_1","skill_2","skill_3","skill_4","attack","inventory","character","skills","passives","debug_hud","dungeon_map","pause_game"];
     private static readonly Key[] WindowKeys = [Key.I, Key.K, Key.N, Key.U, Key.J, Key.C, Key.Slash, Key.Period, Key.Apostrophe, Key.Minus, Key.Y, Key.Key0, Key.L, Key.Key9, Key.Key8];
     private bool _windowKeys;
@@ -54,6 +54,9 @@ public partial class GameShell
         foreach (string action in Actions)
         {
             var code = (Key)(long)_preferences.GetValue("keys", action, 0L);
+            if (action=="interact" && code==Key.None &&
+                Actions.Any(a => (Key)(long)_preferences.GetValue("keys",a,0L)==Key.Space))
+                code = Key.F;
             // Keep explicit legacy bindings when a new default would collide.
             if (action == "character" && code == Key.None &&
                 Actions.Any(a => (long)_preferences.GetValue("keys",a,0L) == (long)Key.C))
@@ -88,7 +91,7 @@ public partial class GameShell
                     code == Key.N && _capture != "passives") return;
             }
             else if (code is not (Key.W or Key.A or Key.S or Key.D or Key.Z or Key.X or Key.V or Key.B or
-                Key.Space or Key.Left or Key.Right or Key.Up or Key.Down or Key.Slash or Key.Period or
+                Key.Space or Key.F or Key.Left or Key.Right or Key.Up or Key.Down or Key.Slash or Key.Period or
                 Key.Apostrophe or Key.Minus or Key.Y)) return;
             if (code == Key.B && _capture!.StartsWith("move_", StringComparison.Ordinal)) return;
             if (Occupied(code, _capture)) return;
@@ -184,7 +187,7 @@ public partial class GameShell
                 _capture = action;
                 Clear();
                 Text(150, 285, $"Choose a free key for {action}    •    Esc cancels", 26);
-                Text(150, 348, _windowKeys ? "I C K N U J   /   .   '   -   Y   0 8 9    •    Occupied keys stay reserved" : "W A S D   Z X V B   Space   arrows   /   .   '   -   Y     •     Occupied keys stay reserved");
+                Text(150, 348, _windowKeys ? "I C K N U J   /   .   '   -   Y   0 8 9    •    Occupied keys stay reserved" : "W A S D   Z X V B   Space F   arrows   /   .   '   -   Y     •     Occupied keys stay reserved");
             });
     }
 }

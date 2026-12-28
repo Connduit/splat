@@ -41,8 +41,8 @@ public partial class Adventurer : Node2D
         float side = aim.X < 0 ? -1 : 1;
         DrawSetTransform(default, 0, new(1, .42f));
         DrawCircle(default, 20, new Color("080618ae"));
-        var pivot = _player.Dodging ? aim * 6 : -aim * (_hurt * 36);
-        float angle = side * (_player.Dodging ? .68f : _fall * 1.5f);
+        var pivot = -aim * (_hurt * 36);
+        float angle = side * _fall * 1.5f;
         DrawSetTransform(pivot, angle);
         var tint = GameShell.Flashes && _hurt > .04f ? new Color(2, 1, 1) : Colors.White;
         DrawTextureRectRegion(Art.Actors, new(-32, -68, 64, 80), new(frame * 32, direction * 40, 32, 40), tint);
@@ -68,7 +68,6 @@ public partial class Adventurer : Node2D
         }
         DrawSetTransform(default);
         if (_cast > 0) DrawTextureRect(Art.Icon(23), new Rect2(aim * 28 + new Vector2(-16, -42), new(32, 32)), false, new Color(1, 1, 1, _cast * 4));
-        if (_player.Dodging) DrawLine(-_player.Velocity.Normalized() * 36, default, Colors.Aquamarine, 4);
         DrawLine(aim * 27, aim * 37, new Color("ffd481"), 3);
     }
 }

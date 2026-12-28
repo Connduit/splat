@@ -3,11 +3,27 @@ using Godot;
 // The arena clocks the whole pool. Only changed atlas frames cross the engine boundary.
 public partial class HollowView : Sprite2D
 {
+    private int _healthWidth;
+    public override void _Draw()
+    {
+        if (_healthWidth == 0) return;
+        DrawRect(new(-12,-39,24,4),new Color("130f17"));
+        DrawRect(new(-11,-38,_healthWidth,2),new Color("e45656"));
+    }
+
     private int _frame = -1;
     private bool _flash, _left;
 
     public void Present(in Enemy enemy, int tick)
     {
+        var body = enemy.Body;
+        int width = body.Dead || body.Health >= body.Maximum ? 0 :
+            Mathf.Clamp(Mathf.RoundToInt(22f*body.Health/body.Maximum),1,21);
+        if (width != _healthWidth)
+        {
+            _healthWidth = width;
+            QueueRedraw();
+        }
         int row = enemy.Type.Rank switch
         {
             EnemyRank.Guardian => 10,

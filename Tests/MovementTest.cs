@@ -35,31 +35,23 @@ public partial class MovementTest : Node
                     CheckWeapon(Key.R, Weapon.Staff);
                     CheckWeapon(Key.Q, Weapon.Sword);
                     var state = new MovementState();
-                    var idleDodge = new MovementCommand(Vector2.Zero, Vector2.Left, true);
-                    Check(state.Step(idleDodge, .01f).X < -240, "idle dodge toward aim");
-                    Check(state.Step(new(Vector2.Right, Vector2.Up, false), .05f).X < 0, "locked dodge");
-                    Check(state.Step(idleDodge, .12f).IsZeroApprox(), "cooldown");
-                    Check(state.Step(idleDodge, .5f).X < -240, "recharged");
+                    Check(GameShell.Shortcut(new InputEventKey { PhysicalKeycode=Key.Space },"interact"),"Space interacts");
+                    Check(state.Step(new(Vector2.Zero,Vector2.Left))==Vector2.Zero && state.Facing==Vector2.Left,"idle aim");
                     Input.ActionPress("move_up");
-                    Input.ActionPress("dodge");
                     break;
-                case 2:
-                    Check(player.Dodging && player.Position.Y < 90, "moving dodge");
-                    Input.ActionRelease("dodge");
+                case 20:
                     Input.ActionRelease("move_up");
-                    break;
-                case 12:
-                    Check(!player.Dodging && player.Position.Y is > 32 and < 35, "pillar blocks dodge");
+                    Check(player.Position.Y is > 32 and < 35, "pillar blocks movement");
                     Input.ActionPress("move_down");
                     Input.ActionPress("move_right");
                     GetViewport().PushInput(new InputEventMouseButton
                         { ButtonIndex = MouseButton.WheelUp, Pressed = true }, true);
                     break;
-                case 24:
+                case 32:
                     Check(player.Position.X > 30 && Mathf.IsEqualApprox(player.Velocity.Length(), 240), "diagonal speed");
                     var camera = player.GetNode<Camera2D>("Camera2D");
                     Check(camera.Zoom.X > 1 && camera.GetScreenCenterPosition().X > 0, "zoom and follow");
-                    GD.Print("PASS bindings, movement, dodge, collision and camera");
+                    GD.Print("PASS bindings, movement, interaction, collision and camera");
                     GetTree().Quit();
                     break;
             }

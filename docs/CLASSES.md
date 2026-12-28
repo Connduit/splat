@@ -2,7 +2,7 @@
 
 ## Starting balance
 
-All classes have the same dodge, 240 base movement, 15% base crit chance,
+All classes have 240 base movement, 15% base crit chance,
 2× critical damage, and access to all weapon types. These are initial tuning
 values. The totals below include attributes, innate bonuses and equipped gear.
 Attribute order is Strength, Dexterity, Intelligence, Vitality, Wisdom, Willpower.
@@ -44,7 +44,7 @@ Temporary barriers absorb damage before Energy Shield and health.
 
 - Berserker doubles gains, spends at 14% per stack and recovers Rage. Juggernaut gains on hurt and reduces incoming damage by 15% while ready. Blademaster gains twice on a weapon hit following a manual cast.
 - Elementalist doubles gain on status casts and increases finisher area. Archmage holds six charges, doubles gains on costs of 15+ and spends at 14%. Battlemage unlocks Rage and gains charges on weapon hits.
-- Assassin doubles gain on crit and spends at 18%. Trickster gains on dodge and trims other cooldowns on spend. Duelist doubles melee gains and gains on block.
+- Assassin doubles gain on crit and spends at 18%. Trickster gains extra on every third weapon hit and trims other cooldowns on spend. Duelist doubles melee gains and gains on block.
 - Marksman doubles ranged gains. Beastmaster and Trapper build Focus through companion attacks and trap contacts. Focus increases companion or trap damage before spending.
 - Essence finishers apply Shadow decay. Lich gains twice from paid casts. Soulbinder doubles kill gains and benefits from soul attacks. Death Knight gains on melee hits and heals on spending.
 - Faith grants a four-second barrier of six per point spent. Templar doubles this shield, gains on damage and doubles healing gains. Crusader doubles weapon gains and spends at 14%. Inquisitor doubles gains against afflicted targets.
@@ -83,11 +83,11 @@ Choose a primary at level 20. At 40 a different path of the same class grants li
 | Mage | Archmage | Above half Mana, damaging skills gain 45% damage. | +60 capacity |
 | Mage | Battlemage | Weapon hits empower the next manual cast by 65%. | +18 armor |
 | Rogue | Assassin | Weapon hits against full-health enemies always crit. | +45% crit multiplier |
-| Rogue | Trickster | Dodges recover 20 resource and trim 1s from cooldowns. | +10% speed |
+| Rogue | Trickster | Every third weapon hit restores 20 Energy and trims 1s from cooldowns. | +10% speed |
 | Rogue | Duelist | With a weapon in each hand, attack 40% faster. | +10% attack speed |
 | Ranger | Marksman | Weapon projectiles pierce two additional enemies. | +7% crit chance |
 | Ranger | Beastmaster | A hawk periodically strikes a nearby target (1.4s). | +12% physical damage |
-| Ranger | Trapper | Dodging leaves a chilling trap for 4s. | +20% area |
+| Ranger | Trapper | Every third weapon hit sets a chilling trap at the target for 4s. | +20% area |
 | Necromancer | Lich | Paid casts add Shadow decay to manual hits. | +15% elemental damage |
 | Necromancer | Soulbinder | Kills bind up to three attacking souls for 8s each. | +40 health |
 | Necromancer | Death Knight | Weapon hits drain 5 health once per attack. | +28 armor |

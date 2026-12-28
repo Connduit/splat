@@ -31,8 +31,7 @@ Rows 0–3 face down, right, up and left. Rows 4–10 are melee, runner, heavy,
 archer, mage, elite and boss. Columns contain rest, two stride poses and
 a raised attack pose for enemies. Alternate rest and stride for breathing.
 Use a faster stride for runners and stagger enemies by ID. The hero's four
-columns share the same feet pivot. Animate the weapon, cast glyph, reaction
-and dodge separately. Walk and run share poses at different speeds.
+columns share the same feet pivot. Animate the weapon, cast glyph and reaction separately. Walk and run share poses at different speeds.
 Additional directions or skeletal rigs belong in the views. Never time a hit
 or movement from a frame. Offhand, helmet, chest and amulet use representative
 glyphs. Dedicated fitted wearables and full attack and death cycles remain

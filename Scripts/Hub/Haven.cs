@@ -76,7 +76,7 @@ public partial class Haven : Crypt
                     Service.Skills => GameShell.Binding("skills"),
                     Service.Training => GameShell.Binding("passives"),
                     Service.Gate => "G",
-                    _ => "F"
+                    _ => GameShell.Binding("interact")
                 };
                 marker.DrawString(ThemeDB.FallbackFont, new(-66, 53), $"{binding}  {station.Name}",
                     HorizontalAlignment.Center, 132, 15, color);

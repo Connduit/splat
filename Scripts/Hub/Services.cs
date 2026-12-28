@@ -275,7 +275,7 @@ public partial class GameShell
             int index = i + page * 20;
             if (index >= bag.Capacity) break;
             var item = bag.At(index);
-            var cell = Button(x + i % 4 * 143, 155 + i / 4 * 49, 138, item?.Definition.Name ?? $"· {index + 1}", () =>
+            var cell = Button(x + i % 4 * 143, 155 + i / 4 * 49, 138, item?.Definition.Name ?? "", () =>
             {
                 if (_page == Service.Stash && _selected >= 0)
                 {

@@ -14,7 +14,8 @@ public sealed partial class SkillSystem
     private PathRule? _path;
     private string? PathId => _path?.Id;
     private int _sequence;
-    private bool _empowered, _dodging;
+    private bool _empowered;
+    private int _contacts;
     private float _combatTime, _decay, _barrier, _petTimer, _trapTime, _trapPulse;
     private Vector2 _trap;
     internal bool Hawk => PathId == "beastmaster";
@@ -96,6 +97,11 @@ public sealed partial class SkillSystem
         contact.Paid = true;
         OnContact(critical,PathId=="inquisitor" && Statuses.Has(target));
         _player.Heal(PowerOf(Power.Leech));
+        if (++_contacts == 3)
+        {
+            _contacts = 0;
+            ThirdHit(target);
+        }
         _chainTime = 2;
         _momentum = Math.Min(4,_momentum+1);
         if (PowerOf(Power.Echo)>0 || PathId == "battlemage") _empowered = true;
@@ -137,19 +143,20 @@ public sealed partial class SkillSystem
         }
     }
 
-    public void Dodge(bool active, Vector2 origin)
+    private void ThirdHit(long target)
     {
-        if (active && !_dodging)
+        Resource.Recover(PowerOf(Power.ContactGain));
+        int guard = PowerOf(Power.Guard);
+        _player.Recharge(guard);
+        if (guard>0 && guard>=_player.Barrier) { _player.Barrier=guard; _wardTime=4; }
+        if (PowerOf(Power.ContactTime)>0) Slots.Tick(.01f*PowerOf(Power.ContactTime));
+        if (PathId == "trickster") { Resource.Recover(20); Slots.Tick(1); }
+        if (PathId == "trapper" && _enemies.TryGet(target,out var enemy))
         {
-            Resource.Recover(PowerOf(Power.DodgeGain));
-            int guard = PowerOf(Power.Guard);
-            _player.Recharge(guard);
-            if (guard>0 && guard>=_player.Barrier) { _player.Barrier=guard; _wardTime=4; }
-            if (PowerOf(Power.DodgeTime)>0) Slots.Tick(.01f*PowerOf(Power.DodgeTime));
-            if (PathId == "trickster") { Stacks!.Gain(); Resource.Recover(20); Slots.Tick(1); }
-            if (PathId == "trapper") { _trap = origin; _trapTime = 4+PowerOf(Power.Snare); _trapPulse = 0; }
+            _trap = enemy.Position;
+            _trapTime = 4+PowerOf(Power.Snare);
+            _trapPulse = 0;
         }
-        _dodging = active;
     }
 
     private void ClassStep(Vector2 origin, float delta)

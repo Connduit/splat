@@ -20,7 +20,7 @@ public sealed record ItemData(Guid Id, string Definition, int Level, Quality Qua
             Base < 0 || Base > 10000 || Upgrade < 0 || Upgrade > Commerce.Temper.Limit ||
             Rolls.Length != ItemCatalog.Qualities[(int)Quality].Count ||
             (Starter && (Base != 0 || Upgrade != 0 || Quality != Quality.Common ||
-                Definition is not ("sword" or "staff" or "bow"))))
+                Definition is not ("sword" or "staff" or "bow" or "dagger"))))
             throw new InvalidDataException("Invalid item or duplicate ID");
         var families = new HashSet<string>();
         GearRoll Roll(RollData r)
@@ -62,8 +62,14 @@ public sealed partial class Loadout
             item.Owner = gear;
             gear._bag[i] = item;
         }
-        if (hero != null && !gear.Carried().Where(i => i.Starter).Select(i => i.Definition.Id).Order()
-                .SequenceEqual(new[] { "bow", "staff", "sword" })) throw new InvalidDataException("Missing starters");
+        if (hero != null)
+        {
+            var starters = gear.Carried().Where(i => i.Starter).Select(i => i.Definition.Id).Order().ToArray();
+            // Older saves carry the original three protected weapons.
+            if (starters is not ["bow","staff","sword"] &&
+                (starters.Length != 1 || starters[0] != hero.Class.WeaponId))
+                throw new InvalidDataException("Invalid starter weapons");
+        }
         return gear;
     }
 }
@@ -104,7 +110,7 @@ public sealed class Profile
         if (name.Length is < 1 or > 24) throw new InvalidDataException("Choose a name of 1 to 24 characters");
         var hero = new Hero { Name = name, ClassId = calling?.Id ?? "mage", Legacy = calling == null,
             Archetype = calling?.Name ?? "Wayfarer" };
-        var pack = new Loadout { Character = hero };
+        var pack = new Loadout(starters: calling == null) { Character = hero };
         pack.Collect(80, 6);
         if (calling == null) return pack;
         hero.Unlocked.Add(calling.ManualSkill);
@@ -114,11 +120,10 @@ public sealed class Profile
         void Equip(string id, GearSlot slot)
         {
             int free = pack.Free;
-            if (!pack.Add(ItemGenerator.Fixed(ItemCatalog.Items.Single(d => d.Id == id))) || !pack.Equip(free, slot))
+            if (!pack.Add(ItemGenerator.Fixed(ItemCatalog.Items.Single(d => d.Id == id), slot == GearSlot.Main)) || !pack.Equip(free, slot))
                 throw new InvalidDataException("Invalid starting equipment");
         }
-        if (calling.WeaponId is "bow" or "staff") pack.Switch(calling.WeaponId == "bow" ? Weapon.Bow : Weapon.Staff);
-        else if (calling.WeaponId != "sword") Equip(calling.WeaponId, GearSlot.Main);
+        Equip(calling.WeaponId, GearSlot.Main);
         if (calling.Offhand != null) Equip(calling.Offhand, GearSlot.Off);
         return pack;
     }

@@ -63,7 +63,8 @@ public sealed partial class SkillSystem
         Statuses.Clear();
         if (Stacks != null) Stacks = new(Stacks.Rule);
         _weaponGate = _hurtGate = _killGate = _wardTime = _decay = 0;
-        _afterCast = _dodging = false;
+        _afterCast = false;
+        _contacts = 0;
         _player.Barrier = 0;
         _sequence = 0;
         _extraDecay = 0;

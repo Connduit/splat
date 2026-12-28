@@ -170,8 +170,7 @@ public partial class InventoryView : CanvasLayer
             int index = n + _page * PageSize;
             if (index >= Gear.Capacity) break;
             var item = Gear.At(index);
-            Button(444 + n % 5 * 160, 100 + n / 5 * 72, 150, item == null ? $"{index + 1}" :
-                Gear.InDungeon && !Gear.Owned(item) ? "!" : "", () =>
+            Button(444 + n % 5 * 160, 100 + n / 5 * 72, 150, item != null && Gear.InDungeon && !Gear.Owned(item) ? "!" : "", () =>
                 {
                     if (selected != null)
                     {

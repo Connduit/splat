@@ -344,3 +344,16 @@ do not measure GPU time or isolate class overhead. Next compare matched
 class runs against a boss, especially Necromancer generation, Warrior idle
 recovery and automatic Mana starvation. Check the 1,000-foe timing against
 the earlier 2.27 ms sample on an idle machine.
+
+## Interaction and starter gear
+
+Removed dodge and reassigned its talent and specialization effects to every
+third connecting weapon attack. Space is the default for stations and loot.
+The small clock sits above objectives. Pack and stash cells omit empty indices.
+Damaged enemies show health on their pooled sprites. Each new class hero has
+one protected weapon. Existing three-weapon saves remain readable.
+
+Godot 4.5.1 .NET build and all eight regression scenes passed, including
+starter ownership, Space pickup, collision and third-hit effects. Scripted
+960×540 Warrior checks covered inventory, stash interaction and Survival.
+The virtual display run reported an ObjectDB shutdown warning.

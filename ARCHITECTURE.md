@@ -3,7 +3,7 @@
 ## Running systems
 
 Godot owns the scene, player physics and presentation. MovementInput samples
-commands. MovementState resolves intent and dodge timing. Player moves a
+commands. MovementState resolves movement and aim. Player moves a
 floating body with feet collision. Adventurer and FollowCamera present it.
 
 Crypt registers pillar positions with CryptBounds while building Masonry.
@@ -41,8 +41,7 @@ threads only after profiling. No full ECS or multiplayer infrastructure today.
 
 ## Combat
 
-MovementInput reads the attack action. Player supplies aim, dodge and life
-gates. EnemyArena passes an AttackCommand into CombatSystem after crowd
+MovementInput reads the attack action. Player supplies aim and checks whether the hero is alive. EnemyArena passes an AttackCommand into CombatSystem after crowd
 movement. The command can also come from a non-input caller. A shared
 cooldown prevents swapping to bypass recovery. Weapon records hold immutable
 data. Loadout enforces slot and hand occupancy. Live projectiles snapshot
@@ -358,3 +357,8 @@ balances and needs no rank or equipment rewrite. Old versions pass through the
 existing roster and talent migrations. ProfileStore preserves the original bytes
 in a versioned archive beside the rotating backup on first replacement. Recovery
 from a backup retains that backup. Run charges and pool contents never serialize.
+
+HollowView draws a damaged enemy's health strip on its existing sprite.
+A cached pixel width avoids additional redraw requests until the fill changes.
+The shared WeaponContact pays once per successful attack. Every third contact
+triggers Footwork, Slip, Shelter, Trickster and Trapper as applicable.

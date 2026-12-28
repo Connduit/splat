@@ -256,9 +256,9 @@ public partial class GameShell : Node
         var h = Account.Hero;
         var key = _haven.Nearest();
         string hints = (bool)_preferences.GetValue("game","hints", true)
-            ? $"{Binding("inventory")} pack    {Binding("character")} stats    {Binding("passives")} training    {Binding("skills")} skills    F interact    G gate    Esc pause" : "";
+            ? $"{Binding("inventory")} pack    {Binding("character")} stats    {Binding("passives")} training    {Binding("skills")} skills    {Binding("interact")} interact    G gate    Esc pause" : "";
         _hint.Text = $"HAVEN    /    {h.Name}    Lv {h.Level}      {Account.Pack.Gold} gold    {Account.Pack.Iron} iron\n" +
-            hints + "\n" + (key == Service.None ? "" : $"F   {Haven.Stations.First(s => s.Page == key).Name}") +
+            hints + "\n" + (key == Service.None ? "" : $"{Binding("interact")}   {Haven.Stations.First(s => s.Page == key).Name}") +
             (_unsaved ? "\n" + Short(_message) : "");
     }
 
@@ -295,7 +295,7 @@ public partial class GameShell : Node
             return;
         }
         if (_haven == null) return;
-        var page = key.Keycode == Key.F ? _haven.Nearest() :
+        var page = Shortcut(key,"interact") ? _haven.Nearest() :
             Shortcut(key,"skills") ? Service.Skills :
             Shortcut(key,"passives") ? Service.Training :
             key.Keycode == Key.G ? Service.Gate :

@@ -34,7 +34,7 @@ Settings remembers the selected slot and stores controls, video,
 sound, effects and hints in preferences.cfg separately from character data.
 Click an option to cycle it. Choose a binding, then press an unused key
 from the displayed list. Esc cancels and Reset controls restores defaults.
-Movement, dodge, attack and four manual skills support keyboard reassignment.
+Movement, interaction, attack and four manual skills support keyboard reassignment.
 UI shortcuts stay fixed. Mouse wheel zoom is temporary within each scene.
 
 During combat, / or Ctrl+F toggles diagnostics. Leave marked circles before the
@@ -43,7 +43,7 @@ A crown marks elites and bosses. Keep moving when the phase changes.
 The King's prize joins the run automatically. The Keeper drops loot on the
 Vault floor, so collect it before leaving.
 
-Haven is safe. Move with WASD and use **F** within 90 pixels of a station. The stash, merchant and blacksmith require a visit.
+Haven is safe. Move with WASD and use **Space** within 90 pixels of a station. The stash, merchant and blacksmith require a visit.
 
 | Key | In Haven |
 | --- | --- |
@@ -51,9 +51,9 @@ Haven is safe. Move with WASD and use **F** within 90 pixels of a station. The s
 | C | Inspect character stats and advanced bonuses |
 | N | Train attributes, talents, specializations and skill mastery |
 | K | Select a slot, then assign an unlocked skill or clear the slot |
-| F at stash | Move or swap gear between pack and shared stash |
-| F at merchant | Buy stock or select an item to sell |
-| F at blacksmith | Preview and temper equipment or salvage it for iron |
+| Space at stash | Move or swap gear between pack and shared stash |
+| Space at merchant | Buy stock or select an item to sell |
+| Space at blacksmith | Preview and temper equipment or salvage it for iron |
 | G | Choose Standard or Veteran and start Survival or Sunken Vault |
 | Esc | Close a service or pause. Save and return to title from Haven pause |
 
@@ -87,8 +87,8 @@ below apply to that sandbox. Gameplay debugging keys can affect debug saves.
 
 Choose Enter Survival at the gate. Survive ten minutes and kill the red
 Ash King, who arrives at nine minutes. If time runs out first, finish the
-fight against the remaining enemies. Use WASD, Space to dodge, the mouse
-to aim, and hold left click to attack. Q/E/R switch sword, bow and staff.
+fight against the remaining enemies. Use WASD, Space to interact, the mouse
+to aim, and hold left click to attack. New heroes start with one class weapon. Equip finds in inventory.
 Standalone Survival starts with Fireball (Z) and automatic Chain Lightning. Profile runs use the character loadout.
 
 Collect green and gold XP orbs. At each level, the game pauses until you
@@ -135,7 +135,7 @@ class selection and combat are outside this slice.
 ## Milestone 1 — playable crypt
 
 MovementInput samples a world-space aim direction and movement into an
-immutable MovementCommand. MovementState owns facing and dodge timers.
+immutable MovementCommand. MovementState owns facing and movement speed.
 Player applies velocity through Godot physics and owns the resolved position.
 Adventurer draws the result. Camera2D smooths tracking and FollowCamera
 handles wheel zoom independently. The scene runs on one gameplay thread.
@@ -155,15 +155,7 @@ assembly from handcrafted pieces and versioned JSON saves for later milestones.
    the cursor independently of travel, including after wheel zoom.
 3. Scroll both ways to the 0.75× and 2× limits. Check framing and readability.
 4. Walk into the central pillar and outer walls, then slide along their edges.
-5. Press Space while moving and reverse direction mid-dodge. The cyan ring
-   should accompany a locked burst. Stand still and dodge toward the mouse.
-   Check that holding Space does not repeat, a second tap within 0.6 seconds
-   is ignored and a later tap works. Try dodging through a pillar.
-
-The universal dodge is movement only (720 units/s for 0.15 seconds).
-Dodge grants no invulnerability and prevents starting an attack. Manual feel and Windows
-compatibility remain to be checked. A possible future check is a single stationary target
-to validate aim and wall occlusion before adding enemy simulation.
+5. Press Space near a Haven station or loot drop. Movement speed stays unchanged.
 
 ## Milestone 2 — enemy stress arena
 
@@ -218,7 +210,7 @@ avoid immediate contact damage. Simulation time now includes combat.
 
 Press Z to fire toward the cursor and X to start Whirlwind. V and B are
 initially empty. Manual skills fire once per press. They work alongside
-held weapon attacks. Dodge blocks new manual casts. Automatic skills start
+held weapon attacks. Automatic skills start
 enabled. Spawn a wave with 3, 4 or 5 and watch the right panel for cooldowns,
 resource, active status count and last cast. Waiting means no eligible target
 or no missing HP on the last check.
@@ -246,14 +238,13 @@ godot --headless --fixed-fps 60 Tests/SkillTest.tscn
 
 ## Equipment and loot
 
-Press **F** to pick up the nearest visible equipment within 96 world units.
+Press **Space** to pick up the nearest visible equipment within 96 world units.
 Gold and iron collect automatically in that radius. A full pack leaves gear
 on the ground. **I** pauses play and opens the inventory. I or Esc resumes.
 
 - Hover for details. Click a pack item and then an equipment slot to equip,
   or a second pack slot to move or swap. Click the same item to cancel.
-- Click worn gear with nothing selected to unequip. Q/E/R switch back to
-  the protected starters. Leave a spare slot when stowing an offhand.
+- Click worn gear with nothing selected to unequip. Q/E/R select protected swords, bows and staves when owned. Leave a spare slot when stowing an offhand.
 - Sort by rarity and name. Cycle Show to set the minimum ground rarity.
   Select a non-starter pack item and confirm salvage to turn it into iron.
 - For development, press Y at the menu and I in training. Cycle category
@@ -272,7 +263,7 @@ Follow the corridors. The gold ring on the minimap tracks you.
 | A | Start at the Landing |
 | C | Defeat one combat group including reinforcements to unlock early exit |
 | X | Stand in the Waygate circle and press Enter to extract |
-| S | Touch the center of the Reliquary for the seal and pick up the rare cache with F |
+| S | Touch the center of the Reliquary for the seal and pick up the rare cache with Space |
 | E | Defeat the Warden |
 | F | Clear the Sanctum, collect the rewards and press Enter in the circle with all objectives met |
 

@@ -206,8 +206,8 @@ public partial class EnemyArena : Node2D
                 else Simulation.Clear();
                 break;
             case Key.P: Paused = !Paused; break;
-            case Key.F when !key.ShiftPressed: Loot.Pickup(_player.Position, _player.Gear); break;
-            case Key.F when Run == null: Spawner.Continuous = !Spawner.Continuous; break;
+            case var _ when GameShell.Shortcut(key,"interact"): Loot.Pickup(_player.Position, _player.Gear); break;
+            case Key.F when key.ShiftPressed && Run == null: Spawner.Continuous = !Spawner.Continuous; break;
             case Key.G:
                 _grid = !_grid;
                 QueueRedraw();
@@ -237,7 +237,6 @@ public partial class EnemyArena : Node2D
             Simulation.Step(target, (float)delta);
         }
         if (Run != null) Skills.RunBonuses = Run.Upgrades.Bonuses;
-        Skills.Dodge(_player.Dodging, target);
         Skills.Step(target, _player.Facing, _player.SkillRequests, (float)delta);
         Combat.Step(new(target, _player.Facing, _player.Attacking), Equipped(), (float)delta, !Paused);
         Skills.Triggers.Flush((float)delta);

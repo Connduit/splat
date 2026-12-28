@@ -15,7 +15,7 @@ public partial class SurvivalMode
     {
         Text("SPLAT    /    Choose a dungeon", 32);
         Text("Survival   •   Hold the crypt for ten minutes and defeat the Ash King.\nSunken Vault   •   Clear a battle, then extract at X or press on to F.", 17);
-        Text("WASD move   •   Space dodge   •   Mouse attack   •   Z Fireball\nF pick up   •   I inventory and secure slot   •   Enter at gate to leave", 16);
+        Text($"WASD move   •   Mouse attack   •   Z Fireball\n{GameShell.Binding("interact")} pick up   •   I inventory and secure slot   •   Enter at gate to leave", 16);
         Button("Enter    Survival", Start);
         Button("D    Sunken Vault", () => Explore(_selectedSeed));
         Text($"Session vault   •   {Vault.Count} items    {Vault.Gold} gold    {Vault.Iron} iron", 16);

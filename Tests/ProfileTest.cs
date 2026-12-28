@@ -42,7 +42,8 @@ public partial class ProfileTest : Node
         {
             Check(account.Create(c.Name,c), "create "+c.Id);
             var h = account.Hero;
-            Check(h.Skills[0] == c.ManualSkill && h.Skills[4] == c.AutoSkill &&
+            Check(account.Pack.Free==0 && account.Pack.Items().Count(i=>i.Definition.Weapon!=null)==1 &&
+                h.Skills[0] == c.ManualSkill && h.Skills[4] == c.AutoSkill &&
                 account.Pack.Worn(GearSlot.Main)?.Definition.Id == c.WeaponId &&
                 account.Pack.Worn(GearSlot.Off)?.Definition.Id == c.Offhand, "starting kit "+c.Id);
             Check(h.Favor(0) && h.CreateSlots()[0]!.Modifiers.CooldownReduction == .1f && h.Favor(0),"skill focus");
@@ -277,7 +278,12 @@ public partial class ProfileTest : Node
         combat.Strike(target,weapon,aim);
         combat.Strike(target,weapon,aim);
         Check(skills.Resource.Current == h.Resource.OnWeapon,"one payout");
-        skills.Dodge(true,origin);
+        if (p.Id is "trapper" or "trickster")
+        {
+            combat.Strike(target,skills.Attack(origin,hit),aim);
+            Check(skills.Trap==null && skills.Resource.Current==0,"two weapon hits");
+            combat.Strike(target,skills.Attack(origin,hit),aim);
+        }
         switch (p.Id)
         {
             case "berserker":
@@ -299,7 +305,7 @@ public partial class ProfileTest : Node
             case "assassin":
                 target.Body.Restore();
                 Check(skills.Against(target,weapon).CritChance == 1,"opener"); break;
-            case "trickster": Check(skills.Resource.Current == 20 && slots[0]!.Remaining <= 3,"dodge"); break;
+            case "trickster": Check(skills.Resource.Current == 20 && slots[0]!.Remaining <= 3,"third hit"); break;
             case "duelist":
                 var sword = ItemGenerator.Fixed(ItemCatalog.Items.Single(d => d.Id == "sword"));
                 int free = pack.Free;

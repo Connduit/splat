@@ -66,7 +66,7 @@ public sealed partial class SkillSystem
                 Stacks!.Gain(PathId=="berserker" || PathId=="blademaster" && _afterCast ? 2 : 1);
                 break;
             case "mage" when PathId=="battlemage": Stacks!.Gain(); break;
-            case "rogue": Stacks!.Gain(PathId=="assassin" && critical || PathId=="duelist" && !ranged ? 2 : 1); break;
+            case "rogue": Stacks!.Gain(PathId=="trickster" && _contacts==2 || PathId=="assassin" && critical || PathId=="duelist" && !ranged ? 2 : 1); break;
             case "ranger" when ranged: Stacks!.Gain(PathId=="marksman" || critical ? 2 : 1); break;
             case "necromancer" when PathId=="death-knight" && !ranged: Stacks!.Gain(); break;
             case "paladin": Stacks!.Gain(PathId=="crusader" || PathId=="inquisitor" && marked ? 2 : 1); break;

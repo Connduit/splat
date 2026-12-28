@@ -7,7 +7,7 @@ using static Power;
 
 public enum Power
 {
-    MagicPool, FuryPool, EnergyPool, Infuse, ChargeCap, Persistence, ChargeRate, Finisher, Block, Evade, Pickup, Thrift, Penetration, Melee, Ward, KillHeal, KillGain, StrikeGain, DodgeGain, DodgeTime, HurtGain, Guard, Leech,
+    MagicPool, FuryPool, EnergyPool, Infuse, ChargeCap, Persistence, ChargeRate, Finisher, Block, Evade, Pickup, Thrift, Penetration, Melee, Ward, KillHeal, KillGain, StrikeGain, ContactGain, ContactTime, HurtGain, Guard, Leech,
     Pierce, Flight, Reach, Spell, Afflicted, Finish, Open, Low, Frenzy, Combo, Echo,
     Sustain, Return, NoDecay, ArmorWard, Pet, Pack, Trap, Snare, Reserve, Grave,
     Duration, StatusTime, Radius, PowerUp, Recast, Shots, Chains, Blades, Velocity,
@@ -51,10 +51,10 @@ public static partial class TalentGraph
         Effect("Bloodlust",KillHeal,2,"+# life per kill",15);
         Effect("Harvest",KillGain,2,"+# resource per kill",17);
         Effect("Rhythm",StrikeGain,2,"+# resource per weapon attack that hits",0);
-        Effect("Footwork",DodgeGain,6,"+# resource on dodge",7);
-        Effect("Slip",DodgeTime,15,"Dodge advances cooldowns by #/100 s",7);
+        Effect("Footwork",ContactGain,6,"+# resource every third weapon hit",7);
+        Effect("Slip",ContactTime,15,"Every third weapon hit advances cooldowns by #/100 s",7);
         Effect("Defiance",HurtGain,3,"+# resource when hurt",5);
-        Effect("Shelter",Guard,4,"Restore # shield and gain # barrier for 4s per dodge",4);
+        Effect("Shelter",Guard,4,"Restore # shield and gain # barrier for 4s every third weapon hit",4);
         Effect("Drainlife",Leech,2,"+# life per weapon attack that hits",3);
         Effect("Bore",Pierce,1,"+# weapon pierce",1);
         Effect("Fletching",Flight,15,"+#% weapon shot speed",1);

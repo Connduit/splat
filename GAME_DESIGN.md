@@ -4,7 +4,7 @@
 
 A three-quarter top-down pixel-art action RPG with modern effects, large
 survival arenas and exploration dungeons. Combine manual and automatic combat
-with a universal dodge. Support hundreds of enemies and benchmark 1,000 or more.
+with free movement. Support hundreds of enemies and benchmark 1,000 or more.
 Start single-player and leave room for future cooperation.
 
 Long-term character building includes permanent progression, temporary run
@@ -14,7 +14,7 @@ Profile runs apply these rules in both dungeon formats.
 
 ## Current prototype
 
-The crypt supports keyboard movement, independent mouse aim, zoom, dodge
+The crypt supports keyboard movement, independent mouse aim, zoom
 and stress testing. Hollows pursue and strike the player on individual cooldowns. Players can pass through crowds.
 The placeholder art, distances, speed and debug spawn schedule are tuning
 defaults. No final balance, combat controls or encounter rules are implied.
@@ -24,7 +24,7 @@ defaults. No final balance, combat controls or encounter rules are implied.
 Mouse-directed basic attacks repeat while held. The sword cleaves, the bow
 fires single-target physical shots and the staff bursts on enemy contact.
 Two-handed weapons reserve the offhand.
-Health reaching zero ends a profile run. Dodge currently grants no immunity.
+Health reaching zero ends a profile run.
 
 Before character and gear bonuses, the player has 300 HP, 25 armor, +4 flat damage, 15% crit chance and double crits.
 Default Hollows have 30 HP and deal 5 physical damage once per second within
@@ -32,14 +32,13 @@ Default Hollows have 30 HP and deal 5 physical damage once per second within
 
 ## Skill prototype
 
-Four manual and four automatic slots coexist with weapons and universal
-dodge. Training populates the first two manual slots and all automatic slots.
+Four manual and four automatic slots coexist with weapons and movement. Training populates the first two manual slots and all automatic slots.
 Current tuning lives in Scripts/Skills/SkillCatalog.cs. Standalone training Mana starts at 100
 and recovers 10 per second while alive. Training also supplies a separate 50 Rage practice pool.
 In character runs, Warrior starts with Rage, Rogue and Ranger with Energy,
 and Mage, Necromancer and Paladin with Mana. Spells keep their own costs.
 An unlocked skill stays learned even if a pool or conversion is lost.
-Paid automatic skills leave 16 Mana for manual combat. Weapon attacks and dodge
+Paid automatic skills leave 16 Mana for manual combat. Weapon attacks and movement
 remain available when resources are empty. See [class rules](docs/CLASSES.md)
 for starter conversions, secondary effects and additional pools.
 
@@ -182,10 +181,10 @@ minute reduces wave density so the King's patterns remain visible. Vault
 rooms mix a specialist into the first group. Pressure adds reinforcements.
 
 Breakers and elite Knights or Wardens brace for a 0.9 second slam. Slingers
-and Hexers seek clear shots at about 245 and 210 units respectively. Dodge
+and Hexers seek clear shots at about 245 and 210 units respectively. Strafe
 across the bolt line or leave a marked mortar circle. A moving ring shows
 time to impact. Positive damage to the hero has a one-point floor after
-armor and capped 80% resistance. Dodge still relies on displacement.
+armor and capped 80% resistance.
 
 The Ash King and 780 HP Keeper alternate slams and targeted mortars. Below
 66% health a five-bolt fan joins the rotation. Below 30% the sequence speeds
@@ -201,3 +200,8 @@ timed outlines and shape differences carry combat information in addition
 to color. See [art direction](docs/ART_DIRECTION.md) for production rules.
 
 See [interface design](docs/UI_DESIGN.md) and [run progression](docs/PROGRESSION.md) for HUD priorities, synergy conditions and level costs.
+
+New heroes receive only their class weapon. Warriors and Paladins start with
+a sword, Mages and Necromancers a staff, Rogues a dagger and Rangers a bow.
+Paladins also have a shield. Older characters retain all owned items.
+Space interacts with stations and picks up nearby loot. Enter confirms extraction.

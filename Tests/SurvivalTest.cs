@@ -46,7 +46,7 @@ public partial class SurvivalTest : Node
                     var player = _mode.GetNode<Player>("Crypt/Player");
                     var shield = ItemGenerator.Fixed(ItemCatalog.Items.Single(d => d.Id == "shield"));
                     Check(arena.Loot.Place(shield, player.Position), "run drop");
-                    Press(Key.F);
+                    Press(Key.Space);
                     Check(player.Gear.At(2) == shield && player.Gear.Equip(2, GearSlot.Off), "run pickup");
                     Press(Key.I);
                     Press(Key.N);

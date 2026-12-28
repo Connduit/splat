@@ -149,15 +149,14 @@ public partial class BattleHud : Control
             }
             Caption(x,76,78,body.Dead ? "Down" : detail,blocked ? Colors.Salmon : Colors.LightSteelBlue,13);
         }
-        Jewel(new(711,41),9,Bronze);
-        Jewel(new(711,41),5,Gold);
+        Jewel(new(670,41),9,Bronze);
+        Jewel(new(670,41),5,Gold);
         var weapon = Actor.Gear.Main;
-        Tile(198,Art.Glyph(weapon.Id),GameShell.Binding("attack"),weapon.Name,Arena.Combat.Remaining,Arena.Combat.Period,Actor.Dodging);
-        Tile(618,7,GameShell.Binding("dodge"),"Dodge",Actor.DodgeRemaining,Actor.DodgePeriod,false);
+        Tile(239,Art.Glyph(weapon.Id),GameShell.Binding("attack"),weapon.Name,Arena.Combat.Remaining,Arena.Combat.Period,false);
         for (int i = 0; i < slots.Count; i++)
         {
             bool auto = i >= slots.ManualCount;
-            int x = auto ? 726 + 82*(i-slots.ManualCount) : 288 + 82*i;
+            int x = auto ? 685 + 82*(i-slots.ManualCount) : 329 + 82*i;
             string key = auto ? $"Auto {i-slots.ManualCount+1}" : GameShell.Binding($"skill_{i+1}");
             if (slots[i] is not { } skill) { Tile(x,-1,key,"",0,0,false,auto); continue; }
             var def = skill.Definition;
@@ -167,7 +166,7 @@ public partial class BattleHud : Control
             if (reason!=null && reason.Length>10)
                 reason = price.Reserve>0 && skills.Pool(price.Fuel)?.Current>=price.Amount ?
                     $"Keep {price.Reserve}" : price.Label;
-            bool off = auto ? !skills.Automatic : Actor.Dodging;
+            bool off = auto && !skills.Automatic;
             string detail = off ? "Off" : low ? reason! : skill.Waiting ? "Waiting" :
                 price.Amount > 0 ? price.Label : skill.Remaining > 0 ? "Recast" : "Ready";
             Tile(x,Art.Glyph(def.Id),key,detail,skill.Remaining,skill.LastCooldown,low || off,auto);

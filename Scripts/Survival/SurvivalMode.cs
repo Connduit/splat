@@ -29,7 +29,7 @@ public partial class SurvivalMode : Node
     private EnemyArena _arena = null!;
     public SurvivalRun Run { get; private set; } = null!;
     private readonly Label _hud = new();
-    private readonly Label _clock = new() { Position = new(480,16), Size = new(320,38), HorizontalAlignment = HorizontalAlignment.Center };
+    private readonly Label _clock = new() { Position = new(16,16), Size = new(136,24), HorizontalAlignment = HorizontalAlignment.Center };
     private readonly ColorRect _shade = new() { Color = new Color("090b18dd") };
     private readonly VBoxContainer _menu = new();
     private readonly Label _inspect = new() { HorizontalAlignment = HorizontalAlignment.Center };
@@ -45,11 +45,12 @@ public partial class SurvivalMode : Node
         _unlockNotice.AddThemeStyleboxOverride("normal",Art.Frame(Ui.Ink,Ui.Brass));
         _unlockNotice.AddThemeColorOverride("font_color",new(Ui.Jade));
         ui.AddChild(_unlockNotice);
-        var bar = new PanelContainer { Position = new(16, 16), CustomMinimumSize = new(335, 52) };
+        var bar = new PanelContainer { Position = new(16, 42), CustomMinimumSize = new(335, 52) };
         bar.AddThemeStyleboxOverride("panel", Art.Frame("101827ee"));
         ui.AddChild(bar);
         _clock.AddThemeStyleboxOverride("normal",Art.Frame(Ui.Ink));
         _clock.AddThemeColorOverride("font_color",new(Ui.Brass));
+        _clock.AddThemeFontSizeOverride("font_size",13);
         ui.AddChild(_clock);
         _shade.Theme = Ui.Theme;
         bar.AddChild(_hud);

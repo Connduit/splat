@@ -92,3 +92,9 @@ recipes and shows target, cost and restrictions before confirmation.
 The stash opens a separate filter editor. Skills keeps compatible supports
 in its right-hand panel. The active support and current candidate are
 separate. The stats panel has scrollable breakdowns for large loadouts.
+
+## World gate and run HUD
+
+Select a province across the top of the left-side gate panel. The activity list stays visible alongside the selected objective, exit rule, boss, risk, loot and records. Locked regions explain alternative unlocks. The lore pager appears after recovering a side inscription. Seeds are automatic and visible in inspection and results.
+
+The combat HUD retains its normal resource and skill row. The upper readout switches between wave, bell health, depth and banking, room pressure, target or caches. A question mark on a visited branch signals a remaining discovery. The expanded map uses the same fog and markers as the small map. Enter starts interactions at room centers and descends at a delve landing. Shift+Enter banks at an eligible landing.

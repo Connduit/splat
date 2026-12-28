@@ -230,3 +230,7 @@ secondary mechanics remain Rogue Combo Points, Archmage Arcane Charges
 and talent-enabled Faith. No removed action or resource returns with gear.
 See [equipment](docs/ITEMIZATION.md), [smithing](docs/CRAFTING.md) and
 [ownership](docs/LOOT_SYSTEM.md) for the working rules and provisional costs.
+
+## v0.5 world routes
+
+Haven connects to the Ancient Crypt, Withering Woods and Ashen Depths. Pick a province and activity at the gate. A successful return opens the Woods and recovering lore adds stories to the gate. The larger design remains hub-based. See [world design](docs/WORLD_DESIGN.md) and [activity rules](docs/DUNGEON_SYSTEM.md) for the playable candidate. The old two-dungeon descriptions above record earlier milestones.

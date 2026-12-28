@@ -438,3 +438,9 @@ to WorldLoot. Profile.Commit marks eligible extracted rewards only after
 settlement. RecycleRewards checks current protections at the blacksmith.
 SkillSystem.Resolve applies attached effects through existing modifiers.
 ResourcePlan selects a single cost conversion. See [v0.4](docs/V04.md).
+
+## v0.5 instance boundary
+
+GameShell owns the selected Province and RouteCard. SurvivalMode creates a disposable Crypt, binds a DungeonDefinition via Factions, seeds layout and simulation and takes an isolated loadout. Timed runs use EncounterDirector. Room traversal uses Exploration, with per-battle ID tracking and a shared damage and loot pipeline. EnemySimulation routes siege attackers on its existing schedule. One arena field draws the objective and warning geometry. No per-enemy scripting or new workers are needed.
+
+Within a delve the director is replaced per floor while SurvivalRun owns progression. Across activities Profile.Commit validates and settles the run ID before WorldRecord records its outcome and ProfileStore writes a v9 snapshot. Floor transitions never commit items. See [authoring and diagnostics](docs/WORLD_DESIGN.md).

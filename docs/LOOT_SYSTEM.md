@@ -11,9 +11,17 @@ placed. The pack's ground threshold is an additional run filter. Hold Alt
 to reveal and pick up hidden items. Hiding leaves the drop in the world.
 
 Normal rank and difficulty tables still roll equipment and currencies.
-When the table permits all equipment, one third of elite rolls target
-accessories and one third of guardian rolls target weapons. Other sources
-remain open. Named gear can appear on eligible Uncommon or higher bases
+When a table permits all equipment, one third of elite and guardian rolls
+target the regional focus. The Crypt favors accessories, Woods offhands
+and Depths weapons. The remaining rolls keep the shared pool. Standalone
+unbound loot retains accessory and weapon defaults. Hunts guarantee a
+focused ruler equipment roll. Depths elites and rulers add two iron to
+successful iron drops. Existing gold, iron and forge dust remain the
+economy. No new material IDs are required.
+
+Arena guardian prizes use the existing direct settlement path. Delve
+prizes, room drops and optional event rewards land on the ground and
+must be picked up before leaving. Named gear can appear on eligible Uncommon or higher bases
 from level 3. Rare and better drops have a 25% socket chance.
 
 ## Ownership

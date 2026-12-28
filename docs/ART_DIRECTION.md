@@ -101,3 +101,9 @@ Run the authoring scripts from the repository root, import in Godot and
 commit the lossless PNG and import sidecar. Keep hard contours single pixel
 at source resolution. Preserve the existing square vault cell and diamond
 arena projections. No new collider is implied by painted detail.
+
+## World routes
+
+Reuse the atlas and the existing three-quarter camera. Cool slate, green branching forms and hot ore facets identify the Crypt, Woods and Depths. Regional silhouettes supplement tint with antlers and furnace slits on rulers. Keep hazards legible with a stationary damage boundary and contracting ring. The bell uses a gold objective circle. Ambient wind pitch varies by province and the existing score follows encounters.
+
+These are provisional landmarks and shared actor frames. Dedicated biome tiles, animated faction sheets and bespoke audio remain art work.

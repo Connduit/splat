@@ -433,3 +433,34 @@ See the [validation report and screenshots](docs/V03.md) before release.
 | 11.11 Economy | Gold, iron and dust | Long-run pacing across all paths |
 
 [Report, screenshots and validation limits](docs/V04.md)
+
+## v0.5 world candidate
+
+All eleven areas have playable implementations. Release approval and tuning remain open. [World guide](docs/WORLD_DESIGN.md) links to the rules and authoring references.
+
+| Milestone | Implementation | Remaining review |
+| --- | --- | --- |
+| 12.1 | Regional survival, both durations, scaled waves and rulers | Class clear times |
+| 12.2 | 30 templates, discovery, branch clues and extraction | More distinct silhouettes and room sizes |
+| 12.3 | Multi-floor timed delve, retained upgrades, capped scaling and periodic banking | Long-session economy and fatigue |
+| 12.4 | Six-room hunt, ward, captain and targeted prize | Additional hunt structures |
+| 12.5 | Four siege lanes, bell attackers, defense waves and failure | Natural defense difficulty |
+| 12.6 | Eleven-room expedition, seal escape and optional high-pressure raids | Risk and yield curves |
+| 12.7 | Three selectable provinces with hazards, props, tint and ambient variation | Dedicated environments and audio |
+| 12.8 | Three factions, 15 variants across five shared roles, six elite rolls | Dedicated sprites and further behavioral differentiation |
+| 12.9 | Six seeded branch encounters, one per eligible run | Additional secrets, varied placement and weighting |
+| 12.10 | Three two-phase captains and three three-phase rulers | Additional attack animations and fight tuning |
+| 12.11 | Regional stories and six inscriptions with persistent discovery | Broader lore and environmental storytelling |
+
+### Validation
+
+Godot 4.5.1 .NET debug build on Linux. All eight existing test scenes passed. DungeonTest covers 100 deterministic generation cases, real combat kills with injected damage, wards, six one-time events, pressure, extractions, siege success and failure, hazard avoidance and hits, targeted rewards and two delve floors. ProfileTest covers prior saves and world JSON. Scripted standalone keyboard runs in the Woods reached victory in Survival, Siege and Delve, completion in Hunt and extraction in Exploration and Expedition. These used debug skips, teleports and objective overrides. A disposable main-game profile exercised creation, lock inspection, gate selection, siege entry and abandonment. Reviewed 1280×720 rendered captures of the gate, Crypt siege, Depths expedition and Woods hunt. Fixed a boss bar overlap and checked the revised layout. Full unassisted real-time runs across all 18 combinations remain unverified.
+
+Headless fixed-step sample on this cloud worker, with no rendered FPS inference
+
+- 979 enemies in the vault averaged 3.651 ms per navigation and simulation step over 240 steps.
+- 1,000 enemies averaged 4.503 ms per simulation tick over 480 ticks including 0.055 ms of scheduled AI.
+- Mixed 1,000 foes and 500 items peaked at 108 shots, two fields and 1,097 statuses. Simulation averaged 5.08 ms and wall time 13.28 ms per frame. The sample reported 13.6 MiB managed heap and 8,326 bytes per tick with zero draw calls.
+- A 1,000-item sweep averaged 0.0407 ms. Forced kills and guaranteed drops took 76.6 ms for 1,000.
+
+Next measure natural siege survival, boss duration and extracted rewards on matched builds. Profile rendered frame pacing, generation latency and long delve transitions on reference hardware. Frozen Citadel, Fallen Kingdom, Abyss, multiplayer and interrupted-run resumption remain outside this candidate.

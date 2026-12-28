@@ -51,3 +51,7 @@ Keep the original file, restore the matching definitions or add an explicit ID
 migration, then retry. Never regenerate a missing item or award it again.
 
 [Catalog](ITEM_CATALOG.md) · [Forge](CRAFTING.md) · [Loot](LOOT_SYSTEM.md) · [Skills](SKILL_SUPPORTS.md)
+
+## Regional generation
+
+v0.5 uses the same bases, affix eligibility, named rolls, sockets, filters and forge recipes. Region focus restricts eligible categories for selected sources. Hunts target one category with a five-level bonus on the ruler roll. Delve ruler level bonuses rise from one to eight. See [loot distribution](LOOT_SYSTEM.md).

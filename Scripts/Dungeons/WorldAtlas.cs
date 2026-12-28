@@ -52,6 +52,7 @@ public sealed class WorldRecord
         if (reason is not (ExitReason.Completed or ExitReason.Extracted)) return;
         Victories.Add(key);
         Fragments.Add(region.Id);
+        if (trip?.Resolved==true) Fragments.Add(region.Id+"/"+trip.Event!.Id);
         if (trip!=null)
             foreach (var goal in trip.Done) Objectives.Add(key+"/"+goal);
     }

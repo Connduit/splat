@@ -3,6 +3,18 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
+public sealed record SideEvent(string Id,string Name,string Objective,Encounter? Fight,Quality? Prize)
+{
+    public static readonly SideEvent[] Pool=[
+        new("curse","Cursed coffer","Beat its guards",new(5,2,EnemyRank.Common,4,false),Quality.Epic),
+        new("shrine","Silent shrine","Restore health",null,null),
+        new("duel","Exile","Defeat a champion",new(1,0,EnemyRank.Elite,0,false),Quality.Rare),
+        new("raid","Incursion","Repel two waves",new(8,6,EnemyRank.Runner,8,false),Quality.Epic),
+        new("rite","Last rites","Hold the center for 5s",null,Quality.Epic),
+        new("cache","Lost cache","Recover a relic",null,Quality.Rare)
+    ];
+}
+
 public sealed class Exploration
 {
     private sealed class Battle(Room room, Encounter encounter)
@@ -38,8 +50,24 @@ public sealed class Exploration
     public int Caches { get; private set; }
     private bool Ward => Definition.Type==DungeonType.Hunt && (!Done.Contains(Goal.DefeatElite) ||
         !Done.Contains(Definition.Region==Province.Woods ? Goal.ClearCombat : Goal.CollectSeal));
+    public SideEvent? Event { get; }
+    public bool Resolved { get; private set; }
+    private bool _started;
+    private float _ritual;
+    public bool Side(Room? room) => Event!=null && room==Map.Rooms[^1];
+    private bool AtEvent => Side(Current) && !Resolved && Near(RoomKind.Combat) && Cleared.Contains(Current!.Index);
+
+    private void ResolveEvent()
+    {
+        Resolved=true;
+        if (Event!.Prize is {} quality) Treasure(Map.Rooms[^1],quality);
+        else _player.Body.Heal(_player.Body.Maximum);
+        Notify(Event.Name+" complete");
+        Sound.Play(Cue.Ward);
+    }
+
     private readonly HashSet<int> _stripped=new();
-    private bool CanStrip => Definition.Type==DungeonType.Expedition && Near(RoomKind.Combat) &&
+    private bool CanStrip => Definition.Type==DungeonType.Expedition && !Side(Current) && Near(RoomKind.Combat) &&
         Cleared.Contains(Current!.Index) && !_stripped.Contains(Current.Index);
     private readonly List<Battle> _battles = new();
     private readonly Dictionary<int, Battle> _waiting = new();
@@ -62,6 +90,8 @@ public sealed class Exploration
         _vault = vault;
         _run = arena.Run!;
         Definition = _run.Definition;
+        if (map.Rooms[^1].Parent==2)
+            Event=SideEvent.Pool[(int)((uint)_run.Seed%SideEvent.Pool.Length)];
         _items = new(_run.Seed ^ 773);
         _random = new(_run.Seed ^ 344);
         vault.Begin(player.Gear, Definition.Exit.SecureSlots);
@@ -139,6 +169,8 @@ public sealed class Exploration
             var rank = leader ? wave.Leader : battle.Spawned <= wave.Runners ||
                 (battle.Reinforced && Pressure >= 2) ? EnemyRank.Runner : EnemyRank.Common;
             var type = Definition.Pool[rank];
+            if (rank==EnemyRank.Elite && Side(room))
+                type=Factions.Modify(type with { Boss=null,AttackRange=75,Preferred=0 },_random.Next(6));
             if (!leader && rank == EnemyRank.Common && battle.Spawned == wave.Runners + 1)
                 type = EnemyTactics.Specialist(type, (Role)(1 + room.Index % 3));
             if (Definition.Difficulty != 1) type = type with { Damage = (int)(type.Damage * Definition.Difficulty) };
@@ -159,6 +191,7 @@ public sealed class Exploration
         }
         if (battle.Alive.Count != 0) return false;
         Cleared.Add(room.Index);
+        if (Side(room) && _started && !Resolved) ResolveEvent();
         if (room.Template.Kind == RoomKind.Combat) Complete(Goal.ClearCombat);
         if (room.Template.Kind == RoomKind.Final) Complete(Goal.ClearFinal);
         if (wave.Reward) Treasure(room, room.Template.Kind == RoomKind.Final ? Quality.Legendary : Quality.Uncommon);
@@ -171,7 +204,11 @@ public sealed class Exploration
     private bool CanExit => (Near(RoomKind.Extraction) && Available) ||
         (Near(RoomKind.Final) && Definition.Exit.Completion && Ready);
 
-    public string Prompt => CanExit ? $"Enter • End run and retain all loot   {Progress:0.0}/{Definition.Exit.Seconds}s" :
+    public string Prompt =>
+        AtEvent && !_started ? $"Enter • {Event!.Name} • {Event.Objective}" :
+        Side(Current) && !Resolved && _started ? Event!.Id=="rite" ? $"Hold center • {_ritual:0.0}/5" : Event.Objective :
+        Side(Current) && !Resolved && Cleared.Contains(Current!.Index) ? "A glint at the center…" :
+        CanExit ? $"Enter • End run and retain all loot   {Progress:0.0}/{Definition.Exit.Seconds}s" :
         CanStrip ? "Enter • Raid for Epic loot (+2 pressure)" :
         Near(RoomKind.Extraction) ? Definition.Type switch {
             DungeonType.Expedition=>"Collect the seal at S first",
@@ -185,7 +222,17 @@ public sealed class Exploration
     public void Request()
     {
         if (_run.State!=RunState.Active || Result!=null || _player.Body.Dead) return;
-        if (CanStrip)
+        if (AtEvent && !_started)
+        {
+            _started=true;
+            if (Event!.Fight is {} fight)
+            {
+                Cleared.Remove(Current!.Index);
+                _battles.Add(new(Current,fight));
+            }
+            else if (Event.Id!="rite") ResolveEvent();
+        }
+        else if (CanStrip)
         {
             _stripped.Add(Current!.Index);
             Caches++;
@@ -203,6 +250,11 @@ public sealed class Exploration
         _notice -= delta;
         Current = Map.Rooms.Find(r => r.Inside(_player.Position));
         if (Current != null) Discover(Current);
+        if (_started && !Resolved && Event?.Id=="rite")
+        {
+            _ritual=AtEvent ? _ritual+delta : 0;
+            if (_ritual>=5) ResolveEvent();
+        }
         if (Near(RoomKind.Treasure)) Complete(Goal.CollectSeal);
         var rules = Definition.Pressure;
         Pressure = Math.Min(rules.Cap, (Definition.Type==DungeonType.Expedition ? Caches*2 : (int)Elapsed / rules.Seconds) + Seen.Count / rules.Rooms);

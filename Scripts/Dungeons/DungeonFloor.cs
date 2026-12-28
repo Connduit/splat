@@ -67,6 +67,8 @@ public partial class DungeonFloor : StaticBody2D
                 if (!Layout.Floor.Contains(door + dir)) continue;
                 var across = new Vector2(dir.Y, dir.X) * tile * 1.5f;
                 var center = (Vector2)door * tile + (Vector2)dir * tile / 2;
+                if (room.Index==2 && Layout.Rooms[^1].Parent==2 && Layout.Rooms[^1].Cell-room.Cell==dir)
+                    DrawString(ThemeDB.FallbackFont,center-(Vector2)dir*60,"✦",HorizontalAlignment.Center,20,24,Colors.Gold);
                 DrawLine(center - across, center + across, new Color("997049"), 3);
                 foreach (int sign in new[] { -1, 1 })
                 {

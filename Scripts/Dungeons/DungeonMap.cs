@@ -40,7 +40,7 @@ public partial class DungeonMap : Node2D
         {
             var p = At(r.Cell);
             DrawCircle(p, Expanded ? 21 : 12, Run.Cleared.Contains(r.Index) ? new Color("215857") : new Color("534037"));
-            string tag = r.Template.Kind switch
+            string tag = Run.Side(r) && !Run.Resolved ? "?" : r.Template.Kind switch
             {
                 RoomKind.Extraction => "X", RoomKind.Elite => "E", RoomKind.Final => "F",
                 RoomKind.Treasure => "S", RoomKind.Entrance => "A", _ => "C"

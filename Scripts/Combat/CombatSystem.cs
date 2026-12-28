@@ -4,7 +4,7 @@ using System.Collections.Generic;
 
 public readonly record struct AttackCommand(Vector2 Origin, Vector2 Aim, bool Attack);
 public readonly record struct ShotSpec(DamageType Type, float Range, float Speed, float Lifetime,
-    float Blast, int MaxHits = 1, StatusPayload? Status = null);
+    float Blast, int MaxHits = 1, StatusPayload? Status = null, bool Ground = false);
 public readonly record struct Projectile(Vector2 Position, Vector2 Direction, ShotSpec Spec,
     Damage Payload, float TimeLeft, float RangeLeft, HashSet<long>? Pierced, bool Hostile);
 
@@ -55,12 +55,14 @@ public sealed partial class CombatSystem(EnemySimulation enemies, CryptBounds bo
             var aim = command.Aim.Normalized();
             if (weapon.Behavior == AttackBehavior.Arc)
             {
+                if (Specialist != null) payload = payload with { Amount = payload.Amount with
+                    { Added=payload.Amount.Added+Specialist.MeleeBonus } };
                 Swing?.Invoke(command.Origin, aim, weapon);
-                Area(command.Origin, weapon.Range, aim, weapon.HalfArc, payload);
+                Area(command.Origin, weapon.Range*(Specialist?.WeaponReach ?? 1), aim, weapon.HalfArc, payload);
             }
             else
-                Launch(command.Origin, aim, new(weapon.Type, weapon.Range, weapon.Speed,
-                    weapon.Lifetime, weapon.Blast, weapon.MaxHits + (Specialist?.Pierce ?? 0)), payload);
+                Launch(command.Origin, aim, new(weapon.Type, weapon.Range*(Specialist?.WeaponReach ?? 1), weapon.Speed*(Specialist?.Flight ?? 1),
+                    weapon.Lifetime*(Specialist?.WeaponReach ?? 1), weapon.Blast, weapon.MaxHits + (Specialist?.Pierce ?? 0)), payload);
         }
 
         for (int i = _shots.Count - 1; i >= 0; i--)
@@ -158,6 +160,7 @@ public sealed partial class CombatSystem(EnemySimulation enemies, CryptBounds bo
             if (!enemies.TryGet(id, out var victim)) continue;
             var contact = start + shot.Direction * distance;
             Impact?.Invoke(contact, spec);
+            if (spec.Ground) Specialist?.BurningGround(contact,spec);
             if (spec.Blast > 0) Area(contact, spec.Blast, shot.Direction, Mathf.Pi, shot.Payload, spec.Status);
             else Strike(victim, shot.Payload, shot.Direction, spec.Status);
             shot.Pierced?.Add(id);
@@ -175,5 +178,6 @@ public sealed partial class CombatSystem(EnemySimulation enemies, CryptBounds bo
 
         _shots.RemoveAt(index);
         Impact?.Invoke(start + shot.Direction * limit, spec);
+        if (spec.Ground) Specialist?.BurningGround(start + shot.Direction * limit,spec);
     }
 }

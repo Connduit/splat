@@ -13,6 +13,7 @@
 | 8 | Implemented and playtested | Persistent profiles, Haven, permanent progression, stash, trade and tempering |
 | 9.2 | Implemented and playtested | Six classes, primary resource rules, multi-character profiles and migration |
 | 9.3 | Implemented and playtested | Eighteen paths, secondary foundations, class synergies and respecialization |
+| 9.4 | Implemented, balance and hands-on review pending | Ranked talents, mastery, specialization progression and v4 saves |
 
 ## Milestone 2 evidence
 
@@ -306,3 +307,18 @@ Implemented the [shared interface](docs/UI_DESIGN.md), run HUD, item comparisons
 Moved trade, forging and storage to nearby interactions. Stats, skills and training default to C, K and N. Inventory now relies on comparison tooltips and has larger pack slots. Health and class resources flank the skill bar.
 
 All eight regression scenes passed. An isolated Godot input check exercised proximity, menu shortcuts and in-run skill inspection. Inspected Warrior screenshots of Haven, inventory and Survival at 1280 × 720. Other classes and shield visuals still need a rendered check.
+
+## Milestone 9.4 evidence
+
+Godot 4.5.1 .NET, Linux debug build. Profile, Dungeon, Survival, Item,
+Movement, Crowd, Combat and Skill scenes passed. Profile tests cover routes
+through 618 nodes, exclusion, secondary limits, credits, refunds, synergies
+and Inferno impacts. Route coverage does not establish every modifier's
+combat outcome. Scripted rendered navigation exercised training at 1280×720
+and 960×540. The small-window script reported an ObjectDB leak on shutdown.
+No hands-on campaign or full build comparison was performed.
+
+Mixed headless simulation averaged 0.71, 1.28 and 2.27 ms at 200, 500 and
+1,000 enemies respectively. Fixed-step results exclude rendered frame cost.
+Next compare matched-seed builds at the two path unlocks and cap, including
+the migrated point floor. See [talent system](docs/TALENT_SYSTEM.md).

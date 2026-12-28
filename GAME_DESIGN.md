@@ -127,7 +127,7 @@ Development sandbox runs are isolated from profiles.
 [Class balance and progression](docs/CLASSES.md) defines starting attributes,
 resource economies, all 18 primary powers and their branches. A class changes
 starting advantages while keeping weapons, skills and shared passives open.
-Choose primary and secondary paths in Haven at permanent levels 3 and 8.
+Choose primary and secondary paths in Haven at permanent levels 20 and 40.
 Each saved profile can hold eight heroes. Shared storage supports transfers.
 
 ## Permanent progression
@@ -150,14 +150,15 @@ per kill up to 100 kills. Completing either format gives 200 plus the same
 kill bonus. Veteran doubles enemy contact damage and successful XP. Death
 gives one XP per kill up to 25. Abandonment gives zero. Each level requires
 100 + 40 × (level − 1) XP. Carry excess through multiple levels until the
-provisional cap of 30, then discard it. Each level grants three attribute
-points, one shared passive point and one path point. Gear requirements use permanent level.
+provisional cap of 100, then discard it. Each permanent level gained grants
+three attribute points and one point shared between general and class talents.
+Specialization points start at 20 and recur every four levels. Each unlocked
+skill has its own mastery allowance of one point per ten permanent levels.
+See [talent rules, refunds and build choices](docs/TALENT_SYSTEM.md).
 
 Whirlwind, Blade Orbit, Frost Nova and Healing Aura unlock at levels 2–5
 respectively unless already granted by class. Assign skills to compatible manual or automatic slots in
-Haven. Run-only learning never changes these choices. Nine one-point
-passives form three branches. Edge leads to Tempo then Focus. Spark opens
-Flood and Impact. Heart opens Steel and Stride. Refunds are currently free.
+Haven. Run-only learning never changes these choices. Permanent talent ranks persist across both run modes.
 
 The merchant sells unlimited fixed common gear for 20 gold plus its base
 value. Sale value is one third of list price rounded down plus three per

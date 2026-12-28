@@ -58,7 +58,7 @@ public sealed class RunUpgrades
         set
         {
             _gear = value;
-            Links = value?.Character is { } h ? [.. Synergy.All, Synergy.Signature(h.Class)] : Synergy.All;
+            Links = value?.Character is { } h ? [.. Synergy.All, .. Synergy.Resonances(h.Class), Synergy.Signature(h.Class)] : Synergy.All;
         }
     }
     private readonly Random _random;

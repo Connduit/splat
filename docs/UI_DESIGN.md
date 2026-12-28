@@ -22,3 +22,15 @@ Test long names, full packs, many simultaneous upgrades and comparison tooltips 
 Haven resolves F to the nearest station within 90 pixels. Service identifiers are independent of keys. Only the gate, training and skills have direct service shortcuts. The merchant and blacksmith reuse tinted actor sprites with coin and anvil symbols. The stash uses the chest glyph.
 
 BattleHud draws brass rings around two globes and crops a cached liquid texture per resource color. Numeric labels remain visible at low levels. Shield capacity adds an outer arc around health. The central deck groups actions above a segmented run XP track.
+
+## Haven training
+
+Press N to switch between shared, class, specialization, skill mastery and
+attribute views. Preview paths from the selection cards before choosing.
+The top label describes the tree or innate. The side panel keeps the budget,
+selected rank, effect, requirements and available transactions together.
+Click a node to inspect it. Allocation is a separate action. Hover for quick
+details. Lines indicate possible routes and the bright ring marks selection.
+Drag empty graph space to pan, use the wheel to zoom and Reset view to recenter.
+Branch and tree resets operate on the selected scope. Check the gold quote
+before confirming. K still opens skill assignment.

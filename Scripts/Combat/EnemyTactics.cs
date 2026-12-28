@@ -126,6 +126,7 @@ public sealed partial class CombatSystem
 
     private void Hurt(Damage damage, Vector2 point)
     {
+        if (Specialist != null && Specialist.Defend(ref damage)) return;
         if (player.Receive(damage, System.Random.Shared.NextSingle()) is Hit hit)
             HitResolved?.Invoke(hit, point);
     }

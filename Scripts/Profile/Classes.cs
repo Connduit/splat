@@ -19,7 +19,7 @@ public sealed record ResourceRule(string Name, string Short, string Color, int C
 
 public sealed record Calling(string Id, string Name, string Description, int Icon, int[] Attributes,
     int Health, int Armor, ResourceRule Resource, string WeaponId, string ManualSkill, string AutoSkill,
-    Bonus Innate, Bonus Training, SkillTags Tags, int PrimaryLevel = 3, int SecondaryLevel = 8, int Portrait = 0, string? Offhand = null)
+    Bonus Innate, Bonus Training, SkillTags Tags, int PrimaryLevel = 20, int SecondaryLevel = 40, int Portrait = 0, string? Offhand = null)
 {
     public IEnumerable<PathRule> Paths => PathRule.All.Where(p => p.ClassId == Id);
     public static readonly Calling[] All =
@@ -49,13 +49,6 @@ public sealed record Calling(string Id, string Name, string Description, int Ico
 public sealed record PathRule(string ClassId, string Id, string Name, int Icon, string Effect,
     Bonus Innate, Bonus Root, Bonus Branch, Bonus Mastery, SkillTags Tags, SkillModifiers Skills = default)
 {
-    public Passive[] Nodes =>
-    [
-        new(Id+".root","Foundation",Root.ToString(),Root),
-        new(Id+".branch","Technique",Branch.ToString(),Branch,Id+".root"),
-        new(Id+".master","Mastery",Mastery.ToString(),Mastery,Id+".root",2)
-    ];
-
     public static readonly PathRule[] All =
     [
         new("warrior","berserker","Berserker",0,"At half Rage or more, attack 40% faster.",new(AttackSpeed,10),new(Strength,4),new(Speed,8),new(PhysicalDamage,25),SkillTags.Damage),
@@ -91,11 +84,6 @@ public sealed partial class Hero
     [JsonIgnore] public PathRule? Path => Class.Paths.SingleOrDefault(p => p.Id == PathId);
     [JsonIgnore] public PathRule? Secondary => Class.Paths.SingleOrDefault(p => p.Id == SecondaryId);
     [JsonIgnore] public ResourceRule Resource => Legacy ? new("Mana","MP","26549c",100,100,10) : Class.Resource;
-    [JsonIgnore] public Passive Training => new(Class.Id+".training","Class training",Class.Training.ToString(),Class.Training);
-    [JsonIgnore] public IEnumerable<Passive> Options =>
-        new[] { Training }.Concat(Path?.Nodes ?? []).Concat(Secondary?.Nodes.Take(1) ?? []);
-    [JsonIgnore] public int Points => Level - 1 + ExtraPoints - Options.Where(n => Talents.Contains(n.Id)).Sum(n => n.Cost);
-
     public bool ChoosePath(string id, bool secondary = false)
     {
         if (!Class.Paths.Any(p => p.Id == id) || PathId == id || SecondaryId == id) return false;
@@ -112,27 +100,8 @@ public sealed partial class Hero
         return true;
     }
 
-    public bool CanTrain(Passive node) => Points >= node.Cost && !Talents.Contains(node.Id) &&
-        (node.Requires == null || Talents.Contains(node.Requires) &&
-            !Options.Any(other => other.Requires == node.Requires && Talents.Contains(other.Id)));
-
-    public bool Train(string id)
-    {
-        var node = Options.SingleOrDefault(n => n.Id == id);
-        return node != null && CanTrain(node)
-            && Talents.Add(id);
-    }
-
-    public void ResetPaths()
-    {
-        Talents.Clear();
-        PathId = SecondaryId = null;
-    }
-
     public bool ValidPaths() => ClassId != null && (!Legacy || ClassId == "mage") &&
         (PathId == null || Path != null && Level >= Class.PrimaryLevel) &&
         (SecondaryId == null || Secondary != null && Path != null && Path != Secondary && Level >= Class.SecondaryLevel) &&
-        (Path == null || Path.Nodes.Count(n => n.Requires != null && Talents.Contains(n.Id)) <= 1) &&
-        ExtraPoints is >= 0 and <= 10000 && Points >= 0 &&
-        Talents.All(id => Options.Any(n => n.Id == id && (n.Requires == null || Talents.Contains(n.Requires))));
+        ValidRanks();
 }

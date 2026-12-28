@@ -227,7 +227,7 @@ extracted and protected rewards, applies XP and records the ID together.
 ProfileStore saves this single snapshot. Death and explicit abandonment
 retain secured equipment. An interrupted run never commits or resumes.
 
-ProfileData v3 stores plain JSON records with GUIDs, stable item, stat,
+ProfileData v4 stores plain JSON records with GUIDs, stable item, stat,
 skill and passive identifiers, rolled ranges, values and temper ranks.
 ItemData adapts the previous main branch's SavedGear capture and restore
 pattern. The old game's files have a different schema. Migration from v1
@@ -284,7 +284,7 @@ after mitigation. No changes to save data or the enemy update loop are needed.
 ## Milestones 9.2–9.3 • Classes, paths and roster
 
 Calling, ResourceRule and PathRule in Scripts/Profile/Classes.cs hold content.
-Hero stores class and path IDs, a set of purchased nodes and one optional
+Hero stores class and path IDs, a dictionary of purchased ranks and one optional
 favorite skill. An available point balance is derived from permanent level,
 explicit development grants and purchased costs. Hero.Bonuses emits each
 learned modifier once into GearBonuses. Hero.CreateSlots applies the favorite
@@ -318,3 +318,22 @@ InventoryView keeps its own selection and renders ItemSlot comparisons. BattleHu
 SurvivalMode owns offers and settlement views. It compares synergy progress around a successful choice for feedback.
 SkillSystem applies the actual effects on cast. Both map sizes use DungeonMap and the same discovery state.
 No extra per-enemy UI nodes or save schema changes are required.
+
+## Milestone 9.4 · Talent ownership
+
+TalentGraph builds a shared catalog once from Branches and TalentContent.
+Each definition carries its route alternatives, exclusion group, branch,
+position, rank limits, costs, stats and powers. Positions also order investment
+checks, so preserve tier ordering when adjusting layouts. Hero owns ranks and
+validates eligibility for allocation, restore and proposed refunds. Refunds
+check the remaining graph before replacing ranks or charging the pack.
+
+GameShell handles Haven actions. TalentCanvas draws the graph in one control
+and owns view transforms. GearBonuses aggregates permanent stats. SkillSystem
+caches ranked powers during configuration. Combat events read those values
+without traversing the graph per enemy. Inferno uses bounded impact fields.
+BuildCondition reads ranks alongside existing skill and equipment conditions.
+
+ProfileData v4 migrates the entire roster before validation. See the
+[talent authoring and migration guide](docs/TALENT_SYSTEM.md) for ID stability,
+legacy allowances and the point formulas. Keep a backup before downgrading.

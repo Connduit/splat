@@ -1,0 +1,184 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Godot;
+using static GearStat;
+using static Power;
+
+public enum Power
+{
+    Block, Evade, Pickup, Thrift, Penetration, Melee, Ward, KillHeal, KillGain, StrikeGain, DodgeGain, DodgeTime, HurtGain, Guard, Leech,
+    Pierce, Flight, Reach, Spell, Afflicted, Finish, Open, Low, Frenzy, Combo, Echo,
+    Sustain, Return, NoDecay, ArmorWard, Pet, Pack, Trap, Snare, Reserve, Grave,
+    Duration, StatusTime, Radius, PowerUp, Recast, Shots, Chains, Blades, Velocity,
+    Ignite, Inferno, Chill, Healing, Blessing, Pulse, Refund, ChainRange, BurnPower
+}
+
+public readonly record struct Perk(Power Type, int Amount, string Label)
+{
+    public string Describe(int rank) => Label.Replace("#",(Amount*rank).ToString());
+}
+
+public static partial class TalentGraph
+{
+    private sealed record Gift(string Name, int Icon, Bonus[] Stats, Perk[] Effects);
+    private static Dictionary<string,Gift> Gifts()
+    {
+        var table = new Dictionary<string,Gift>();
+        void Stat(string name, GearStat stat, int value, int icon) =>
+            table.Add(name,new(name,icon,[new(stat,value)],[]));
+        void Effect(string name, Power power, int value, string label, int icon) =>
+            table.Add(name,new(name,icon,[],[new(power,value,label)]));
+        Stat("Edge",PhysicalDamage,6,0); Stat("Spark",ElementalDamage,6,2);
+        Stat("Tempo",AttackSpeed,4,3); Stat("Precision",CritChance,2,1);
+        Stat("Ruin",CritMultiplier,12,3); Stat("Heart",Health,20,15);
+        Stat("Steel",Armor,12,5); Stat("Stride",Speed,4,7);
+        Stat("Focus",Mana,8,20); Stat("Flow",ManaRegen,1,12);
+        Stat("Haste",Cooldown,3,11); Stat("Reach",GearStat.Area,6,14);
+        Stat("Impact",AreaDamage,7,10); Stat("Seal",Resistance,4,4);
+        Stat("Force",Strength,4,0); Stat("Grace",Dexterity,4,7);
+        Stat("Insight",Intelligence,4,2); Stat("Vigor",Vitality,4,15);
+        Stat("Wisdom",GearStat.Wisdom,4,20);
+        Stat("Weight",AttackSpeed,-10,5); Stat("Price",Health,-30,3);
+        Stat("Burden",Speed,-6,7); Stat("Drain",Mana,-10,2);
+        Effect("Block",Power.Block,6,"#% chance to halve incoming hits",4);
+        Effect("Evade",Power.Evade,4,"#% chance to evade enemy hits",7);
+        Effect("Gather",Power.Pickup,18,"+# loot and XP pickup radius",17);
+        Effect("Economy",Power.Thrift,1,"−# manual skill cost (minimum 1)",20);
+        Effect("Breach",Power.Penetration,5,"Ignore #% positive elemental resistance",2);
+        Effect("Cleave",Power.Melee,9,"+#% melee weapon damage",0);
+        Effect("Aegis",Ward,20,"+# starting shield",4);
+        Effect("Bloodlust",KillHeal,2,"+# life per kill",15);
+        Effect("Harvest",KillGain,2,"+# resource per kill",17);
+        Effect("Rhythm",StrikeGain,2,"+# resource per weapon attack that hits",0);
+        Effect("Footwork",DodgeGain,6,"+# resource on dodge",7);
+        Effect("Slip",DodgeTime,15,"Dodge advances cooldowns by #/100 s",7);
+        Effect("Defiance",HurtGain,3,"+# resource when hurt",5);
+        Effect("Shelter",Guard,4,"Restore # shield per dodge",4);
+        Effect("Drainlife",Leech,2,"+# life per weapon attack that hits",3);
+        Effect("Bore",Pierce,1,"+# weapon pierce",1);
+        Effect("Fletching",Flight,15,"+#% weapon shot speed",1);
+        Effect("Sight",Power.Reach,10,"+#% weapon range",1);
+        Effect("Sorcery",Spell,6,"+#% damaging skill power",2);
+        Effect("Hex",Afflicted,8,"+#% direct damage vs afflicted",13);
+        Effect("Cull",Finish,12,"+#% direct damage vs targets below 35%",3);
+        Effect("Ambush",Open,20,"+#% direct damage vs full life",1);
+        Effect("Desperation",Low,30,"+#% direct damage below 35% life",0);
+        Effect("Ferocity",Frenzy,10,"+#% attack rate above half resource",0);
+        Effect("Momentum",Combo,4,"+#% attack rate per weapon hit, max 4 for 2s",3);
+        Effect("Spellblade",Echo,20,"Hits empower next manual skill by #% damage",2);
+        Effect("Rush",Sustain,12,"+#% attack rate for 3s after spending",7);
+        Effect("Riposte",Power.Return,25,"+#% weapon damage for 2s after hurt",4);
+        Effect("Eternal",NoDecay,1,"Stop idle Rage decay",20);
+        Effect("Fortress",ArmorWard,40,"Gain #% of starting armor as shield",5);
+        Effect("Bond",Pet,20,"+#% companion damage",8);
+        Effect("Legion",Pack,1,"+# companion slot, −25% each companion damage",8);
+        Effect("Powder",Trap,25,"+#% trap damage",10);
+        Effect("Snare",Power.Snare,2,"+# seconds trap life",14);
+        Effect("Reservoir",Reserve,1,"+1% skill damage per 5 maximum resource",20);
+        Effect("Blight",Grave,1,"Weapon hits apply Shadow decay",13);
+        Effect("Lasting",Power.Duration,15,"+#% field duration",11);
+        Effect("Lingering",StatusTime,20,"+#% status duration",10);
+        Effect("Expand",Radius,12,"+#% radius",14);
+        Effect("Potency",PowerUp,12,"+#% damage",0);
+        Effect("Recast",Power.Recast,6,"−#% cooldown",11);
+        Effect("Split",Shots,1,"+# projectile",10);
+        Effect("Fork",Chains,1,"+# target",12);
+        Effect("Satellite",Blades,1,"+# blade",13);
+        Effect("Swiftness",Velocity,20,"+#% speed",7);
+        Effect("Kindle",Ignite,1,"Apply Burn",10);
+        Effect("Cinders",Inferno,1,"Impacts leave a burning field for 2s",10);
+        Effect("Winter",Chill,1,"Apply Chill",14);
+        Effect("Mend",Healing,6,"+# healing",15);
+        Effect("Graceward",Blessing,10,"+# starting shield and restore # on heal",4);
+        Effect("Pulse",Power.Pulse,10,"−#% hit interval",11);
+        Effect("Thrift",Refund,3,"Recover # resource after cast",20);
+        Effect("Leap",ChainRange,20,"+#% jump reach",12);
+        Effect("Scorch",BurnPower,2,"+# burn base damage",10);
+        Effect("Smaller",PowerUp,-20,"−20% damage",10);
+        Effect("Delay",Power.Recast,-10,"+10% base cooldown",11);
+        Effect("Narrow",Radius,-15,"−15% radius",14);
+        return table;
+    }
+
+    private static Dictionary<string,Talent> Build()
+    {
+        var gifts = Gifts();
+        var nodes = new Dictionary<string,Talent>();
+        void Add(TreeKind kind,string tree,string[] rows)
+        {
+            // Each row is a branch. A slash names a node, plus joins effects.
+            var paths = rows.Select(row => row.Split(' ')).ToArray();
+            int count = rows.Length;
+            int variant = tree.Sum(c => (int)c)%3;
+            string Id(int b,int i) => tree+"."+paths[b][0]+"."+i;
+            for (int b=0;b<count;b++)
+            for (int i=1;i<paths[b].Length;i++)
+            {
+                var path = paths[b];
+                var parts = path[i].Split('/');
+                var giftsHere = parts[^1].Split('+').Select(key => gifts[key]).ToArray();
+                var gift = giftsHere[0];
+                string name = parts.Length > 1 ? parts[0].Replace('_',' ') : gift.Name;
+                bool key = i == path.Length-1;
+                bool skill = kind == TreeKind.Skill;
+                bool cross = i == (skill ? 2 : 3) || i == 7;
+                int adjacent = (b+(variant == 1 ? 1 : count-1))%count;
+                string[] routes = i == 1 ? [] : cross ? [Id(b,i-1),Id(adjacent,i-1)] : [Id(b,i-1)];
+                if (i == 2 && kind == TreeKind.Shared)
+                    routes = [..routes, new[]{"focus","impact","steel"}[b/2]];
+                if (i == 2 && kind == TreeKind.Class)
+                    routes = [..routes,tree+".training"];
+                var shape = key ? NodeKind.Keystone : i == 1 || i == 5 ? NodeKind.Major :
+                    cross || i == path.Length-2 ? NodeKind.Notable : NodeKind.Minor;
+                float factor = variant switch { 0 => .8f+.05f*i, 1 => 1+.08f*Mathf.Sin(i), _ => 1 };
+                if (kind == TreeKind.Class) factor *= 1.85f;
+                if (kind == TreeKind.Shared) factor *= 1.22f;
+                var position = new Vector2((b-(count-1)*.5f)*214*factor, i*96 + (variant==2 ? b%2*20 : 0));
+                string? group = key && b < 2 ? tree+".oath" : null;
+                var n = new Talent(Id(b,i),tree,kind,path[0].Replace('_',' '),name,shape,gift.Icon,position,
+                    !key && (i==2 || i==4 || i==6) && !giftsHere.Any(g=>g.Effects.Any(e=>e.Type is Grave or Ignite or Chill)) ? 2 : 1,key ? 2 : 1,
+                    kind == TreeKind.Path ? Calling.Find(PathRule.All.Single(p=>p.Id==tree).ClassId).PrimaryLevel : 1,
+                    key ? i-1 : 0,routes,group,giftsHere.SelectMany(g=>g.Stats).ToArray(),
+                    giftsHere.SelectMany(g=>g.Effects).ToArray(),i<=2);
+                nodes.Add(n.Id,n);
+            }
+        }
+        foreach (var p in Hero.Tree)
+        {
+            int i = Array.IndexOf(Hero.Tree,p);
+            nodes.Add(p.Id,new(p.Id,"shared",TreeKind.Shared,(i/3) switch { 0=>"Arms",1=>"Magic",_=>"Vitality" },p.Name,NodeKind.Minor,
+                i/3*2,new((i/3-1)*370,-270+i%3*95),1,1,1,0,p.Requires == null ? [] : [p.Requires],null,[p.Bonus],[],false));
+        }
+        foreach (var c in Calling.All)
+        {
+            string id = c.Id+".training";
+            nodes.Add(id,new(id,c.Id,TreeKind.Class,"Training","Class training",NodeKind.Major,c.Icon,
+                new(0,-76),1,1,1,0,[],null,[c.Training],[],false));
+        }
+        Add(TreeKind.Shared,"shared",Shared);
+        foreach (var (id,rows) in Classes) Add(TreeKind.Class,id,rows);
+        foreach (var (id,rows) in Paths) Add(TreeKind.Path,id,rows);
+        foreach (var (id,rows) in Skills) Add(TreeKind.Skill,id,rows);
+        void Side(string tree,string id,string parent,string gift,string name,int x,int y)
+        {
+            var source = nodes[parent];
+            var g = gifts[gift];
+            nodes.Add(id,new(id,tree,source.Kind,source.Branch,name,NodeKind.Notable,g.Icon,
+                new(x,y),1,1,1,1,[parent],null,g.Stats,g.Effects,false));
+        }
+        Side("shared","parry","focus","Block","Parry",-570,16);
+        Side("shared","breach","impact","Breach","Breach",-122,16);
+        Side("shared","evade","steel","Evade","Evade",566,16);
+        foreach (var (tree,left,right) in new[]{
+            ("warrior","Cleave","Block"),("mage","Breach","Economy"),("rogue","Evade","Cleave"),
+            ("ranger","Gather","Evade"),("necromancer","Economy","Gather"),("paladin","Block","Breach")})
+        {
+            string parent = tree+".training";
+            Side(tree,tree+".left",parent,left,left,-240,3);
+            Side(tree,tree+".right",parent,right,right,240,3);
+        }
+        Validate(nodes.Values);
+        return nodes;
+    }
+}

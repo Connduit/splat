@@ -15,6 +15,8 @@ public partial class ProfileTest : Node
         try
         {
             Run();
+            TalentChecks();
+            BranchChecks();
             Classes();
             GD.Print("PASS profile, progression, loadouts, economy, settlement, recovery");
             GetTree().Quit();
@@ -43,28 +45,23 @@ public partial class ProfileTest : Node
                 account.Pack.Worn(GearSlot.Main)?.Definition.Id == c.WeaponId &&
                 account.Pack.Worn(GearSlot.Off)?.Definition.Id == c.Offhand, "starting kit "+c.Id);
             Check(h.Favor(0) && h.CreateSlots()[0]!.Modifiers.CooldownReduction == .1f && h.Favor(0),"skill focus");
-            Check(!h.ChoosePath(c.Paths.First().Id) && !h.Train(h.Training.Id), "level gate");
-            account.Grant(240);
-            Check(h.ChoosePath(c.Paths.First().Id) && !h.ChoosePath(c.Paths.Last().Id,true),"secondary gate");
-            h.ResetPaths();
-            account.Grant(1500);
+            Check(!h.ChoosePath(c.Paths.First().Id) && !h.Train(c.Id+".training"),"level gate");
+            while (h.Level < 20) account.Grant(Hero.Rules.Required(h.Level));
+            Check(h.Train(c.Id+".training") && h.ChoosePath(c.Paths.First().Id) &&
+                !h.ChoosePath(c.Paths.Last().Id,true),"secondary gate");
+            Check(h.RefundTalents(account.Pack,[],clearPaths:true),"free reset");
+            while (h.Level < 40) account.Grant(Hero.Rules.Required(h.Level));
             foreach (var p in c.Paths)
             {
-                int points = h.Points;
                 var other = c.Paths.First(x => x != p);
                 Check(!h.ChoosePath(PathRule.All.First(x => x.ClassId != c.Id).Id) &&
                     h.ChoosePath(p.Id) && !h.ChoosePath(p.Id,true) && h.ChoosePath(other.Id,true), "path exclusivity");
-                Check(!h.Train(p.Nodes[1].Id) && h.Train(p.Nodes[0].Id) && !h.Train(p.Nodes[0].Id) &&
-                    h.Train(p.Nodes[2].Id) && !h.Train(p.Nodes[1].Id) && h.Train(other.Nodes[0].Id) &&
-                    !h.Train(other.Nodes[1].Id) && h.Train(h.Training.Id) && h.Points == points-5,"talent costs");
                 Check(store.Save(account) && store.Read()?.Hero is { } restored && restored.Path == p &&
                     restored.Secondary == other && restored.Points == h.Points, "saved "+p.Id);
                 Exercise(account.Pack,p);
-                h.ResetPaths();
-                Check(h.Points == points && h.Talents.Count == 0,"refund");
+                Check(h.RefundTalents(account.Pack,[],clearPaths:true),"path refund");
             }
         }
-        account = store.Read()!;
         Check(account.Characters.Count() == 7 && account.Select(first) && account.Hero.Level == 1 &&
             account.Hero.Path == null && account.Pack.Gold == 80,"roster independence");
         Check(account.Delete(first) && !account.Select(first) && store.Save(account) &&
@@ -73,6 +70,95 @@ public partial class ProfileTest : Node
         Check(!account.Select(account.Hero.Id) && !account.Delete(account.Hero.Id) &&
             !account.Create("Blocked",Calling.All[0]),"run isolation");
         GD.Print("PASS six classes, 18 paths, progression, resource spending, roster and migration");
+    }
+
+    private static void BranchChecks()
+    {
+        int count=0;
+        foreach (var branch in TalentGraph.Nodes.Values.GroupBy(n=>(n.Tree,n.Branch)))
+        {
+            var first=branch.First();
+            var c = first.Kind switch
+            {
+                TreeKind.Class=>Calling.Find(first.Tree),
+                TreeKind.Path=>Calling.Find(PathRule.All.Single(p=>p.Id==first.Tree).ClassId),
+                _=>Calling.All[0]
+            };
+            var profile=new Profile("Route",calling:c);
+            var h=profile.Hero;
+            profile.Grant(int.MaxValue);
+            if (first.Kind==TreeKind.Path)
+            {
+                Check(h.ChoosePath(first.Tree),"choose "+first.Tree);
+                count++;
+            }
+            foreach (var node in branch.OrderBy(n=>n.Position.Y))
+            {
+                Check(h.Train(node.Id),node.Id+" / "+h.Lock(node));
+                Check(h.Rank(node.Id)==1 && !h.Train("missing"),"rank and unknown node");
+            }
+            Check(h.ValidPaths(),"valid "+first.Tree);
+            Check(h.RefundTalents(profile.Pack,branch.Select(n=>n.Id).ToArray()) && h.Ranks.Count==0,"reset "+first.Tree);
+        }
+        Check(count==54,"all specialization branches");
+        var legacy=new Profile("Old",calling:Calling.All[0]);
+        var hero=legacy.Hero;
+        legacy.Grant(500);
+        hero.Learned.Add("edge");
+        hero.PassivePoints--;
+        hero.PathId="berserker";
+        hero.Talents.UnionWith(["warrior.training","berserker.root"]);
+        var restored=Profile.Restore(legacy.Capture() with { Version=3 }).Hero;
+        Check(restored.Path==null && restored.PreviousPaths.Contains("berserker.root") &&
+            restored.Rank("edge")==1 && restored.Rank("warrior.training")==1 && restored.Points==2,"v3 credits");
+        var build=new Profile("Limits",calling:Calling.All[0]);
+        build.Grant(int.MaxValue);
+        var w=build.Hero;
+        Check(w.ChoosePath("berserker") && w.ChoosePath("juggernaut",true),"dual selection");
+        Check(w.Train("juggernaut.Iron_Fortress.1") && w.Train("juggernaut.Iron_Fortress.2") &&
+            !w.Train("juggernaut.Iron_Fortress.3") && w.Train("juggernaut.Retaliation.1") &&
+            w.Train("juggernaut.Retaliation.2") && !w.Train("juggernaut.Endurance.1"),"secondary cap");
+        var cross=TalentGraph.Nodes["warrior.Might.3"].Routes[1];
+        Check(w.Train("warrior.training") && w.Train(cross) && w.Train("warrior.Might.3"),"cross-branch route");
+        Check(!w.RefundTalents(build.Pack,[cross]),"required connection");
+        Check(w.Train("warrior.Might.2") && w.RefundTalents(build.Pack,[cross]),"alternative path");
+        var link=Synergy.Resonances(w.Class)[0];
+        Check(w.Train("berserker.Rampage.1") && w.Train("berserker.Rampage.2") && w.Train("berserker.Rampage.3") &&
+            link.Condition!.Matches(build.Pack,link.Skills),"path synergy");
+        Check(w.RefundTalents(build.Pack,["berserker.Rampage.3"]) &&
+            !link.Condition!.Matches(build.Pack,link.Skills),"refunded synergy");
+        GD.Print("PASS all branch routes, limited secondary, v3 credits and talent synergies");
+    }
+
+    private static void TalentChecks()
+    {
+        var profile = new Profile("Atlas",calling:Calling.Find("warrior"));
+        var h = profile.Hero;
+        profile.Grant(int.MaxValue);
+        Check(h.Level==100 && h.PassivePoints==99 && h.Points==21,"permanent budgets");
+        Check(h.ChoosePath("berserker") && h.ChoosePath("juggernaut",true),"paths");
+        Check(!h.Train("warrior.Might.3") && h.Train("warrior.Might.1") &&
+            h.Train("warrior.Might.2") && h.Train("warrior.Might.2") && !h.Train("warrior.Might.2"),"rank limit");
+        Check(!h.RefundTalents(profile.Pack,["warrior.Might.1"]) && profile.Pack.Gold==80,"no orphan");
+        Check(h.RefundTalents(profile.Pack,["warrior.Might.2"],true) && profile.Pack.Gold==78,"paid refund");
+        foreach (string branch in new[]{"Blood_Rage","Rampage","Fury"})
+            for (int i=1;i<=6;i++)
+                Check(h.Train($"berserker.{branch}.{i}") == !(branch=="Rampage" && i==6),"keystone exclusion");
+        Check(h.Points==2,"compatible keystones");
+        for (int i=1;i<=3;i++) Check(h.Train("fireball.Burning."+i),"mastery");
+        Check(h.Assign(1,"fireball"),"equip");
+        var bounds=new CryptBounds(10);
+        var sim=new EnemySimulation(10,bounds);
+        var body=new Combatant(0,new(300,240,4,1,0,2,25));
+        var combat=new CombatSystem(sim,bounds,body);
+        var skills=new SkillSystem(sim,combat,body,h.CreateSlots());
+        skills.Configure(profile.Pack);
+        Check(skills.TryCast(1,Vector2.Zero,Vector2.Right) && combat.Shots[0].Spec.Ground,"inferno");
+        combat.Step(default,Weapon.Sword,2,false);
+        Check(skills.Fields.Any(f=>f.Anchor!=null),"persistent impact");
+        var loaded=Profile.Restore(profile.Capture()).Hero;
+        Check(loaded.Rank("fireball.Burning.3")==1 && loaded.Points==2,"saved talents");
+        GD.Print($"PASS {TalentGraph.Nodes.Count} talent definitions, budgets, exclusion, refunds and Inferno");
     }
 
     private static void Exercise(Loadout pack, PathRule p)
@@ -118,7 +204,7 @@ public partial class ProfileTest : Node
                 Check(skills.TryCast(4,origin,aim) && target.Body.SpeedFactor < 1,"lightning chill"); break;
             case "archmage": Check(combat.Shots[0].Payload.Amount.Added > .6f,"high mana"); break;
             case "battlemage":
-                skills.Clear();
+                slots.Tick(1);
                 skills.Resource.SetCurrent(80);
                 Check(skills.TryCast(0,origin,aim) && combat.Shots[1].Payload.Amount.Added > .8f,"empower"); break;
             case "assassin":
@@ -171,9 +257,9 @@ public partial class ProfileTest : Node
         account.Grant(500);
         var hero = account.Hero;
         Check(hero.Level == 4 && hero.Experience == 80 && hero.AttributePoints == 9 &&
-            hero.PassivePoints == 3 && !hero.Learn(Hero.Tree[1]), "levels, carry and prerequisite");
+            hero.PassivePoints == 3 && !hero.Train("tempo"), "levels, carry and prerequisite");
         foreach (var stat in Hero.Primary) Check(hero.Allocate(stat), "allocation");
-        Check(hero.Learn(Hero.Tree[0]) && hero.Learn(Hero.Tree[1]) && !hero.Learn(Hero.Tree[1]), "passives");
+        Check(hero.Train("edge") && hero.Train("tempo") && !hero.Train("tempo"), "passives");
         var pack = account.Pack;
         var totals = pack.Bonuses();
         Check(totals[GearStat.PhysicalDamage] == 14 && totals[GearStat.Health] == 10 &&
@@ -228,8 +314,9 @@ public partial class ProfileTest : Node
         File.WriteAllText(store.Path, "{");
         Check(store.Read() == null && store.Read(true) is { } recovered && store.Save(recovered, recover: true) &&
             store.Read()!.Id == account.Id, "backup recovery");
-        account.Hero.Refund();
-        Check(account.Hero.Learned.Count == 0 && account.Hero.Allocated.Count == 0, "refund");
+        account.Hero.RefundAttributes();
+        Check(account.Hero.RefundTalents(account.Pack,["edge","tempo"]),"refund passives");
+        Check(account.Hero.Ranks.Count == 0 && account.Hero.Allocated.Count == 0, "refund");
         account.Grant(int.MaxValue);
         Check(account.Hero.Level == Hero.Rules.Cap && account.Hero.Experience == 0, "cap");
         while (account.Pack.Free >= 0) account.Pack.Add(ItemGenerator.Fixed(ItemCatalog.Items.First()));

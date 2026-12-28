@@ -133,10 +133,10 @@ public partial class BattleHud : Control
             string key = auto ? $"Auto {i-slots.ManualCount+1}" : GameShell.Binding($"skill_{i+1}");
             if (slots[i] is not { } skill) { Tile(x,-1,key,"",0,0,false,auto); continue; }
             var def = skill.Definition;
-            bool low = skills.Resource.Current < def.Cost;
+            bool low = skills.Resource.Current < skills.Cost(def);
             bool off = auto ? !skills.Automatic : Actor.Dodging;
-            string detail = off ? "Off" : low ? $"Need {def.Cost}" : skill.Waiting ? "Waiting" :
-                def.Cost > 0 ? $"{def.Cost} {skills.Rule.Short}" : skill.Remaining > 0 ? "Recast" : "Ready";
+            string detail = off ? "Off" : low ? $"Need {skills.Cost(def)}" : skill.Waiting ? "Waiting" :
+                skills.Cost(def) > 0 ? $"{skills.Cost(def)} {skills.Rule.Short}" : skill.Remaining > 0 ? "Recast" : "Ready";
             Tile(x,Art.Glyph(def.Id),key,detail,skill.Remaining,skill.LastCooldown,low || off,auto);
         }
         _effects.Clear();
@@ -147,7 +147,7 @@ public partial class BattleHud : Control
                 if (run.Upgrades.Progress(link) == link.Needed) _effects.Add(link.Name);
         }
         foreach (var field in skills.Fields)
-            _effects.Add($"{(field.Effect.Kind == EffectKind.Orbit ? "Orbit" : "Whirlwind")} {field.Duration-field.Elapsed:F1}s");
+            _effects.Add($"{(field.Anchor != null ? "Inferno" : field.Effect.Kind == EffectKind.Orbit ? "Orbit" : "Whirlwind")} {field.Duration-field.Elapsed:F1}s");
         if (body.SpeedFactor < 1) _effects.Add("Slowed");
         if (_effects.Count > 0)
         {

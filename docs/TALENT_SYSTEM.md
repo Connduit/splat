@@ -1,0 +1,117 @@
+# Talent system · 9.4
+
+In Haven use **N** to preview routes, allocate ranks or refund them. **K** still manages the loadout.
+A hero can build across weapons and skills regardless of class. Only class and specialization
+trees depend on the starting class. Run upgrades expire independently.
+
+## Current tuning
+
+These numbers are provisional. The separation of general, specialization and individual
+skill budgets is intentional. Permanent levels fund all three. Using a skill has no XP grind.
+
+| Permanent level | Shared and class combined | Both paths combined | Each unlocked skill |
+|---|---:|---:|---:|
+| 20 | 19 | 1 | 2 |
+| 50 | 49 | 8 | 5 |
+| 100 | 99 | 21 | 10 |
+
+Gain one general point per level after 1. Choose a primary at 20 for its immediate
+[innate bonus and combat mechanic](CLASSES.md). Gain one path point at 20 and every
+four levels thereafter. At 40 choose a different path within the class. Only its
+first two tiers are available, capped at four points total, without its innate or keystones.
+Each skill catches up to floor(level / 10) when unlocked.
+
+Minor, major and notable nodes cost one point per rank. Some have two ranks.
+Follow any incoming route with at least one allocated rank. Cross-links can bypass
+a prerequisite chain. Each keystone costs two points and needs earlier investment
+in its own branch equal to the number of preceding tiers. The first two keystones
+in each row below conflict. Other endpoints can coexist within budget.
+
+Refund a rank, branch or tree in Haven. To change specializations reset both
+choices and their ranks together. A refund that strands other ranks fails before
+gold changes hands. Refunds are free below 30, then cost two gold per point plus
+ten gold when clearing the choices. Attribute refunds remain separate.
+
+## Branch → keystone index
+
+The shared graph has 60 nodes including nine legacy passives and three side options.
+
+Steel → Heavy Hand · Mystic → Arcane Covenant · Ballistics → Throughshot · Bastion → Stoneheart · Well → Deep Well · Wayfarer → Quickstep
+
+Each class has 30 nodes including training and two side options. Each of its three
+specializations has 18 nodes. The table lists all 54 specialization branches alongside
+the 18 class branches. Names identify combinations of effects, many of which reuse
+the same stat or combat rule.
+
+| Class | Tree | Branches in order |
+|---|---|---|
+| Warrior | Class | Might → Kingslayer · Fortitude → Iron Resolve · Discipline → Relentless |
+| Warrior | Berserker | Blood Rage → Eternal Fury · Rampage → Avatar of War · Fury → Last Stand |
+| Warrior | Juggernaut | Iron Fortress → Living Fortress · Retaliation → Vengeful Guard · Endurance → Immovable |
+| Warrior | Blademaster | Weapon Mastery → Perfect Form · Precision → Masters Edge · Battle Forms → Flowing Steel |
+| Mage | Class | Arcana → Arcane Well · Elements → Flashover · Spellcraft → Afterimage |
+| Mage | Elementalist | Elemental Mastery → Primal Flame · Reactions → Primal Conduit · Overload → Unstable Elements |
+| Mage | Archmage | Mana Reservoir → Infinite Reservoir · Arcane Power → Arcane Surge · Spell Weaving → Mystic Aegis |
+| Mage | Battlemage | Spellblade → Spellforged · Arcane Armor → Arcane Vanguard · Combat Casting → Arcane Reversal |
+| Rogue | Class | Lethality → Coup de Grace · Agility → Fleetfoot · Subterfuge → Shadow Blade |
+| Rogue | Assassin | Execution → Death Mark · Venom → Toxic Execution · Ambush → Silent Killer |
+| Rogue | Trickster | Illusions → Phantom Echo · Shadow Step → Untouchable · Distortion → Distorted Time |
+| Rogue | Duelist | Blade Dance → Dancing Blades · Riposte → Perfect Riposte · Momentum → Relentless Tempo |
+| Ranger | Class | Precision → Pinpoint · Wilderness → Survivalist · Tactics → Tactical Retreat |
+| Ranger | Marksman | Sharpshooting → Bullseye · Ballistics → Unbroken Volley · Sniper → Patient Hunter |
+| Ranger | Beastmaster | Pack Leader → Wild Legion · Primal Bond → Guardian Beast · Predator → Alpha Bond |
+| Ranger | Trapper | Explosives → Powder Keg · Snares → Killing Ground · Chain Reaction → Patient Artificer |
+| Necromancer | Class | Death Magic → Soul Rend · Summoning → Soul Armor · Soulcraft → Soul Engine |
+| Necromancer | Lich | Decay → Endless Decay · Forbidden Magic → Soulfire · Sacrifice → Undying Pact |
+| Necromancer | Soulbinder | Soul Harvest → Soul Reclamation · Undead Legion → Legion Commander · Spirit Bonds → Bound Spirits |
+| Necromancer | Death Knight | Blood → Crimson Armor · Necrosis → Graveblade · Dark Bulwark → Deathless Guardian |
+| Paladin | Class | Devotion → Sacred Font · Protection → Citadel · Divine Power → Zealous Blade |
+| Paladin | Templar | Sanctuary → Sacred Bastion · Divine Shield → Divine Intervention · Retribution → Shield of Judgment |
+| Paladin | Crusader | Holy Wrath → Divine Judgment · Zeal → Eternal Zeal · Consecration → Hallowed Ground |
+| Paladin | Inquisitor | Judgment → Heretics Bane · Condemnation → Unyielding Judgment · Divine Insight → Revelation |
+
+## Skill mastery
+
+Each skill has nine nodes. For example, Fire Barrage trades damage for a projectile,
+Cataclysm increases area and power with a longer cooldown, and Inferno creates
+short-lived burning fields at impact. Inferno can complement either alternative.
+
+| Skill | Branches in order |
+|---|---|
+| Fireball | Projectile → Fire Barrage · Explosion → Cataclysm · Burning → Inferno |
+| Chain Lightning | Conduction → Stormfront · Voltage → Thunderhead · Static → Cold Current |
+| Blade Orbit | Blades → Serrated Ring · Orbit → Outer Rim · Embers → Sun Wheel |
+| Frost Nova | Rime → Permafrost · Shatter → Ice Lance · Hail → Whiteout |
+| Healing Aura | Restoration → Wellspring · Vigil → Dawn Chorus · Sanctuary → Golden Veil |
+| Whirlwind | Cyclone → Gale · Sweep → Hurricane · Rhythm → Second Wind |
+
+## Authoring and saves
+
+Edit Scripts/Talents/Branches.cs. A row starts with the branch ID followed by
+one token per tier. Use underscores for spaces. A token like
+`Cataclysm/Expand+Potency+Delay` gives the display name and three gifts.
+The last token defines the keystone. Define gifts in TalentContent.cs with a stat
+or a typed power, icon and effect text. Wire new powers to simulation consumers
+and exercise their effects in a test. Build generates routes and positions and
+validates the graph at startup. Run Tests/ProfileTest.tscn after edits.
+
+Generated IDs use tree, branch and one-based tier. Preserve all three when editing
+released content. Inserting a tier or changing the meaning of a saved rank needs
+an explicit migration. Version 4 records ranks by ID and unspent general points.
+Level, spent ranks, PathCredit and explicit extra grants determine the other balances.
+Versions 1 and 2 pass through Wayfarer conversion. Version 3 retains shared ranks
+and class training, archives former choices and purchases in PreviousPaths, and
+retains eligible selections. Reselect below-threshold paths once eligible.
+The old path allowance less retained training is a floor on earned points.
+This protects old purchases but can put veterans ahead of new characters.
+Unknown ranks fail validation so backup recovery remains available.
+
+## Playtest priorities
+
+Compare equivalent fresh heroes with and without a keystone on the same seed.
+Check low-resource builds, simultaneous cooldown bonuses, companion scaling,
+secondary combinations and the price of switching at 30. Recheck reload after a
+paid refund. Debug builds support Ctrl+P in Haven for grants and inspection.
+Use a separate --playtest profile. Current layouts reuse templates and existing art.
+Dedicated portraits, independent summon AI, decoys and a full freeze/shatter
+interaction remain future work. Branch names alone do not confer extra mechanics.

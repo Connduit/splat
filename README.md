@@ -28,7 +28,7 @@ deletion of a hero while retaining at least one. Packs, equipment, gold,
 iron and progression belong to each hero. The stash and overflow are shared.
 Older Wayfarers keep their stats, gear and skills with access to Mage paths.
 
-In Haven use N → Specializations, K for skill slots and a favorite, and C
+In Haven use N for [talents and specializations](docs/TALENT_SYSTEM.md), K for skill slots and a favorite, and C
 for stats. See [classes, resource rules and all 18 paths](docs/CLASSES.md).
 Settings remembers the selected slot and stores controls, video,
 sound, effects and hints in preferences.cfg separately from character data.
@@ -49,7 +49,7 @@ Haven is safe. Move with WASD and use **F** within 90 pixels of a station. The s
 | --- | --- |
 | I | Manage equipment, inventory and salvage |
 | C | Inspect character stats and advanced bonuses |
-| N | Spend points or refund attributes and passives |
+| N | Train attributes, talents, specializations and skill mastery |
 | K | Select a slot, then assign an unlocked skill or clear the slot |
 | F at stash | Move or swap gear between pack and shared stash |
 | F at merchant | Buy stock or select an item to sell |

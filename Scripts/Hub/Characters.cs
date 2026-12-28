@@ -81,39 +81,35 @@ public partial class GameShell
 
     private void Paths(Hero h)
     {
-        Text(42,85,$"SPECIALIZATIONS    /    {h.Points} points    •    Primary Lv {h.Class.PrimaryLevel}    •    Secondary Lv {h.Class.SecondaryLevel}",22,"f1cf8f");
-        Text(42,125,"Gain one point per permanent level. Only the primary grants its innate power. Secondary grants access to Foundation.");
-        int column = 0;
-        foreach (var p in h.Class.Paths)
+        Text(42,84,$"Primary   Lv {h.Class.PrimaryLevel}     /     Secondary   Lv {h.Class.SecondaryLevel}     •     {h.Points} points     •     Only primary grants the innate.",18);
+        int i = 0;
+        foreach (var path in h.Class.Paths)
         {
-            int x = 42 + column++ * 401;
-            Ui.Surface(_panel,x-6,164,394,354,h.Path == p ? Ui.Brass : Ui.Edge);
-            bool primary = h.Path == p;
-            bool secondary = h.Secondary == p;
-            bool available = h.Path == null ? h.Level >= h.Class.PrimaryLevel :
-                !primary && h.Secondary == null && h.Level >= h.Class.SecondaryLevel;
-            Button(x,175,382,p.Name + (primary ? "   •   Primary" : secondary ? "   •   Secondary" :
-                !available ? "   •   Locked" : h.Path == null ? "   /   Choose primary" : "   /   Secondary"),
-                () => Change(h.ChoosePath(p.Id,h.Path != null)),available,selected:primary || secondary,glyph:p.Icon);
-            var description = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart,
-                Position = new(x,233), Size = new(370,80), Text = p.Effect };
-            _panel.AddChild(description);
-            description.Size = new(370,80);
-            Text(x,312,"Innate   " + p.Innate,16,"8de6d0");
-            int row = 0;
-            foreach (var node in p.Nodes)
+            int x = 42+i++*402;
+            bool owned = h.Path == path || h.Secondary == path;
+            Ui.Surface(_panel,x,130,388,439,owned ? Ui.Brass : Ui.Edge);
+            int portrait = Array.IndexOf(PathRule.All,path)%3;
+            string tint = portrait switch { 0=>"ffbb83", 1=>"92ebde", _=>"c5afff" };
+            var badge = new Control { Position=new(x+194,202), MouseFilter=Control.MouseFilterEnum.Ignore };
+            badge.Draw += () =>
             {
-                bool learned = h.Talents.Contains(node.Id);
-                Button(x,354+row++*52,382,$"{node.Name}   {node.Bonus}   /   {(learned ? "Owned" : node.Cost+" pt")}",
-                    () => Change(h.Train(node.Id)), !learned && h.CanTrain(node) &&
-                    (primary || secondary && node.Requires == null) && (node.Requires == null || h.Talents.Contains(node.Requires)),
-                    selected:learned);
-            }
+                badge.DrawCircle(default,50,new Color("0a111c"));
+                badge.DrawArc(default,51,.22f,Mathf.Tau-.22f,64,new Color(tint),2,true);
+                badge.DrawTextureRectRegion(Art.Actors,new(-48,-66,96,120),
+                    new(0,new[]{0,6,7}[portrait]*40,32,40),new Color(tint));
+                badge.DrawTextureRect(Art.Icon(path.Icon),new(22,11,36,36),false);
+            };
+            _panel.AddChild(badge);
+            Text(x+20,256,path.Name,24,Ui.Brass);
+            Text(x+20,295,h.Resource.Name+"    •    "+path.Innate,16,Ui.Jade);
+            Wrap(x+20,327,350,path.Effect);
+            Wrap(x+20,399,350,string.Join("   /   ",Branches(path.Id)),Ui.Brass);
+            bool available = h.Level >= (h.Path == null ? h.Class.PrimaryLevel : h.Class.SecondaryLevel) && h.Secondary == null;
+            string state = h.Path == path ? "Primary" : h.Secondary == path ? "Secondary" : available ? "Available" : "Locked";
+            Button(x+20,500,348,state+"    /    Preview",()=>OpenTree(path.Id),selected:owned);
         }
-        Text(42,525,"After Foundation choose Technique or Mastery. Reset refunds all path and class training points.");
-        Button(42,588,382,$"Train    {h.Training.Bonus}    /    1 pt",() => Change(h.Train(h.Training.Id)),
-            h.Points > 0 && !h.Talents.Contains(h.Training.Id),selected:h.Talents.Contains(h.Training.Id));
-        Button(443,588,382,"Reset paths and class training",() => { h.ResetPaths(); Change(true); });
-        Button(844,588,382,"Attributes and shared passives",() => { _page = Service.Training; Render(); });
+        Button(42,596,372,"Training",OpenTraining);
+        Button(449,596,372,"Reset specializations",()=>ResetPaths(h),h.Path != null);
+        Text(850,595,"Secondary permits tiers 1–2 only.\nFour points maximum.",16);
     }
 }

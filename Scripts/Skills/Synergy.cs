@@ -2,13 +2,13 @@ using System;
 using System.Linq;
 
 public sealed record BuildCondition(string ClassId, string? Primary = null, string? Secondary = null,
-    string? Passive = null, string? Weapon = null, string? Resource = null, string? Status = null)
+    string? Passive = null, string? Weapon = null, string? Resource = null, string? Status = null, int TalentRank = 1)
 {
     public bool Matches(Loadout? gear, SkillDefinition[] skills)
     {
         if (gear?.Character is not { } hero || hero.ClassId != ClassId) return false;
         return (Primary == null || hero.PathId == Primary) && (Secondary == null || hero.SecondaryId == Secondary) &&
-            (Passive == null || hero.Talents.Contains(Passive) || hero.Learned.Contains(Passive)) &&
+            (Passive == null || hero.Rank(Passive) >= TalentRank) &&
             (Weapon == null || gear.Main.Id == Weapon) &&
             (Resource == null || hero.Resource.Name == Resource && skills.Any(s => s.Cost > 0)) &&
             (Status == null || skills.Any(s => s.Effect.Status?.Id == Status));
@@ -34,6 +34,31 @@ public sealed record Synergy(string Id, string Name, string Description, SkillDe
             [SkillCatalog.Fireball, SkillCatalog.Orbit], SkillTags.Orbit, 1, null, 0, 1,
             [SkillCatalog.Orbit], default, StatusDefinition.Burn)
     ];
+
+    public static Synergy[] Resonances(Calling c)
+    {
+        var (path, talent, target, partner) = c.Id switch
+        {
+            "warrior" => ("berserker","Rampage.3",SkillCatalog.Whirlwind,SkillCatalog.Orbit),
+            "mage" => ("elementalist","Reactions.3",SkillCatalog.Fireball,SkillCatalog.Nova),
+            "rogue" => ("assassin","Venom.3",SkillCatalog.Lightning,SkillCatalog.Whirlwind),
+            "ranger" => ("trapper","Chain_Reaction.3",SkillCatalog.Fireball,SkillCatalog.Lightning),
+            "necromancer" => ("soulbinder","Undead_Legion.3",SkillCatalog.Orbit,SkillCatalog.Fireball),
+            _ => ("crusader","Consecration.3",SkillCatalog.Whirlwind,SkillCatalog.Aura)
+        };
+        return [
+            new(path+"-link",PathRule.All.Single(p=>p.Id==path).Name+" bond",
+                "+15% "+target.Name+" damage",[target,partner],SkillTags.Damage,1,null,0,1,
+                [target],new(Damage:.15f),Condition:new(c.Id,path,Passive:path+"."+talent)),
+            new("kiln","Twin embers","+12% Fireball damage",[SkillCatalog.Fireball,SkillCatalog.Orbit],
+                SkillTags.Status,1,null,0,1,[SkillCatalog.Fireball],new(Damage:.12f),
+                Condition:new(c.Id,Passive:"fireball.Burning.2",Status:"burn",TalentRank:2))
+        ];
+    }
+
+    public string Requirement => Condition?.Passive is { } id ?
+        TalentGraph.Nodes[id].Branch+" / "+TalentGraph.Nodes[id].Name+
+        (Condition.TalentRank>1 ? $" rank {Condition.TalentRank}" : "") : "";
 
     public static Synergy Signature(Calling calling)
     {
@@ -66,7 +91,7 @@ public sealed record Synergy(string Id, string Name, string Description, SkillDe
     {
         int progress = Progress(slots, upgrades);
         string needs = string.Join(" + ", Skills.Select(s => s.Name));
-        if (Condition != null) needs += " + class training";
+        if (Condition != null) needs += " + "+Requirement;
         if (Support != null)
             needs += $" + {Upgrade.Pool.First(u => u.Id == Support).Name} {upgrades.Stacks(Support)}/{Stacks}";
         return $"{(progress == Needed ? "ACTIVE" : $"{progress}/{Needed}")}   {Name}    •    {needs}\n{Description}";

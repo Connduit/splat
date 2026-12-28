@@ -6,7 +6,7 @@ using static GearStat;
 
 public sealed record Passive(string Id, string Name, string Description, Bonus Bonus, string? Requires = null, int Cost = 1);
 
-public sealed record LevelRules(int Cap = 30, int First = 100, int Growth = 40, int Attributes = 3, int Passives = 1)
+public sealed record LevelRules(int Cap = 100, int First = 100, int Growth = 40, int Attributes = 3, int Passives = 1)
 {
     public int Required(int level) => First + (level - 1) * Growth;
     public int Reward(ExitReason reason, int kills, bool hard) => reason switch
@@ -76,20 +76,10 @@ public sealed partial class Hero
         return true;
     }
 
-    public bool Learn(Passive node)
-    {
-        if (!Tree.Contains(node) || PassivePoints < node.Cost ||
-            (node.Requires != null && !Learned.Contains(node.Requires)) || !Learned.Add(node.Id)) return false;
-        PassivePoints -= node.Cost;
-        return true;
-    }
-
-    public void Refund()
+    public void RefundAttributes()
     {
         AttributePoints += Allocated.Values.Sum();
-        PassivePoints += Tree.Where(p => Learned.Contains(p.Id)).Sum(p => p.Cost);
         Allocated.Clear();
-        Learned.Clear();
     }
 
     public bool Assign(int index, string? id)
@@ -140,9 +130,8 @@ public sealed partial class Hero
             yield return Class.Innate;
         }
         if (Path != null) yield return Path.Innate;
-        foreach (var node in Options)
-            if (Talents.Contains(node.Id)) yield return node.Bonus;
-        foreach (var node in Tree)
-            if (Learned.Contains(node.Id)) yield return node.Bonus;
+        foreach (var node in Active)
+            foreach (var stat in node.Stats)
+                yield return stat with { Value = stat.Value * Rank(node.Id) };
     }
 }

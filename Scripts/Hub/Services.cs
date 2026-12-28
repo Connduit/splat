@@ -1,6 +1,7 @@
 using Godot;
 using System;
 using System.Linq;
+using System.Collections.Generic;
 
 public partial class GameShell
 {
@@ -25,6 +26,7 @@ public partial class GameShell
     {
         Clear();
         var h = Account.Hero;
+        if (_page == Service.Talents) { TalentWindow(h); return; }
         var pack = Account.Pack;
         string title = _page switch
         {
@@ -100,36 +102,19 @@ public partial class GameShell
             Button(42, 145 + i * 53, 388, $"+   {stat}    {g[stat]}     /    {effects[i]}",
                 () => Change(h.Allocate(stat)), h.AttributePoints > 0);
         }
-        Button(42, 476, 388, "Refund attributes and passives", () => { h.Refund(); Change(true); });
+        Button(42, 476, 388, "Refund attributes", () => { h.RefundAttributes(); Change(true); });
         Ui.Surface(_panel,458,128,767,442);
-        string[] schools = ["Steel","Arcana","Endurance"];
-        for (int column = 0; column < 3; column++)
-        {
-            int x = 478 + column*246;
-            Text(x,148,schools[column],20,Ui.Brass);
-            Ui.Surface(_panel,x+107,205,2,column == 0 ? 284 : 126,Ui.Brass);
-            if (column > 0)
-            {
-                Ui.Surface(_panel,x+218,235,10,2,Ui.Brass);
-                Ui.Surface(_panel,x+226,235,2,254,Ui.Brass);
-                Ui.Surface(_panel,x+218,487,10,2,Ui.Brass);
-            }
-        }
-        for (int i = 0; i < Hero.Tree.Length; i++)
-        {
-            var p = Hero.Tree[i];
-            bool learned = h.Learned.Contains(p.Id);
-            string requires = p.Requires == null ? "" : $"    after {p.Requires}";
-            bool ready = h.PassivePoints >= p.Cost && (p.Requires == null || h.Learned.Contains(p.Requires));
-            var node = Button(478+i/3*246,194+i%3*126,218,
-                $"{p.Name}   •   {(learned ? "Owned" : ready ? "1 pt" : "Locked")}\n{p.Description}",
-                () => Change(h.Learn(p)),!learned && ready,selected:learned);
-            node.Size = new(218,83);
-            node.AddThemeFontSizeOverride("font_size",15);
-            node.TooltipText = $"{p.Name}    /    {p.Cost} point{requires}\n{p.Description}";
-        }
-        var s = body.Stats;
-        Text(42, 591, $"Health {body.Maximum}   Armor {s.Armor.Value}   Move {s.MoveSpeed.Value:F0}   Attack ×{s.AttackSpeed.Value:F2}   Crit {s.CritChance.Value:P0}   {h.Resource.Name} {h.Resource.Capacity + g[GearStat.Mana]} (+{h.Resource.Regen + g[GearStat.ManaRegen]}/s)\nPhysical +{g[GearStat.PhysicalDamage]}%   Elemental +{g[GearStat.ElementalDamage]}%   Area skill damage +{g[GearStat.AreaDamage]}%", 17);
+        Text(490,156,"Talent atlas",26,Ui.Brass);
+        Text(490,206,$"{h.PassivePoints} general points    •    {h.Points} specialization points");
+        Button(490,264,325,"Shared passives",()=>OpenTree("shared"));
+        Button(838,264,325,h.Class.Name+" talents",()=>OpenTree(h.Class.Id));
+        Button(490,324,325,"Specializations",()=>{_page=Service.Paths; Render();});
+        Button(838,324,325,"Skill mastery",()=>OpenTree(h.Class.ManualSkill));
+        Text(490,403,$"Primary at level {h.Class.PrimaryLevel}    •    Secondary at level {h.Class.SecondaryLevel}\nSkill points every {Hero.SkillInterval} permanent levels per unlocked skill.");
+        Text(490,481,$"Refunds cost {h.Price} gold per point. Free before level {Hero.PaidLevel}.",16,Ui.Jade);
+        if (h.PreviousPaths.Length > 0)
+            Text(490,522,"Prior build   "+Short(string.Join("  ",h.PreviousPaths)),13,Ui.Muted);
+        Text(42,594,$"Health {body.Maximum}    Armor {body.Stats.Armor.Value}    {h.Resource.Name} {h.Resource.Capacity+g[GearStat.Mana]}    •    {Binding("character")} for full stats");
     }
 
     private void Skills(Hero h)
@@ -164,7 +149,7 @@ public partial class GameShell
         bool fits = _selected >= 0 && (_selected < h.Manual) == (pick.Activation == Activation.Manual);
         Text(731,113,pick.Name,25,Ui.Brass);
         Text(731,158,pick.Description);
-        Text(731,201,$"Rank 1   •   {pick.Activation}   •   {pick.Cost} {h.Resource.Name}   •   {pick.Cooldown:0.##}s base",16);
+        Text(731,201,$"Rank 1   •   {pick.Activation}   •   {h.SkillCost(pick)} {h.Resource.Name}   •   {pick.Cooldown:0.##}s base",16);
         Text(731,235,$"{(pick.Effect.Kind == EffectKind.Heal ? "Heal" : pick.Effect.Type)}   /   {pick.Tags}",15,Ui.Muted);
         Text(731,270,h.Favored == pick.Id ? "Favorite   •   −10% cooldown" : "Standard cooldown",16,Ui.Jade);
         Text(731,313,"Run synergies",18,Ui.Brass);
@@ -314,8 +299,13 @@ public partial class GameShell
         Button(42, 413, 300, "Save", () => { _message = Save() ? "Saved" : _message; Render(); });
         Button(42,470,300,"Unlock both path tiers",() => { while(h.Level < h.Class.SecondaryLevel) Account.Grant(Hero.Rules.Required(h.Level)-h.Experience); Change(true); });
         Button(360,470,300,"+3 path points",() => { h.ExtraPoints += 3; Change(true); },h.ExtraPoints <= 9997);
-        Button(678,470,300,"Reset paths",() => { h.ResetPaths(); Change(true); });
+        Button(678,470,300,"Reset paths",() => { ResetPaths(h); });
         Button(42,527,300,"Development roster",() => { if (Save()) { LeaveHub(); Roster(); } });
+        Button(360,527,300,"+3 mastery per skill",()=> {
+            foreach (var s in SkillCatalog.All) h.ExtraMastery[s.Id] = Math.Min(10000,h.ExtraMastery.GetValueOrDefault(s.Id)+3);
+            Change(true);
+        });
+        Button(678,527,300,"Inspect talents",()=>OpenTree(h.Class.Id,true));
         Text(42,590,$"{h.Class.Name}    {h.Resource.Name}    {h.Resource.Sources}    •    {h.Path?.Effect}\n{string.Join("    ",h.Bonuses())}",14);
         Button(360, 413, 300, "Reload", () => Load(false), !_unsaved);
     }

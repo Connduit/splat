@@ -63,6 +63,8 @@ public sealed partial class SkillSystem
         _fields.Clear();
         _trapTime = _combatTime = _barrier = _petTimer = 0;
         _empowered = false;
+        _momentum = 0;
+        _chainTime = _rushTime = _riposteTime = 0;
         Array.Clear(_souls);
         Slots.Tick(float.MaxValue);
         _scan = 0;
@@ -131,7 +133,7 @@ public sealed partial class SkillSystem
         if (_player.Dead || slot < 0 || slot >= Slots.Count || Slots[slot] is not { } skill ||
             skill.Remaining > .00001f) return false;
         var def = skill.Definition;
-        if (!Resource.CanSpend(def.Cost)) return false;
+        if (!Resource.CanSpend(Cost(def))) return false;
         var effect = def.Effect;
         var mod = skill.Modifiers;
         var bonus = RunBonuses.Compatible(def.Tags);
@@ -154,7 +156,7 @@ public sealed partial class SkillSystem
             {
                 if (Array.IndexOf(rule.Targets, def) < 0 || build.Progress(rule) != rule.Needed) continue;
                 mod = mod with { Damage = mod.Damage + rule.Bonus.Damage, ExtraChains = mod.ExtraChains + rule.Bonus.ExtraChains };
-                if (rule.Status != null) effect = effect with { Status = rule.Status };
+                if (rule.Status != null && effect.Status == null) effect = effect with { Status = rule.Status };
             }
         }
         if (bonus.ExtraBlades > 0) effect = effect with { Count = effect.Count + bonus.ExtraBlades };
@@ -175,12 +177,13 @@ public sealed partial class SkillSystem
                 if (_player.Health == _player.Maximum || effect.Power <= 0) return false;
                 _player.Heal(effect.Power);
                 Resource.Recover(Rule.OnHeal);
+                _player.Recharge(SkillPower(def.Id,Power.Blessing));
                 if (PathId == "templar") _player.Recharge(25);
                 Ring?.Invoke(origin, 48, Colors.SpringGreen);
                 break;
             case EffectKind.Projectile:
                 int shots = effect.Count + mod.ExtraShots;
-                var spec = new ShotSpec(effect.Type, range, effect.Speed, range / effect.Speed, radius, Status: status);
+                var spec = new ShotSpec(effect.Type, range, effect.Speed, range / effect.Speed, radius, Status: status, Ground: SkillPower(def.Id,Power.Inferno)>0);
                 for (int i = 0; i < shots; i++)
                     _combat.Launch(origin, aim.Rotated((i - (shots - 1) * .5f) * .18f), spec, damage);
                 break;
@@ -206,7 +209,9 @@ public sealed partial class SkillSystem
 
         skill.Waiting = false;
         if (def.Activation == Activation.Manual) _empowered = false;
-        Resource.Spend(def.Cost);
+        Resource.Spend(Cost(def));
+        if (def.Cost > 0) _rushTime = 3;
+        Resource.Recover(SkillPower(def.Id,Power.Refund));
         skill.LastCooldown = skill.Remaining = def.Cooldown * (1 - mod.CooldownReduction);
         LastCast = def.Name;
         Cast?.Invoke();
@@ -223,6 +228,7 @@ public sealed partial class SkillSystem
         public readonly StatusPayload? Status = status;
         public readonly Dictionary<long, float> NextHit = new();
         public float Elapsed, NextPulse;
+        public Vector2? Anchor;
         public Vector2 Center;
         public Vector2 Blade(int i) => Center + Vector2.FromAngle(
             Elapsed * Effect.Speed + i * Mathf.Tau / Effect.Count) * Radius;
@@ -230,6 +236,7 @@ public sealed partial class SkillSystem
 
     private bool UpdateField(Field field, Vector2 origin, float delta)
     {
+        origin = field.Anchor ?? origin;
         field.Center = origin;
         field.Elapsed += delta;
         var effect = field.Effect;
@@ -240,7 +247,7 @@ public sealed partial class SkillSystem
             {
                 field.NextPulse += effect.Interval;
                 _combat.Area(origin, field.Radius, Vector2.Right, Mathf.Pi, field.Damage, field.Status);
-                Ring?.Invoke(origin, field.Radius, effect.Type == DamageType.Cold ? Colors.Cyan : Colors.Wheat);
+                Ring?.Invoke(origin, field.Radius, field.Anchor != null ? Colors.OrangeRed : effect.Type == DamageType.Cold ? Colors.Cyan : Colors.Wheat);
             }
             return true;
         }

@@ -27,7 +27,7 @@ public sealed record CharacterStats(Stat MaxHealth, Stat MoveSpeed, Stat Damage,
     };
 }
 
-public readonly record struct Damage(long Source, DamageType Type, Stat Amount, float CritChance, float CritMultiplier, WeaponContact? Contact = null, bool Periodic = false, bool Decay = false);
+public readonly record struct Damage(long Source, DamageType Type, Stat Amount, float CritChance, float CritMultiplier, WeaponContact? Contact = null, bool Periodic = false, bool Decay = false, float Penetration = 0);
 public readonly record struct Hit(long Source, long Target, DamageType Type, int Amount, bool Critical, bool Killed);
 
 public sealed class Combatant
@@ -90,7 +90,7 @@ public sealed class Combatant
         bool critical = roll < Math.Clamp(damage.CritChance, 0, 1);
         float raw = damage.Amount.Value * (critical ? Math.Max(1, damage.CritMultiplier) : 1);
         if (damage.Type == DamageType.Physical) raw *= 100 / (100 + Math.Max(0, Stats.Armor.Value));
-        raw *= 1 - Math.Clamp(Stats.Resistance(damage.Type), 0, .8f);
+        raw *= 1 - Math.Clamp(Stats.Resistance(damage.Type)-damage.Penetration, 0, .8f);
         int amount = (int)Math.Clamp(MathF.Round(raw), Id == 0 && raw > 0 ? 1 : 0, Health + Shield);
         int absorbed = Math.Min(Shield, amount);
         Shield -= absorbed;

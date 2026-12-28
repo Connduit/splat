@@ -107,7 +107,8 @@ public partial class SurvivalMode : Node
         Run.BaseXp = Math.Max(1, InitialXp);
         Run.Growth = Math.Max(1, XpGrowth);
         Run.Acceleration = Math.Max(0, XpAcceleration);
-        Run.Drops.Radius = Math.Max(0, PickupRadius);
+        Run.Drops.Radius = Math.Max(0, PickupRadius)+Skills.PickupBonus;
+        _arena.Loot.Radius += Skills.PickupBonus;
         Run.Drops.Attraction = Math.Max(0, AttractionRadius);
         if (start) Run.Start();
         _inspect.GetParent<Control>().Hide();
@@ -249,10 +250,15 @@ public partial class SurvivalMode : Node
     {
         if (_settled || Game == null) return;
         _settled = true;
+        int before = Game.Account.Hero.Level;
         int xp = Game.Account.Commit(result, Run.Kills, Hard);
         if (xp < 0) { Text("Invalid result. Original save preserved.", 16); return; }
         var hero = Game.Account.Hero;
         Text($"+{xp} permanent XP    •    {hero.Name}    Level {hero.Level}", 18);
+        if (before < hero.Class.PrimaryLevel && hero.Level >= hero.Class.PrimaryLevel)
+            Text("Primary specialization unlocked in Haven!",17);
+        else if (before < hero.Class.SecondaryLevel && hero.Level >= hero.Class.SecondaryLevel)
+            Text("Secondary specialization unlocked in Haven!",17);
         Text(Game.Save() ? "Saved" : "Save failed. Return to hub to retry.", 16);
         Button("Enter    Return to hub", Game.Return);
     }

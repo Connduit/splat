@@ -75,9 +75,9 @@ public partial class SkillView : Node2D
             text.Append("      ").Append(i == _selected ? "›  " : "   ").Append(key).Append("   ");
             if (slots[i] is not { } skill) { text.AppendLine("—"); continue; }
             string state = _skills.Defeated ? "defeated" : auto && !_skills.Automatic ? "off" :
-                skill.Remaining > .00001f ? $"{skill.Remaining:F1}s" : pool.Current < skill.Definition.Cost ?
+                skill.Remaining > .00001f ? $"{skill.Remaining:F1}s" : pool.Current < _skills.Cost(skill.Definition) ?
                 $"low {_skills.Rule.Short}" : skill.Waiting ? "waiting" : "ready";
-            text.AppendLine($"{skill.Definition.Name}{(skill.Modifiers == default ? "" : "+")}   {state}   {skill.Definition.Cost} {_skills.Rule.Short}");
+            text.AppendLine($"{skill.Definition.Name}{(skill.Modifiers == default ? "" : "+")}   {state}   {_skills.Cost(skill.Definition)} {_skills.Rule.Short}");
         }
         text.AppendLine(slots[_selected]?.Definition.Description ?? "Empty slot");
         text.AppendLine(_skills.Training ? $"{GameShell.Binding("skills")} select   Shift+K cycle   L remove   Shift+U boost" : $"{GameShell.Binding("skills")} inspect skill    •    Learn by leveling up");

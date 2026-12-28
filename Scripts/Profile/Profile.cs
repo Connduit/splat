@@ -76,7 +76,7 @@ public sealed record StoredPack(PackData Pack, int Gold, int Iron);
 
 public sealed class Profile
 {
-    public const int Version = 3;
+    public const int Version = 4;
     public Guid Id { get; private init; } = Guid.NewGuid();
     public Hero Hero { get; private set; }
     public Loadout Pack { get; private set; }
@@ -208,7 +208,12 @@ public sealed class Profile
             if (old.Archetype != "Wayfarer") throw new InvalidDataException("Unknown legacy class");
             old.ClassId = "mage";
             old.Legacy = true;
-            data = data with { Version = Version, Committed = data.Committed ?? [], Others = new() };
+            data = data with { Version = 3, Committed = data.Committed ?? [], Others = new() };
+        }
+        if (data.Version == 3)
+        {
+            foreach (var hero in data.Characters) hero.MigrateTalents();
+            data = data with { Version = Version };
         }
         if (data.Version != Version || data.Id == Guid.Empty || data.Active == Guid.Empty ||
             data.Characters.Length is < 1 or > Limit || data.Gold < 0 || data.Iron < 0 || data.Committed == null ||
@@ -247,7 +252,7 @@ public sealed class Profile
             h.Archetype != (h.Legacy ? "Wayfarer" : h.Class.Name) || h.Level < 1 || h.Level > Hero.Rules.Cap ||
             h.Experience < 0 || (h.Level == Hero.Rules.Cap && h.Experience != 0) || h.Experience >= Hero.Rules.Required(h.Level) ||
             h.AttributePoints < 0 || h.PassivePoints < 0 || h.Allocated.Any(p => !Hero.Primary.Contains(p.Key) || p.Value < 0) ||
-            h.Learned.Any(id => !Hero.Tree.Any(p => p.Id == id && (p.Requires == null || h.Learned.Contains(p.Requires)))) ||
+            h.Learned.Count != 0 || h.Talents.Count != 0 ||
             (h.Favored != null && !h.Unlocked.Contains(h.Favored)) || h.Unlocked.Any(id => !SkillCatalog.All.Any(s => s.Id == id)) || h.Manual is < 1 or > 4 ||
             h.Skills.Length <= h.Manual || h.Skills.Length > 8 ||
             h.Skills.OfType<string>().Distinct().Count() != h.Skills.OfType<string>().Count())

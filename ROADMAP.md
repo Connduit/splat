@@ -367,3 +367,11 @@ in Haven. Build and all eight regression scenes passed. Scripted Godot checks
 at 960×540 opened equipment, stash, merchant, forge, skills, training, talents
 and gate, purchased a sword, inspected it at the forge and opened both run
 previews. Other resolutions were not visually checked in this pass.
+
+## Inventory dragging and bulk services
+
+Added item dragging, exact-cell unequipping, compatible swaps and bulk
+merchant, stash and forge actions. All eight regression scenes passed,
+including partial transfers and protection checks. Scripted Godot input at
+960×540 exercised gear dragging, stash transfers in both directions, sale
+cancellation and all three bulk actions in an isolated profile.

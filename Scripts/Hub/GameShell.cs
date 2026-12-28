@@ -88,7 +88,7 @@ public partial class GameShell : Node
         _panel.AddChild(label);
     }
 
-    private Button Button(int x, int y, int width, string name, Action action, bool enabled = true,
+    private ItemSlot Button(int x, int y, int width, string name, Action action, bool enabled = true,
         Item? item = null, bool selected = false, int glyph = -1)
     {
         var b = new ItemSlot { Item = item, Text = name, Position = new(x,y), Size = new(width,42), Disabled = !enabled,

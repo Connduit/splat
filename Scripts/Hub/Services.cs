@@ -198,6 +198,35 @@ public partial class GameShell
         Button(636,550,284,"Confirm",action,selected:true);
     }
 
+    private void BulkAction(Loadout pack)
+    {
+        var action = _page switch
+        {
+            Service.Stash => Loadout.Batch.Stash,
+            Service.Merchant => Loadout.Batch.Sell,
+            _ => Loadout.Batch.Recycle
+        };
+        var stash = Account.Stash;
+        var quote = pack.Bulk(action,stash,preview:true);
+        string label = action+" all";
+        string reward = quote.Reward+(action==Loadout.Batch.Sell ? " gold" : " iron");
+        bool storing = action==Loadout.Batch.Stash;
+        string quantity = quote.Count==1 ? "1 item" : $"{quote.Count} items";
+        string summary = storing ? quantity : $"{quantity}    /    {reward}";
+        void Apply()
+        {
+            var result = pack.Bulk(action,stash);
+            Change(result.Count>0,storing ? $"Stashed {quantity}" : $"{quantity}    •    Received {reward}");
+        }
+        Button(42,499,540,label+"    /    "+summary,()=>
+        {
+            if (storing) Apply();
+            else Confirm($"{action} {quantity}?",
+                $"You will receive {reward}.\n\nAll eligible items in your pack will be permanently removed,\nincluding rare and upgraded gear. Equipped items and\nprotected starters stay with you.",Apply);
+        },quote.Count>0);
+        Text(42,557,"Applies to pack items only. Equipped gear and starters stay put.",15,Ui.Muted);
+    }
+
     private void Items(Loadout pack)
     {
         static string Space(Loadout bag) => $"{Enumerable.Range(0,bag.Capacity).Count(i=>bag.At(i)!=null)}/{bag.Capacity}";
@@ -205,6 +234,7 @@ public partial class GameShell
         Ui.Surface(_panel,639,80,619,552);
         Text(42, 100, $"Character pack    •    {Space(pack)}", 22,Ui.Brass);
         Grid(pack, false, 42, 0);
+        BulkAction(pack);
         Button(42, 420, 178, "Sort pack", () => { pack.Sort(); Change(true); });
         Button(230, 420, 326, $"Claim pending reward ({Account.Overflow.Count})",
             () => Change(Account.Claim()), Account.Overflow.Count > 0);
@@ -223,7 +253,7 @@ public partial class GameShell
                 _minimum = (Quality)(((int)_minimum+1)%ItemCatalog.Qualities.Count);
                 Render();
             });
-            Text(42,510,"Select an item and then its destination to move or swap.\nStarter weapons stay with you. Gold and iron belong to this hero.");
+            Text(42,594,"Drag to transfer. Items that don’t fit stay in your pack.",15);
             Text(656,555,"Items below the threshold are dimmed.\nAll spaces remain available for transfers.",16,Ui.Muted);
             return;
         }
@@ -296,6 +326,7 @@ public partial class GameShell
                     Render();
                 }
             }, item: item, selected: _fromStash == stash && _selected == index);
+            cell.EnableDrag(bag,()=>Callable.From(()=>Change(true)).CallDeferred(),index);
             if (stash && item != null && item.Quality < _minimum) cell.Modulate = new Color(1,1,1,.38f);
         }
     }

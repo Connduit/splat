@@ -367,3 +367,8 @@ Ui.Window and Ui.Pair lay out in-game controls on the shared design canvas.
 Pair offsets the right column once after a render, keeping child controls and
 their input areas together. GameShell clears transforms between pages.
 Training and skill previews read the active hero during a paused run.
+
+ItemSlot uses Godot drag callbacks. Only bound cells accept drops within
+the same open panel. Loadout validates equipment and hand constraints
+before committing a swap. Commerce uses the same bulk traversal for preview
+and execution and delegates each transfer, sale or salvage to Loadout.

@@ -16,6 +16,7 @@ public partial class ItemTest : Node
         {
             Generation();
             Ownership();
+            DragAndBulk();
             var full = new Loadout(2);
             var vault = new SessionVault();
             vault.Begin(full, 1);
@@ -66,6 +67,31 @@ public partial class ItemTest : Node
             }
         }
         Check(first.Generate(10, ItemCategory.Material) == null, "no eligible equipment");
+    }
+
+    private static void DragAndBulk()
+    {
+        var pack = new Loadout(8);
+        var stash = new Loadout(2,false);
+        var ring = Fixed("ring");
+        var other = Fixed("ring");
+        var boots = Fixed("boots");
+        Check(pack.Add(ring) && pack.Add(other) && pack.Add(boots),"fill pack");
+        Check(pack.Equip(2,GearSlot.Ring1) && pack.SwapWorn(GearSlot.Ring1,GearSlot.Ring2),"move worn ring");
+        Check(!pack.UnequipTo(GearSlot.Ring2,4) && pack.At(4)==boots,"reject incompatible swap");
+        Check(pack.UnequipTo(GearSlot.Ring2,3,true) && pack.At(3)==other,"preview unchanged");
+        Check(pack.UnequipTo(GearSlot.Ring2,3) && pack.At(3)==ring && pack.Worn(GearSlot.Ring2)==other,"swap worn");
+        Check(pack.UnequipTo(GearSlot.Ring2,7) && pack.At(7)==other,"exact destination");
+        Check(pack.Bulk(Loadout.Batch.Stash,stash,true).Count==2 && stash.Free==0,"space preview");
+        Check(pack.Bulk(Loadout.Batch.Stash,stash).Count==2 && stash.At(0)==ring && stash.At(1)==boots &&
+            pack.At(7)==other && pack.Bulk(Loadout.Batch.Stash,stash).Count==0,"partial stash");
+        int gold=Commerce.Offer(other);
+        Check(pack.Bulk(Loadout.Batch.Sell,stash,true)==(1,gold) && pack.Gold==0,"sale preview");
+        Check(pack.Bulk(Loadout.Batch.Sell,stash)==(1,gold) && pack.Gold==gold && pack.At(7)==null,"sale");
+        Check(stash.Transfer(0,pack,2) && pack.Equip(2,GearSlot.Ring1) && stash.Transfer(1,pack,3),"withdraw");
+        Check(pack.Bulk(Loadout.Batch.Recycle,stash)==(1,1) && pack.Iron==1 && pack.Worn(GearSlot.Ring1)==ring &&
+            pack.Items().Count(i=>i.Starter)==3 && pack.Bulk(Loadout.Batch.Recycle,stash).Count==0,"protected bulk");
+        GD.Print("PASS gear swaps, preview, partial stash, sell and recycle");
     }
 
     private static void Ownership()

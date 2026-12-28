@@ -6,6 +6,53 @@ public partial class ItemSlot : Button
     public Item? Item { get; init; }
     public Loadout? Gear { get; init; }
 
+    private Loadout? _bag;
+    private int _index;
+    private GearSlot? _worn;
+    private Action? _changed;
+
+    public void EnableDrag(Loadout bag,Action changed,int index=-1,GearSlot? worn=null)
+    {
+        _bag=bag;
+        _index=index;
+        _worn=worn;
+        _changed=changed;
+    }
+
+    private Item? Current => _worn is {} slot ? _bag?.Worn(slot) : _bag?.At(_index);
+
+    public override Variant _GetDragData(Vector2 atPosition)
+    {
+        if (_bag==null || Item==null || Current!=Item) return default;
+        var preview = new TextureRect { Texture=Art.Icon(Art.Glyph(Item.Definition.Id)),
+            Size=new(40,40), Position=new(-20,-20), MouseFilter=MouseFilterEnum.Ignore };
+        SetDragPreview(preview);
+        return this;
+    }
+
+    private bool Drop(Variant data,bool preview)
+    {
+        if (data.VariantType!=Variant.Type.Object || data.AsGodotObject() is not ItemSlot from ||
+            from==this || from.GetParent()!=GetParent() || _bag==null || from._bag is not {} source ||
+            from.Item==null || from.Current!=from.Item || Current!=Item) return false;
+        if (source!=_bag)
+        {
+            if (from._worn!=null || _worn!=null || from.Item.Starter || Item?.Starter==true) return false;
+            return preview || source.Transfer(from._index,_bag,_index);
+        }
+        if (_worn is {} target)
+            return from._worn is {} worn ? source.SwapWorn(worn,target,preview) : source.Equip(from._index,target,preview);
+        if (from._worn is {} equipped) return source.UnequipTo(equipped,_index,preview);
+        return preview || source.Move(from._index,_index);
+    }
+
+    public override bool _CanDropData(Vector2 atPosition,Variant data) => Drop(data,true);
+
+    public override void _DropData(Vector2 atPosition,Variant data)
+    {
+        if (Drop(data,false)) _changed?.Invoke();
+    }
+
     public override Control _MakeCustomTooltip(string text)
     {
         if (Item is not { } current) return new Label { Text = text, Theme = Ui.Theme };

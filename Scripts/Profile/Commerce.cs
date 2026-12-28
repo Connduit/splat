@@ -36,6 +36,37 @@ public sealed partial class Loadout
         return true;
     }
 
+    public enum Batch { Sell, Recycle, Stash }
+
+    public (int Count,int Reward) Bulk(Batch action,Loadout stash,bool preview=false)
+    {
+        if (_closed || InDungeon || stash==this || stash.InDungeon || stash._closed) return default;
+        int count=0, reward=0;
+        int room = stash._bag.Count(item=>item==null);
+        for (int i=0;i<Capacity;i++)
+        {
+            if (At(i) is not {} item || Owned(item)) continue;
+            switch (action)
+            {
+                case Batch.Sell:
+                    if (!preview && !Sell(i,item)) continue;
+                    reward += Commerce.Offer(item);
+                    break;
+                case Batch.Recycle:
+                    if (!preview && !Salvage(i,item)) continue;
+                    reward += ItemCatalog.Qualities[(int)item.Quality].Salvage;
+                    break;
+                case Batch.Stash:
+                    if (count>=room) return (count,0);
+                    if (!preview && !Transfer(i,stash,stash.Free)) continue;
+                    break;
+                default: throw new ArgumentOutOfRangeException(nameof(action));
+            }
+            count++;
+        }
+        return (count,reward);
+    }
+
     public bool Buy(string id)
     {
         if (InDungeon || !Commerce.Stock.Contains(id) || Free < 0) return false;

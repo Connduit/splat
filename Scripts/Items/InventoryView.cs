@@ -77,7 +77,7 @@ public partial class InventoryView : CanvasLayer
         _panel.AddChild(label);
     }
 
-    private void Button(int x, int y, int width, string text, Action click, Item? item = null, bool selected = false, int emptyIcon = -1, int height = 42)
+    private ItemSlot Button(int x, int y, int width, string text, Action click, Item? item = null, bool selected = false, int emptyIcon = -1, int height = 42)
     {
         var button = new ItemSlot
         {
@@ -97,6 +97,14 @@ public partial class InventoryView : CanvasLayer
             if (_panel.Visible) Render();
         };
         _panel.AddChild(button);
+        return button;
+    }
+
+    private void Dropped()
+    {
+        Reset("Loadout updated");
+        Changed();
+        Callable.From(Render).CallDeferred();
     }
 
     internal static bool Fits(Item item,GearSlot slot,Loadout gear)
@@ -163,7 +171,7 @@ public partial class InventoryView : CanvasLayer
                 if (ok) Changed();
             }, item, match,
                 slot switch { GearSlot.Main => 0, GearSlot.Off => 4, GearSlot.Chest => 5, GearSlot.Helmet => 6,
-                    GearSlot.Gloves => 18, GearSlot.Boots => 7, _ => 8 });
+                    GearSlot.Gloves => 18, GearSlot.Boots => 7, _ => 8 }).EnableDrag(Gear,Dropped,worn:slot);
         }
         for (int n = 0; n < PageSize; n++)
         {
@@ -183,7 +191,7 @@ public partial class InventoryView : CanvasLayer
                         Reset();
                         if (item != null) _selected = index;
                     }
-                }, item, _selected == index, height:62);
+                }, item, _selected == index, height:62).EnableDrag(Gear,Dropped,index);
         }
         Button(751, 394, 72, "Sort", () => { Gear.Sort(); Reset(); Changed(); });
         if (Arena != null) Button(831, 394, 164, $"Ground ≥ {Arena.Loot.Minimum}", () =>
@@ -193,7 +201,7 @@ public partial class InventoryView : CanvasLayer
         });
         if (Gear.Capacity > PageSize)
             Button(282, 528, 100, "Next page", () => _page = (_page + 1) % ((Gear.Capacity + PageSize - 1) / PageSize));
-        Text(751,447,"Hover to compare. Select an item, then a slot to equip.",15);
+        Text(751,447,"Drag or click items to move, equip or unequip.",15);
         Text(36,518,_message.Replace("hand restrictions and","hand restrictions\nand"),14, Colors.Wheat);
         if (selected != null && !Gear.Owned(selected))
             Button(1004, 394, 237, _confirm == selected ? "Confirm salvage" :

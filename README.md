@@ -244,7 +244,7 @@ on the ground. **I** pauses play and opens the inventory. I or Esc resumes.
 
 - Hover for details. Click a pack item and then an equipment slot to equip,
   or a second pack slot to move or swap. Click the same item to cancel.
-- Click worn gear with nothing selected to unequip. Q/E/R select protected swords, bows and staves when owned. Leave a spare slot when stowing an offhand.
+- Drag items between pack, equipment and stash cells, or click worn gear to unequip. Q/E/R select protected swords, bows and staves when owned. Leave a spare slot when stowing an offhand.
 - Sort by rarity and name. Cycle Show to set the minimum ground rarity.
   Select a non-starter pack item and confirm salvage to turn it into iron.
 - For development, press Y at the menu and I in training. Cycle category

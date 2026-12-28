@@ -74,7 +74,7 @@ public sealed partial class Loadout
         main is { TwoHanded: false } && off.Definition.Weapon?.TwoHanded != true &&
         (off.Definition.RequiresMain == null || off.Definition.RequiresMain == main.Category);
 
-    public bool Equip(int index, GearSlot slot)
+    public bool Equip(int index, GearSlot slot, bool preview = false)
     {
         if (At(index) is not { } item || !Enum.IsDefined(slot) || (item.Definition.Slots & slot) == 0 ||
             Level < item.Definition.RequiredLevel || (item.Starter && slot != GearSlot.Main)) return false;
@@ -88,22 +88,45 @@ public sealed partial class Loadout
             {
                 int spare = Free;
                 if (spare < 0) return false;
+                if (preview) return true;
                 _bag[spare] = off;
                 _worn.Remove(GearSlot.Off);
             }
         }
+        if (preview) return true;
         _bag[index] = previous;
         _worn[slot] = item;
         Refresh();
         return true;
     }
 
-    public bool Unequip(GearSlot slot)
+    public bool Unequip(GearSlot slot) => UnequipTo(slot,Free);
+
+    internal bool UnequipTo(GearSlot slot, int index, bool preview=false)
     {
-        int index = Free;
-        if (index < 0 || (slot == GearSlot.Main && Worn(GearSlot.Off) != null) ||
-            !_worn.Remove(slot, out var item)) return false;
+        if (_closed || (uint)index >= Capacity || Worn(slot) is not {} item) return false;
+        if (At(index)!=null) return Equip(index,slot,preview);
+        if (slot==GearSlot.Main && Worn(GearSlot.Off)!=null) return false;
+        if (preview) return true;
+        _worn.Remove(slot);
         _bag[index] = item;
+        Refresh();
+        return true;
+    }
+
+    internal bool SwapWorn(GearSlot from,GearSlot to,bool preview=false)
+    {
+        if (_closed || from==to || Worn(from) is not {} source) return false;
+        var other = Worn(to);
+        static bool Allows(Item? item,GearSlot slot) => item==null ||
+            (item.Definition.Slots & slot)!=0 && (!item.Starter || slot==GearSlot.Main);
+        if (!Allows(source,to) || !Allows(other,from)) return false;
+        Item? After(GearSlot slot) => slot==from ? other : slot==to ? source : Worn(slot);
+        if (After(GearSlot.Off) is {} off && !Fits(After(GearSlot.Main)?.Definition.Weapon,off)) return false;
+        if (preview) return true;
+        _worn[to]=source;
+        if (other==null) _worn.Remove(from);
+        else _worn[from]=other;
         Refresh();
         return true;
     }

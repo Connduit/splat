@@ -56,3 +56,16 @@ during runs. Permanent purchases and allocation stay in Haven.
 
 Haven has four stations. Stash and NPC nameplates show the name alone.
 The interaction hint follows the current binding. The gate keeps its G shortcut.
+
+## Dragging and bulk actions
+
+Drag a pack item to another cell or a compatible equipment slot. Drag worn
+gear to an empty pack cell to unequip, or onto a compatible item to swap.
+Drag between the two stash grids in either direction. A rejected or cancelled
+drop leaves both items in place. The existing click controls still work.
+
+The merchant offers Sell all, the forge offers Recycle all and the stash offers
+Stash all. These actions cover the whole pack, excluding protected starters
+and worn equipment. Highlight settings do not filter transfers. A partial stash
+transfer fills empty cells in order. Selling and recycling preview the total
+payout and require confirmation, including for rare and upgraded items.

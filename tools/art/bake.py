@@ -96,6 +96,17 @@ for row in range(11):
         if row==4:
             line([(21,y+9),(29,y-4-wind*5)],ink,3)
             line([(21,y+9),(29,y-4-wind*5)],steel)
+        if row==4:
+            # Burial mask and a riveted buckler.
+            orb(7,y+9,5,deep)
+            draw.arc((2,y+4,12,y+14),130,320,steel,2)
+            gem(7,y+9,2,brass)
+            for t in [-2,0,2]: line([(16+t,y+1),(16+t,y+3)],steel)
+        if row==7:
+            poly([(7,y),(1,y-8),(8,y-6),(13,y-9),(10,y-2)],c)
+            for t in [0,3]: line([(3+t,12),(8+t,21)],brass)
+            line([(17,y+6),(30,y+6)],snow)
+            poly([(27,y+3),(31,y+6),(27,y+9)],gold)
         sheet.paste(sprite,(frame*32,row*40))
 sheet.save('Art/procession.png')
 

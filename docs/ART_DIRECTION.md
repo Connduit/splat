@@ -85,3 +85,18 @@ dotnet build
 
 The source directory has a .gdignore. Update [the manifest](ASSETS.md)
 with origin, license and sheet layout when changing assets.
+
+## v0.3 production contract
+
+Keep 32 × 40 frames at the existing 2× player scale. A square 32 cuts the
+crest or boots, 48 adds margin without improving density and 64 would
+double the line detail relative to enemies. Large enemies use the same pivot
+at 1.5×, 2× and 3×. Reserve the top six pixels for crests and casting.
+Use four consecutive frames per direction (down, right, up, left), a fixed
+ground contact at (16,34), and transparent registered wardrobe overlays.
+Keep actions separate from looping locomotion. No pose drives a hit.
+The atlas is the import unit. Group by draw use, not one file per actor.
+Run the authoring scripts from the repository root, import in Godot and
+commit the lossless PNG and import sidecar. Keep hard contours single pixel
+at source resolution. Preserve the existing square vault cell and diamond
+arena projections. No new collider is implied by painted detail.

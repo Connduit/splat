@@ -84,7 +84,11 @@ public partial class CombatView : Node2D
             float sweep = Mathf.Clamp(1 - (_swingEnd - _time) / .17f, 0, 1);
             var tip = Vector2.FromAngle(_angle + arc * (2 * sweep - 1)) * _weapon.Range;
             DrawLine(_origin + tip * .4f, _origin + tip, Colors.White, 4);
-            DrawArc(_origin, _weapon.Range, _angle - arc, _angle + arc, 32, Colors.Wheat, 4);
+            float end = _angle - arc + arc*2*sweep;
+            if (GameShell.Effects>0)
+                for (int j=0;j<3;j++)
+                    DrawArc(_origin,_weapon.Range-5*j,Mathf.Max(_angle-arc,end-.95f),end,16,
+                        new Color(Colors.Wheat,GameShell.Opacity*(1-j*.29f)),5);
             var edge = new Color("ffd99188");
             DrawLine(_origin, _origin + Vector2.FromAngle(_angle - arc) * _weapon.Range, edge, 2);
             DrawLine(_origin, _origin + Vector2.FromAngle(_angle + arc) * _weapon.Range, edge, 2);

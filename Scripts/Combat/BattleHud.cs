@@ -136,7 +136,8 @@ public partial class BattleHud : Control
         DrawStyleBox(_tooltip,new(x-14,y-10,width+28,lines.Length*25+20));
         for (int i=0;i<lines.Length;i++)
             DrawString(ThemeDB.FallbackFont,new(x,y+18+i*25),lines[i],fontSize:Ui.Body,
-                modulate:new Color(i==0 ? Ui.Brass : i==1 ? Ui.Paper : Ui.Muted));
+                modulate:new Color(i==0 ? Ui.Brass : i==1 ? Ui.Paper : i==3 ? Ui.Jade : i==4 ?
+                    (Skills.Unavailable(def,price)!=null ? "ff9381" : "96ceff") : Ui.Muted));
     }
 
     public override void _Draw()

@@ -3,6 +3,7 @@ using Godot;
 public static class Art
 {
     public static readonly Texture2D Halo = LoadSheet("res://Art/halo.png");
+    public static readonly Texture2D Heroes = LoadSheet("res://Art/vestments.png");
     public static readonly Texture2D Actors = LoadSheet("res://Art/procession.png");
     public static readonly Texture2D Tiles = LoadSheet("res://Art/slate.png");
     private static readonly Texture2D Atlas = LoadSheet("res://Art/relics.png");

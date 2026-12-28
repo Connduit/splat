@@ -37,7 +37,7 @@ public partial class Adventurer : Node2D
         var gear = _player.Gear;
         var aim = _player.Facing;
         int direction = Mathf.Abs(aim.X) > Mathf.Abs(aim.Y) ? (aim.X > 0 ? 1 : 3) : (aim.Y > 0 ? 0 : 2);
-        int frame = _player.Velocity.LengthSquared() < 1 ? ((int)(_stride / 4) % 2) : (int)_stride % 4;
+        int frame = _player.Velocity.LengthSquared() < 1 ? ((int)(_stride / 4) % 2)*2 : (int)_stride % 4;
         float side = aim.X < 0 ? -1 : 1;
         DrawSetTransform(default, 0, new(1, .42f));
         DrawCircle(default, 20, new Color("080618ae"));
@@ -45,7 +45,7 @@ public partial class Adventurer : Node2D
         float angle = side * _fall * 1.5f;
         DrawSetTransform(pivot, angle);
         var tint = GameShell.Flashes && _hurt > .04f ? new Color(2, 1, 1) : Colors.White;
-        DrawTextureRectRegion(Art.Actors, new(-32, -68, 64, 80), new(frame * 32, direction * 40, 32, 40), tint);
+        DrawTextureRectRegion(gear.Character?.Class.Id=="warrior" ? Art.Heroes : Art.Actors, new(-32, -68, 64, 80), new(frame * 32, direction * 40, 32, 40), tint);
         float bob = frame == 0 ? 2 : 0;
         void Wear(GearSlot slot, int x, int y, int size)
         {

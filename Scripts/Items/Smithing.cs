@@ -266,13 +266,26 @@ public static class Smithing
 
 public sealed partial class Loadout
 {
-    internal static readonly string[] Materials = ["Iron","Tempered Iron","Enchanted Alloy","Rune Steel","Ancient Core","Primordial Shard"];
+    internal static readonly string[] Materials = ["Iron","Tempered Iron","Enchanted Alloy","Rune Steel","Ancient Core","Primordial Shard",
+        "Grave Salt","Briar Sap","Kiln Glass","Rime","Crown Wax","Void Ink","Star Ash"];
+    internal static int EssenceTier(Item item)
+    {
+        if (item.Mark?.Boss is not {} boss) return 0;
+        foreach (var region in Province.All)
+        {
+            if (boss==Pinnacle.For(region.Id).Name) return 12;
+            if (boss==region.Sovereign || boss==region.Rival) return 6+region.Index;
+        }
+        return 0;
+    }
     private int[] _stock = new int[Materials.Length];
     internal int MaterialCount(int tier) => tier==0 ? Iron : _stock[tier];
     internal static int YieldTier(Item item) => Math.Min((int)item.Quality,item.Level>=13 ? 5 : item.Level>=9 ? 4 : 3);
     internal (int Tier,int Count) Cost(Item? item, Method? method=null,int target=0)
     {
         if (item==null || method==Method.Create) return default;
+        int essence=EssenceTier(item);
+        if (method==null && essence>0 && _stock[essence]>0) return (essence,1);
         int tier=(int)item.Quality;
         if (method==Method.Bind || method==Method.Inlay && item.Runes.Length==1 &&
             item.Level>=9 && item.Quality>=Quality.Rare) tier=Math.Max(3,tier);

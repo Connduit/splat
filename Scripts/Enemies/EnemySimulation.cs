@@ -6,7 +6,7 @@ using System.Diagnostics;
 public enum EnemyRank { Common, Runner, Elite, Guardian }
 public sealed record EnemyDefinition(string Name, float Speed, int MaxHealth,
     int Damage = 5, float AttackRange = 38, float AttackRate = 1, int Experience = 5, EnemyRank Rank = EnemyRank.Common,
-    Role Role = Role.Melee, float Preferred = 0, BossPlan? Boss = null, Province? Faction=null)
+    Role Role = Role.Melee, float Preferred = 0, BossPlan? Boss = null, Province? Faction=null, Tactic Tactic=Tactic.None)
 {
     public CharacterStats Stats => new(MaxHealth, Speed, Damage, AttackRate);
 }
@@ -35,6 +35,7 @@ public sealed class EnemySimulation(int capacity, CryptBounds bounds)
     private readonly List<int> _near = new();
     private long _lastId;
     private int _phase;
+    private bool _farPass;
 
     public bool Siege { get; set; }
     public bool Raiding(in Enemy enemy) => Siege && enemy.Type.Role==Role.Melee &&
@@ -75,6 +76,7 @@ public sealed class EnemySimulation(int capacity, CryptBounds bounds)
         var id = ++_lastId;
         _enemies[Count] = new Enemy { Id = id, Type = type, Body = new Combatant(id, Challenge?.Scale(type) ?? type.Stats),
             Position = point, Heading = point.DirectionTo(player) };
+        if (type.Tactic==Tactic.Ward) _enemies[Count].Body.AddWard(type.MaxHealth/3);
         _indices.Add(id, Count);
         _grid.Add(Count++, point);
         return true;
@@ -93,7 +95,17 @@ public sealed class EnemySimulation(int capacity, CryptBounds bounds)
         ref var e = ref _enemies[_indices[id]];
         e.Windup = duration;
         e.Turn++;
+        if (e.Type.Boss==null) e.Cooldown=Mathf.Max(e.Cooldown,duration+.55f);
         if (e.Type.Boss is { } boss) e.Cooldown = boss.Phases[e.Phase].Interval;
+    }
+
+    internal void Lunge(long id, Vector2 point)
+    {
+        if (_indices.TryGetValue(id,out int i))
+        {
+            ref var e=ref _enemies[i];
+            e.Impulse=e.Position.DirectionTo(point)*Mathf.Sqrt(3200*Mathf.Min(160,e.Position.DistanceTo(point)));
+        }
     }
 
     public bool ReadyToAttack(long id)
@@ -102,6 +114,7 @@ public sealed class EnemySimulation(int capacity, CryptBounds bounds)
         ref var enemy = ref _enemies[i];
         float rate = enemy.Body.Stats.AttackSpeed.Value;
         if (enemy.Body.SpeedFactor == 0 && enemy.Type.Boss==null || enemy.Windup > 0 || enemy.Cooldown > .00001f || rate <= 0 || enemy.Body.Dead) return false;
+        if (enemy.Type.Tactic==Tactic.Rage && enemy.Body.Health*2<enemy.Body.Maximum) rate*=1.6f;
         enemy.Cooldown = 1 / rate;
         return true;
     }
@@ -157,6 +170,7 @@ public sealed class EnemySimulation(int capacity, CryptBounds bounds)
             ref var enemy = ref _enemies[i];
             var target=Raiding(enemy) ? Vector2.Zero : player;
             var offset = target - enemy.Position;
+            if (offset.LengthSquared()>650*650 && (i/6%2==0)==_farPass) continue;
             float stop = Mathf.Min(36, enemy.Type.AttackRange);
             if (enemy.Type.Preferred > 0 && offset.LengthSquared() < enemy.Type.AttackRange * enemy.Type.AttackRange &&
                 bounds.Trace(enemy.Position, player) >= 1)
@@ -168,8 +182,12 @@ public sealed class EnemySimulation(int capacity, CryptBounds bounds)
             }
             enemy.State = offset.LengthSquared() < stop * stop ? EnemyState.Holding : EnemyState.Pursuing;
             enemy.Heading = enemy.State == EnemyState.Holding ? Vector2.Zero : enemy.Position.DirectionTo(bounds.Layout?.Aim(enemy.Position, target) ?? target);
+            if (enemy.Type.Tactic==Tactic.Flank && offset.LengthSquared() is > 6400 and < 90000 &&
+                bounds.Trace(enemy.Position,target)>=1)
+                enemy.Heading=enemy.Heading.Rotated(enemy.Id%2==0 ? .72f : -.72f);
         }
         _phase = (_phase + 1) % 6;
+        if (_phase==0) _farPass=!_farPass;
         AiMilliseconds = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
 
         // Accumulate both halves of each contact before moving either neighbor.

@@ -57,7 +57,7 @@ public partial class GameShell
         Text(646, 219, $"Account    •    {world.Renown}/900 renown", 22, Ui.Jade);
         Wrap(646, 267, 544, $"Every successful endgame run adds renown. Gain a build slot every 300, up to five per character. Available slots   {world.BuildLimit}.");
         Text(646, 348, "Personal bests", 20, Ui.Brass);
-        Text(646, 390, $"Depth   {j.Depth}    •    Survival   {j.Seconds}s    •    Pinnacles   {j.Trials.Count}/2");
+        Text(646, 390, $"Depth   {j.Depth}    •    Survival   {j.Seconds}s    •    Pinnacles   {j.Trials.Count}/6");
         Wrap(646, 445, 546, string.Join("    •    ", RouteCard.All.Select(r => $"{r.Name} T{j.Completed.GetValueOrDefault(r.Type)}")), Ui.Jade);
         Wrap(40, 644, 900, _message, Ui.Brass);
     }

@@ -98,6 +98,20 @@ public partial class ItemTest : Node
         var generator=new ItemGenerator(72);
         var marks=Inscription.All;
         Check(marks.Select(m=>m.Id).Distinct().Count()==marks.Count,"stable inscription keys");
+        var old=Loadout.Restore(new(new ItemData?[4],new(),0,[0,1,2,3,4,5]),null,new());
+        Check(old.MaterialCount(5)==5 && old.MaterialCount(12)==0,"legacy materials");
+        foreach(var zone in Province.All)
+        foreach(var boss in new[]{zone.Sovereign,zone.Rival,Pinnacle.For(zone.Id).Name})
+        {
+            var item=Enumerable.Range(0,160).Select(_=>generator.Generate(16,major:true,boss:boss)!)
+                .First(i=>i.Mark?.Boss==boss);
+            var copy=ItemData.Capture(item).Restore(new());
+            int tier=boss==Pinnacle.For(zone.Id).Name ? 12 : 6+zone.Index;
+            var stock=new Loadout(4,false);
+            Check(stock.Add(item) && stock.Salvage(0,item),"regional salvage "+boss);
+            var reagents=Loadout.Restore(stock.Capture(),null,new());
+            Check(reagents.MaterialCount(tier)==1 && reagents.Cost(copy)==(tier,1),"reagent "+boss);
+        }
         foreach (var root in ItemCatalog.Items)
         {
             var item=ItemGenerator.Fixed(root);

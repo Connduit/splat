@@ -13,6 +13,19 @@ public sealed record Pinnacle(string Id, string Name, string Arena, string Beaco
         new(.65f,3,0,Pattern.Mortar,Pattern.Fan),
         new(.3f,2.7f,2,Pattern.Slam,Pattern.Mortar)]);
 
+    public static readonly Pinnacle Root = new("root","Worldroot Corruption","Gallows garden","Seed pod","sap-crown",[
+        new(1,3.6f,2,Pattern.Fan,Pattern.Rush),new(.68f,3,2,Pattern.Ring,Pattern.Fan),new(.34f,2.6f,2,Pattern.Rush,Pattern.Cross)]);
+    public static readonly Pinnacle Winter = new("winter","Sovereign of Winter","Still lake","Ice mirror","hoarfrost",[
+        new(1,3.5f,0,Pattern.Bolt,Pattern.Wall),new(.68f,3,2,Pattern.Rush,Pattern.Wall),new(.34f,2.7f,0,Pattern.Fan,Pattern.Ring)]);
+    public static readonly Pinnacle Monarch = new("monarch","The Fallen Monarch","Broken dais","War drum","royal-oath",[
+        new(1,3.5f,2,Pattern.Rush,Pattern.Slam),new(.68f,3,2,Pattern.Fan,Pattern.Ranks),new(.34f,2.5f,2,Pattern.Slam,Pattern.Cross)]);
+    public static readonly Pinnacle Architect = new("architect","The Abyssal Architect","Inverted nave","Rift anchor","fold",[
+        new(1,3.6f,0,Pattern.Mortar,Pattern.Cross),new(.68f,3,0,Pattern.Bolt,Pattern.Orbit),new(.34f,2.6f,2,Pattern.Fan,Pattern.Wall)]);
+    public static Pinnacle For(string region) => region switch {
+        "crypt"=>Hollow, "woods"=>Root, "depths"=>Ash, "ice"=>Winter, "crown"=>Monarch,
+        "abyss"=>Architect, _=>throw new System.ArgumentException(region)
+    };
+
     public DungeonDefinition Bind(DungeonDefinition route)
     {
         var pool = new Dictionary<EnemyRank, EnemyDefinition>(route.Pool);
@@ -43,7 +56,13 @@ public sealed record Pinnacle(string Id, string Name, string Arena, string Beaco
 
     public void Telegraph(List<Warning> warnings, Enemy enemy, Vector2 target)
     {
-        if (this == Hollow)
+        if (this!=Hollow && this!=Ash)
+        {
+            var shape=this==Root ? Pattern.Cross : this==Winter ? Pattern.Wall :
+                this==Monarch ? Pattern.Ranks : Pattern.Orbit;
+            CombatSystem.Spread(warnings,enemy,target,shape,1.5f);
+        }
+        else if (this == Hollow)
         {
             // A delayed curse covers the last known escape lane.
             var dir = enemy.Position.DirectionTo(target).Orthogonal();

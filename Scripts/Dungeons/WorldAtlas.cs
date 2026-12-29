@@ -14,8 +14,22 @@ public sealed record Province(string Id, string Name, int Level, string Faction,
     public static readonly Province Depths = new("depths", "Ashen Depths", 6, "Kiln Guard", "Ashforged Colossus", "Cinder Giant",
         "ffa172", "Steam vent", DamageType.Fire, ItemCategory.Weapon,
         "Haven's bell was cast here. The furnaces are building a body to carry it home.");
-    public static readonly IReadOnlyList<Province> All = Array.AsReadOnly(new[] { Crypt, Woods, Depths });
-    public static readonly string[] Planned = ["Frozen Citadel", "Fallen Kingdom", "Abyss"];
+    public static readonly Province Ice = new("ice","Frozen Citadel",10,"Frostbound","Frostbound Regent","Pale Castellan",
+        "86e5ff","Rime wall",DamageType.Cold,ItemCategory.Armor,
+        "The Regent froze the northern bell in mid-stroke. Its unfinished note holds the garrison awake.");
+    public static readonly Province Crown = new("crown","Fallen Kingdom",15,"Fallen Order","Fallen Marshal","Red Standard",
+        "efbf81","Siege barrage",DamageType.Physical,ItemCategory.Shield,
+        "The Marshal ordered every bell rung at once. His ranks still advance through the ruins of the capital.");
+    public static readonly Province Void = new("abyss","Abyss",22,"Abyssal Host","Rift Devourer","Fold Walker",
+        "ca96ff","Rift spiral",DamageType.Arcane,ItemCategory.Accessory,
+        "The bells opened a wound beneath the throne. From its far shore the Architect answers with Haven's own voice.");
+    public int Index => All.IndexOf(this);
+    public string Rival => Rivals[Index];
+    public string Lieutenant => Seconds[Index];
+    private static readonly string[] Rivals = ["Choir Widow","Mire Stag","Slag Oracle","Winter Maw","Crown Inquisitor","Null Apostle"];
+    private static readonly string[] Seconds = ["Grave Cantor","Fen Huntress","Brass Smith","Rime Seer","Gatebreaker","Glass Twin"];
+    public static readonly System.Collections.ObjectModel.ReadOnlyCollection<Province> All = Array.AsReadOnly(new[] { Crypt, Woods, Depths, Ice, Crown, Void });
+
 }
 
 public sealed record RouteCard(DungeonType Type, string Name, string Aim, string Exit)

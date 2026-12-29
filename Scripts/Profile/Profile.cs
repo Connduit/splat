@@ -69,9 +69,9 @@ public sealed partial class Loadout
         }
         if (data.Stock is {} stock)
         {
-            if (stock.Length!=Materials.Length || stock.Any(v=>v<0 || v>100000000))
+            if (stock.Length!=6 && stock.Length!=Materials.Length || stock.Any(v=>v<0 || v>100000000))
                 throw new InvalidDataException("Invalid crafting stock");
-            gear._stock=stock.ToArray();
+            stock.CopyTo(gear._stock,0);
         }
         foreach (var (slot, saved) in data.Worn.OrderBy(e => e.Key))
         {
@@ -97,7 +97,7 @@ public sealed record StoredPack(PackData Pack, int Gold, int Iron);
 
 public sealed class Profile
 {
-    public const int Version = 12;
+    public const int Version = 13;
     public WorldRecord World { get; private set; } = new();
     public Guid Id { get; private init; } = Guid.NewGuid();
     private Loadout? _selected;

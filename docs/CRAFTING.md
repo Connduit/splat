@@ -60,3 +60,7 @@ Use the recipe arrows, select unlocked pack gear, then choose a target and revie
 Imprinting requires Rare+ gear, item level 5 or higher, and the selected affix's level, type, category and family checks. The tier stays fixed and the new value is random. Imprinting and maximizing require at least Alloy, Steel, Core or Shard for tiers 4, 3, 2 or 1 respectively. The usual quality floor and quantity surcharges still apply. Direct inscription and the second inlay on word-eligible gear require at least Rune Steel. Replacing a rune costs at least Tempered Iron.
 
 Every [runeword](ITEM_CATALOG.md#runewords) requires a specific category, two distinct runes in the exact order, Rare+ quality and level 9+. Only one word can apply per item. Reversing, replacing or destroying a rune immediately changes eligibility. The runes retain their individual bonuses. There is no upward material exchange.
+
+## v0.7.3 • Boss salvage
+
+Salvaging exclusive equipment at Haven adds one [regional reagent](V073.md) or Star Ash for pinnacle exclusives. When upgrading matching exclusive equipment, one available reagent automatically replaces the normal tiered stock cost. Gold, iron, limits and equipment requirements still apply. The pack material switch shows the regional counts.

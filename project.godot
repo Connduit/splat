@@ -2,7 +2,7 @@ config_version=5
 
 [application]
 config/name="Splat"
-config/version="0.7.2"
+config/version="0.7.3"
 config/icon="res://icon.svg"
 run/main_scene="res://Scenes/Game.tscn"
 config/features=PackedStringArray("4.5", "C#", "GL Compatibility")

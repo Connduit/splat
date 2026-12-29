@@ -779,7 +779,7 @@ public partial class ProfileTest : Node
         int earned=capped.Hero.Mastery.Experience;
         Check(earned>0 && capped.Commit(result,0,true,run)<0 && capped.Hero.Mastery.Experience==earned &&
             capped.World.Renown==earned,"single settlement");
-        GD.Print($"PASS 2880 rolls, {seen.Count} modifiers, gate, paid rollback, mastery, builds and 18 paths");
+        GD.Print($"PASS {Province.All.Count*RouteCard.All.Length*20*8} rolls, {seen.Count} modifiers, gate, paid rollback, mastery, builds and 18 paths");
     }
 
 }

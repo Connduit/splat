@@ -511,3 +511,7 @@ Milestones 15.1–15.9 have implementations on dev5. See the [release report](do
 ## v0.7.2 • Equipment and crafting
 
 Milestones 16.1–16.9 are implemented on dev5. See the [coverage and validation report](docs/V072.md). Remaining release work includes extended manual economy runs, comparison of drop rates across formats and playtesting hybrid support combinations.
+
+## v0.7.3 • World and enemy expansion
+
+[Release candidate on dev5](docs/V073.md). Regional content, encounter behaviors and progression integration are available for testing. Keep balance, high-density visual checks and full manual runs open before sign-off.

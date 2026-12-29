@@ -464,3 +464,11 @@ SkillSystem.Resolve supplies preview and activation. Talent patterns and release
 ItemCatalog expands existing attack profiles and indexes each skill suffix by its stable skill ID. ItemGenerator caches eligible definitions by category and level band and excludes boss inscriptions from ordinary selection and LootFocus. EnemyArena passes the guardian identity through WorldLoot. GearBonuses compiles equipped skill modifiers and support grants. SkillSystem resolves one support per skill. Conditional stats enter the existing talent combat handlers. ResourcePlan still selects a single cost conversion.
 
 Smithing.Prepare validates previews and prepares immutable ItemData replacements. A word is derived from ordered socket stats and the base, level and quality. Profile schema 12 adds an optional SkillId on rolls and a profile dictionary of discovery keys with six rarity bits per key. Capture, restore and settlement scan permanent equipment only. No collection entry owns an item or participates in run settlement. Existing archive, ownership and recovery paths remain in place.
+
+## v0.7.3 • Region binding and combat
+
+Factions.Bind specializes the immutable route pool and attaches weighted templates before seeded placement. The generator favors unused tags and checks flood connectivity, loot and spawn anchors. Trial binding replaces only the final arena and guardian. WorldRecord keeps aggregate ruler counts keyed by the existing province ID. Journey tracks individual trial clears.
+
+EnemyDefinition carries a tactic. The dense store updates headings every six ticks nearby and twelve beyond 650 units. Movement and collisions run every tick. CombatSystem resolves support via a separate grid query buffer on attack readiness. Spread reduces compound attacks to snapshot warnings. Nested summons join their owner’s active battle before death bookkeeping. Player slows have a three-second immunity interval after expiration.
+
+Profile v13 extends material stock from six to thirteen entries. Restore copies legacy values into a zero-filled array. Boss salvage uses existing permanent inventory and forge deductions. No active run or physical portal state is serialized.

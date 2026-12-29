@@ -257,3 +257,7 @@ All tuning is provisional. See [coverage and playtest notes](docs/V071.md).
 ## v0.7.2 • Equipment and crafting
 
 Gear can specialize one learned skill, lend an extra resource pool or exchange damage for defense. A manual support overrides an equipment support. Native class resources and spending rules remain in force. Players can seek ruler-specific pieces, use Rare gear and ordered rune pairs, or invest in a full set. Visit the stash to track permanent discoveries across characters. See [equipment](docs/ITEMIZATION.md), [crafting](docs/CRAFTING.md) and the [release report](docs/V072.md).
+
+## v0.7.3 • The broken bell
+
+Select a region and format independently. Expeditions have a second court with its own drops, while tier 5 Hunts awaken that region’s pinnacle. Paired lights near extraction point to voluntary challenges. Return safely with a fragment to read it at Haven. See [world guide](docs/V073.md).

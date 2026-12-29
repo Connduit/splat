@@ -46,13 +46,30 @@ public partial class Crypt : Node2D
 
     internal static void Landmark(Node2D canvas,Vector2 p,Province region)
     {
+        var ink=new Color(region.Tint);
+        if (region==Province.Void)
+        {
+            canvas.DrawCircle(p,16,new Color("190e2b"));
+            canvas.DrawArc(p,15,-2.7f,2.1f,24,ink,2);
+            canvas.DrawArc(p,9,.3f,4.7f,20,Colors.MediumPurple,2);
+            canvas.DrawCircle(p,3,Colors.White);
+            return;
+        }
+        if (region==Province.Crown)
+        {
+            canvas.DrawLine(p+new Vector2(-10,18),p+new Vector2(-10,-32),ink,3);
+            canvas.DrawColoredPolygon([p+new Vector2(-9,-29),p+new Vector2(14,-29),p+new Vector2(14,4),p+new Vector2(3,-6),p+new Vector2(-9,5)],new Color("982c3b"));
+            canvas.DrawLine(p+new Vector2(2,-26),p+new Vector2(2,-10),ink,2);
+            canvas.DrawLine(p+new Vector2(-4,-20),p+new Vector2(8,-20),ink,2);
+            return;
+        }
         bool wood=region==Province.Woods;
         canvas.DrawRect(new(p+new Vector2(-5,-16),new Vector2(10,34)),new Color("342329"));
         for (int i=-1;i<=1;i++)
         {
             var q=p+new Vector2(i*12,Mathf.Abs(i)*9-5);
             canvas.DrawColoredPolygon([q+new Vector2(-10,12),q+new Vector2(i*5,-23),q+new Vector2(10,12)],
-                new Color(wood ? "1a5547" : "592a36"));
+                new Color(wood ? "1a5547" : region==Province.Ice ? "3876a0" : "592a36"));
             canvas.DrawLine(q+new Vector2(i*5,-22),q+new Vector2(8,9),new Color(region.Tint),3);
         }
     }

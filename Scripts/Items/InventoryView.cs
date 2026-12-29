@@ -14,7 +14,7 @@ public partial class InventoryView : CanvasLayer
         ItemCategory.Armor, ItemCategory.Shield, ItemCategory.Accessory, ItemCategory.Offhand];
     private int _safeIndex;
     private int _selected = -1, _category, _quality, _page;
-    private bool _character, _advanced;
+    private bool _character, _advanced, _regional;
     private string _message = "", _query = "";
     private const int PageSize = 20;
 
@@ -307,9 +307,11 @@ public partial class InventoryView : CanvasLayer
         if (!Gear.InDungeon)
         {
             Filter(_query);
-            for (int n=0;n<6;n++)
+            Button(1042,515,197,(_regional ? "Base" : "Regional") + $"  •  Star Ash {Gear.MaterialCount(12)}",()=>_regional=!_regional,height:32);
+            for (int cell=0;cell<6;cell++)
             {
-                int x=751+n%3*167,y=553+n/3*25;
+                int n=cell+(_regional ? 6 : 0);
+                int x=751+cell%3*167,y=553+cell/3*25;
                 Ui.Caption(_panel,x,y,118,n==0 ? "Dust" : Loadout.Materials[n],13);
                 Ui.Caption(_panel,x+115,y,41,(n==0 ? Gear.Dust : Gear.MaterialCount(n)).ToString(),
                     14,Ui.Paper,HorizontalAlignment.Right);

@@ -260,7 +260,7 @@ public partial class EnemyArena : Node2D
                 if (amount == 0) return;
                 var unit=Run?.Definition.Pool[EnemyRank.Common] ?? Hollow;
                 if (key.AltPressed && Run!=null)
-                    unit=Factions.Modify(Run.Definition.Pool[EnemyRank.Elite] with { Boss=null,AttackRange=75,Preferred=0 },amount%6);
+                    unit=Factions.Modify(Run.Definition.Pool[EnemyRank.Elite] with { Boss=null,AttackRange=75,Preferred=0 },amount%Factions.Rolls);
                 Spawner.Spawn(unit, _player.Position, amount);
                 break;
         }

@@ -51,7 +51,7 @@ public sealed class ItemGenerator(int seed)
             if (prize!=null)
             {
                 focused=true;
-                var focus=LootFocus.All.Single(i=>i.Id==prize);
+                var focus=LootFocus.All.FirstOrDefault(i=>i.Id==prize) ?? new LootFocus(prize,prize,"Relic");
                 if (focus.Rune!=null) rune=focus.Rune;
                 else if (focus.Category!=0)
                 {

@@ -39,12 +39,16 @@ public sealed partial class CombatSystem(EnemySimulation enemies, CryptBounds bo
     {
         _shots.Clear();
         _warnings.Clear();
+        player.SpeedFactor=1;
+        _slow=_immunity=0;
         if (resetDamage) Dealt = 0;
         _cooldown = 0;
     }
 
     public void Step(AttackCommand command, Weapon weapon, float delta, bool enemyAttacks = true)
     {
+        _immunity-=delta;
+        if (_slow>0 && (_slow-=delta)<=0) player.SpeedFactor=1;
         _cooldown = Mathf.Max(0, _cooldown - delta);
         float rate = weapon.Rate * player.Stats.AttackSpeed.Value * (1 + (Specialist?.SpeedBonus ?? 0));
         if (!player.Dead && command.Attack && !command.Aim.IsZeroApprox() && rate > 0 && _cooldown <= .00001f)
@@ -81,7 +85,9 @@ public sealed partial class CombatSystem(EnemySimulation enemies, CryptBounds bo
             if (!enemies.TryGet(id, out var enemy) || enemies.Raiding(enemy) ||
                 enemy.Position.DistanceTo(command.Origin) > enemy.Type.AttackRange ||
                 bounds.Trace(enemy.Position, command.Origin) < 1 || !enemies.ReadyToAttack(id)) continue;
-            if (enemy.Type.Boss != null || enemy.Type.Role != Role.Melee)
+            if (enemy.Type.Tactic is Tactic.Heal or Tactic.Guard or Tactic.Call)
+                Assist(enemy,command.Origin);
+            if (enemy.Type.Boss != null || enemy.Type.Role != Role.Melee || enemy.Type.Tactic==Tactic.Charge)
                 Prepare(enemy, command.Origin);
             else Hurt(enemy.Body.Attack(DamageType.Physical), command.Origin);
             if (player.Dead) break;
@@ -106,10 +112,16 @@ public sealed partial class CombatSystem(EnemySimulation enemies, CryptBounds bo
     internal void Strike(Enemy enemy, Damage payload, Vector2 direction, StatusPayload? status = null)
     {
         if (Specialist != null) payload = Specialist.Against(enemy, payload);
+        if (enemy.Type.Boss!=null && enemy.Windup<=0 && enemy.Cooldown>.35f)
+            payload=payload with { Amount=payload.Amount with { Added=payload.Amount.Added+.15f } };
         if (enemy.Body.Receive(payload, Random.Shared.NextSingle()) is not Hit hit) return;
         if (hit.Amount > 0 && payload.Contact != null) Specialist?.WeaponHit(payload.Contact,hit.Critical,enemy.Id);
         Dealt += hit.Amount;
-        if (hit.Killed) _dead.Add(enemy.Id);
+        if (hit.Killed)
+        {
+            if (enemy.Type.Tactic==Tactic.Revive) Reinforce(enemy,enemy.Position,"Restless shade");
+            _dead.Add(enemy.Id);
+        }
         else if (hit.Amount > 0) enemies.KnockBack(enemy.Id, direction * 190);
         HitResolved?.Invoke(hit, enemy.Position);
         if (!hit.Killed && payload.Decay) Specialist?.ApplyDecay(enemy.Id);

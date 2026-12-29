@@ -30,7 +30,7 @@ public sealed partial record Contract(string Region, DungeonType Format, int Tie
     [System.Text.Json.Serialization.JsonIgnore] public string Label => $"{Endgame.Band(Tier).Name} T{Tier}";
     [System.Text.Json.Serialization.JsonIgnore]
     public Pinnacle? Trial => Format == DungeonType.Hunt && Tier >= 5 ?
-        Region == "crypt" ? Pinnacle.Hollow : Region == "depths" ? Pinnacle.Ash : null : null;
+        Pinnacle.For(Region) : null;
     public bool Endless { get; init; }
     public bool Allowed(Hero hero, WorldRecord world, Province region, DungeonType format) =>
         (!Endless || Format == DungeonType.Survival && Tier == Endgame.Last) && Compatible() && Region == region.Id && Format == format && Endgame.Eligible(hero, world, region) &&

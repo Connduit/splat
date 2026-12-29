@@ -66,6 +66,7 @@ public sealed partial class Loadout
         item.Owner = null;
         int tier=YieldTier(item);
         if (tier>0) _stock[tier]++;
+        if (EssenceTier(item) is int essence && essence>0) _stock[essence]++;
         if (item.Quality>=Quality.Rare) Dust++;
         Iron += ItemCatalog.Qualities[(int)item.Quality].Salvage;
         return true;

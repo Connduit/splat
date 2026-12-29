@@ -15,6 +15,7 @@ public partial class CombatTest : Node
             CheckDamage();
             CheckAttacks();
             CheckBoss();
+            CheckFactions();
             GD.Print("PASS stats, mitigation, healing, death, arc, cooldowns, swept shots, piercing, blast and cover");
             GetTree().Quit();
         }
@@ -23,6 +24,40 @@ public partial class CombatTest : Node
             GD.PushError(error.ToString());
             GetTree().Quit(1);
         }
+    }
+
+    private static void CheckFactions()
+    {
+        var bounds=new CryptBounds(16);
+        var sim=new EnemySimulation(24,bounds);
+        var player=new Combatant(0,new(300,240,0,1));
+        var combat=new CombatSystem(sim,bounds,player);
+        var idle=new AttackCommand(default,Vector2.Right,false);
+        var basis=new EnemyDefinition("test",80,60,Faction:Province.Crypt);
+        Check(sim.TrySpawn(basis,new(60,0),default),"front rank");
+        sim.Active[0].Body.Receive(new(0,DamageType.Physical,30,0,1),1);
+        foreach (int slot in new[]{5,6,7})
+            Check(sim.TrySpawn(Factions.Unit(basis,slot),new(90,(slot-5)*35),default),"support");
+        combat.Step(idle,Weapon.Sword,.01f);
+        Check(sim.Count==5 && sim.Active[0].Body.Barrier>0 && sim.Active[0].Body.Health>30,"guard, heal and summon");
+        combat.Slow(.5f,1);
+        combat.Slow(.1f,4);
+        Check(player.SpeedFactor==.5f,"control immunity");
+        combat.Step(idle,Weapon.Sword,1.1f);
+        Check(player.SpeedFactor==1,"control release");
+        var names=new System.Collections.Generic.HashSet<string>();
+        for (int roll=0;roll<Factions.Rolls;roll++)
+        {
+            sim.Clear();
+            combat.Clear();
+            var elite=Factions.Modify(basis with { Rank=EnemyRank.Elite,Role=Role.Heavy,AttackRange=75 },roll,5);
+            Check(names.Add(elite.Name) && sim.TrySpawn(elite,new(60,0),default),"elite "+roll);
+            combat.Step(idle,Weapon.Sword,.01f);
+            Check(combat.Warnings.Count>0,"elite tell "+roll);
+            combat.Step(idle with { Origin=new(350,0) },Weapon.Sword,2);
+            Check(combat.Warnings.Count==0,"elite recovery "+roll);
+        }
+        GD.Print("PASS support, control immunity and 15 elite telegraphs");
     }
 
     private static void CheckBoss()

@@ -15,6 +15,7 @@ public partial class DungeonTest : Node
         try
         {
             Layouts();
+            Expansion();
             Ownership();
             Play();
             WorldRoutes();
@@ -68,6 +69,35 @@ public partial class DungeonTest : Node
         foreach (var enemy in sim.Active) Check(bounds.Contains(enemy.Position), "crowd collision");
     }
 
+    private static void Expansion()
+    {
+        var templates=new System.Collections.Generic.HashSet<string>();
+        var units=new System.Collections.Generic.HashSet<string>();
+        foreach (var zone in Province.All)
+        foreach (var card in RouteCard.All)
+        {
+            var route=Factions.Bind(DungeonDefinition.Create(new("base",120,30),card.Type) with { Region=zone });
+            var basis=route.Pool[EnemyRank.Common];
+            units.Add(basis.Name);
+            units.Add(route.Pool[EnemyRank.Runner].Name);
+            for(int i=2;i<=8;i++) units.Add(Factions.Unit(basis,i).Name);
+            if (route.Layout is not {} layout) continue;
+            for (int seed=0;seed<60;seed++)
+            {
+                var map=DungeonLayout.Generate(layout,seed);
+                Check(map.Rooms.SequenceEqual(DungeonLayout.Generate(layout,seed).Rooms),"seed "+zone.Id);
+                foreach(var r in map.Rooms)
+                {
+                    templates.Add(r.Template.Tag);
+                    Check(map.Floor.Contains(r.Origin+r.Template.Loot) &&
+                        r.Template.Spawns.All(p=>map.Floor.Contains(r.Origin+p)),"anchors");
+                }
+            }
+        }
+        Check(templates.Count==102 && units.Count==54,"catalog "+templates.Count+"/"+units.Count);
+        GD.Print($"PASS 1080 regional layouts, {templates.Count} templates, {units.Count} faction profiles");
+    }
+
     private static void Ownership()
     {
         var vault = new SessionVault();
@@ -103,9 +133,11 @@ public partial class DungeonTest : Node
         AddChild(mode);
         foreach (var region in Province.All)
         foreach (var format in new[]{DungeonType.Hunt,DungeonType.Expedition,DungeonType.Exploration})
+        for (int variant=0;variant<(format==DungeonType.Exploration ? 10 : format==DungeonType.Expedition ? 2 : 1);variant++)
         {
             mode.Region=region;
             int seed=120+(region==Province.Crypt ? 0 : region==Province.Woods ? 2 : 4)+(format==DungeonType.Expedition ? 1 : 0);
+            if (format==DungeonType.Exploration) seed=120+variant;
             mode.NewRun(true,format,seed);
             var arena=mode.GetNode<EnemyArena>("Crypt/Enemies");
             var player=mode.Actor;
@@ -143,6 +175,7 @@ public partial class DungeonTest : Node
             }
             if (format!=DungeonType.Hunt)
             {
+                if (trip.Event?.Id=="lock") Visit(rooms[3]);
                 Visit(rooms[^1]);
                 Fight();
                 trip.Request();
@@ -156,7 +189,7 @@ public partial class DungeonTest : Node
             }
             Visit(rooms[2]);
             Visit(rooms[3]);
-            if (format==DungeonType.Expedition)
+            if (format==DungeonType.Expedition && variant==0)
             {
                 Visit(rooms[2]);
                 trip.Request();
@@ -165,10 +198,10 @@ public partial class DungeonTest : Node
                 continue;
             }
             Visit(rooms.Single(r=>r.Template.Kind==RoomKind.Elite));
-            Check(arena.Simulation.Active.ToArray().Any(e=>e.Type.Name==region.Captain),"captain");
+            Check(arena.Simulation.Active.ToArray().Any(e=>e.Type.Name==(format==DungeonType.Expedition ? region.Lieutenant : region.Captain)),"captain");
             Fight();
             Visit(final);
-            Check(arena.Simulation.Active.ToArray().Any(e=>e.Type.Name==region.Sovereign),$"regional boss {region.Id} {format} {trip.Notice}");
+            Check(arena.Simulation.Active.ToArray().Any(e=>e.Type.Name==(format==DungeonType.Expedition ? region.Rival : region.Sovereign)),$"regional boss {region.Id} {format} {trip.Notice}");
             Fight();
             trip.Request();
             trip.Step(4);
@@ -234,7 +267,7 @@ public partial class DungeonTest : Node
         }
         Check(mode.Run.State==RunState.Victory,"delve bank");
         mode.QueueFree();
-        GD.Print("PASS regional objectives, six one-shot events, pressure, siege failure and delve landings");
+        GD.Print("PASS regional objectives, 15 one-shot events, pressure, siege failure and delve landings");
     }
 
     private void Play()
@@ -318,7 +351,7 @@ public partial class DungeonTest : Node
     }
     private void Challenges()
     {
-        foreach(var region in new[]{Province.Crypt,Province.Depths})
+        foreach(var region in Province.All)
         {
             var mode=GD.Load<PackedScene>("res://Scenes/Survival.tscn").Instantiate<SurvivalMode>();
             mode.Region=region;
@@ -368,7 +401,7 @@ public partial class DungeonTest : Node
             Check(j.Trials.Contains(trial.Id),"pinnacle record");
             mode.QueueFree();
         }
-        GD.Print("PASS both pinnacle objective gates, attack warnings, phases, exits and records");
+        GD.Print("PASS six pinnacle objective gates, attack warnings, phases, exits and records");
     }
 
     private void TierCombat()

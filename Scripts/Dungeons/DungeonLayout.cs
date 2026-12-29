@@ -9,7 +9,7 @@ public enum Goal { ReachGate, ClearCombat, CollectSeal, DefeatElite, ClearFinal 
 public sealed record Encounter(int Count, int Runners, EnemyRank Leader, int Reinforcements, bool Reward);
 public sealed record RoomTemplate(string Tag, RoomKind Kind, int Weight, Vector2I HalfSize,
     IReadOnlyList<Vector2I> Doors, IReadOnlyList<Vector2I> Obstacles,
-    IReadOnlyList<Vector2I> Spawns, Vector2I Loot);
+    IReadOnlyList<Vector2I> Spawns, Vector2I Loot, int Squad = -1, bool Trapped = false);
 public sealed record Generation(int Count, bool Branch, IReadOnlyList<RoomTemplate> Templates);
 public sealed record ExitRules(float Seconds, int SecureSlots, bool Early, bool Completion);
 public sealed record PressureRules(int Seconds, int Rooms, int Cap);
@@ -150,6 +150,8 @@ public sealed class DungeonLayout
             };
             var options = config.Templates.Where(t => t.Kind == kind && t.Weight > 0).ToArray();
             if (options.Length == 0) return false;
+            var fresh = options.Where(o => Rooms.All(r => r.Template.Tag != o.Tag)).ToArray();
+            if (fresh.Length > 0) options = fresh;
             int roll = random.Next(options.Sum(t => t.Weight));
             var t = options.First(o => (roll -= o.Weight) < 0);
             if (t.HalfSize.X is < 2 or > 6 || t.HalfSize.Y is < 2 or > 4 || t.Spawns.Count == 0) return false;

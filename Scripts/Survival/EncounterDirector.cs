@@ -37,6 +37,7 @@ public sealed class EncounterDirector
     public Phase Current => _phases[Index];
     public double Elapsed { get; private set; }
     public int Duration { get; }
+    internal DungeonType Format { get; set; }
     public bool FinalPhase => Index == _phases.Count - 1;
     public long GuardianId { get; private set; }
     public bool Slain { get; private set; }
@@ -87,16 +88,18 @@ public sealed class EncounterDirector
         {
             var elite = common with { Name = "Knight", MaxHealth = common.MaxHealth * 5,
                 Damage = common.Damage * 2, Experience = 30, Role = Role.Heavy, AttackRange = 75, AttackRate = .5f, Rank = EnemyRank.Elite };
-            if (spawner.Spawn(Factions.Modify(elite,_random.Next(6)), player, 1) > 0)
+            if (spawner.Spawn(Factions.Modify(elite,_random.Next(Factions.Rolls),sim.Challenge?.Tier ?? 0), player, 1) > 0)
             {
                 budget--;
                 _nextElite = Elapsed + phase.EliteInterval;
             }
         }
-        if (budget > 0 && Index > 0 && !FinalPhase)
+        if (budget > 0 && (Index > 0 && !FinalPhase || Format==DungeonType.Delve && !FinalPhase && Elapsed>=10))
         {
-            var role = (Role)_random.Next(1, Math.Min(3, Index) + 1);
-            budget -= spawner.Spawn(EnemyTactics.Specialist(common, role), player, 1);
+            int squad = _random.Next(Index==1 ? 3 : 6);
+            budget -= spawner.Spawn(Factions.Member(common,squad,0),player,1);
+            if ((Index>1 || Format is DungeonType.Delve or DungeonType.Siege) && budget>=4 && sim.Count<160)
+                budget -= spawner.Spawn(Factions.Member(common,squad,1),player,1);
         }
         int runners = 0;
         for (int i = 0; i < budget; i++)

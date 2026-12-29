@@ -3,7 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-public sealed record SideEvent(string Id,string Name,string Objective,Encounter? Fight,Quality? Prize,string Fragment)
+public sealed record SideEvent(string Id,string Name,string Objective,Encounter? Fight,Quality? Prize,string Fragment,string? Region=null,string? Blessing=null)
 {
     public static readonly SideEvent[] Pool=[
         new("curse","Cursed coffer","Beat its guards",new(5,2,EnemyRank.Common,4,false),Quality.Epic,
@@ -17,7 +17,22 @@ public sealed record SideEvent(string Id,string Name,string Objective,Encounter?
         new("rite","Last rites","Hold the center for 5s",null,Quality.Epic,
             "A bell must rest between names, or the dead will rise together."),
         new("cache","Lost cache","Recover a relic",null,Quality.Rare,
-            "Bring the broken seals home. The bell is cracking at the lip.")
+            "Bring the broken seals home. The bell is cracking at the lip."),
+        new("ward","Forgotten font","Gain Ember Ward",null,null,"The founder traded a year of life for each brick.",null, "ward"),
+        new("lock","Sealed reliquary","Bring the central seal for Epic loot",null,Quality.Epic,"One key for two doors. The second opened inward."),
+        new("rift","Borrowed time","Risk 25% HP as Arcane damage for Might",null,null,"Time flows out through the cracks.",Blessing:"power"),
+        new("choir","Buried choir","Silence the cantor for Epic loot",new(3,0,EnemyRank.Elite,2,false),Quality.Epic,
+            "The Widow taught the dead to sing their own names.","crypt"),
+        new("hatch","Thorn nest","Survive two broods for Fleet Feet",new(6,5,EnemyRank.Runner,6,false),null,
+            "The Stag laid down its crown. A forest grew from every tine.","woods","move"),
+        new("forge","Cold crucible","Break the iron guard for Epic loot",new(4,0,EnemyRank.Common,0,false),Quality.Epic,
+            "The Oracle reads the names of future kings in the cooling slag.","depths"),
+        new("thaw","Last hearth","Melt the ward for Second Wind",new(2,0,EnemyRank.Common,2,false),null,
+            "We burned the banners first. The Maw had eaten all the horses.","ice","regen"),
+        new("siege","Deserters","Break the shield line for Stone Skin",new(6,0,EnemyRank.Common,3,false),null,
+            "A soldier who turns to face Haven is a traitor to the Crown.","crown","guard"),
+        new("twins","False reflection","Defeat mirrored champions for Epic loot",new(2,0,EnemyRank.Elite,0,false),Quality.Epic,
+            "My reflection moved first. It was ringing a little bronze bell.","abyss")
     ];
 }
 
@@ -68,7 +83,7 @@ public sealed class Exploration
     {
         Resolved=true;
         if (Event!.Prize is {} quality) Treasure(Map.Rooms[^1],quality);
-        else _player.Body.Heal(_player.Body.Maximum);
+        else if (Event.Blessing==null || !_run.Upgrades.Apply(Upgrade.Pool.First(u=>u.Id==Event.Blessing))) _player.Body.Heal(_player.Body.Maximum);
         Notify(Event.Name+" complete");
         Sound.Play(Cue.Ward);
     }
@@ -98,7 +113,10 @@ public sealed class Exploration
         _run = arena.Run!;
         Definition = _run.Definition;
         if (map.Rooms[^1].Parent==2)
-            Event=SideEvent.Pool[(int)((uint)_run.Seed%SideEvent.Pool.Length)];
+        {
+            var events=SideEvent.Pool.Where(e=>e.Region==null || e.Region==Definition.Region.Id).ToArray();
+            Event=events[(int)((uint)_run.Seed%events.Length)];
+        }
         _items = new(_run.Seed ^ 773);
         _random = new(_run.Seed ^ 344);
         vault.Begin(player.Gear, Definition.Exit.SecureSlots);
@@ -143,7 +161,7 @@ public sealed class Exploration
     public void TrackGuard(long owner, long guard)
     {
         foreach (var battle in _battles)
-            if (battle.Leader == owner) battle.Alive.Add(guard);
+            if (battle.Alive.Contains(owner)) battle.Alive.Add(guard);
     }
 
     public void Killed(Enemy enemy)
@@ -164,7 +182,11 @@ public sealed class Exploration
         if (!Seen.Add(room.Index)) return;
         var kind = room.Template.Kind;
         Notify(room.Template.Tag);
-        if (kind == RoomKind.Extraction) Complete(Goal.ReachGate);
+        if (kind == RoomKind.Extraction)
+        {
+            Complete(Goal.ReachGate);
+            if (Event!=null) Notify("Follow the paired lights to a hidden chamber");
+        }
         if (kind == RoomKind.Treasure) Treasure(room, Quality.Rare);
         if (_waiting.Remove(room.Index, out var battle)) _battles.Add(battle);
     }
@@ -188,11 +210,27 @@ public sealed class Exploration
                 (battle.Reinforced && Pressure >= 2) ? EnemyRank.Runner : EnemyRank.Common;
             var type = Definition.Pool[rank];
             if (battle.Spawned==1 && room.Template.Kind==RoomKind.Combat && !Side(room) && Definition.Contract?.Has("corrupt")==true)
-                type=Factions.Modify(Definition.Pool[EnemyRank.Elite] with { Boss=null,AttackRange=75,Preferred=0 },_random.Next(6));
+                type=Factions.Modify(Definition.Pool[EnemyRank.Elite] with { Boss=null,AttackRange=75,Preferred=0 },_random.Next(Factions.Rolls),Definition.Contract?.Tier ?? 0);
             if (rank==EnemyRank.Elite && Side(room))
-                type=Factions.Modify(type with { Boss=null,AttackRange=75,Preferred=0 },_random.Next(6));
-            if (!leader && rank == EnemyRank.Common && battle.Spawned == wave.Runners + 1)
-                type = EnemyTactics.Specialist(type, (Role)(1 + room.Index % 3));
+                type=Factions.Modify(type with { Boss=null,AttackRange=75,Preferred=0 },_random.Next(Factions.Rolls),Definition.Contract?.Tier ?? 0);
+            int slot=battle.Spawned-wave.Runners-1;
+            int squad=room.Template.Squad>=0 ? room.Template.Squad : (room.Index+Definition.Region.Index+Pressure)%6;
+            if (!leader && type.Rank==EnemyRank.Common && slot>=0 && slot<(room.Template.HalfSize.X<5 ? 1 : 2))
+                type=Factions.Member(type,squad,slot);
+            if (Side(room) && _started)
+            {
+                int special = Event!.Id switch {
+                    "forge" => battle.Spawned==0 ? 5 : 2,
+                    "thaw" => leader ? 4 : 1,
+                    "siege" => battle.Spawned<3 ? 5 : 3,
+                    "hatch" when leader => 7,
+                    "choir" when battle.Spawned==1 => 7,
+                    _ => -1
+                };
+                if (special>=2) type=Factions.Unit(Definition.Pool[EnemyRank.Common],special);
+                if (special==1) type=Definition.Pool[EnemyRank.Runner];
+                if (Event.Id=="twins" && battle.Spawned<2) type=Factions.Modify(Definition.Pool[EnemyRank.Elite] with { Boss=null,Preferred=0,AttackRange=75 },battle.Spawned==0 ? 11 : 2);
+            }
             if (battle.Beacons)
                 type=new(Definition.Contract!.Trial!.Beacon,0,130,6,360,.32f,Role:Role.Mage,Rank:EnemyRank.Elite,Faction:Definition.Region);
             if (Definition.Difficulty != 1) type = type with { Damage = (int)(type.Damage * Definition.Difficulty) };
@@ -233,14 +271,17 @@ public sealed class Exploration
     private bool Near(RoomKind kind) => Current?.Template.Kind == kind &&
         Current.Center.DistanceSquaredTo(_player.Position) <= 76 * 76;
 
-    internal bool CanInteract => CanExit || CanStrip || AtEvent && !_started;
+    private bool Sealed => Event?.Id=="lock" && !Done.Contains(Goal.CollectSeal);
+    internal bool CanInteract => CanExit || CanStrip || AtEvent && !_started && !Sealed;
     internal bool CanExit => (Near(RoomKind.Extraction) && Available) ||
         (Near(RoomKind.Final) && Definition.Exit.Completion && Ready);
 
     public string Prompt =>
         Current?.Template.Kind==RoomKind.Final && !Ward && _battles.Any(b=>b.Beacons) ?
             $"Destroy both {Definition.Contract!.Trial!.Beacon}s" :
-        AtEvent && !_started ? $"Interact • {Event!.Name} • {Event.Objective}" :
+        AtEvent && Sealed ? "Sealed • retrieve the seal at S and return" :
+        AtEvent && !_started ? $"Interact • {Event!.Name} • {Event.Objective}"+
+            (Event.Fight!=null && Event.Prize!=null && Event.Region==null ? $" • {Event.Prize}" : "") :
         Side(Current) && !Resolved && _started ? Event!.Id=="rite" ? $"Hold center • {_ritual:0.0}/5" : Event.Objective :
         Side(Current) && !Resolved && Cleared.Contains(Current!.Index) ? "A glint at the center…" :
         CanExit ? $"Interact • End run and retain all loot   {Progress:0.0}/{Definition.Exit.Seconds}s" :
@@ -259,6 +300,9 @@ public sealed class Exploration
         if (_run.State!=RunState.Active || Result!=null || _player.Body.Dead) return;
         if (AtEvent && !_started)
         {
+            if (Sealed) return;
+            if (Event!.Id=="rift" && _player.Body.Health>=4)
+                _arena.Combat.Hazard(DamageType.Arcane,_player.Body.Health/4,_player.Position);
             _started=true;
             if (Event!.Fight is {} fight)
             {

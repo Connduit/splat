@@ -36,7 +36,7 @@ public partial class GameShell
             Text(36, 114, "Unlock regional challenges", 24, Ui.Brass);
             Text(36, 188, $"Reach level {Endgame.EntryLevel}    •    Current level {hero.Level}");
             Text(36, 246, $"Return successfully from {_region.Name}    •    " + (Account.World.Victories.Any(k => k.StartsWith(_region.Id + "/")) ? "Done" : "Pending"));
-            Text(36, 304, $"Defeat {_region.Sovereign}    •    {Account.World.Bosses.GetValueOrDefault(_region.Id)} kills");
+            Text(36, 304, $"Defeat any regional ruler    •    {Account.World.Bosses.GetValueOrDefault(_region.Id)} kills");
             Wrap(36, 397, 800, "Each format starts at Veteran 1. Clear your highest tier to advance toward Nightmare 6, Infernal 11 and Cataclysm 16.", Ui.Jade);
             return;
         }
@@ -100,9 +100,9 @@ public partial class GameShell
         Wrap(32, 511, 965, $"Gear level +{plan.LevelBonus}   •   {_route.Aim}   {_route.Exit}", Ui.Jade);
         Wrap(32, 560, 965, "Advance by " + (type == DungeonType.Expedition ? "extracting or finishing." : type == DungeonType.Delve ? "banking at a checkpoint." : "completing all objectives.") +
             " Death loses unsecured finds. Paid changes are spent on entry.", Ui.Muted);
-        if (type == DungeonType.Hunt && _region != Province.Woods)
+        if (type == DungeonType.Hunt)
         {
-            var boss = _region == Province.Crypt ? Pinnacle.Hollow : Pinnacle.Ash;
+            var boss = Pinnacle.For(_region.Id);
             Text(32, 607, $"T5+   •   {boss.Name}   /   Destroy both {boss.Beacon}s   •   Chance for {Inscription.All.Single(i => i.Id == boss.Prize).Name}" +
                 (journey.Trials.Contains(boss.Id) ? "   ✓" : ""), 15, Ui.Brass);
         }

@@ -35,6 +35,17 @@ public partial class DungeonFloor : StaticBody2D
             int variant = hash % 11 == 0 ? 2 : hash % 5 == 0 ? 1 : 0;
             DrawTextureRectRegion(Art.Tiles, new(p - half, half * 2), new(64 * variant, 32, 24, 24),new Color(region.Tint));
         }
+        if (Layout.Rooms[^1].Parent==2)
+        {
+            var start=Layout.Rooms[2].Center;
+            var axis=start.DirectionTo(Layout.Rooms[^1].Center);
+            foreach (int sign in new[]{-1,1})
+            {
+                var light=start+axis*165+axis.Orthogonal()*sign*30;
+                DrawCircle(light,10,new Color(new Color(region.Tint),.32f));
+                DrawCircle(light,4,Colors.Wheat);
+            }
+        }
         foreach (var wall in Layout.Walls)
         {
             var p = (Vector2)wall * tile;

@@ -87,34 +87,35 @@ public partial class GameShell
         Text(28,20,"Dungeon Gate    /    World Routes",26,Ui.Brass);
         Button(718,18,146,"Return",Resume);
         Button(515,18,185,"Endgame",ConfigureGate);
-        int x=26;
         foreach (var place in Province.All)
         {
-            Button(x,82,270,place.Name+(Open(place) ? "" : $"   •   Lv {place.Level}"),()=>{
+            Button(26+place.Index%3*284,70+place.Index/3*48,270,place.Name+(Open(place) ? $"   •   Lv {place.Level}" : $"   /   Lv {place.Level} locked"),()=>{
                 _region=place;
                 _fragment=0;
                 Render();
-            },selected:place==_region);
-            x+=284;
+            },selected:place==_region).AddThemeFontSizeOverride("font_size",15);
         }
-        Ui.Surface(_panel,26,142,270,376);
-        int y=160;
+        Ui.Surface(_panel,26,174,270,344);
+        int y=186;
         foreach (var route in RouteCard.All)
         {
-            Button(40,y,242,route.Name,()=>{ _route=route; Render(); },selected:route==_route);
-            y+=57;
+            Button(40,y,242,route.Name+(world.Victories.Contains(_region.Id+"/"+route.Type) ? "   ✓" : ""),()=>{ _route=route; Render(); },selected:route==_route);
+            y+=54;
         }
-        Ui.Surface(_panel,310,142,554,376);
-        Text(330,156,_region.Faction+"    /    "+_region.Sovereign,21,_region.Tint);
-        Text(330,197,$"{_region.Hazard}   •   {_region.Element}   /   Loot focus   •   {_region.Focus}",16);
-        Wrap(330,237,506,_route.Aim,Ui.Brass,18);
-        Wrap(330,294,506,_route.Exit,Ui.Jade);
+        Ui.Surface(_panel,310,174,554,344);
+        bool rival=_route.Type==DungeonType.Expedition;
+        string boss=rival ? _region.Rival : _region.Sovereign;
+        Text(330,184,_region.Faction+"    /    "+boss,20,_region.Tint);
+        Text(330,218,$"{_region.Hazard}   •   {_region.Element}   /   {_region.Focus}   •   {Loadout.Materials[6+_region.Index]}",15);
+        Wrap(330,249,506,_route.Aim,Ui.Brass,16);
+        Wrap(330,297,506,_route.Exit,Ui.Jade,15);
+        Text(330,328,$"T5 Hunt   •   {Pinnacle.For(_region.Id).Name}    /    "+(Endgame.Eligible(Account.Hero,world,_region) ? "Endgame open" : "Lv 50 + ruler + return"),14,Ui.Muted);
         string key=_region.Id+"/"+_route.Type;
         Text(330,350,$"Best kills   {world.BestKills.GetValueOrDefault(key)}    •    Rulers defeated   {world.Bosses.GetValueOrDefault(_region.Id)}    •    Best depth   {world.Depth}",15);
         bool available=Open(_region);
         if (!available)
             Wrap(330,392,506,_region==Province.Woods ? "Reach level 3 or return successfully from a run." :
-                "Reach level 6 or defeat the Rootbound Warden.",Ui.Brass);
+                _region==Province.Depths ? "Reach level 6 or defeat a Woods ruler." : $"Reach level {_region.Level} to unlock {_region.Name}.",Ui.Brass);
         else if (_route.Type==DungeonType.Survival)
         {
             Text(330,392,"Easy has lighter waves and fewer rare drops.",16,Ui.Muted);
@@ -125,7 +126,8 @@ public partial class GameShell
         {
             Wrap(330,392,505,_route.Type==DungeonType.Hunt ?
                 $"Defeat {_region.Captain} and "+(_region==Province.Woods ? "clear a combat room." : "take the seal.") :
-                "Pick up ground loot before leaving. Uncollected items stay behind.",Ui.Muted);
+                rival ? $"Guarded by {_region.Lieutenant}. Raid cleared rooms for Epic gear." :
+                $"Salvage {boss} gear for {Loadout.Materials[6+_region.Index]}.",Ui.Muted);
             Button(330,446,510,"Enter "+_route.Name,()=>Enter(_route.Type));
         }
         Button(26,536,270,_hard ? "Veteran" : "Standard",()=>{ _hard=!_hard; Render(); });
@@ -809,6 +811,7 @@ public partial class GameShell
             $"\nCost    {recipe.Gold} gold   {recipe.Iron} iron{pack.Reagent(chosen)}",()=>Change(pack.UpgradeItem(_selected,chosen))),
             !chosen.Locked && chosen.Upgrade < recipe.Limit && pack.Gold >= recipe.Gold && pack.Iron >= recipe.Iron && pack.Funded(chosen));
         string salvage = $"Salvage    /    +{ItemCatalog.Qualities[(int)chosen.Quality].Salvage} iron"+(chosen.Quality>=Quality.Rare ? "   +1 dust" : "");
+        if (Loadout.EssenceTier(chosen)>0) salvage+=" +1 "+Loadout.Materials[Loadout.EssenceTier(chosen)];
         if (Loadout.YieldTier(chosen)>0) salvage+=" +1 "+Loadout.Materials[Loadout.YieldTier(chosen)];
         Button(660,620,580,salvage,()=>Confirm(salvage,description,()=>Change(pack.Salvage(_selected,chosen),"Salvaged")),!chosen.Locked && !chosen.Favorite);
     }

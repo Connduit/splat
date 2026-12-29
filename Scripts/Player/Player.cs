@@ -19,7 +19,7 @@ public partial class Player : CharacterBody2D
             Velocity = Vector2.Zero;
             return;
         }
-        Velocity = _movement.Step(_input.Read(this), Body.Stats.MoveSpeed.Value);
+        Velocity = _movement.Step(_input.Read(this), Body.Stats.MoveSpeed.Value * Body.SpeedFactor);
         MoveAndSlide();
     }
 }

@@ -2,7 +2,7 @@ using Godot;
 using System.Collections.Generic;
 
 public enum Role { Melee, Heavy, Archer, Mage }
-public enum Pattern { Slam, Mortar, Bolt, Fan }
+public enum Pattern { Slam, Mortar, Bolt, Fan, Wall, Ranks, Orbit, Cross, Ring, Rush }
 public sealed record BossPhase(float Threshold, float Interval, int Guards, params Pattern[] Moves);
 public sealed record BossPlan(LootTable Reward, params BossPhase[] Phases)
 {
@@ -66,6 +66,83 @@ public sealed partial class CombatSystem
     public event System.Action? Windup;
     public event System.Action<Warning>? Executed;
 
+    private readonly List<long> _allies = new();
+    private float _slow, _immunity;
+
+    internal void Slow(float factor,float duration)
+    {
+        if (_immunity>0 || player.Dead) return;
+        player.SpeedFactor=factor;
+        _slow=duration;
+        _immunity=duration+3;
+    }
+
+    private void Reinforce(Enemy owner,Vector2 target,string name)
+    {
+        if (enemies.Count>=150) return;
+        for (int i=0;i<4;i++)
+        {
+            var p=owner.Position+Vector2.FromAngle(i*Mathf.Pi/2)*92;
+            if (p.DistanceTo(target)<65 || !Visible(owner.Position,p)) continue;
+            var minion=new EnemyDefinition(name,125,20,4,Experience:1,Rank:EnemyRank.Runner,Faction:owner.Type.Faction);
+            if (owner.Type.Tactic==Tactic.Call && owner.Type.Faction is {} zone)
+            {
+                // Summons can never summon or revive another generation.
+                minion=zone.Id switch {
+                    "crypt"=>minion with { Tactic=Tactic.Ward },
+                    "woods"=>minion with { Tactic=Tactic.Flank },
+                    "depths"=>minion with { Role=Role.Heavy,AttackRange=80,Tactic=Tactic.Ring },
+                    "ice"=>minion with { Role=Role.Archer,AttackRange=265,Preferred=155,AttackRate=.36f,Tactic=Tactic.Chill },
+                    "crown"=>minion with { Tactic=Tactic.Guard },
+                    _=>minion with { Tactic=Tactic.Charge,AttackRange=150,AttackRate=.45f }
+                };
+            }
+            if (!enemies.TrySpawn(minion,p,target)) continue;
+            Summoned?.Invoke(owner.Id,enemies.Active[^1].Id);
+            break;
+        }
+    }
+
+    private void Assist(Enemy enemy,Vector2 target)
+    {
+        if (enemy.Type.Tactic==Tactic.Call)
+        {
+            if (enemy.Turn<2) Reinforce(enemy,target,"Oathbound");
+            return;
+        }
+        enemies.QueryRadius(enemy.Position,185,_allies);
+        int count=0;
+        foreach (long id in _allies)
+        {
+            if (id==enemy.Id || !enemies.TryGet(id,out var ally) || ally.Body.Dead ||
+                ally.Type.Boss!=null || !Visible(enemy.Position,ally.Position)) continue;
+            if (enemy.Type.Tactic==Tactic.Guard)
+                ally.Body.Barrier=Mathf.Max(ally.Body.Barrier,Mathf.Min(16,ally.Body.Maximum/4));
+            else if (ally.Body.Health<ally.Body.Maximum) ally.Body.Heal(Mathf.Min(24,ally.Body.Maximum/5));
+            else continue;
+            if (++count==3) break;
+        }
+    }
+
+    // Reduce composite moves to the same immutable impact circles used by ThreatView.
+    internal static void Spread(List<Warning> list,Enemy unit,Vector2 target,Pattern shape,float start)
+    {
+        var axis=unit.Position.DirectionTo(target);
+        for (int i=0;i<4;i++)
+        {
+            float t=i-1.5f;
+            var point=shape switch {
+                Pattern.Wall=>target+axis.Orthogonal()*t*81,
+                Pattern.Ranks=>target+axis*t*92,
+                Pattern.Orbit=>target+Vector2.FromAngle(unit.Turn+i*Mathf.Pi/2)*118,
+                Pattern.Cross=>target+Vector2.FromAngle(i*Mathf.Pi/2)*96,
+                _=>unit.Position+Vector2.FromAngle(unit.Turn+i*Mathf.Pi/2)*110
+            };
+            float delay=start+(shape==Pattern.Wall ? 0 : i*.19f);
+            list.Add(new(unit.Id,Pattern.Mortar,unit.Position,point,39,delay,delay));
+        }
+    }
+
     private void Prepare(Enemy enemy, Vector2 playerPosition)
     {
         var move = enemy.Type.Role == Role.Archer ? Pattern.Bolt :
@@ -84,9 +161,32 @@ public sealed partial class CombatSystem
                     Summoned?.Invoke(enemy.Id, enemies.Active[^1].Id);
             }
         }
+        move=enemy.Type.Tactic switch {
+            Tactic.Fan=>Pattern.Fan, Tactic.Charge=>Pattern.Rush, Tactic.Wall=>Pattern.Wall,
+            Tactic.Ranks=>Pattern.Ranks, Tactic.Orbit=>Pattern.Orbit, Tactic.Cross=>Pattern.Cross,
+            Tactic.Ring=>Pattern.Ring, _=>move };
+        if (enemy.Type.Faction is {} faction)
+        {
+            if (enemy.Type.Tactic==Tactic.Heal)
+                move=faction.Id switch {
+                    "crypt"=>Pattern.Bolt, "woods"=>Pattern.Mortar, "depths"=>Pattern.Fan,
+                    "ice"=>Pattern.Wall, "crown"=>Pattern.Ranks, _=>Pattern.Orbit };
+            if (enemy.Type.Tactic==Tactic.Guard && enemy.Type.Role==Role.Heavy)
+                move=faction.Id switch {
+                    "woods"=>Pattern.Fan, "depths"=>Pattern.Ring, "ice"=>Pattern.Wall,
+                    "abyss"=>Pattern.Cross, _=>Pattern.Slam };
+        }
+        bool composite=move is Pattern.Wall or Pattern.Ranks or Pattern.Orbit or Pattern.Cross or Pattern.Ring;
+        if (composite)
+        {
+            if (_warnings.Count<20 || enemy.Type.Boss!=null) Spread(_warnings,enemy,playerPosition,move,1.25f);
+            move=Pattern.Mortar;
+        }
         float duration = move is Pattern.Fan or Pattern.Bolt ? .6f : .9f;
         float radius = move == Pattern.Slam ? (enemy.Type.Boss == null ? 92 : 130) :
             move == Pattern.Mortar ? 74 : 13;
+        if (move==Pattern.Rush) radius=52;
+        if (enemy.Type.Tactic==Tactic.Guard && move==Pattern.Slam) radius=enemy.Type.AttackRange+5;
         if (enemy.Type.Role==Role.Archer && (enemy.Type.Faction==Province.Woods || enemy.Type.Rank==EnemyRank.Elite))
             move=Pattern.Fan;
         if (enemy.Type.Faction==Province.Depths)
@@ -97,7 +197,7 @@ public sealed partial class CombatSystem
         if (move==Pattern.Slam && enemy.Type.AttackRange==120) radius=145;
         if (enemy.Type.Rank==EnemyRank.Guardian && enemies.Challenge?.Trial is {} trial && enemy.Turn%2==0)
             trial.Telegraph(_warnings,enemy,playerPosition);
-        else if (move==Pattern.Mortar && enemy.Type.Faction is { } zone && zone!=Province.Crypt)
+        else if (!composite && _warnings.Count<20 && move==Pattern.Mortar && enemy.Type.Faction is { } zone && zone!=Province.Crypt)
         {
             var offset=zone==Province.Woods ? Vector2.Right : Vector2.Down;
             int count=enemy.Type.Boss==null ? 1 : 2;
@@ -131,6 +231,8 @@ public sealed partial class CombatSystem
             }
             _warnings.RemoveAt(i);
             Executed?.Invoke(w);
+            if (w.Move==Pattern.Rush) enemies.Lunge(w.Owner,w.Target);
+            if (enemy.Type.Tactic==Tactic.Ward) enemy.Body.Recharge(6);
             var damage = enemy.Body.Attack(w.Move == Pattern.Slam ? DamageType.Physical : enemy.Type.Faction?.Element ?? DamageType.Fire);
             if (w.Move is Pattern.Bolt or Pattern.Fan)
             {
@@ -152,6 +254,17 @@ public sealed partial class CombatSystem
     {
         if (Specialist != null && Specialist.Defend(ref damage)) return;
         if (player.Receive(damage, System.Random.Shared.NextSingle()) is Hit hit)
+        {
+            if (hit.Amount>0 && enemies.TryGet(damage.Source,out var source))
+            {
+                switch (source.Type.Tactic)
+                {
+                    case Tactic.Drain: source.Body.Heal(hit.Amount/2+1); break;
+                    case Tactic.Root: Slow(.25f,.5f); break;
+                    case Tactic.Chill: Slow(.65f,1.5f); break;
+                }
+            }
             HitResolved?.Invoke(hit, point);
+        }
     }
 }

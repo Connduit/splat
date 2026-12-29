@@ -1,4 +1,4 @@
-# Equipment catalog · v0.7.2
+# Equipment catalog · v0.7.3
 
 Use the [forge guide](CRAFTING.md) for costs and the [loot guide](LOOT_SYSTEM.md) for drop rules. This reference reveals undiscovered effects.
 
@@ -359,3 +359,21 @@ An unlinked skill has no manually selected support. Its equipment support change
 | Chapel Fog | Mist → Hush  •  Rare+ Armor Lv 9+ | +7% evade chance |
 | Far Bank | Basin → Mire  •  Rare+ Offhand Lv 9+ | +22% skill duration |
 | Blood Script | Eye → Fell  •  Rare+ Offhand Lv 9+ | +1 Rage pool + projectile Mana → 90% Rage |
+
+## v0.7.3 additions
+
+| Source | Equipment | Effect |
+| --- | --- | --- |
+| Choir Widow | Choir Veil | +35% hex damage |
+| Mire Stag | Flight of the Hind | +13% speed |
+| Slag Oracle | Slag Prophecy | +24% area |
+| Winter Maw | Winter Fang | +35% ailment damage |
+| Crown Inquisitor | Inquest | +30% melee damage |
+| Null Apostle | Nullity | +44% shadow damage |
+| Frostbound Regent | Perennial Ice | +62 barrier bonus |
+| Fallen Marshal | First Rank | +14 Strength |
+| Rift Devourer | Hunger Beyond | +14 health per kill |
+| Worldroot Corruption | Gallows Bloom | +38% summon damage and 3 resource per kill |
+| Sovereign of Winter | A Winter Unbroken | +27% area and 1 chain |
+| The Fallen Monarch | Last Oath | +14 block chance and +22% melee damage |
+| The Abyssal Architect | Inside Out | +2 shots and +22% hex damage |

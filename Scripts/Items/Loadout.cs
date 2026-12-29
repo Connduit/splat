@@ -64,6 +64,8 @@ public sealed partial class Loadout
         _bag[index] = null;
         item.Salvaged = true;
         item.Owner = null;
+        int tier=YieldTier(item);
+        if (tier>0) _stock[tier]++;
         if (item.Quality>=Quality.Rare) Dust++;
         Iron += ItemCatalog.Qualities[(int)item.Quality].Salvage;
         return true;

@@ -233,17 +233,18 @@ public sealed class Exploration
     private bool Near(RoomKind kind) => Current?.Template.Kind == kind &&
         Current.Center.DistanceSquaredTo(_player.Position) <= 76 * 76;
 
-    private bool CanExit => (Near(RoomKind.Extraction) && Available) ||
+    internal bool CanInteract => CanExit || CanStrip || AtEvent && !_started;
+    internal bool CanExit => (Near(RoomKind.Extraction) && Available) ||
         (Near(RoomKind.Final) && Definition.Exit.Completion && Ready);
 
     public string Prompt =>
         Current?.Template.Kind==RoomKind.Final && !Ward && _battles.Any(b=>b.Beacons) ?
             $"Destroy both {Definition.Contract!.Trial!.Beacon}s" :
-        AtEvent && !_started ? $"Enter • {Event!.Name} • {Event.Objective}" :
+        AtEvent && !_started ? $"Interact • {Event!.Name} • {Event.Objective}" :
         Side(Current) && !Resolved && _started ? Event!.Id=="rite" ? $"Hold center • {_ritual:0.0}/5" : Event.Objective :
         Side(Current) && !Resolved && Cleared.Contains(Current!.Index) ? "A glint at the center…" :
-        CanExit ? $"Enter • End run and retain all loot   {Progress:0.0}/{Definition.Exit.Seconds}s" :
-        CanStrip ? "Enter • Raid for Epic loot (+2 pressure)" :
+        CanExit ? $"Interact • End run and retain all loot   {Progress:0.0}/{Definition.Exit.Seconds}s" :
+        CanStrip ? "Interact • Raid for Epic loot (+2 pressure)" :
         Near(RoomKind.Extraction) ? Definition.Type switch {
             DungeonType.Expedition=>"Collect the seal at S first",
             DungeonType.Hunt=>"No escape until the ruler falls",

@@ -34,14 +34,18 @@ and item IDs and uses stash and pending overflow if the pack fills.
 
 Auto-recycling is off by default. Enabling it explicitly marks fresh
 extracted Common and Uncommon items outside the selected filter only if
-they fit the permanent pack. No secured reward, named gear, starter,
+they fit the permanent pack. No secured reward, named gear,
 favorite, lock, temper, socket or enchantment is eligible. Equipping,
 selling and transferring cancel eligibility. At the next smith visit,
 the current filter and protections are checked again, and the queue is
 consumed once. No item is salvaged in the dungeon. Manual bulk recycling
-and selling skip starters, locked and favorite gear, but can consume
+and selling skip locked and favorite gear, but can consume
 high rarities on confirmation.
 
 ## Endgame sources
 
 [Contracts](DUNGEON_MODIFIERS.md) modify the same WorldLoot and ItemGenerator rolls. Attunement can seek one existing unique, set piece, relic, curse, equipment category or item inlaid with one smithing rune. It changes a guardian roll with probability 20% plus tier percentage points. The ordinary category roll survives a miss. [Pinnacle](PINNACLE_ENCOUNTERS.md) relics can also roll on that miss. Delve and Abyssal drops stay on the ground until collected. Filters, secure slots and smith-only recycling still apply.
+
+## Automatic pickup
+
+Gold, iron and skill tomes default on. Gear defaults off. Select a quality floor, equipment group and radius in Auto-Loot. Hidden gear stays on the ground even during Alt reveal. In highlight mode the optional strict setting requires a match. Manually interact with remaining drops at normal range. Mixed gold and iron can be split. Gameplay → Fill empty slots works on manual and automatic pickup after a successful pack transfer. It cannot replace a worn item or bypass a full pack. Interface controls pickup notices and active effects. Settings live outside the profile.

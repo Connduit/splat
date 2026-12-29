@@ -202,6 +202,15 @@ public sealed partial class SkillSystem
         ModifyCast(def, ref effect, ref mod);
         var attached=_equipment?.Character?.Attached(def.Id) ?? Support.None;
         SupportRule.Apply(attached,ref effect,ref mod);
+        if (def==SkillCatalog.Orbit && Build?.Stacks("binary")>0)
+        {
+            effect=effect with { Speed=effect.Speed*2 };
+            mod=mod with { Area=mod.Area+.2f };
+        }
+        int ranks = skill.Rank-1;
+        if (def==SkillCatalog.Aura) effect=effect with { Power=effect.Power+5*ranks };
+        if (def==SkillCatalog.Nova) mod=mod with { StatusDuration=mod.StatusDuration+.2f*ranks };
+        if (def==SkillCatalog.Whirlwind) mod=mod with { Area=mod.Area+.1f*ranks };
         mod = mod with { CooldownReduction = Math.Min(.9f,mod.CooldownReduction+.05f*(skill.Rank-1)) };
         if (price.Via is { StrengthPercent: >0 } conversion)
             mod = mod with { Damage=mod.Damage+(_player.Gear[GearStat.Strength]*conversion.StrengthPercent/100)*.01f };
@@ -291,7 +300,6 @@ public sealed partial class SkillSystem
 
                 _player.Recharge(SkillPower(def.Id,Power.Blessing));
                 if (PathId == "templar") _player.Recharge(25);
-                Ring?.Invoke(origin, 48, Colors.SpringGreen);
                 break;
             case EffectKind.Projectile:
                 int shots = effect.Count + mod.ExtraShots;

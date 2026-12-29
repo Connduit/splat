@@ -59,10 +59,10 @@ public sealed record Synergy(string Id, string Name, string Description, SkillDe
             _ => ("crusader","Consecration.3",SkillCatalog.Whirlwind,SkillCatalog.Aura)
         };
         return [
-            new(path+"-link",PathRule.All.Single(p=>p.Id==path).Name+" bond",
+            new(path+"-link",PathRule.All.Single(p=>p.Id==path).Name+" Bond",
                 "+15% "+target.Name+" damage",[target,partner],SkillTags.Damage,1,null,0,1,
                 [target],new(Damage:.15f),Condition:new(c.Id,path,Passive:path+"."+talent)),
-            new("kiln","Twin embers","+12% Fireball damage",[SkillCatalog.Fireball,SkillCatalog.Orbit],
+            new("kiln","Twin Embers","+12% Fireball damage",[SkillCatalog.Fireball,SkillCatalog.Orbit],
                 SkillTags.Status,1,null,0,1,[SkillCatalog.Fireball],new(Damage:.12f),
                 Condition:new(c.Id,Passive:"fireball.Burning.2",Status:"burn",TalentRank:2))
         ];
@@ -76,7 +76,7 @@ public sealed record Synergy(string Id, string Name, string Description, SkillDe
     {
         var manual = SkillCatalog.All.Single(s => s.Id == calling.ManualSkill);
         var automatic = SkillCatalog.All.Single(s => s.Id == calling.AutoSkill);
-        return new(calling.Id+"-pair",calling.Name+" training","+20% manual skill damage with class training",
+        return new(calling.Id+"-pair",calling.Name+" Training","+20% manual skill damage with class training",
             [manual,automatic],0,0,null,0,1,[manual],new(Damage:.2f),
             Condition:new(calling.Id,Passive:calling.Id+".training",Resource:calling.Resource.Name));
     }
@@ -87,10 +87,10 @@ public sealed record Synergy(string Id, string Name, string Description, SkillDe
     public int Progress(SkillLoadout slots, RunUpgrades upgrades, Upgrade? pick = null)
     {
         int points = Condition?.Matches(upgrades.Gear,Skills) == true ? 1 : 0, tagged = 0;
-        for (int i = 0; i <= slots.Count; i++)
+        for (int i = 0; i < slots.Count; i++)
         {
-            var instance = i < slots.Count ? slots[i] : null;
-            var skill = i == slots.Count ? pick?.Learn : instance?.Definition;
+            var instance = slots[i];
+            var skill = instance?.Definition;
             if (skill == null) continue;
             int rank = (instance?.Rank ?? 1) + (pick != null && pick.Id == "rank-"+skill.Id ? 1 : 0);
             if (rank < Rank) continue;

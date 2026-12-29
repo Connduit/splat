@@ -32,10 +32,11 @@ public partial class SurvivalMode : Node
     private EnemyArena _arena = null!;
     public SurvivalRun Run { get; private set; } = null!;
     private readonly Label _hud = new();
-    private readonly Label _clock = new() { Position = new(16,16), Size = new(136,24), HorizontalAlignment = HorizontalAlignment.Center };
+    private readonly Label _clock = new() { Position = new(276,16), Size = new(136,24), HorizontalAlignment = HorizontalAlignment.Center };
     private readonly ColorRect _shade = new() { Color = new Color("090b1855") };
     private readonly VBoxContainer _menu = new();
-    private readonly Label _inspect = new() { HorizontalAlignment = HorizontalAlignment.Center };
+    private readonly RichTextLabel _inspect = new() { BbcodeEnabled=true, CustomMinimumSize=new(680,430) };
+    private readonly Label _zone = new() { Position=new(18,12) };
     private RunState? _shown;
     private ulong _unlock;
     private double _refresh;
@@ -49,7 +50,12 @@ public partial class SurvivalMode : Node
         _unlockNotice.AddThemeColorOverride("font_color",new(Ui.Jade));
         ui.AddChild(_unlockNotice);
         var bar = new PanelContainer { Position = new(16, 42), CustomMinimumSize = new(392, 52) };
-        bar.AddThemeStyleboxOverride("panel", Art.Frame("101827ee"));
+        _zone.AddThemeFontSizeOverride("font_size",21);
+        _zone.AddThemeColorOverride("font_color",new(Ui.Brass));
+        _zone.AddThemeColorOverride("font_outline_color",Colors.Black);
+        _zone.AddThemeConstantOverride("outline_size",4);
+        ui.AddChild(_zone);
+        bar.AddThemeStyleboxOverride("panel",Art.Frame("11131ac0","73593477"));
         ui.AddChild(bar);
         _clock.AddThemeStyleboxOverride("normal",Art.Frame(Ui.Ink));
         _clock.AddThemeColorOverride("font_color",new(Ui.Brass));
@@ -63,7 +69,7 @@ public partial class SurvivalMode : Node
         details.AddThemeStyleboxOverride("panel", Art.Frame("101827ee"));
         ui.AddChild(details);
         details.AddChild(_inspect);
-        _inspect.AddThemeFontSizeOverride("font_size", 15);
+        _inspect.AddThemeFontSizeOverride("normal_font_size", 16);
         ui.AddChild(_shade);
         _shade.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         var center = new CenterContainer();
@@ -141,6 +147,7 @@ public partial class SurvivalMode : Node
         }
         AddChild(_crypt);
         _arena = enemies;
+        _crypt.AddChild(new RunPortals { Mode=this });
         if (Game != null && definition.Layout==null) Vault.Begin(player.Gear, 1);
         _arena.PrepareRun(actualSeed, definition, Vault, runId);
         _trip = _arena.Expedition;
@@ -199,26 +206,38 @@ public partial class SurvivalMode : Node
         {
             DungeonType.Siege=>$"Wave {director.Index+1}/3   •   Bell {Run.Bell}/450",
             DungeonType.Delve=>$"Depth {Run.Depth}   •   Exit at {((Run.Depth-1)/Run.Definition.LandingInterval+1)*Run.Definition.LandingInterval}",
-            _=>$"{director.Index+1}   {director.Current.Name}"
+            _=>$"Wave {director.Index+1}   {director.Current.Name}"
         };
         if (Run.Definition.Type==DungeonType.Siege && !director.FinalPhase) objective="Protect the bell";
         if (Run.CurrentPlan?.Endless==true) stage=$"Abyssal round {Run.Depth}";
-        if (Run.AtLanding) objective=(Run.CurrentPlan?.Endless==true ? "Enter • Continue" : "Enter ↓ Descend")+(Run.CanBank ? "   •   Shift+Enter extract" : "");
-        _hud.Text = $"{Region.Name}    •    {stage}\n{objective}     •     {Run.Kills} slain";
+        if (Run.AtLanding) objective="Blue portal • Descend"+(Run.CanBank ? "   •   Gold portal • Extract" : "");
+        string difficulty=Run.CurrentPlan is {} plan ? $"Tier {plan.Tier}" : Hard ? "Veteran" : ShortSurvival ? "Easy" : "Standard";
+        _zone.Text=Region.Name;
+        _hud.Modulate=new Color("d2c7b2");
+        _hud.Text = $"{Run.Definition.Type}   •   {difficulty}   •   {stage}\n{objective}     •     {Run.Kills} slain";
         if (_trip != null) ExpeditionHud(_trip);
-        if (Run.CurrentPlan is {} plan)
-            _hud.Text+=$"\nT{plan.Tier}   •   "+string.Join(" · ",plan.Active.Select(m=>m.Name));
+        if (_trip!=null) _hud.Text=difficulty+"  •  "+_hud.Text;
         if (_arena.DebugVisible) _inspect.GetParent<Control>().Hide();
         if (_inspect.GetParent<Control>().Visible)
         {
-            var lines = Run.Upgrades.History.Distinct().Select(item =>
-                $"{item.Name} ×{Run.Upgrades.Stacks(item)}");
-            _inspect.Text = $"Seed {Run.Seed}   •   Level {Run.Level}   •   Tab to close\n" +
-                string.Join("\n", Run.Upgrades.Links.Select(Run.Upgrades.Explain)) + "\n" +
-                string.Join("\n", lines.Chunk(2).Select(pair => string.Join("    |    ", pair)));
+            var upgrades=Run.Upgrades;
+            string Heading(string title) => $"\n[color=#e2bd80]{title}[/color]\n";
+            string report=$"Run Level {Run.Level}    •    {Region.Name}    •    Seed {Run.Seed}    •    Tab to Close\n";
+            foreach (var group in upgrades.History.Distinct().GroupBy(item=>item.Category))
+            {
+                report+=Heading(group.Key==UpgradeCategory.Stat ? "Character" : group.Key==UpgradeCategory.Skill ? "Skills" : "Weapon");
+                foreach (var item in group)
+                    report+=$"[color=#{ItemCatalog.Qualities[(int)item.Rarity].Color}]{item.Name} ×{upgrades.Stacks(item)}   •   {item.Rarity}[/color]    {item.Description} per rank\n";
+            }
+            if (Run.CurrentPlan is {} contract)
+                foreach (var group in contract.Active.GroupBy(m=>m.Group=="player" ? "Restrictions" : "Dungeon Modifiers"))
+                    report+=Heading(group.Key)+string.Join("\n",group.Select(m=>m.Name+"    "+m.Description))+"\n";
+            report+=Heading("Skill Synergies")+string.Join("\n\n",upgrades.Links.OrderByDescending(link=>upgrades.Progress(link)/(float)link.Needed).Select(upgrades.Explain));
+            if (_inspect.Text!=report) _inspect.Text=report;
         }
         if (_shown == Run.State) return;
         _shown = Run.State;
+        if (Run.State!=RunState.Active) Game?.ClosePicker();
         if (Run.State is RunState.Defeat or RunState.Victory) Skills.Clear();
         GetTree().Paused = Run.State != RunState.Active;
         _shade.Visible = GetTree().Paused;
@@ -227,10 +246,12 @@ public partial class SurvivalMode : Node
             _menu.RemoveChild(child);
             child.QueueFree();
         }
-        _clock.Visible = _hud.GetParent<Control>().Visible = !_shade.Visible;
+        _zone.Visible = _clock.Visible = _hud.GetParent<Control>().Visible = !_shade.Visible;
         if (!_shade.Visible) return;
         _inspect.GetParent<Control>().Hide();
-        if (Run.State == RunState.Defeat && !_abandoned)
+        bool resultScreen=Run.State is RunState.Defeat or RunState.Victory;
+        _menu.AddThemeConstantOverride("separation",resultScreen ? 6 : 12);
+        if (Run.State == RunState.Defeat && !_abandoned && Game==null)
         {
             // The world has already stopped. Let the result screen own the final pose.
             var portrait = new TextureRect
@@ -259,7 +280,7 @@ public partial class SurvivalMode : Node
             var reason = _abandoned ? ExitReason.Abandoned :
                 Run.State == RunState.Victory ? Run.CanBank ? ExitReason.Extracted : ExitReason.Completed : ExitReason.Death;
             var result = Vault.Finish(Run.Id, _crypt.GetNode<Player>("Player").Gear, reason)!;
-            _crypt.Hide();
+            _crypt.ProcessMode=ProcessModeEnum.Disabled;
             foreach (var node in _arena.GetChildren())
                 if (node is CanvasLayer layer && layer.Layer != BattleHud.HudLayer) layer.Hide();
             _hud.Text = "";
@@ -278,7 +299,7 @@ public partial class SurvivalMode : Node
             Text($"{Clock(director.Elapsed)} survived    •    {Run.Kills} {(Run.Kills == 1 ? "kill" : "kills")}    •    Level {Run.Level}    •    {_arena.Combat.Dealt} damage", 18);
             Text(Summary(), 16);
             Button("Esc    Dungeon selection", () => NewRun(false));
-            Button("Enter    Start another run", () => NewRun(true));
+            Button("Enter    Start Another Run", () => NewRun(true));
             Button("Y    Open training sandbox", Sandbox);
         }
     }
@@ -290,7 +311,7 @@ public partial class SurvivalMode : Node
         _menu.AddChild(columns);
         void Column(string title,System.Collections.Generic.IReadOnlyList<Item> items,string tint,string balance)
         {
-            var panel = new PanelContainer { CustomMinimumSize = new(304,162) };
+            var panel = new PanelContainer { CustomMinimumSize = new(256,146) };
             var frame = Art.Frame(Ui.Ink,tint);
             frame.SetContentMarginAll(Ui.Gap);
             panel.AddThemeStyleboxOverride("panel",frame);
@@ -299,7 +320,7 @@ public partial class SurvivalMode : Node
             panel.AddChild(content);
             content.AddChild(new Label { Text = $"{title}   •   {items.Count}", Modulate = new(tint) });
             content.AddChild(new Label { Text = balance });
-            var scroll = new ScrollContainer { CustomMinimumSize = new(274,82) };
+            var scroll = new ScrollContainer { CustomMinimumSize = new(230,74) };
             content.AddChild(scroll);
             var list = new VBoxContainer();
             scroll.AddChild(list);
@@ -339,7 +360,7 @@ public partial class SurvivalMode : Node
             var learned = SkillCatalog.All.Where(s => !hero.Unlocked.Contains(s.Id))
                 .OrderByDescending(s => Hero.UnlockAt(s.Id)).Take(_arena.Loot.Tomes).ToArray();
             foreach (var skill in learned) hero.Unlocked.Add(skill.Id);
-            if (learned.Length > 0) Text("Tomes   •   "+string.Join(", ",learned.Select(s=>s.Name)),15);
+            if (learned.Length > 0) Text("Permanently Learned   •   "+string.Join(", ",learned.Select(s=>s.Name)),15);
         }
         Text($"+{xp} permanent XP    •    {hero.Name}    Level {hero.Level}", 18);
         if (before < hero.Class.PrimaryLevel && hero.Level >= hero.Class.PrimaryLevel)
@@ -347,12 +368,17 @@ public partial class SurvivalMode : Node
         else if (before < hero.Class.SecondaryLevel && hero.Level >= hero.Class.SecondaryLevel)
             Text("Secondary specialization unlocked in Haven!",17);
         Text(Game.Save() ? "Saved" : "Save failed. Return to hub to retry.", 16);
-        Button("Enter    Return to hub", Game.Return);
+        Button("Enter    Return to Hub", Game.Return);
     }
 
     private void Text(string text, int size)
     {
         var label = new Label { Text = text, HorizontalAlignment = HorizontalAlignment.Center };
+        if ((Run.State is RunState.Defeat or RunState.Victory) && ThemeDB.FallbackFont.GetStringSize(text,fontSize:size).X>790)
+        {
+            label.CustomMinimumSize=new(790,0);
+            label.AutowrapMode=TextServer.AutowrapMode.WordSmart;
+        }
         label.AddThemeFontSizeOverride("font_size", size);
         if (size >= 28) label.Modulate = new(Ui.Brass);
         _menu.AddChild(label);
@@ -360,7 +386,7 @@ public partial class SurvivalMode : Node
 
     private void Button(string text, Action action, int glyph = -1)
     {
-        var button = new Button { Text = text, CustomMinimumSize = new(650, 66), FocusMode = Control.FocusModeEnum.None };
+        var button = new Button { Text = text, CustomMinimumSize = new(650, 48), FocusMode = Control.FocusModeEnum.None };
         Art.Dress(button, icon: glyph >= 0 ? Art.Icon(glyph) : null);
         button.Pressed += () => Sound.Play(Cue.Click);
         button.Pressed += () => Callable.From(action).CallDeferred();
@@ -446,10 +472,22 @@ public partial class SurvivalMode : Node
             GetViewport().SetInputAsHandled();
             return;
         }
-        if (Run.AtLanding && Run.State==RunState.Active && key.Keycode==Key.Enter)
+        if (Run.State==RunState.Active && GameShell.Shortcut(key,"interact"))
         {
-            if (!key.ShiftPressed) _arena.Descend();
-            else if (Run.CanBank) Run.Finish(true);
+            var player = _crypt.GetNode<Player>("Player");
+            if (player.Body.Dead) return;
+            if (Run.AtLanding && RunPortals.Near(player.Position,RunPortals.Down)) _arena.Descend();
+            else if (Run.CanBank && RunPortals.Near(player.Position,RunPortals.Exit))
+            {
+                void Leave() { if (Run.CanBank && Run.State==RunState.Active) Run.Finish(true); }
+                if (Game!=null) Game.ConfirmExit(Leave); else Leave();
+            }
+            else if (_trip is { CanInteract:true } trip)
+            {
+                if (trip.CanExit && Game!=null) Game.ConfirmExit(trip.Request);
+                else trip.Request();
+            }
+            else return;
             GetViewport().SetInputAsHandled();
             return;
         }

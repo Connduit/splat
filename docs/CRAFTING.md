@@ -20,9 +20,9 @@ yields one dust. These numbers are provisional.
 | Enchant / cleanse | 20 / 5 | 4 / 1 | 1 / 0 | Replace single enchantment / erase |
 | Create | 12 | 4 | 0 | Random Uncommon at character level in a free slot |
 
-All non-starter equipment can take any of six runes once per stat. Choose
+All eligible equipment can take any of six runes once per stat. Choose
 physical damage, elemental damage, armor, recovery, speed or summon damage.
-Runes are made directly from iron. Replacement requires removal. Enchants
+Runes are forged in place. Replacement requires removal. Enchants
 grant efficiency, status duration or life on kill. Dust pays for targeted
 crafting. There is no separate rune bag or runeword system.
 
@@ -36,3 +36,9 @@ result. If disk access fails the unsaved session must be retried.
 ## Gate costs
 
 Dungeon preparation uses existing gold and iron. See [modifier operations](DUNGEON_MODIFIERS.md). The gate edits the next contract only. Permanent equipment changes, rune crafting and salvage remain blacksmith services.
+
+## Additional costs in v0.6.1
+
+The table lists base costs. For operations on existing gear, use the item's quality as the minimum reagent tier. Common needs no extra stock. In ascending order the others require Tempered Iron, Enchanted Alloy, Rune Steel, Ancient Core and Primordial Shard. Enchanting requires at least Alloy. Raising a tier 4, 3 or 2 affix requires at least Alloy, Steel or Core respectively. The second and third temper require at least Tempered Iron and Alloy. Pay one piece plus one each for item level 13+, two-handed bases and Preserve or Raise. The forge displays owned/required. Create stays a random Uncommon base.
+
+Salvage grants one reagent of the item's tier alongside the original iron and dust. Below item level 9, the yield caps at Steel. Levels 9–12 cap at Core. Shards require Mythic items of level 13 or above. High-level contracts and deep floors help reach these thresholds. No upward conversion exists. Stock is part of each character's v11 pack. Old saves start with empty extra stock.

@@ -54,7 +54,7 @@ public partial class GameShell : Node
             _message = "Could not save settings";
     }
 
-    private void Clear(bool framed=true)
+    private void Clear(bool framed=true,bool pause=true)
     {
         foreach (var child in _panel.GetChildren())
         {
@@ -79,7 +79,7 @@ public partial class GameShell : Node
         _back = null;
         if (!_panel.Visible) Ui.Reveal(_panel);
         _panel.Show();
-        GetTree().Paused = true;
+        GetTree().Paused = pause;
     }
 
     private void Text(int x, int y, string value, int size = 17, string tint = Ui.Paper)
@@ -169,7 +169,7 @@ public partial class GameShell : Node
         bool playable = saved?.HasCharacters == true;
         Button(92,245,320,"Continue",Load,playable,selected:playable);
         if (playable) Button(92,305,320,"Characters",Roster);
-        else Button(92,305,320,"New character",()=>Creation(saved==null,Calling.All[0],""),
+        else Button(92,305,320,"New Character",()=>Creation(saved==null,Calling.All[0],""),
             saved!=null || !_store.Exists);
         Button(92,365,320, "Settings", Settings);
         Button(92,425,320, "Exit", _sound.Close);
@@ -235,9 +235,14 @@ public partial class GameShell : Node
         RefreshActor();
     }
 
+    private string _pointHint="";
     public void RefreshActor()
     {
         _haven!.RefreshLoadout();
+        var h=Account.Hero;
+        int available=h.PassivePoints+h.AttributePoints+h.Mastery.Free+SkillPoints(h)+
+            (h.Level>=h.Class.PrimaryLevel ? h.Points : 0);
+        _pointHint=available>0 ? $"\nTalent Atlas   •   {available} unspent" : "";
     }
 
     public override void _Process(double delta)
@@ -249,7 +254,7 @@ public partial class GameShell : Node
         bool hints = (bool)_preferences.GetValue("game","hints",true);
         _hint.Text = $"HAVEN    •    {h.Name}    Lv {h.Level}\n{Account.Pack.Gold} gold    •    {Account.Pack.Iron} iron" +
             (hints && key != Service.None ? $"    •    {Haven.Stations.First(s => s.Page == key).Name}" : "") +
-            (_unsaved ? "\n" + Short(_message) : "");
+            _pointHint + (_unsaved ? "\n" + Short(_message) : "");
     }
 
     internal bool IsPanelShortcut(InputEventKey key) =>
@@ -278,7 +283,7 @@ public partial class GameShell : Node
         }
         if (_capture != null && input is InputEventKey { Pressed: true, Echo: false } pressed) { Capture(pressed); return; }
         if (input is not InputEventKey { Pressed:true, Echo:false } key) return;
-        if (_panel.Visible && _page==Service.Builds && GetViewport().GuiGetFocusOwner() is LineEdit && key.Keycode!=Key.Escape) return;
+        if (_panel.Visible && (_page is Service.Builds or Service.Skills) && GetViewport().GuiGetFocusOwner() is LineEdit && key.Keycode!=Key.Escape) return;
         if (_panel.Visible && !(_mapOpen && Shortcut(key,"dungeon_map")) && IsPanelShortcut(key))
             ContinuePlay();
         if (_panel.Visible)
@@ -333,7 +338,7 @@ public partial class GameShell : Node
             }
             if (page == Service.Skills)
             {
-                _skillPage = 0;
+                ResetLibrary();
                 _preview = SkillCatalog.All.Single(s => s.Id == Account.Hero.Class.ManualSkill);
             }
             if (!_unsaved) _message = "";

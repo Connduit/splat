@@ -9,6 +9,13 @@ public readonly record struct Drop(Vector2 Position, Item? Item, int Gold, int I
 
 public sealed class WorldLoot(int seed)
 {
+    internal sealed record PickupRules(bool Gold=true,bool Iron=true,bool Tomes=true,bool Gear=false,
+        Quality Minimum=Quality.Common,ItemCategory Kinds=ItemCategory.Equipment,bool Equip=false,
+        float Range=1,bool Notices=true,bool Strict=false);
+    internal static PickupRules Options = new();
+    private string _notice = "";
+    private ulong _until;
+    internal string Notice => Time.GetTicksMsec()<_until ? _notice : "";
     public event Action? Collected;
     private readonly Random _random = new(seed);
     private readonly ItemGenerator _generator = new(seed ^ 0x41352);
@@ -77,15 +84,61 @@ public sealed class WorldLoot(int seed)
         _drops.RemoveAt(_drops.Count - 1);
     }
 
+    private static readonly GearSlot[] Slots = Enum.GetValues<GearSlot>();
+    private bool Take(int index, Loadout gear, bool automatic)
+    {
+        var drop = _drops[index];
+        if (drop.Item is {} item)
+        {
+            int free = gear.Free;
+            if (free < 0 || !gear.Store(item,this)) return false;
+            if (Options.Equip)
+                foreach (var slot in Slots)
+                {
+                    if (gear.Worn(slot)!=null || (slot & item.Definition.Slots)==0) continue;
+                    if (slot==GearSlot.Main && gear.Worn(GearSlot.Off) is {} off &&
+                        !Loadout.Fits(item.Definition.Weapon,off)) continue;
+                    if (!gear.Equip(free,slot)) continue;
+                    _notice = "Equipped  •  "+item.Name;
+                    _until = Time.GetTicksMsec()+1800;
+                    break;
+                }
+        }
+        else if (drop.Tome) Tomes++;
+        else
+        {
+            int gold = !automatic || Options.Gold ? drop.Gold : 0;
+            int iron = !automatic || Options.Iron ? drop.Iron : 0;
+            if (gold+iron==0) return false;
+            gear.Collect(gold,iron);
+            if (Options.Notices && Notice=="")
+            {
+                _notice = gold>0 ? $"+{gold} gold" : $"+{iron} iron";
+                if (gold>0 && iron>0) _notice+=$"   +{iron} iron";
+                _until=Time.GetTicksMsec()+800;
+            }
+            if (gold+iron<drop.Gold+drop.Iron)
+            {
+                _drops[index]=drop with { Gold=drop.Gold-gold, Iron=drop.Iron-iron };
+                Collected?.Invoke();
+                return true;
+            }
+        }
+        Remove(index);
+        return true;
+    }
+
     public void Sweep(Vector2 position, Loadout gear)
     {
+        float range = Radius*Options.Range;
         for (int i = _drops.Count - 1; i >= 0; i--)
         {
             var drop = _drops[i];
-            if (drop.Item != null || position.DistanceSquaredTo(drop.Position) > Radius * Radius) continue;
-            if (drop.Tome) Tomes++;
-            else gear.Collect(drop.Gold, drop.Iron);
-            Remove(i);
+            if (position.DistanceSquaredTo(drop.Position)>range*range || drop.Tome && !Options.Tomes) continue;
+            if (drop.Item is {} item && (!Options.Gear || gear.Free<0 || item.Quality<Options.Minimum ||
+                item.Quality<Minimum || (Options.Kinds & item.Definition.Category)==0 ||
+                Filter is {} filter && (!filter.Highlight || Options.Strict) && !filter.Matches(item))) continue;
+            Take(i,gear,true);
         }
     }
 
@@ -96,7 +149,7 @@ public sealed class WorldLoot(int seed)
         for (int i = 0; i < _drops.Count; i++)
         {
             var drop = _drops[i];
-            if (drop.Item == null || !Visible(drop.Item)) continue;
+            if (drop.Item != null && !Visible(drop.Item)) continue;
             float distance = position.DistanceSquaredTo(drop.Position);
             if (distance > best) continue;
             best = distance;
@@ -108,8 +161,6 @@ public sealed class WorldLoot(int seed)
     public bool Pickup(Vector2 position, Loadout gear)
     {
         int index = Nearest(position);
-        if (index < 0 || !gear.Store(_drops[index].Item!, this)) return false;
-        Remove(index);
-        return true;
+        return index >= 0 && Take(index,gear,false);
     }
 }

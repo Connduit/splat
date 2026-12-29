@@ -36,7 +36,7 @@ public partial class SurvivalMode
                 button.AddChild(label);
             }
 
-            int glyph = item.Id.StartsWith("rank-") ? Art.Glyph(item.Id[5..]) : item.Learn != null ? Art.Glyph(item.Learn.Id) : item.Id switch
+            int glyph = item.Id.StartsWith("rank-") ? Art.Glyph(item.Id[5..]) : item.Id switch
             {
                 "guard" or "ward" or "bastion" => 4,
                 "life" or "regen" or "vigor" => 15,
@@ -50,7 +50,6 @@ public partial class SurvivalMode
             });
             string type = item.Category switch
             {
-                UpgradeCategory.Learn => "Unlock skill",
                 UpgradeCategory.Skill => "Improve skills",
                 UpgradeCategory.Weapon => "Weapon",
                 _ => "Character"
@@ -60,20 +59,27 @@ public partial class SurvivalMode
             button.Draw += () =>
             {
                 button.DrawLine(new(18,76),new(360,76),new Color(color,.5f));
-                for (int n = 0; n < item.Limit; n++)
+                for (int n = 0; n < Math.Min(12,item.Limit); n++)
                     button.DrawRect(new(18+n*25,177,21,4), n < Run.Upgrades.Stacks(item) ? color :
                         n == Run.Upgrades.Stacks(item) ? new Color(color,.5f) : new Color("354150"));
             };
             Line(item.Description, 86, 16, Colors.White);
             int stacks = Run.Upgrades.Stacks(item);
-            var tags = item.Learn?.Tags ?? item.Requires;
+            var tags = item.Requires;
             Line($"{stacks} → {stacks+1} / {item.Limit}" + (tags == 0 ? "" : $"    {tags}"), 134, 14, Colors.LightSteelBlue);
             int y = 193;
+            string targets=Run.Upgrades.Targets(item);
+            if (targets!="")
+            {
+                button.TooltipText=targets+"\n";
+                Line(targets.Length>36 ? targets[..33]+"…" : targets,y,14,Colors.Wheat);
+                y+=24;
+            }
             foreach (var rule in Run.Upgrades.Links)
             {
                 int next = Run.Upgrades.Progress(rule, item);
                 if (next <= Run.Upgrades.Progress(rule)) continue;
-                button.TooltipText += $"{rule.Name}   •   {rule.Description}\n";
+                button.TooltipText += Run.Upgrades.Explain(rule)+$"\nAfter pick   {next}/{rule.Needed}\n";
                 if (y > 240) continue;
                 Line(next == rule.Needed ? $"Unlocks {rule.Name}" : $"{rule.Name}    {next}/{rule.Needed}", y, 15, Colors.Aquamarine);
                 y += 22;

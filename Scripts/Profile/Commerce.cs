@@ -5,6 +5,7 @@ using System.Linq;
 public sealed record Recipe(int Gold, int Iron, int Increase, int Limit);
 public static class Commerce
 {
+    public const int RefreshPrice = 15;
     public static readonly Recipe Temper = new(15, 3, 2, 3);
     public static readonly string[] Stock = ["sword", "dagger", "shield", "boots", "ring", "amulet"];
     public static int Price(ItemDefinition d) => 20 + d.Base.Value;
@@ -69,12 +70,28 @@ public sealed partial class Loadout
         return (count,reward);
     }
 
+    private string[] _vendor = Commerce.Stock;
+    internal IReadOnlyList<string> Vendor => _vendor;
+
+    internal bool RefreshVendor()
+    {
+        if (_closed || InDungeon || Gold<Commerce.RefreshPrice) return false;
+        var eligible=ItemCatalog.Items.Where(d=>d.Drops && d.RequiredLevel<=Level).Select(d=>d.Id).ToArray();
+        if (eligible.Length<=Commerce.Stock.Length) return false;
+        Random.Shared.Shuffle(eligible);
+        var next=eligible[..Commerce.Stock.Length];
+        if (next.All(_vendor.Contains)) next[0]=eligible[next.Length];
+        _vendor=next;
+        Gold-=Commerce.RefreshPrice;
+        return true;
+    }
+
     public bool Buy(string id)
     {
-        if (InDungeon || !Commerce.Stock.Contains(id) || Free < 0) return false;
+        if (InDungeon || !_vendor.Contains(id) || Free < 0) return false;
         var d = ItemCatalog.Items.Single(i => i.Id == id);
         int cost = Commerce.Price(d);
-        if (Gold < cost || !Add(ItemGenerator.Fixed(d))) return false;
+        if (Level<d.RequiredLevel || Gold < cost || !Add(ItemGenerator.Fixed(d))) return false;
         Gold -= cost;
         return true;
     }
@@ -105,7 +122,9 @@ public sealed partial class Loadout
     {
         var recipe = Commerce.Temper;
         if (_closed || InDungeon || item.Starter || item.Locked || At(index) != item || item.Upgrade >= recipe.Limit ||
-            Iron < recipe.Iron || Gold < recipe.Gold) return false;
+            Iron < recipe.Iron || Gold < recipe.Gold || !Funded(item)) return false;
+        var (tier,count)=Cost(item);
+        _stock[tier]-=count;
         item.Base = item.Base with { Value = item.Base.Value + recipe.Increase };
         item.Upgrade++;
         Gold -= recipe.Gold;

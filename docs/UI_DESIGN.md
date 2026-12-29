@@ -69,8 +69,7 @@ at the sale price during that visit. Double-clicking at the forge previews
 recycling and requires confirmation.
 
 The merchant offers Sell all, the forge offers Recycle all and the stash offers
-Stash all. These actions cover the whole pack, excluding protected starters
-and worn equipment. Highlight settings do not filter transfers. Unstash all draws from all pages and stops when the pack fills. A partial stash
+Stash all. These actions cover the whole pack, excluding worn equipment. Highlight settings do not filter transfers. Unstash all draws from all pages and stops when the pack fills. A partial stash
 transfer fills empty cells in order. Bulk sales and recycling preview the total
 payout and require confirmation, including for rare and upgraded items.
 
@@ -97,8 +96,12 @@ separate. The stats panel has scrollable breakdowns for large loadouts.
 
 Select a province across the top of the left-side gate panel. The activity list stays visible alongside the selected objective, exit rule, boss, risk, loot and records. Locked regions explain alternative unlocks. The lore pager appears after recovering a side inscription. Seeds are automatic and visible in inspection and results.
 
-The combat HUD retains its normal resource and skill row. The upper readout switches between wave, bell health, depth and banking, room pressure, target or caches. A question mark on a visited branch signals a remaining discovery. The expanded map uses the same fog and markers as the small map. Enter starts interactions at room centers and descends at a delve landing. Shift+Enter banks at an eligible landing.
+The combat HUD retains its normal resource and skill row. The upper readout switches between wave, bell health, depth and banking, room pressure, target or caches. A question mark on a visited branch signals a remaining discovery. The expanded map uses the same fog and markers as the small map. Interact at room centers and the blue descent or gold banking portal. Exits require confirmation in profile play.
 
 ## Contract and atlas screens
 
 The gate's Endgame page pairs a selectable modifier list with the gold and iron costs of editing one entry. Its tier selector never exceeds the format unlock. The HUD shows a compact modifier summary only on contract routes. N opens the atlas with Mastery and Builds tabs. Builds is Haven-only. The build name field takes keyboard priority while focused. Endgame results reuse the three inventory outcome columns.
+
+The equipment summary shares live combat values with the detailed sheet. Tab groups card stacks, dungeon restrictions and synergies. Hover active icons above the action row for details. Totals live in inventory. The paused results panel leaves the world visible and separates retained, protected and lost finds.
+
+The HUD slot popup is live in Haven and during combat. Level-up and result panels automatically dismiss it. Merchant stock costs 15 gold to refresh from Buy. The selected offer clears, while buyback remains available during the same visit.

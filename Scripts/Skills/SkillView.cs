@@ -99,7 +99,7 @@ public partial class SkillView : Node2D
             text.AppendLine($"{skill.Definition.Name}{(skill.Modifiers == default ? "" : "+")}   {state}   {price.Label}");
         }
         text.AppendLine(slots[_selected]?.Definition.Description ?? "Empty slot");
-        text.AppendLine(_skills.Training ? $"{GameShell.Binding("skills")} select   Shift+K cycle   L remove   Shift+U boost" : $"{GameShell.Binding("skills")} inspect skill    •    Learn by leveling up");
+        text.AppendLine(_skills.Training ? $"{GameShell.Binding("skills")} select   Shift+K cycle   L remove   Shift+U boost" : $"{GameShell.Binding("skills")} inspect skill    •    Learn through permanent progression");
         text.Append($"T auto {(_skills.Automatic ? "on" : "off")}   Last  {_skills.LastCast}");
         text.Append($"\n{_skills.Rule.Sources}");
         _label.Text = text.ToString();

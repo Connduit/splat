@@ -39,6 +39,7 @@ public partial class InventoryView : CanvasLayer
             return; // Let GameShell open the requested panel on this same input.
         }
         if (!pack && !stats && !(key.Keycode == Key.Escape && _panel.Visible)) return;
+        if (!_panel.Visible) shell?.ClosePicker();
         if (!_panel.Visible && Arena?.Run is { State: not RunState.Active }) return;
         if (!_panel.Visible && GetTree().Paused && shell?.LeavePanelForInventory() != true) return;
         if (_panel.Visible && (stats || pack) && stats != _character)
@@ -169,20 +170,31 @@ public partial class InventoryView : CanvasLayer
         Text(32,20,"Equipment",Ui.Heading,Colors.Wheat);
         Text(748,22,$"Pack   {occupied}/{Gear.Capacity}     •     {Gear.Gold} gold    {Gear.Iron} iron",19,Colors.Wheat);
         Button(218,16,180,$"{GameShell.Binding("character")}   Character",()=>{ _character=true; Reset(); });
-        _panel.AddChild(new TextureRect { Position = new(151,208),Size = new(128,160),
+        _panel.AddChild(new TextureRect { Position = new(163,193),Size = new(102,128),
             Texture = new AtlasTexture { Atlas = Art.Heroes, Region = Art.HeroFrame(Gear.Character?.Class) } });
-        Text(158,389,Gear.Character?.Class.Name ?? "Training",16,Colors.Wheat);
+        var hero=Gear.Character;
+        var body=Player.Body;
+        var stats=body.Stats;
+        var weapon=Arena?.Equipped() ?? Gear.Main;
+        var resource=hero?.Resource ?? Arena?.Skills.Rule;
+        int capacity=Arena?.Skills.Resource.Maximum ?? (resource?.Capacity ?? SkillSystem.BaseMana)+body.Gear[GearStat.Mana];
+        Text(40,406,hero==null ? "Training" : $"{hero.Name}   •   Lv {hero.Level}",16,Colors.Wheat);
+        if (hero!=null) Text(40,429,hero.Class.Name+(hero.Path==null ? "" : "   /   "+hero.Path.Name),14,Colors.LightSteelBlue);
+        string shield=body.MaxShield>0 ? $"   Shield {body.MaxShield}" : "";
+        Text(40,452,$"Life {body.Maximum}{shield}   •   {resource?.Name ?? "Mana"} {capacity}   •   Armor {stats.Armor.Value:0}",14);
+        Text(40,475,$"Damage {weapon.MinDamage}–{weapon.MaxDamage}    {weapon.Rate*stats.AttackSpeed.Value*(1+(Arena?.Skills.SpeedBonus ?? 0)):F2}/s    Crit {Math.Clamp(stats.CritChance.Value,0,1):P0}",14);
+        Text(40,498,$"Movement {stats.MoveSpeed.Value:0}",14);
         (GearSlot Slot,int X,int Y)[] rack =
         [
-            (GearSlot.Helmet,162,119),(GearSlot.Amulet,286,172),(GearSlot.Chest,37,172),
-            (GearSlot.Main,37,261),(GearSlot.Off,286,261),(GearSlot.Gloves,37,350),
-            (GearSlot.Belt,286,350),(GearSlot.Ring1,37,439),(GearSlot.Ring2,286,439),(GearSlot.Boots,162,439)
+            (GearSlot.Helmet,162,119),(GearSlot.Amulet,286,190),(GearSlot.Chest,37,190),
+            (GearSlot.Main,37,261),(GearSlot.Off,286,261),(GearSlot.Gloves,37,332),
+            (GearSlot.Belt,286,332),(GearSlot.Ring1,37,119),(GearSlot.Ring2,286,119),(GearSlot.Boots,162,351)
         ];
         foreach (var (slot,x,y) in rack)
         {
             var item = Gear.Worn(slot);
             bool match = selected != null && Fits(selected,slot,Gear) && selected.Definition.RequiredLevel <= Gear.Level;
-            Text(x,y-22,slot == GearSlot.Off && Gear.Main.Category==WeaponCategory.Bow ? "Quiver" : slot==GearSlot.Off && Gear.Main.TwoHanded ? "Two hands" : slot.ToString(),14,
+            Text(x,y-22,slot == GearSlot.Off && Gear.Main.Category==WeaponCategory.Bow ? "Quiver" : slot==GearSlot.Off && Gear.Main.TwoHanded ? "Two hands" : slot switch { GearSlot.Ring1=>"Ring I", GearSlot.Ring2=>"Ring II", _=>slot.ToString() },14,
                 match ? Colors.Aquamarine : Colors.LightSteelBlue);
             Button(x,y,104,item == null ? "—" : "", () =>
             {
@@ -191,7 +203,7 @@ public partial class InventoryView : CanvasLayer
                 if (ok) Changed();
             }, item, match,
                 slot switch { GearSlot.Main => 0, GearSlot.Off => 4, GearSlot.Chest => 5, GearSlot.Helmet => 6,
-                    GearSlot.Gloves => 18, GearSlot.Boots => 7, _ => 8 }).EnableDrag(Gear,Dropped,worn:slot);
+                    GearSlot.Amulet => 56, GearSlot.Belt => 55, GearSlot.Gloves => 18, GearSlot.Boots => 7, _ => 8 }).EnableDrag(Gear,Dropped,worn:slot);
         }
         var search = new LineEdit { Position=new(751,488), Size=new(490,42), PlaceholderText="Find by name, type or affix" };
         if (!Gear.InDungeon)
@@ -249,14 +261,18 @@ public partial class InventoryView : CanvasLayer
             Reset();
         });
         if (Gear.Capacity > PageSize)
-            Button(282, 528, 100, "Next page", () => _page = (_page + 1) % ((Gear.Capacity + PageSize - 1) / PageSize));
-        Text(751,447,"Drag or click items to move, equip or unequip.",15);
+            Button(282, 528, 100, "Next Page", () => _page = (_page + 1) % ((Gear.Capacity + PageSize - 1) / PageSize));
+        if (!Gear.InDungeon)
+        {
+            Text(751,444,$"Dust {Gear.Dust}   •   "+Gear.Stock.Replace("   •   Ancient","\nAncient"),13);
+        }
+        else Text(751,447,"Drag or click items to move, equip or unequip.",15);
         Text(36,518,_message.Replace("hand restrictions and","hand restrictions\nand"),14, Colors.Wheat);
         if (Gear.InDungeon)
         {
             Text(751, 475, $"!   At risk {Gear.RiskCount} + gold and iron    •    Secure {Gear.Secure.Count}/{Gear.SecureCapacity}", 15);
             if (selected != null && !Gear.Owned(selected))
-                Button(1006, 514, 235, "Protect selected item", () =>
+                Button(1006, 514, 235, "Protect Selected Item", () =>
                     Reset(Gear.Protect(_selected) ? "Protected" : "Secure space full"));
             if (selected is { Starter: false } && Gear.Owned(selected) && Arena?.Expedition is { Stored: > 0 } trip)
                 Button(1006, 514, 235, $"Swap with next stored item ({trip.Stored})", () =>
@@ -288,11 +304,11 @@ public partial class InventoryView : CanvasLayer
         var hero = Gear.Character;
         Text(40,25, hero == null ? "Training character" : $"{hero.Name}   /   {hero.Archetype}    •    Level {hero.Level}",25,Colors.Wheat);
         Button(875,16,190,$"{GameShell.Binding("inventory")}   Inventory",()=>_character=false);
-        Text(40,82,$"{hero?.AttributePoints ?? 0} attribute points    •    {hero?.PassivePoints ?? 0} passive points    •    Allocate in Haven with {GameShell.Binding("passives")}",17);
+        Text(40,82,$"{hero?.AttributePoints ?? 0} attribute points    •    {hero?.PassivePoints ?? 0} passive points    •    {hero?.Mastery.Free ?? 0} mastery points",17);
         if (hero != null)
         {
             Text(728,82,hero.Level >= Hero.Rules.Cap ? "Maximum level" : $"Permanent XP   {hero.Experience} / {Hero.Rules.Required(hero.Level)}",16,Colors.Wheat);
-            if (Hub != null) Button(980,73,250,"Allocate points",()=> { Toggle(); Hub.OpenTraining(); });
+            if (Hub != null) Button(980,73,250,"Allocate Points",()=> { Toggle(); Hub.OpenTraining(); });
         }
         void Group(int x,string title,string content)
         {

@@ -25,7 +25,7 @@ public partial class Haven : Crypt
     public Player Actor => GetNode<Player>("Player");
     public static readonly (string Name, Service Page, Vector2 Position)[] Stations =
     [
-        ("Dungeon gate", Service.Gate, new(105, 175)),
+        ("Dungeon Gate", Service.Gate, new(105, 175)),
         ("Stash", Service.Stash, new(-175, 85)),
         ("Merchant", Service.Merchant, new(175, 85)),
         ("Blacksmith", Service.Forge, new(345, 5))

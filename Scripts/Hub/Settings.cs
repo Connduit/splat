@@ -22,6 +22,9 @@ public partial class GameShell
 
     private static readonly Vector2I[] Sizes = [new(960, 540), new(1280, 720), new(1600, 900), new(1920, 1080), new(2560,1440), new(3840,2160)];
     private string? _capture;
+    internal static bool ShowEffects = true;
+    private static readonly ItemCategory[] PickupKinds = [ItemCategory.Equipment,ItemCategory.Weapon,
+        ItemCategory.Armor,ItemCategory.Accessory,ItemCategory.Shield|ItemCategory.Offhand];
     public static bool Lighting = true;
     public static bool Numbers = true, Flashes = true;
     public static float Shake = 1, Opacity = 1, CameraScale = 1;
@@ -32,6 +35,13 @@ public partial class GameShell
 
     private void ApplyOptions(bool display)
     {
+        ShowEffects = Option("Active effects",1,1)==1;
+        WorldLoot.Options = new(
+            Option("Gold",1,1)==1,Option("Materials",1,1)==1,Option("Skill tomes",1,1)==1,
+            Option("Equipment",0,1)==1,(Quality)Option("Minimum rarity",0,5),
+            PickupKinds[Option("Collect type",0,4)],Option("Fill empty slots",0,1)==1,
+            .5f*(1+Option("Pickup radius",1,3)),Option("Pickup notices",1,1)==1,
+            Option("Match highlights only",0,1)==1);
         Ui.Scale = .9f+.1f*Option("Interface scale",1,2);
         Ui.Atmosphere = Option("Environment glow",2,2)*.5f;
         Ui.Reduced = Option("Reduced motion",0,1) == 1;
@@ -111,7 +121,7 @@ public partial class GameShell
         _back = _mode == null && _haven == null ? MainMenu : Pause;
         Text(54, 24, "Settings", 32, Ui.Brass);
         Ui.Surface(_panel,364,86,856,512);
-        string[] categories = ["Gameplay","Graphics","Audio","Controls","Interface","Accessibility"];
+        string[] categories = ["Gameplay","Graphics","Audio","Controls","Interface","Accessibility","Auto-Loot"];
         for (int i=0;i<categories.Length;i++)
         {
             int tab = i;
@@ -139,6 +149,18 @@ public partial class GameShell
                 Button(397,176,786,$"Hub hints    {(hints ? "On" : "Off")}",()=>{
                     _preferences.SetValue("game","hints",!hints); Preferences(); Settings();
                 });
+                row=2;
+                Cycle("Fill empty slots",0,"Off","Equip on pickup");
+                break;
+            case 6:
+                Cycle("Gold",1,"Off","On");
+                Cycle("Materials",1,"Off","On");
+                Cycle("Skill tomes",1,"Off","On");
+                Cycle("Equipment",0,"Off","On");
+                Cycle("Minimum rarity",0,Enum.GetNames<Quality>());
+                Cycle("Collect type",0,"All equipment","Weapons","Armor","Accessories","Shields and offhands");
+                Cycle("Pickup radius",1,"50%","100%","150%","200%");
+                Cycle("Match highlights only",0,"All visible gear","Require filter match");
                 break;
             case 1:
                 Cycle("Resolution",2,Sizes.Select(s=>$"{s.X} × {s.Y}").ToArray());
@@ -155,6 +177,8 @@ public partial class GameShell
                 break;
             case 3: Controls(); break;
             case 4:
+                Cycle("Active effects",1,"Off","On");
+                Cycle("Pickup notices",1,"Off","On");
                 Cycle("Damage numbers",1,"Off","On");
                 Cycle("Interface scale",1,"90%","100%","110%");
                 break;
@@ -170,7 +194,7 @@ public partial class GameShell
 
     private void Controls()
     {
-        Button(397, 515, 376, "Reset controls", () =>
+        Button(397, 515, 376, "Reset Controls", () =>
         {
             if (_preferences.HasSection("keys")) _preferences.EraseSection("keys");
             ApplyOptions(false);

@@ -499,3 +499,7 @@ Standalone keyboard runs at T20 in the Woods used rush and ward with seed 125. A
 The T20 mixed scene uses five modifiers on the enemy simulation, with peaks of 223 shots, two fields and 1,096 statuses. It measured 14.1 MiB managed heap and 8,383 allocated bytes per tick. The 1,000-item sweep averaged 0.0453 ms. These cloud samples exclude rendering and miss the 16.67 ms total frame target in both largest mixed cases. Next profile projectile and status processing, visual synchronization and per-tick allocations on reference hardware, then compare natural tier income and clear times using matched gear.
 
 Final build succeeded with zero warnings and errors. All eight suites passed across the integration run and corrected ProfileTest rerun. The profile checks include a stripped v9 fixture and byte-for-byte archive, all focus options, three accelerated Abyssal rounds, one-time settlement, missing gear and failed payment rollback. The initial Abyssal fixture lacked the preceding tier unlock. The corrected test starts at T19 and checks the T20 banked duration of 840 seconds.
+
+## v0.6.1 • Post-playtest refinement
+
+[Implementation report, verification and remaining playtest work](docs/V061.md). Continue tuning portal clarity, audio and material income with real runs before moving into v0.7.

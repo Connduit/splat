@@ -14,6 +14,7 @@ public partial class ItemTest : Node
     {
         try
         {
+            AutoPickup();
             Generation();
             Ownership();
             DragAndBulk();
@@ -39,6 +40,50 @@ public partial class ItemTest : Node
             GD.PushError(error.ToString());
             GetTree().Quit(1);
         }
+    }
+
+    private static void AutoPickup()
+    {
+        var defaults=WorldLoot.Options;
+        try
+        {
+            var loot=new WorldLoot(5);
+            var bag=new Loadout(2,false);
+            var vault=new SessionVault();
+            vault.Begin(bag,1);
+            var sword=Fixed("sword");
+            var helm=Fixed("helm");
+            Check(loot.Place(sword,default) && loot.Place(helm,default),"ground items");
+            WorldLoot.Options=new(Gear:true,Equip:true,Kinds:ItemCategory.Armor,Range:.5f);
+            loot.Sweep(new(60,0),bag);
+            Check(loot.Drops.Length==2,"pickup range");
+            loot.Filter=new LootFilter { Minimum=Quality.Rare };
+            loot.Reveal=true;
+            loot.Sweep(default,bag);
+            Check(loot.Drops.Length==2,"reveal does not override filter");
+            loot.Filter=null;
+            loot.Sweep(default,bag);
+            Check(loot.Drops.Length==1 && bag.Worn(GearSlot.Helmet)==helm && bag.RiskCount==1,"empty only");
+            Check(loot.Pickup(default,bag) && bag.Worn(GearSlot.Main)==sword,"manual equip");
+            WorldLoot.Options=new(Gear:true,Equip:true);
+            Check(loot.Place(Fixed("helm"),default) && loot.Place(Fixed("bow"),default),"duplicates");
+            loot.Sweep(default,bag);
+            Check(bag.Worn(GearSlot.Main)==sword && bag.Worn(GearSlot.Helmet)==helm && bag.Free<0,"no displacement");
+            Check(loot.Place(Fixed("boots"),default),"boots");
+            loot.Sweep(default,bag);
+            Check(loot.Drops.Length==1 && bag.Worn(GearSlot.Boots)==null,"pack capacity");
+            Check(vault.Finish(Guid.NewGuid(),bag,ExitReason.Death)!.Lost.Count==4,"auto-equipped gear at risk");
+            var money=new WorldLoot(1);
+            var purse=new Loadout(2,false);
+            money.Reward(EnemyRank.Common,default,1,new(0,1,1));
+            WorldLoot.Options=new(Iron:false);
+            money.Sweep(default,purse);
+            money.Sweep(default,purse);
+            Check(purse.Gold==1 && purse.Iron==0 && money.Pickup(default,purse) && purse.Iron==1 &&
+                purse.Gold==1 && money.Drops.Length==0,"split currency without duplication");
+            GD.Print("PASS auto-loot filters, range, capacity, equip, ownership and split currency");
+        }
+        finally { WorldLoot.Options=defaults; }
     }
 
     private static Item Fixed(string id) => ItemGenerator.Fixed(ItemCatalog.Items.Single(d => d.Id == id));
@@ -155,7 +200,7 @@ public partial class ItemTest : Node
         skills.RunBonuses = new(Area: .1f, CooldownReduction: .1f);
         Check(skills.TryCast(1, default, Vector2.Right) &&
             Mathf.IsEqualApprox(skills.Fields[0].Radius, 115 * (1.1f + body.Gear.Percent(GearStat.Area))) &&
-            Mathf.IsEqualApprox(skills.Slots[1]!.Remaining, 4 * (.9f - body.Gear.Percent(GearStat.Cooldown))),
+            Mathf.IsEqualApprox(skills.Slots[1]!.Remaining, SkillCatalog.Whirlwind.Cooldown * (.9f - body.Gear.Percent(GearStat.Cooldown))),
             "skill modifiers");
     }
 

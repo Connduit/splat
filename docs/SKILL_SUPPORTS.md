@@ -1,9 +1,9 @@
 # Skill supports
 
-In Haven open Skills with K and select a library entry. Cycle its compatible
+In Haven open Skills with K and select a library entry. Select Browse Supports to search compatible
 supports and attach, replace or remove one. This is a free persistent choice
 per unlocked skill ID. Unassigning a skill does not erase the choice.
-The preview shows the active result. Cycling candidates alone changes nothing.
+The preview shows the active result. Filtering candidates alone changes nothing.
 Effects are independent of skill rank, mastery and temporary run cards.
 
 | Family | Options |

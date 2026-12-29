@@ -24,6 +24,7 @@ public sealed class Charges(ChargeRule rule)
     public int Count { get; private set; }
     public bool Ready => Count >= Rule.Threshold;
     private float _gate, _remaining;
+    internal float Remaining => _remaining;
     public void Gain(int amount = 1)
     {
         if (_gate > 0) return;
@@ -46,6 +47,22 @@ public sealed class Charges(ChargeRule rule)
 
 public sealed partial class SkillSystem
 {
+    internal readonly record struct EffectIcon(int Glyph,string Name,string Description,float Seconds=0,int Count=1,bool Harmful=false);
+    internal void ActiveEffects(System.Collections.Generic.List<EffectIcon> list)
+    {
+        if (_player.Barrier>0) list.Add(new(4,"Barrier",$"Absorbs {_player.Barrier} damage",_wardTime));
+        if (_cry>0) list.Add(new(0,"Battle Cry",$"+{_cryPower}% damage",_cry));
+        if (_rushTime>0 && PowerOf(Power.Sustain)>0)
+            list.Add(new(7,"Sustain",$"+{PowerOf(Power.Sustain)}% attack speed",_rushTime));
+        if (_momentum>0 && PowerOf(Power.Combo)>0)
+            list.Add(new(3,"Combo",$"+{_momentum*PowerOf(Power.Combo)}% attack speed",_chainTime,_momentum));
+        if (_riposteTime>0 && PowerOf(Power.Return)>0)
+            list.Add(new(0,"Riposte",$"+{PowerOf(Power.Return)}% attack damage",_riposteTime));
+        if (Stacks is { Count:>0 } stacks)
+            list.Add(new(16,stacks.Rule.Name,stacks.Rule.Gain,stacks.Remaining,stacks.Count));
+        if (_player.SpeedFactor<1) list.Add(new(14,"Slowed",$"Movement reduced by {1-_player.SpeedFactor:P0}",Harmful:true));
+    }
+
     public Charges? Stacks { get; private set; }
     private string? _classId;
     private float _weaponGate, _hurtGate, _killGate, _wardTime;

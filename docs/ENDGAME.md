@@ -17,7 +17,7 @@ The highest cleared tier per character and format unlocks the next, capped at 20
 
 - Survival requires the ten-minute arena and ruler kill.
 - Exploration requires F completion. X returns carried rewards and earns mastery at cap but does not advance the tier.
-- Delve requires banking at a checkpoint. Enter descends. Shift+Enter banks every two floors.
+- Delve requires banking at a checkpoint. Interact at blue to descend. Gold banks every two floors.
 - Hunt requires the ward objectives, final clear and F channel. [Pinnacles](PINNACLE_ENCOUNTERS.md) replace two rulers from tier 5.
 - Siege requires a surviving player and bell, elapsed time and the ruler kill.
 - Expedition counts a seal extraction or full completion.

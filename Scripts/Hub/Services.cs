@@ -48,7 +48,7 @@ public partial class GameShell
         string title = _page switch
         {
             Service.Stash => "Shared stash", Service.Forge => "The forge",
-            Service.Merchant => "Merchant", Service.Skills => "Skill loadout",
+            Service.Merchant => "Merchant", Service.Skills => "Skill Loadout",
             _ => "Development"
         };
         Text(42,22,title,28,Ui.Brass);
@@ -76,7 +76,7 @@ public partial class GameShell
         Ui.Window(_panel,890,720,.87f,left:true);
         var world=Account.World;
         bool Open(Province p)=>world.Open(p,Account.Hero.Level);
-        Text(28,20,"Dungeon gate    /    World routes",26,Ui.Brass);
+        Text(28,20,"Dungeon Gate    /    World Routes",26,Ui.Brass);
         Button(718,18,146,"Return",Resume);
         Button(515,18,185,"Endgame",ConfigureGate);
         int x=26;
@@ -169,7 +169,7 @@ public partial class GameShell
             Button(42, 145 + i * 53, 544, $"+   {stat}    {g[stat]}     /    {effects[i]}",
                 () => Change(h.Allocate(stat)), _mode==null && h.AttributePoints > 0);
         }
-        Button(42, 476, 544, "Refund attributes", () => { h.RefundAttributes(); Change(true); },_mode==null);
+        Button(42, 476, 544, "Refund Attributes", () => { h.RefundAttributes(); Change(true); },_mode==null);
         Ui.Surface(_panel,652,128,604,462);
         Text(674,156,"Training",26,Ui.Brass);
         Text(674,206,$"{h.PassivePoints} general points    •    {h.Points} specialization points");
@@ -194,8 +194,8 @@ public partial class GameShell
         bool manual = index < slots.ManualCount;
         string binding = manual ? Binding($"skill_{index+1}") : $"Auto {index-slots.ManualCount+1}";
         var choices = SkillCatalog.All.Where(s => manual == (s.Activation==Activation.Manual) &&
-            (h.Unlocked.Contains(s.Id) || _mode?.Run.Upgrades.History.Any(u=>u.Learn==s)==true)).ToArray();
-        Clear(framed:false);
+            h.Unlocked.Contains(s.Id)).ToArray();
+        Clear(framed:false,pause:false);
         _back = ContinuePlay;
         if (_haven != null) _hint.Show();
         _selected = index;
@@ -212,6 +212,7 @@ public partial class GameShell
 
         void Assign(SkillDefinition? choice)
         {
+            if (PickingSlot!=index || GetTree().Paused) return;
             if (_mode==null)
             {
                 if (!h.Assign(index,choice?.Id)) return;
@@ -240,8 +241,98 @@ public partial class GameShell
         if (count==0) Text(x+18,y+16,"—",18,Ui.Muted);
     }
 
-    private int _supportIndex;
-    private int _skillPage;
+    private bool _supports;
+    private string _query="", _filter="";
+    private void ResetLibrary(bool supports=false)
+    {
+        _supports=supports;
+        _query=_filter="";
+    }
+
+    private void Library(Hero h,SkillSystem preview)
+    {
+        Button(370,105,145,"Skills",()=>{ ResetLibrary(); Render(); },selected:!_supports);
+        Button(520,105,150,"Supports",()=>{ ResetLibrary(true); Render(); },selected:_supports);
+        var search = new LineEdit { Position=new(370,155),Size=new(300,39),Text=_query,
+            PlaceholderText="Search name, tag or resource",ClearButtonEnabled=true };
+        _panel.AddChild(search);
+        var filters = new OptionButton { Position=new(370,201),Size=new(300,38) };
+        Art.Dress(filters,false);
+        _panel.AddChild(filters);
+        string[] choices = _supports ?
+            ["All Supports","Compatible","Incompatible","Available","Locked","Resource","Projectile","Area","Duration","Damage","Summon","Healing","Defense","Chain","Orbit","Status"] :
+            ["All Skills","Compatible","Available","Locked","Equipped","Manual","Automatic","Mana","Energy","Rage",
+            ..Enum.GetNames<DamageType>(),..Enum.GetNames<SkillTags>(),..SkillCatalog.All.Select(s=>s.Effect.Kind.ToString()).Distinct()];
+        foreach (var name in choices.Distinct()) filters.AddItem(name);
+        for (int i=0;i<filters.ItemCount;i++) if (filters.GetItemText(i)==_filter) filters.Selected=i;
+        var scroll=new ScrollContainer { Position=new(370,249), Size=new(305,303),
+            HorizontalScrollMode=ScrollContainer.ScrollMode.Disabled };
+        var rows=new VBoxContainer { CustomMinimumSize=new(280,0) };
+        scroll.AddChild(rows);
+        _panel.AddChild(scroll);
+        void Row(string name,string tip,int glyph,bool selected,Action action,bool enabled=true)
+        {
+            var button=new Button { Text=name, TooltipText=tip, ClipText=true, Disabled=!enabled,
+                CustomMinimumSize=new(277,44), Alignment=HorizontalAlignment.Left };
+            Art.Dress(button,selected,Art.Icon(glyph));
+            button.AddThemeFontSizeOverride("font_size",15);
+            button.Pressed+=()=>{ Sound.Play(Cue.Click); Callable.From(action).CallDeferred(); };
+            rows.AddChild(button);
+        }
+        bool Match(string text) => text.Contains(_query.Trim(),StringComparison.OrdinalIgnoreCase);
+        bool Compatible(SkillDefinition skill)
+        {
+            var cost=preview.PaymentFor(skill);
+            return (skill.RequiredStack==null || ChargeRule.For(h)?.Name==skill.RequiredStack) &&
+                (cost.Amount==0 || preview.Pool(cost.Fuel)?.Maximum>=cost.Amount+cost.Reserve);
+        }
+        void RefreshRows()
+        {
+            foreach (Node row in rows.GetChildren()) { rows.RemoveChild(row); row.QueueFree(); }
+            if (_supports)
+            {
+                var pick=_preview;
+                foreach (var rule in SupportRule.All.OrderBy(r=>r.Id.ToString()))
+                {
+                    bool known=h.Unlocked.Contains(pick.Id);
+                    bool fits=rule.Fits(pick) && (rule.Id!=Support.FuryInfusion || preview.Pool("Rage")!=null);
+                    bool selected=h.Attached(pick.Id)==rule.Id;
+                    string name=System.Text.RegularExpressions.Regex.Replace(rule.Id.ToString(),"([a-z])([A-Z])","$1 $2");
+                    string tags=rule.Tags==0 ? "Paid skills" : rule.Tags.ToString();
+                    if (!Match($"{name} {rule.Id} {tags} {rule.Description}")) continue;
+                    if (!(_filter switch {
+                        "" or "All Supports"=>true, "Available"=>known && fits, "Locked"=>!known,
+                        "Compatible"=>fits,"Incompatible"=>!fits,"Resource"=>rule.Id is Support.Efficiency or Support.FuryInfusion,
+                        _=>tags.Split(", ").Contains(_filter) })) continue;
+                    string action=selected ? "Remove" : !known ? "Unlock skill first" : !fits ? "Incompatible" : "Attach";
+                    Row(name+(selected ? "   ✓" : ""),$"{action}  •  {pick.Name}\n{rule.Description}\nRequires {tags} {rule.Kind}",
+                        10+(int)rule.Id,selected,()=>Change(h.Attach(pick.Id,selected ? Support.None : rule.Id)),
+                        selected || fits && h.CanSupport(pick.Id,rule.Id));
+                }
+            }
+            else foreach (var skill in SkillCatalog.All.OrderByDescending(s=>h.Unlocked.Contains(s.Id)).ThenBy(s=>s.Name))
+            {
+                bool known=h.Unlocked.Contains(skill.Id);
+                var payment=preview.PaymentFor(skill);
+                string tags=$"{skill.Tags}, {skill.Effect.Kind}, {skill.Activation}, {skill.Fuel}, {payment.Fuel}";
+                if (skill.Tags.HasFlag(SkillTags.Damage)) tags+=", "+skill.Effect.Type;
+                if (!Match($"{skill.Name} {tags} {skill.School}")) continue;
+                if (!(_filter switch {
+                    "" or "All Skills"=>true,"Available"=>known && Compatible(skill),"Locked"=>!known,
+                    "Equipped"=>h.Skills.Contains(skill.Id),"Compatible"=>Compatible(skill),
+                    _=>tags.Split(", ").Contains(_filter) })) continue;
+                int points=h.Available(TalentGraph.Nodes.Values.First(n=>n.Tree==skill.Id));
+                string state=known ? points>0 ? $"   • {points} pt" : "" : $"   Lv {Hero.UnlockAt(skill.Id)}";
+                Row(skill.Name+state,$"{skill.Activation}  •  {payment.Summary(skill)}\n{skill.Description}\n{skill.Tags}",
+                    Art.Glyph(skill.Id),skill==_preview,()=>{ _preview=skill; Render(); });
+            }
+            if (rows.GetChildCount()==0) rows.AddChild(new Label { Text="No matches",Modulate=new(Ui.Muted) });
+        }
+        filters.ItemSelected+=i=>{ _filter=filters.GetItemText((int)i); RefreshRows(); };
+        search.TextChanged+=q=>{ _query=q; RefreshRows(); };
+        RefreshRows();
+    }
+
     private void Skills(Hero h)
     {
         Ui.Surface(_panel,26,95,308,535);
@@ -255,14 +346,13 @@ public partial class GameShell
             bool manual = i < h.Manual;
             string key = manual ? Binding($"skill_{i+1}") : $"A{i-h.Manual+1}";
             var def = SkillCatalog.All.FirstOrDefault(s => s.Id == h.Skills[index]);
-            Button(44,153+(manual ? i*49 : 250+(i-h.Manual)*49),268,
-                $"{key}     {def?.Name ?? "Empty"}{(def != null && h.Favored == def.Id ? "   ★" : "")}",
+            var slot=Button(44,153+(manual ? i*49 : 250+(i-h.Manual)*49),268,
+                $"{key}     {def?.Name ?? "Empty"}{(def!=null && h.Attached(def.Id)!=Support.None ? "  ◆" : "")}{(def != null && h.Favored == def.Id ? "   ★" : "")}",
                 () => { _selected = index; _preview = def ?? _preview; Render(); },selected:i==_selected,
                 glyph:def == null ? -1 : Art.Glyph(def.Id));
+            if (def!=null && SupportRule.All.FirstOrDefault(r=>r.Id==h.Attached(def.Id)) is {} support)
+                slot.TooltipText=$"{def.Name}   •   {support.Id}\n{support.Description}";
         }
-        Button(374,104,68,"‹",()=>{ _skillPage=(_skillPage+5)%6; Render(); });
-        Text(463,111,$"Library  {_skillPage+1}/6",18,Ui.Brass);
-        Button(600,104,68,"›",()=>{ _skillPage=(_skillPage+1)%6; Render(); });
         var preview = _haven!.Hud.Skills;
         string Details(SkillDefinition skill)
         {
@@ -270,20 +360,14 @@ public partial class GameShell
             if (h.Favored == skill.Id) instance.Modify(new(CooldownReduction:.1f));
             return preview.Describe(instance);
         }
-        int row = 0;
-        foreach (var skill in SkillCatalog.All.OrderByDescending(s=>h.Unlocked.Contains(s.Id)).Skip(6*_skillPage).Take(6))
-        {
-            string state = h.Unlocked.Contains(skill.Id) ? skill.Activation.ToString() : $"Lv {Hero.UnlockAt(skill.Id)}";
-            Button(374,153+row++*63,294,$"{skill.Name}    •    {state}",
-                () => { _preview = skill; _supportIndex=0; Render(); },selected:skill == _preview,glyph:Art.Glyph(skill.Id)).TooltipText =
-                $"{skill.Name}   •   {skill.Activation}   •   {preview.PaymentFor(skill).Summary(skill)}\n{skill.Description}\n{Details(skill)}\n{skill.Tags}";
-        }
-        Button(374,565,294,"Clear slot",()=>Change(h.Assign(_selected,null)),_selected >= 0 && h.Skills[_selected]!=null);
+        Library(h,preview);
+        Button(374,565,294,"Clear Slot",()=>Change(h.Assign(_selected,null)),_selected >= 0 && h.Skills[_selected]!=null);
         var pick = _preview;
         bool known = h.Unlocked.Contains(pick.Id);
         bool fits = _selected >= 0 && (_selected < h.Manual) == (pick.Activation == Activation.Manual);
-        Text(731,113,pick.Name+"   •   "+pick.School+"   •   Rank 1",19,Ui.Brass);
-        Text(731,150,pick.Description,15);
+        _panel.AddChild(new TextureRect { Texture=Art.Icon(Art.Glyph(pick.Id)),Position=new(730,110),Size=new(27,27) });
+        Text(766,113,pick.Name+"   •   "+pick.School+"   •   Rank 1",19,Ui.Brass);
+        Wrap(731,142,488,pick.Description,Ui.Paper,14);
         var plan = new ResourcePlan(Account.Pack);
         var payment = plan.Resolve(pick);
         int max = h.Resource.Name==payment.Fuel ? h.Resource.Capacity+Account.Pack.Bonuses()[GearStat.Mana] :
@@ -292,7 +376,7 @@ public partial class GameShell
             max<payment.Amount+payment.Reserve ? "Capacity too low" : "Available";
         Text(731,177,payment.Summary(pick),14);
         Text(731,201,$"{stateText}   •   {pick.Activation}   •   {pick.Tags}",13,Ui.Brass);
-        Text(731,226,Details(pick),14,Ui.Jade);
+        Wrap(731,224,490,Details(pick),Ui.Jade,13);
         Text(731,275,"Mastery   •   "+string.Join(" / ",Branches(pick.Id)),14);
         Text(731,298,h.Favored==pick.Id ? "Favorite   •   −10% cooldown" : "No favorite bonus",14,Ui.Muted);
         var links=new ScrollContainer { Position=new(731,326), Size=new(496,104),
@@ -300,34 +384,27 @@ public partial class GameShell
         var connections=new VBoxContainer { CustomMinimumSize=new(468,0) };
         links.AddChild(connections);
         _panel.AddChild(links);
-        foreach (var link in Synergy.All.Append(Synergy.Signature(h.Class)).Where(s=>s.Skills.Contains(pick)))
+        foreach (var link in Synergy.All.Concat(Synergy.Resonances(h.Class)).Append(Synergy.Signature(h.Class)).Where(s=>s.Skills.Contains(pick)))
         {
             var label=new Label { Text=link.Name+"   •   "+string.Join(" + ",link.Skills.Select(s=>s.Name))+
-                (link.Rank>1 ? $" (rank {link.Rank})" : "")+(link.Support==null ? "" : " + Quick hands ×2")+
+                (link.Rank>1 ? $" (rank {link.Rank})" : "")+(link.Support==null ? "" : " + Quick Hands ×2")+
                 "\n"+link.Description, Modulate=new Color(Ui.Jade), AutowrapMode=TextServer.AutowrapMode.WordSmart };
             label.AddThemeFontSizeOverride("font_size",14);
             connections.AddChild(label);
         }
-        var options=SupportRule.All.Where(r=>r.Fits(pick)).ToArray();
-        if (options.Length>0)
-        {
-            _supportIndex%=options.Length;
-            var option=options[_supportIndex];
-            var attached=h.Attached(pick.Id);
-            Text(731,439,$"Support   {attached}    •    One per skill",15,Ui.Brass);
-            Button(731,464,240,$"{option.Id}    ›",()=>{ _supportIndex++; Render(); })
-                .TooltipText=$"{option.Id}\n{option.Description}\nCompatible with {pick.Name}";
-            Button(980,464,247,attached==option.Id ? "Remove support" : attached==Support.None ? "Attach" : "Replace "+attached,
-                ()=>Change(h.Attach(pick.Id,attached==option.Id ? Support.None : option.Id)),known);
-            Text(731,514,option.Description,14,Ui.Jade);
-        }
+        var attached=h.Attached(pick.Id);
+        Text(731,439,$"Support   {attached}   •   {pick.Effect.Type}   •   {pick.Cooldown:0.##}s base   •   {pick.Requirement}",14,Ui.Brass);
+        Button(731,464,240,"Browse Supports",()=>{ ResetLibrary(true); _filter="Compatible"; Render(); });
+        Button(980,464,247,"Skill Talents",()=>OpenTree(pick.Id),known);
+        Wrap(731,514,480,SupportRule.All.FirstOrDefault(r=>r.Id==attached)?.Description ??
+            "Select a support to attach it. Select it again to remove it.",Ui.Jade,14);
         Button(731,565,252,!known ? $"Unlock at Lv {Hero.UnlockAt(pick.Id)}" : _selected < 0 ? "Choose a slot" :
             !fits ? "Incompatible slot" : "Equip skill",()=>Change(h.Assign(_selected,pick.Id)),known && fits);
-        Button(994,565,233,"Toggle favorite",()=>Change(h.Favor(_selected)),_selected>=0 && h.Skills[_selected]==pick.Id);
-        Button(44,565,268,"Restore class starters",()=>
+        Button(994,565,233,"Toggle Favorite",()=>Change(h.Favor(_selected)),_selected>=0 && h.Skills[_selected]==pick.Id);
+        Button(44,565,268,"Restore Class Starters",()=>
         {
             h.EquipClassPair();
-            _skillPage=0;
+            ResetLibrary();
             _preview=SkillCatalog.All.Single(s=>s.Id==h.Class.ManualSkill);
             Change(true);
         }).TooltipText = "Reset the first manual and automatic slots. Other learned skills stay unlocked.";
@@ -387,9 +464,9 @@ public partial class GameShell
         {
             if (storing) Apply();
             else Confirm($"{action} {quantity}?",
-                $"You will receive {reward}.\n\nAll eligible items in your pack will be permanently removed,\nincluding rare and upgraded gear. Equipped items and\nprotected starters stay with you.",Apply);
+                $"You will receive {reward}.\n\nAll eligible items in your pack will be permanently removed,\nincluding rare and upgraded gear. Equipped items and\nlocked items stay with you.",Apply);
         },quote.Count>0);
-        Text(42,557,"Applies to pack items only. Equipped gear and starters stay put.",15,Ui.Muted);
+        Text(42,557,"Applies to pack items only. Equipped gear stays put.",15,Ui.Muted);
     }
 
     private void Filters()
@@ -446,13 +523,13 @@ public partial class GameShell
             _choice=_target=0;
             Render();
         }
-        Text(660,160,$"Cost   {r.Cost}     •     Owned dust   {pack.Dust}",16);
+        if (item is { Rolls.Count:>0 }) _target%=item.Rolls.Count;
+        Text(660,160,$"Cost   {r.Cost}{pack.Reagent(item,r.Action,_target)}   •   Dust {pack.Dust}",14);
         if (item!=null && r.Action!=Method.Create)
         {
             Button(660,196,554,item.Name+"    •    Hover for details",()=>{},item:item);
             if (item.Rolls.Count>0 && r.Action is Method.Remove or Method.Replace or Method.Roll or Method.Preserve or Method.Raise)
             {
-                _target%=item.Rolls.Count;
                 var roll=item.Rolls[_target];
                 Button(660,248,554,$"Target   T{roll.Tier} {roll.Definition.Name}   {roll.Value} [{roll.Minimum}–{roll.Maximum}]",
                     ()=>{ _target++; Render(); });
@@ -469,7 +546,7 @@ public partial class GameShell
         int target=_target, choice=_choice;
         var issue=pack.CraftIssue(index,item,r,target,choice);
         Text(660,360,issue ?? "Ready   •   Review before applying",16,issue==null ? Ui.Jade : "ff9381");
-        Button(660,396,554,"Review craft",()=>
+        Button(660,396,554,"Review Craft",()=>
         {
             var details=r.Action==Method.Create ? "One random Uncommon item" : item!.Name;
             string Target() => item!.Rolls[target].Definition.Name;
@@ -489,7 +566,7 @@ public partial class GameShell
                 Method.Cleanse => $"Remove {item!.Enchant}",
                 _ => "The base and affix are random."
             };
-            Confirm(r.Name,$"{details}\n{r.Cost}\n\n{effect}",()=>
+            Confirm(r.Name,$"{details}\n{r.Cost}{pack.Reagent(item,r.Action,target)}\n\n{effect}",()=>
             {
                 if (!pack.Craft(index,item,r,target,choice)) { Change(false); return; }
                 _message="Crafted   •   "+r.Name;
@@ -507,16 +584,16 @@ public partial class GameShell
         Text(42, 100, $"Character pack    •    {Space(pack)}", 22,Ui.Brass);
         Grid(pack, false, 42, 0);
         BulkAction(pack);
-        Button(42, 420, 178, "Sort pack", () => { pack.Sort(); Change(true); });
+        Button(42, 420, 178, "Sort Pack", () => { pack.Sort(); Change(true); });
         Button(230, 420, 326, $"Claim pending reward ({Account.Overflow.Count})",
             () => Change(Account.Claim()), Account.Overflow.Count > 0);
         if (_page == Service.Stash)
         {
             Text(656, 100, $"Shared stash    {Space(Account.Stash)}    •    Page {_stashPage + 1}", 22);
             Grid(Account.Stash, true, 656, _stashPage);
-            Button(656, 420, 200, "Sort stash", () => { Account.Stash.Sort(); Change(true); });
+            Button(656, 420, 200, "Sort Stash", () => { Account.Stash.Sort(); Change(true); });
             if (Account.Stash.Capacity > 20)
-                Button(860, 420, 200, "Next page", () =>
+                Button(860, 420, 200, "Next Page", () =>
                 {
                     _stashPage = (_stashPage + 1) % ((Account.Stash.Capacity + 19) / 20);
                     Render();
@@ -547,12 +624,16 @@ public partial class GameShell
                     Undo,pack.Free>=0 && pack.Gold>=Commerce.Offer(last),item:last).QuickAction = () => { };
             }
             void Switch(bool sell) { _selling = sell; _selected = -1; Render(); }
-            Button(656,102,263,"Buy",()=>Switch(false),selected:!_selling);
-            Button(935,102,263,"Sell",()=>Switch(true),selected:_selling);
+            Button(656,102,144,"Buy",()=>Switch(false),selected:!_selling);
+            Button(810,102,144,"Sell",()=>Switch(true),selected:_selling);
             if (!_selling)
             {
                 int row = 0;
-                foreach (var id in Commerce.Stock)
+                Button(964,102,266,$"Refresh   •   {Commerce.RefreshPrice} gold",()=>{
+                    _stock=null;
+                    Change(pack.RefreshVendor(),"Merchant stock refreshed");
+                },pack.Gold>=Commerce.RefreshPrice);
+                foreach (var id in pack.Vendor)
                 {
                     var def = ItemCatalog.Items.Single(d=>d.Id==id);
                     var stock = ItemGenerator.Fixed(def);
@@ -575,7 +656,7 @@ public partial class GameShell
                 Button(656,510,520,sale,()=>Confirm(sale,InventoryView.Describe(chosen),
                     ()=>SellOne(pack,_selected,chosen)),!chosen.Locked && !chosen.Favorite);
             }
-            else Text(656,177,"Choose a non-starter item in your pack.");
+            else Text(656,177,"Choose a piece of gear in your pack.");
             return;
         }
         Text(42,594,"Double-click an item to review recycling.",15);
@@ -586,12 +667,13 @@ public partial class GameShell
 
         string preview = chosen.Upgrade >= recipe.Limit ? "Maximum rank" :
             $"{chosen.Base}   →   {chosen.Base with { Value = chosen.Base.Value + recipe.Increase }}";
-        Text(658,470,$"Rank {chosen.Upgrade}/{recipe.Limit}   •   {preview}",16,Ui.Jade);
-        Button(658,520,520,"Temper selected item",()=>Confirm("Confirm tempering",description+"\n"+preview+
-            $"\nCost    {recipe.Gold} gold   {recipe.Iron} iron",()=>Change(pack.UpgradeItem(_selected,chosen))),
-            !chosen.Locked && chosen.Upgrade < recipe.Limit && pack.Gold >= recipe.Gold && pack.Iron >= recipe.Iron);
-        string salvage = $"Salvage permanently    /    +{ItemCatalog.Qualities[(int)chosen.Quality].Salvage} iron"+(chosen.Quality>=Quality.Rare ? "   +1 dust" : "");
-        Button(658,573,520,salvage,()=>Confirm(salvage,description,()=>Change(pack.Salvage(_selected,chosen),"Salvaged")),!chosen.Locked && !chosen.Favorite);
+        Text(658,470,$"Rank {chosen.Upgrade}/{recipe.Limit}   •   {preview}{pack.Reagent(chosen)}",14,Ui.Jade);
+        Button(658,520,520,"Temper Selected Item",()=>Confirm("Confirm tempering",description+"\n"+preview+
+            $"\nCost    {recipe.Gold} gold   {recipe.Iron} iron{pack.Reagent(chosen)}",()=>Change(pack.UpgradeItem(_selected,chosen))),
+            !chosen.Locked && chosen.Upgrade < recipe.Limit && pack.Gold >= recipe.Gold && pack.Iron >= recipe.Iron && pack.Funded(chosen));
+        string salvage = $"Salvage    /    +{ItemCatalog.Qualities[(int)chosen.Quality].Salvage} iron"+(chosen.Quality>=Quality.Rare ? "   +1 dust" : "");
+        if (Loadout.YieldTier(chosen)>0) salvage+=" +1 "+Loadout.Materials[Loadout.YieldTier(chosen)];
+        Button(658,573,568,salvage,()=>Confirm(salvage,description,()=>Change(pack.Salvage(_selected,chosen),"Salvaged")),!chosen.Locked && !chosen.Favorite);
     }
 
     private void Grid(Loadout bag, bool stash, int x, int page)
@@ -657,19 +739,19 @@ public partial class GameShell
         Button(42, 298, 300, "+500 permanent XP", () => { Account.Grant(500); Change(true); });
         Button(360, 298, 300, "+5 attribute points", () => { h.AttributePoints += 5; Change(true); });
         Button(678, 298, 300, "+5 passive points", () => { h.PassivePoints += 5; Change(true); });
-        Button(42, 355, 300, "Unlock skills", () => { h.Unlocked.UnionWith(SkillCatalog.All.Select(s => s.Id)); Change(true); });
+        Button(42, 355, 300, "Unlock Skills", () => { h.Unlocked.UnionWith(SkillCatalog.All.Select(s => s.Id)); Change(true); });
         Button(360, 355, 300, "+500 gold and 50 iron", () => { Account.Pack.Collect(500,50); Change(true); });
-        Button(678, 355, 300, "Generate equipment", () => Change(Account.Pack.Add(_generator.Generate(h.Level)!)));
+        Button(678, 355, 300, "Generate Equipment", () => Change(Account.Pack.Add(_generator.Generate(h.Level)!)));
         Button(42, 413, 300, "Save", () => { _message = Save() ? "Saved" : _message; Render(); });
-        Button(42,470,300,"Unlock both path tiers",() => { while(h.Level < h.Class.SecondaryLevel) Account.Grant(Hero.Rules.Required(h.Level)-h.Experience); Change(true); });
+        Button(42,470,300,"Unlock Both Path Tiers",() => { while(h.Level < h.Class.SecondaryLevel) Account.Grant(Hero.Rules.Required(h.Level)-h.Experience); Change(true); });
         Button(360,470,300,"+3 path points",() => { h.ExtraPoints += 3; Change(true); },h.ExtraPoints <= 9997);
-        Button(678,470,300,"Reset paths",() => { ResetPaths(h); });
-        Button(42,527,300,"Development roster",() => { if (Save()) { LeaveHub(); Roster(); } });
+        Button(678,470,300,"Reset Paths",() => { ResetPaths(h); });
+        Button(42,527,300,"Development Roster",() => { if (Save()) { LeaveHub(); Roster(); } });
         Button(360,527,300,"+3 mastery per skill",()=> {
             foreach (var s in SkillCatalog.All) h.ExtraMastery[s.Id] = Math.Min(10000,h.ExtraMastery.GetValueOrDefault(s.Id)+3);
             Change(true);
         });
-        Button(678,527,300,"Inspect talents",()=>OpenTree(h.Class.Id,true));
+        Button(678,527,300,"Inspect Talents",()=>OpenTree(h.Class.Id,true));
         Text(42,590,$"{h.Class.Name}    {h.Resource.Name}    {h.Resource.Sources}    •    {h.Path?.Effect}\n{string.Join("    ",h.Bonuses())}",14);
         Button(360, 413, 300, "Reload", Load, !_unsaved);
     }

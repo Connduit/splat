@@ -43,19 +43,58 @@ public partial class ProfileTest : Node
         foreach (var key in new[]{"Filters","FilterIndex","Supports"}) character.Remove(key);
         var oldPack=json["Pack"]!;
         oldPack.AsObject().Remove("Dust");
+        oldPack.AsObject().Remove("Stock");
         var oldWeapon=oldPack["Worn"]!["Main"]!.AsObject();
+        oldWeapon["Starter"]=true;
+        oldWeapon["Base"]=0;
         foreach (var key in new[]{"Mark","Sockets","Runes","Enchant","Favorite","Locked","PendingRecycle"}) oldWeapon.Remove(key);
         var bytes=json.ToJsonString();
         File.WriteAllText(oldStore.Path,bytes);
         var migrated=oldStore.Read()!;
         Check(migrated.Pack.Worn(GearSlot.Main)!.Id==legacy.Pack.Worn(GearSlot.Main)!.Id &&
-            !migrated.Hero.Filter.Recycle && oldStore.Save(migrated) &&
+            !migrated.Pack.Worn(GearSlot.Main)!.Starter && !migrated.Hero.Filter.Recycle && oldStore.Save(migrated) &&
             File.ReadAllText(oldStore.Path+$".v7-{legacy.Id}.bak")==bytes,"v7 identity and backup");
+        foreach (bool sell in new[]{true,false})
+        {
+            var owner=new Profile("Arms",calling:Calling.All[0]);
+            var bag=owner.Pack;
+            if (bag.Worn(GearSlot.Off)!=null) bag.Unequip(GearSlot.Off);
+            int weaponSlot=bag.Free;
+            Check(bag.Unequip(GearSlot.Main),"remove starter");
+            var weapon=bag.At(weaponSlot)!;
+            Check(bag.UpgradeItem(weaponSlot,weapon),"temper starter");
+            Check(bag.Craft(weaponSlot,weapon,Smithing.Recipes.Single(r=>r.Action==Method.Drill),0,0),"socket starter");
+            weapon=bag.At(weaponSlot)!;
+            Check(sell ? bag.Sell(weaponSlot,weapon) : bag.Salvage(weaponSlot,weapon),"dispose starter");
+            Check(Profile.Restore(owner.Capture()).Pack.Main.Id==Weapon.Unarmed.Id,"unarmed reload");
+        }
+        var shopper=new Profile("Buyer",calling:Calling.All[0]);
+        var wallet=shopper.Pack;
+        var initial=wallet.Vendor.ToArray();
+        int startGold=wallet.Gold;
+        Check(wallet.RefreshVendor() && wallet.Gold==startGold-Commerce.RefreshPrice &&
+            wallet.Vendor.Except(initial).Any(),"paid refresh");
+        var savedShop=Profile.Restore(shopper.Capture()).Pack;
+        Check(savedShop.Vendor.SequenceEqual(wallet.Vendor) && !savedShop.Buy(initial.Except(wallet.Vendor).First()) &&
+            savedShop.Buy(savedShop.Vendor[0]),"stock saved and stale offer rejected");
+        Check(!new Loadout(2,false).RefreshVendor(),"no free reroll");
         var account=new Profile("Smith",calling:Calling.All[0]);
         var pack=account.Pack;
         var gen=new ItemGenerator(34);
         pack.Collect(2000,500);
-        for (int n=0;n<5;n++)
+        var high=new Loadout(4,false);
+        high.Collect(5000,5000);
+        var mythic=gen.Generate(15,quality:Quality.Mythic)!;
+        Check(high.Add(mythic) && !high.UpgradeItem(0,mythic) && high.Iron==5000,"iron alone cannot temper mythic");
+        int needed=high.Cost(mythic).Count;
+        for (int i=0;i<needed;i++)
+        {
+            var source=gen.Generate(15,quality:Quality.Mythic)!;
+            Check(high.Add(source) && high.Salvage(1,source),"shard salvage");
+        }
+        Check(high.UpgradeItem(0,mythic) && !high.Funded(mythic),"pay exact shards");
+        gen=new ItemGenerator(34);
+        for (int n=0;n<40;n++)
         {
             var dust=gen.Generate(1,quality:Quality.Rare)!;
             Check(pack.Add(dust) && pack.Salvage(0,dust),"rare salvage");
@@ -102,7 +141,7 @@ public partial class ProfileTest : Node
         account=store.Read()!;
         pack=account.Pack;
         Check(pack.At(0) is { Locked:true, Enchant:GearStat.KillHealFlat } saved &&
-            saved.Runes.SequenceEqual(before.Runes) && saved.Id==before.Id && pack.Dust==0 &&
+            saved.Runes.SequenceEqual(before.Runes) && saved.Id==before.Id && pack.Dust==35 &&
             account.Hero.Attached("cleave")==Support.FocusedImpact && account.Hero.Filter.Recycle,"craft save");
         var id=Guid.NewGuid();
         var run=account.Begin(id);
@@ -526,7 +565,7 @@ public partial class ProfileTest : Node
         Check(hero.Train("edge") && hero.Train("tempo") && !hero.Train("tempo"), "passives");
         var pack = account.Pack;
         var totals = pack.Bonuses();
-        Check(totals[GearStat.PhysicalDamage] == 14 && totals[GearStat.Health] == 10 &&
+        Check(totals[GearStat.PhysicalDamage] == 19 && totals[GearStat.Health] == 10 &&
             totals[GearStat.AttackSpeed] == 10 && totals[GearStat.Mana] == 6 &&
             totals[GearStat.ManaRegen] == 2 && totals[GearStat.ElementalDamage] == 2, "derived modifiers");
         Check(hero.Assign(1,"whirlwind") && hero.Assign(5,"orbit") && !hero.Assign(3,"nova") &&

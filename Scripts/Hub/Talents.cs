@@ -41,17 +41,23 @@ public partial class GameShell
         Render();
     }
 
+    private static int SkillPoints(Hero h) => TalentGraph.Nodes.Values
+        .Where(n=>n.Kind==TreeKind.Skill && h.Unlocked.Contains(n.Tree))
+        .DistinctBy(n=>n.Tree).Sum(n=>h.Available(n));
+
     private void AtlasTabs(Hero h)
     {
         var node = _page==Service.Talents ? _node : null;
         bool preview = node?.Kind==TreeKind.Path;
         _back = preview ? ShowPaths : _mode==null ? Resume : ContinuePlay;
-        Button(26,18,162,"Shared",()=>OpenTree("shared"),selected:node?.Kind==TreeKind.Shared);
+        string Badge(int count) => count>0 ? $"  • {count}" : "";
+        int skillPoints = SkillPoints(h);
+        Button(26,18,162,"Shared"+Badge(h.PassivePoints),()=>OpenTree("shared"),selected:node?.Kind==TreeKind.Shared);
         Button(196,18,162,h.Class.Name,()=>OpenTree(h.Class.Id),selected:node?.Kind==TreeKind.Class);
-        Button(366,18,190,"Specializations",ShowPaths,selected:_page==Service.Paths || preview);
-        Button(564,18,164,"Skill mastery",()=>OpenTree(h.Class.ManualSkill),selected:node?.Kind==TreeKind.Skill);
-        Button(736,18,142,"Training",OpenTraining,selected:_page==Service.Training);
-        Button(886,18,100,"Mastery",()=>{ _page=Service.Honours; Render(); },selected:_page==Service.Honours);
+        Button(366,18,190,"Specializations"+Badge(h.Level>=h.Class.PrimaryLevel ? h.Points : 0),ShowPaths,selected:_page==Service.Paths || preview);
+        Button(564,18,164,"Skill Mastery"+Badge(skillPoints),()=>OpenTree(h.Class.ManualSkill),selected:node?.Kind==TreeKind.Skill);
+        Button(736,18,142,"Training"+Badge(h.AttributePoints),OpenTraining,selected:_page==Service.Training);
+        Button(886,18,100,"Mastery"+Badge(h.Mastery.Free),()=>{ _page=Service.Honours; Render(); },selected:_page==Service.Honours).AddThemeFontSizeOverride("font_size",h.Mastery.Free>0 ? 12 : 16);
         Button(993,18,101,"Builds",()=>{ _page=Service.Builds; Render(); },_mode==null,selected:_page==Service.Builds);
         Button(1104,18,148,preview ? "Esc   Back" : "Esc   Close",_back);
     }
@@ -92,7 +98,7 @@ public partial class GameShell
         _panel.AddChild(_canvas);
         if (previous==null) _canvas.Fit();
         else { _canvas.Offset=previous.Offset; _canvas.Zoom=previous.Zoom; }
-        Button(26,611,140,"Reset view",_canvas.Fit);
+        Button(26,611,140,"Reset View",_canvas.Fit);
         Text(184,619,"Drag to pan    •    Wheel to zoom    •    Click to preview",15,Ui.Muted);
         Text(26,670,Short(_message),15,Ui.Brass);
         Ui.Surface(_panel,880,127,372,550);
@@ -129,8 +135,8 @@ public partial class GameShell
         Button(897,537,338,$"Refund rank   /   {h.Price*n.Cost} gold",()=>Refund([n],true),refund);
         var owned=nodes.Where(t=>h.Rank(t.Id)>0).ToArray();
         var branch=owned.Where(t=>t.Branch==n.Branch).ToArray();
-        Button(897,596,164,"Reset branch",()=>Refund(branch),_mode==null && branch.Length>0);
-        Button(1070,596,165,"Reset tree",()=>Refund(owned),_mode==null && owned.Length>0);
+        Button(897,596,164,"Reset Branch",()=>Refund(branch),_mode==null && branch.Length>0);
+        Button(1070,596,165,"Reset Tree",()=>Refund(owned),_mode==null && owned.Length>0);
         Text(898,645,$"{Account.Pack.Gold} gold    •    {h.Price} per refunded point",14,Ui.Muted);
     }
 }

@@ -30,7 +30,7 @@ public partial class ThreatView : Node2D
     public override void _Draw()
     {
         var danger = new Color("ff5348");
-        DrawArc(Actor.Position, 17, 0, Mathf.Tau, 32, _pain > 0 ? danger : Colors.Aquamarine, _pain > 0 ? 4 : 2);
+        if (_pain>0) DrawArc(Actor.Position,17,0,Mathf.Tau,32,danger,4);
         foreach (var warning in Combat.Warnings)
         {
             var p = warning.Target;

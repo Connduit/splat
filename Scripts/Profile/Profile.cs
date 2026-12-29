@@ -42,17 +42,17 @@ public sealed record ItemData(Guid Id, string Definition, int Level, Quality Qua
             runes.Distinct().Count()!=runes.Length || runes.Any(s=>!Smithing.Runes.Any(r=>r.Stat==s)) ||
             Enchant!=null && !Smithing.Enchants.Any(e=>e.Stat==Enchant) || Starter && (Sockets>0 || Enchant!=null))
             throw new InvalidDataException("Invalid sockets or enchantment");
-        return new Item(d, Level, Quality, Starter ? default : d.Base with { Value = Base },
-            Rolls.Select(Roll).ToArray(), Starter) { Id = Id, Upgrade = Upgrade, Mark=mark, Sockets=Sockets, Runes=runes.ToArray(), Enchant=Enchant, Locked=Locked, Favorite=Favorite, PendingRecycle=PendingRecycle };
+        return new Item(d, Level, Quality, Starter ? d.Base : d.Base with { Value = Base },
+            Rolls.Select(Roll).ToArray()) { Id = Id, Upgrade = Upgrade, Mark=mark, Sockets=Sockets, Runes=runes.ToArray(), Enchant=Enchant, Locked=Locked, Favorite=Favorite, PendingRecycle=PendingRecycle };
     }
 }
 
-public sealed record PackData(ItemData?[] Bag, Dictionary<GearSlot, ItemData> Worn, int Dust=0);
+public sealed record PackData(ItemData?[] Bag, Dictionary<GearSlot, ItemData> Worn, int Dust=0, int[]? Stock=null, string[]? Vendor=null);
 
 public sealed partial class Loadout
 {
     internal PackData Capture() => new(_bag.Select(i => i == null ? null : ItemData.Capture(i)).ToArray(),
-        _worn.ToDictionary(x => x.Key, x => ItemData.Capture(x.Value)),Dust);
+        _worn.ToDictionary(x => x.Key, x => ItemData.Capture(x.Value)),Dust,_stock.ToArray(),_vendor.ToArray());
 
     internal static Loadout Restore(PackData data, Hero? hero, HashSet<Guid> ids)
     {
@@ -60,6 +60,19 @@ public sealed partial class Loadout
             throw new InvalidDataException("Invalid pack");
         if (data.Dust<0) throw new InvalidDataException("Invalid dust");
         var gear = new Loadout(data.Bag.Length, false) { Dust=data.Dust, Character = hero, Level = hero?.Level ?? 1 };
+        if (data.Vendor is {} vendor)
+        {
+            if (vendor.Length!=Commerce.Stock.Length || vendor.Distinct().Count()!=vendor.Length ||
+                vendor.Any(id=>!ItemCatalog.Items.Any(d=>d.Id==id && (d.Drops || Commerce.Stock.Contains(id)))))
+                throw new InvalidDataException("Invalid merchant stock");
+            gear._vendor=vendor.ToArray();
+        }
+        if (data.Stock is {} stock)
+        {
+            if (stock.Length!=Materials.Length || stock.Any(v=>v<0 || v>100000000))
+                throw new InvalidDataException("Invalid crafting stock");
+            gear._stock=stock.ToArray();
+        }
         foreach (var (slot, saved) in data.Worn.OrderBy(e => e.Key))
         {
             if (!gear.Add(saved.Restore(ids)) || !gear.Equip(0, slot)) throw new InvalidDataException("Invalid gear");
@@ -71,14 +84,6 @@ public sealed partial class Loadout
             if (hero == null && item.Starter) throw new InvalidDataException("Starter in stash");
             item.Owner = gear;
             gear._bag[i] = item;
-        }
-        if (hero != null)
-        {
-            var starters = gear.Carried().Where(i => i.Starter).Select(i => i.Definition.Id).Order().ToArray();
-            // Older saves carry the original three protected weapons.
-            if (starters is not ["bow","staff","sword"] &&
-                (starters.Length != 1 || starters[0] != hero.Class.WeaponId))
-                throw new InvalidDataException("Invalid starter weapons");
         }
         return gear;
     }
@@ -92,7 +97,7 @@ public sealed record StoredPack(PackData Pack, int Gold, int Iron);
 
 public sealed class Profile
 {
-    public const int Version = 10;
+    public const int Version = 11;
     public WorldRecord World { get; private set; } = new();
     public Guid Id { get; private init; } = Guid.NewGuid();
     private Loadout? _selected;
@@ -125,6 +130,7 @@ public sealed class Profile
         var hero = new Hero { Name = name, ClassId = calling?.Id ?? "mage", Legacy = calling == null,
             Archetype = calling?.Name ?? "Wayfarer" };
         var pack = new Loadout(starters: calling == null) { Character = hero };
+        if (calling == null) pack = Loadout.Restore(pack.Capture(), hero, new());
         pack.Collect(80, 6);
         if (calling == null) return pack;
         hero.Unlocked.Clear();
@@ -132,7 +138,7 @@ public sealed class Profile
         void Equip(string id, GearSlot slot)
         {
             int free = pack.Free;
-            if (!pack.Add(ItemGenerator.Fixed(ItemCatalog.Items.Single(d => d.Id == id), slot == GearSlot.Main)) || !pack.Equip(free, slot))
+            if (!pack.Add(ItemGenerator.Fixed(ItemCatalog.Items.Single(d => d.Id == id))) || !pack.Equip(free, slot))
                 throw new InvalidDataException("Invalid starting equipment");
         }
         Equip(calling.WeaponId, GearSlot.Main);

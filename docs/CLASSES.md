@@ -54,7 +54,7 @@ Temporary barriers absorb damage before Energy Shield and health.
 Fireball costs 16 Mana and Whirlwind costs 25 Rage. Starter conversions preserve
 Rogue Quick Sweep (20 Energy for Whirlwind), Ranger Fire arrows (20 Energy for
 Fireball) and Paladin Holy sweep (30 Mana for Whirlwind). Fireball on a Warrior
-needs investment. Frost Nova and Blade Orbit are free. Chain Lightning and
+needs investment. Frost Nova and Blade Orbit cost 14 and 12 of the casting hero’s primary resource respectively, leaving 12 in reserve. Chain Lightning and
 Healing Aura cost 12 and 10 Mana respectively, each leaving 16 in reserve.
 K assigns unlocked skills and allows one favorite with 10% cooldown reduction.
 
@@ -66,7 +66,7 @@ starting class. Compare matched seeds for boss downtime and resource starvation.
 In Haven press N for permanent progression. See [talent rules and branch index](TALENT_SYSTEM.md). Class training
 costs one point, adds the class bonus below and grants 20% additive damage to
 the starting manual skill while both starting skills are equipped. Tab shows
-progress in combat. Temporary skills can satisfy the pair for that run only.
+progress in combat. Only equipped skills can satisfy the pair.
 
 | Warrior | Mage | Rogue | Ranger | Necromancer | Paladin |
 |---|---|---|---|---|---|

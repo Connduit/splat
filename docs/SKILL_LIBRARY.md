@@ -10,67 +10,67 @@ The table lists baseline values before talents, gear, favorites and run modifier
 
 | Skill | Cast | Native cost | CD | Target | Damage | Tags | Level | Effect |
 |---|---|---|---|---|---|---|---|---|
-| Cleave | Manual | 10 Rage | 0.7 | Direction 112 | Physical | Damage, Area, Melee | 6 | Sweep a frontal arc. |
-| Blade Orbit | Automatic | Free | 6 | Nearest 190 | Physical | Area, Duration, Damage, Orbit | 3 | Orbiting blades share a contact timer. |
-| Whirlwind | Manual | 25 Rage | 4 | Self 115 | Physical | Area, Duration, Damage, Melee | 2 | Sweep repeatedly while moving. |
-| Earthshatter | Manual | 21 Rage | 4 | Self 156 | Physical | Damage, Area, Status | 14 | Stagger nearby foes with a heavy slam. |
-| Battle Cry | Automatic | Free | 10 | Nearest 300 | Utility | Defense, Duration | 15 | Empower direct hits near enemies. |
-| Iron Retaliation | Automatic | Free | 2 | Nearest 145 | Physical | Damage, Area | 16 | Shockwave after a block, ward hit or evade. |
+| Cleave | Manual | 10 Rage | 0.28 | Direction 112 | Physical | Damage, Area, Melee | 6 | Sweep a frontal arc. |
+| Blade Orbit | Automatic | 12 primary | 4 | Nearest 190 | Physical | Area, Duration, Damage, Orbit | 3 | Orbiting blades share a contact timer. |
+| Whirlwind | Manual | 25 Rage | 1.65 | Self 115 | Physical | Area, Duration, Damage, Melee | 2 | Sweep repeatedly while moving. |
+| Earthshatter | Manual | 21 Rage | 2.4 | Self 156 | Physical | Damage, Area, Status | 14 | Stagger nearby foes with a heavy slam. |
+| Battle Cry | Automatic | 14 primary | 6 | Nearest 300 | Utility | Defense, Duration | 15 | Empower direct hits near enemies. |
+| Iron Retaliation | Automatic | 8 primary | 1.2 | Nearest 145 | Physical | Damage, Area | 16 | Shockwave after a block, ward hit or evade. |
 
 ## Mage
 
 | Skill | Cast | Native cost | CD | Target | Damage | Tags | Level | Effect |
 |---|---|---|---|---|---|---|---|---|
-| Fireball | Manual | 16 Mana | .85 | Direction 660 | Fire | Projectile, Area, Damage, Duration, Status | 2 | Launch an explosive burning orb. |
-| Frost Nova | Automatic | Free | 4 | Nearest 155 | Cold | Area, Damage, Duration, Status | 4 | Chill nearby enemies. |
-| Arcane Lance | Manual | 17 Mana | 1.2 | Direction 760 | Arcane | Damage, Projectile | 17 | Skewer eight targets in a line. |
+| Fireball | Manual | 16 Mana | 0.32 | Direction 660 | Fire | Projectile, Area, Damage, Duration, Status | 2 | Launch an explosive burning orb. |
+| Frost Nova | Automatic | 14 primary | 2 | Nearest 155 | Cold | Area, Damage, Duration, Status | 4 | Chill nearby enemies. |
+| Arcane Lance | Manual | 17 Mana | 0.55 | Direction 760 | Arcane | Damage, Projectile | 17 | Skewer eight targets in a line. |
 | Meteor | Manual | 36 Mana | 6 | Nearest 500 | Fire | Damage, Area, Duration, Status | 18 | Call a delayed burning impact on the nearest foe. |
-| Chain Lightning | Automatic | 12 Mana | 2 | Nearest 380 | Lightning | Chain, Damage | 2 | Jump between distinct visible targets. |
-| Arcane Familiar | Automatic | 20 Mana | 5 | Nearest 420 | Arcane | Damage, Summon | 19 | Bind one ranged orb while equipped. |
+| Chain Lightning | Automatic | 12 Mana | 1.1 | Nearest 380 | Lightning | Chain, Damage | 2 | Jump between distinct visible targets. |
+| Arcane Familiar | Automatic | 20 Mana | 2.5 | Nearest 420 | Arcane | Damage, Summon | 19 | Bind one ranged orb while equipped. |
 
 ## Rogue
 
 | Skill | Cast | Native cost | CD | Target | Damage | Tags | Level | Effect |
 |---|---|---|---|---|---|---|---|---|
-| Flurry | Manual | 14 Energy | 1 | Direction 97 | Physical | Damage, Area, Melee, Duration | 7 | Strike three times along your aim. |
-| Venom Blades | Automatic | Free | 3 | Nearest 410 | Poison | Damage, Projectile, Status | 8 | Throw three poisoned knives. |
-| Shadowstep | Manual | 18 Energy | 4 | Direction 185 | Shadow | Damage, Area, Melee | 20 | Evade briefly and strike after a clear blink. |
-| Execution | Manual | 1+ Combo Points | 2 | Direction 105 | Physical | Damage, Area, Melee | 21 | Spend all Combo Points for a stronger melee arc. |
-| Phantom Echo | Automatic | Free | 6 | Nearest 390 | Shadow | Damage, Summon, Duration | 22 | Summon a shade after evading or Shadowstep. |
-| Smoke Veil | Automatic | Free | 8 | Nearest 240 | Shadow | Damage, Area, Duration, Status | 23 | Shroud a nearby group in slowing smoke. |
+| Flurry | Manual | 14 Energy | 0.42 | Direction 97 | Physical | Damage, Area, Melee, Duration | 7 | Strike three times along your aim. |
+| Venom Blades | Automatic | 12 primary | 1.5 | Nearest 410 | Poison | Damage, Projectile, Status | 8 | Throw three poisoned knives. |
+| Shadowstep | Manual | 18 Energy | 2 | Direction 185 | Shadow | Damage, Area, Melee | 20 | Evade briefly and strike after a clear blink. |
+| Execution | Manual | 1+ Combo Points | 1 | Direction 105 | Physical | Damage, Area, Melee | 21 | Spend all Combo Points for a stronger melee arc. |
+| Phantom Echo | Automatic | 10 primary | 3 | Nearest 390 | Shadow | Damage, Summon, Duration | 22 | Summon a shade after evading or Shadowstep. |
+| Smoke Veil | Automatic | 14 primary | 4 | Nearest 240 | Shadow | Damage, Area, Duration, Status | 23 | Shroud a nearby group in slowing smoke. |
 
 ## Ranger
 
 | Skill | Cast | Native cost | CD | Target | Damage | Tags | Level | Effect |
 |---|---|---|---|---|---|---|---|---|
-| Piercing Shot | Manual | 12 Energy | 0.85 | Direction 690 | Physical | Damage, Projectile | 9 | Pass through up to five enemies. |
-| Rain of Arrows | Automatic | 16 Energy | 5 | Nearest 490 | Physical | Damage, Area, Duration | 10 | Bombard a nearby group in three waves. |
-| Arrow Volley | Manual | 22 Energy | 1.7 | Direction 570 | Physical | Damage, Projectile | 24 | Fan out five arrows. |
-| Deadeye | Manual | 22 Energy | 3 | Direction 950 | Physical | Damage, Projectile | 25 | Fire a guaranteed critical shot. |
-| Primal Companion | Automatic | Free | 4 | Nearest 460 | Physical | Damage, Summon | 26 | Call a persistent hunting wolf. |
-| Ember Trap | Automatic | Free | 5 | Nearest 380 | Fire | Damage, Area, Trap, Duration, Status | 27 | Arm one explosive trap beneath a foe. |
+| Piercing Shot | Manual | 12 Energy | 0.32 | Direction 690 | Physical | Damage, Projectile | 9 | Pass through up to five enemies. |
+| Rain of Arrows | Automatic | 16 Energy | 3 | Nearest 490 | Physical | Damage, Area, Duration | 10 | Bombard a nearby group in three waves. |
+| Arrow Volley | Manual | 22 Energy | 0.8 | Direction 570 | Physical | Damage, Projectile | 24 | Fan out five arrows. |
+| Deadeye | Manual | 22 Energy | 2.6 | Direction 950 | Physical | Damage, Projectile | 25 | Fire a guaranteed critical shot. |
+| Primal Companion | Automatic | 14 primary | 2 | Nearest 460 | Physical | Damage, Summon | 26 | Call a persistent hunting wolf. |
+| Ember Trap | Automatic | 14 primary | 2.4 | Nearest 380 | Fire | Damage, Area, Trap, Duration, Status | 27 | Arm one explosive trap beneath a foe. |
 
 ## Necromancer
 
 | Skill | Cast | Native cost | CD | Target | Damage | Tags | Level | Effect |
 |---|---|---|---|---|---|---|---|---|
-| Soul Bolt | Manual | 10 Mana | 0.8 | Direction 580 | Shadow | Damage, Projectile, Status | 11 | Fire a bolt that inflicts rot on impact. |
-| Raise Skeleton | Automatic | 12 Mana | 3 | Nearest 400 | Shadow | Damage, Summon | 12 | Maintain up to three melee skeletons. |
-| Corpse Burst | Manual | 10 Mana | 1 | Self 380 | Shadow | Damage, Area | 28 | Detonate the latest visible corpse. |
-| Siphon Life | Manual | 18 Mana | 3 | Nearest 300 | Shadow | Damage | 29 | Drain half the damage dealt, up to 18 HP. |
-| Plague Aura | Automatic | Free | 7 | Nearest 119 | Poison | Damage, Area, Duration, Status | 30 | Pulse poison around you. |
-| Wandering Souls | Automatic | 20 Mana | 7 | Nearest 400 | Shadow | Damage, Summon, Duration | 31 | Release three seeking spirits for five seconds. |
+| Soul Bolt | Manual | 10 Mana | 0.3 | Direction 580 | Shadow | Damage, Projectile, Status | 11 | Fire a bolt that inflicts rot on impact. |
+| Raise Skeleton | Automatic | 12 Mana | 1.5 | Nearest 400 | Shadow | Damage, Summon | 12 | Maintain up to three melee skeletons. |
+| Corpse Burst | Manual | 10 Mana | 0.55 | Self 380 | Shadow | Damage, Area | 28 | Detonate the latest visible corpse. |
+| Siphon Life | Manual | 18 Mana | 1.8 | Nearest 300 | Shadow | Damage | 29 | Drain half the damage dealt, up to 18 HP. |
+| Plague Aura | Automatic | 18 primary | 4 | Nearest 119 | Poison | Damage, Area, Duration, Status | 30 | Pulse poison around you. |
+| Wandering Souls | Automatic | 20 Mana | 5 | Nearest 400 | Shadow | Damage, Summon, Duration | 31 | Release three seeking spirits for five seconds. |
 
 ## Paladin
 
 | Skill | Cast | Native cost | CD | Target | Damage | Tags | Level | Effect |
 |---|---|---|---|---|---|---|---|---|
-| Holy Strike | Manual | 9 Mana | 0.9 | Direction 105 | Holy | Damage, Area, Melee | 13 | Smite in an arc with your weapon. |
-| Healing Aura | Automatic | 10 Mana | 3 | Self 0 | Utility | Healing | 5 | Restore lost health. |
-| Divine Judgment | Manual | 22 Mana | 4 | Nearest 400 | Holy | Damage, Area | 32 | Smite the nearest group with holy light. |
+| Holy Strike | Manual | 9 Mana | 0.35 | Direction 105 | Holy | Damage, Area, Melee | 13 | Smite in an arc with your weapon. |
+| Healing Aura | Automatic | 10 Mana | 1.8 | Self 0 | Utility | Healing | 5 | Restore lost health. |
+| Divine Judgment | Manual | 22 Mana | 3 | Nearest 400 | Holy | Damage, Area | 32 | Smite the nearest group with holy light. |
 | Divine Shield | Manual | 24 Mana | 8 | Self 0 | Utility | Defense, Duration | 33 | Absorb damage for a limited time. |
-| Consecration | Automatic | Free | 8 | Nearest 128 | Holy | Damage, Area, Duration | 34 | Sanctify the ground beneath you. |
-| Mark of Judgment | Automatic | Free | 3 | Nearest 430 | Utility | Defense, Status | 35 | Mark a foe for 20% more direct damage. |
+| Consecration | Automatic | 20 primary | 5 | Nearest 128 | Holy | Damage, Area, Duration | 34 | Sanctify the ground beneath you. |
+| Mark of Judgment | Automatic | 8 primary | 1.5 | Nearest 430 | Utility | Defense, Status | 35 | Mark a foe for 20% more direct damage. |
 
 ## Unlocks and payments
 
@@ -78,8 +78,8 @@ The table lists baseline values before talents, gear, favorites and run modifier
 - Class training teaches Battle Cry, Arcane Lance, Smoke Veil, Arrow Volley, Siphon Life or Consecration in the class order above. The primary path teaches its associated skill below. These discoveries survive refunds.
 - Equipping a rare or better main weapon outside a dungeon teaches Arrow Volley (bow), Arcane Lance (staff), Shadowstep (dagger) or Earthshatter (other). Learning is permanent.
 - Elites roll a one-in-eight tome drop. Walk over it and finish or extract. Each tome teaches the highest-level missing skill after XP settles. Death and abandonment lose tomes. They use a separate counter and cannot occupy the secure slot.
-- Run cards teach into free slots, increase ranks up to five and offer Economy (one less primary resource per stack), Fury support, damage, cooldown, projectile, area, status and orbit upgrades. Run learning and ranks do not enter character saves. Ranks remove five percentage points of base cooldown each. Summons also gain 10% damage per rank on future spawns.
-- A paid automatic cast leaves 16 of the resolved pool. Primary costs follow [the existing conversion rules](CLASSES.md). Execution requires Rogue Combo Points and spends all of them. Other skills use primary pools or cooldowns. Corpse Burst still requires an existing corpse.
+- Run cards increase ranks up to five and offer Economy (one less primary resource per stack), Fury support, damage, cooldown, projectile, area, status and orbit upgrades. Run ranks do not enter character saves. Ranks remove five percentage points of base cooldown each. Summons also gain 10% damage per rank on future spawns.
+- Automatic skills leave 12 primary resource or 16 for fixed-pool casts. Primary costs follow [the existing conversion rules](CLASSES.md). Execution requires Rogue Combo Points and spends all of them. All other skills spend Mana, Rage or Energy. Corpse Burst still requires an existing corpse.
 - K previews immediate power before mitigation, critical strikes and target-specific effects. Damage uses base attack plus effect power, elemental or physical bonuses, then compatible skill, area, melee, summon and trap bonuses. Holy Strike adds the main weapon minimum. Arcane uses mean elemental resistance. Healing and protection use their own flat amounts. Cooldown reduction caps at 90%. Favorite subtracts ten percentage points.
 
 ## Mastery and interactions
@@ -125,3 +125,7 @@ Summons use stable negative IDs, owner damage snapshots and a shared 12-unit lim
 Each learned skill accepts one [compatible support](SKILL_SUPPORTS.md).
 Combat, HUD and Haven use the same resolution path for active modifiers
 and payments. Skill definitions retain their base costs and tags.
+
+## v0.6.1
+
+K in Haven opens searchable Skills and Supports lists. Pick a slot and ability, then equip. Browse Supports starts in Compatible mode. Hover to review trade-offs and click to attach, replace or remove. Support availability follows the parent unlock and support rules. Skill Talents opens the individual tree. In a run, the HUD can assign learned skills. Cards enhance the equipped build only. Blade Orbit rank two enables Binary Orbit. Frost Nova, Whirlwind and Healing Aura gain status duration, radius and healing respectively per temporary rank.

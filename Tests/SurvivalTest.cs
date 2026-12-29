@@ -124,11 +124,13 @@ public partial class SurvivalTest : Node
             all.Count < Upgrade.Pool.Count, "seed and eligibility");
         Upgrade Find(string id) => Upgrade.Pool.Single(x => x.Id == id);
         var inferno = Synergy.All.Single(rule => rule.Id == "inferno");
-        Check(upgrades.Progress(inferno) == 1 && upgrades.Progress(inferno, Find("learn-orbit")) == 2 &&
-            upgrades.Progress(inferno) == 1, "synergy preview is read only");
-        Check(!upgrades.Eligible(Find("blade")) && upgrades.Apply(Find("learn-orbit")) &&
-            upgrades.Apply(Find("blade")) && !upgrades.Eligible(Find("learn-orbit")), "learning and tags");
+        Check(upgrades.Progress(inferno)==1 && !upgrades.Eligible(Find("blade")) &&
+            !upgrades.Eligible(Find("rank-orbit")) && Upgrade.Pool.All(u=>!u.Id.StartsWith("learn-")),
+            "only equipped skills");
+        Check(slots.Equip(5,SkillCatalog.Orbit) && upgrades.Apply(Find("blade")), "equipped orbit");
         Check(upgrades.Progress(inferno) == 2, "orbit unlock");
+        Check(!upgrades.Eligible(Find("binary")) && upgrades.Apply(Find("rank-orbit")) &&
+            upgrades.Apply(Find("binary")) && !upgrades.Apply(Find("binary")),"rank-gated transformation once");
         var storm = Synergy.All.Single(rule => rule.Id == "storm");
         for (int i = 1; i <= 3; i++)
             Check(upgrades.Apply(Find("haste")) && upgrades.Progress(storm) == Math.Min(3, 1+i), "storm cap");

@@ -21,7 +21,7 @@ public partial class GameShell
             Button(992,y,208,"Delete…",()=>ConfirmDelete(h));
         }
         if (row == 0) Text(65,146,"No characters yet. Create a hero to enter Haven.",20,Ui.Muted);
-        Button(65,602,400,"Create character",() => Creation(false,Calling.All[0],""), row < Profile.Limit);
+        Button(65,602,400,"Create Character",() => Creation(false,Calling.All[0],""), row < Profile.Limit);
         Button(992,602,208,"Back",MainMenu);
     }
 
@@ -122,7 +122,7 @@ public partial class GameShell
             string state = h.Path == path ? "Primary" : h.Secondary == path ? "Secondary" : available ? "Available" : "Locked";
             Button(x+20,500,348,state+"    /    Preview",()=>OpenTree(path.Id),selected:owned);
         }
-        Button(449,596,372,"Reset specializations",()=>ResetPaths(h),_mode==null && h.Path != null);
+        Button(449,596,372,"Reset Specializations",()=>ResetPaths(h),_mode==null && h.Path != null);
         Text(850,595,"Secondary permits tiers 1–2 only.\nFour points maximum.",16);
     }
 }

@@ -1,6 +1,6 @@
 # Branch discoveries
 
-Exploration and Expedition have a gold clue at X pointing toward an optional chamber. The map shows a question mark only after discovery. Clear the garrison and press Enter at the center. The unsigned seed modulo six chooses one equally weighted entry in SideEvent.Pool across all three provinces.
+Exploration and Expedition have a gold clue at X pointing toward an optional chamber. The map shows a question mark only after discovery. Clear the garrison and interact at the center. The unsigned seed modulo six chooses one equally weighted entry in SideEvent.Pool across all three provinces.
 
 | Index | Discovery | Requirement | Benefit |
 | --- | --- | --- | --- |

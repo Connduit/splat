@@ -217,9 +217,21 @@ public partial class DungeonTest : Node
             delve.Combat.Strike(boss,new(0,DamageType.Physical,9999,0,1),default);
             delve._PhysicsProcess(.016);
             Check(mode.Run.AtLanding && mode.Run.CanBank==(floor==2),"landing "+floor);
-            if (floor==1) Check(delve.Descend() && mode.Run.Depth==2,"descent");
+            void Press(Key key) => mode._Input(new InputEventKey { Keycode=key, PhysicalKeycode=key, Pressed=true });
+            mode.Actor.Position=Vector2.Zero;
+            Press(Key.Enter);
+            Press(Key.Space);
+            Check(mode.Run.AtLanding && mode.Run.State==RunState.Active,"no remote portal");
+            mode.Actor.Position=RunPortals.Exit;
+            Press(Key.Space);
+            if (floor==1)
+            {
+                Check(mode.Run.State==RunState.Active,"locked bank");
+                mode.Actor.Position=RunPortals.Down;
+                Press(Key.Space);
+                Check(!mode.Run.AtLanding && mode.Run.Depth==2,"descent");
+            }
         }
-        mode.Run.Finish(true);
         Check(mode.Run.State==RunState.Victory,"delve bank");
         mode.QueueFree();
         GD.Print("PASS regional objectives, six one-shot events, pressure, siege failure and delve landings");

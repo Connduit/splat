@@ -228,6 +228,14 @@ public static partial class TalentGraph
         Side("shared","open-fury","edge","Anger","Inner Rage",-520,-198);
         Side("shared","open-energy","heart","Agile","Quick Blood",524,-198);
         Side("shared","fury-infusion","open-fury","Infuse","Fury Infusion",-522,-95);
+        // Keep the source keys and branch paths stable for existing builds.
+        var titles=System.Globalization.CultureInfo.InvariantCulture.TextInfo;
+        foreach (var id in nodes.Keys.ToArray())
+        {
+            var node=nodes[id];
+            string name=titles.ToTitleCase(node.Name).Replace(" Of "," of ").Replace(" The "," the ").Replace(" And "," and ");
+            nodes[id]=node with { Name=name };
+        }
         Validate(nodes.Values);
         return nodes;
     }

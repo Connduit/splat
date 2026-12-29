@@ -7,7 +7,7 @@ public partial class BattleHud : Control
     public SkillSystem Skills { get; set; } = null!;
     public Player Actor { get; init; } = null!;
     private readonly StyleBoxFlat _panel = Art.Frame("101724f3");
-    private readonly List<string> _effects = new();
+    private readonly List<SkillSystem.EffectIcon> _effects = new();
     private double _refresh;
 
     public const int HudLayer = 22;
@@ -99,9 +99,9 @@ public partial class BattleHud : Control
 
     public override void _Input(InputEvent input)
     {
-        if (input is not InputEventMouseButton { Pressed:true, ButtonIndex:MouseButton.Left } ||
+        if (input is not InputEventMouseButton { Pressed:true, ButtonIndex:MouseButton.Left } click ||
             GetTree().CurrentScene is not GameShell game || GetTree().Paused && game.PickingSlot<0) return;
-        var mouse = GetLocalMousePosition();
+        var mouse = GetGlobalTransformWithCanvas().AffineInverse()*click.Position;
         var slots = Skills.Slots;
         for (int i=0;i<slots.Count;i++)
         {
@@ -253,21 +253,35 @@ public partial class BattleHud : Control
         }
         if (picking>=0)
             DrawRect(new(SlotX(picking,slots.ManualCount),0,78,83),Gold,false,3);
+        if (!GameShell.ShowEffects || picking>=0 || run==null || run.State!=RunState.Active) return;
         _effects.Clear();
-        if (run != null)
+        skills.ActiveEffects(_effects);
+        if (run.Upgrades.Regen>0) _effects.Add(new(15,"Second Wind",$"+{run.Upgrades.Regen} health per second"));
+        foreach (var link in run.Upgrades.Links)
+            if (run.Upgrades.Progress(link)==link.Needed) _effects.Add(new(Art.Glyph(link.Skills[0].Id),link.Name,link.Description));
+        if (run.CurrentPlan is {} contract)
+            foreach (var mod in contract.Active)
+                if (mod.Group=="player") _effects.Add(new(9,mod.Name,mod.Description,Harmful:true));
+        int left=624-_effects.Count*20;
+        for (int i=0;i<_effects.Count;i++)
         {
-            if (run.Upgrades.Regen > 0) _effects.Add($"+{run.Upgrades.Regen} HP/s");
-            foreach (var link in run.Upgrades.Links)
-                if (run.Upgrades.Progress(link) == link.Needed) _effects.Add(link.Name);
-        }
-        if (body.SpeedFactor < 1) _effects.Add("Slowed");
-        if (_effects.Count > 0)
-        {
-            string text = string.Join("    •    ",_effects);
-            int width = Mathf.Min(828, Mathf.CeilToInt(ThemeDB.FallbackFont.GetStringSize(text,fontSize:14).X) + 24);
-            int x = 624 - width/2;
-            DrawStyleBox(_panel,new(x,-36,width,28));
-            Caption(x,-16,width,text,Colors.Aquamarine,14);
+            var effect=_effects[i];
+            int x=left+i*40;
+            var rect=new Rect2(x,-42,36,36);
+            var tint=effect.Harmful ? Colors.Salmon : Colors.Aquamarine;
+            DrawRect(rect,Ink);
+            DrawTextureRect(Art.Icon(effect.Glyph),new(x+6,-40,24,24),false);
+            DrawRect(rect,tint,false,2);
+            if (effect.Count>1 || effect.Harmful) Caption(x,-26,12,effect.Harmful ? "−" : effect.Count.ToString(),tint,14);
+            if (effect.Seconds>0) Caption(x,-9,36,$"{effect.Seconds:0.0}",Colors.White,12);
+            if (!rect.HasPoint(mouse)) continue;
+            string details=effect.Name+(effect.Count>1 ? $"   ×{effect.Count}" : "")+
+                (effect.Seconds>0 ? $"   •   {effect.Seconds:0.0}s" : "");
+            int width=Mathf.Max(300,(int)ThemeDB.FallbackFont.GetStringSize(effect.Description,fontSize:15).X+28);
+            int start=Mathf.Clamp(x-width/2,0,1248-width);
+            DrawStyleBox(_tooltip,new(start,-156,width,73));
+            Caption(start,-128,width,details,tint,17);
+            Caption(start,-101,width,effect.Description,Colors.White,15);
         }
     }
 }

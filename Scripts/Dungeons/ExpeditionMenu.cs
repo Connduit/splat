@@ -15,7 +15,7 @@ public partial class SurvivalMode
     {
         Text("SPLAT    /    Choose a dungeon", 32);
         Text("Survival   •   Survive and defeat the Hollow King.\nSunken Vault   •   Clear a battle, then extract at X or press on to F.", 17);
-        Text($"WASD move   •   Mouse attack   •   Z Fireball\n{GameShell.Binding("interact")} pick up   •   I inventory and secure slot   •   Enter at gate to leave", 16);
+        Text($"WASD move   •   Mouse attack   •   Z Fireball\n{GameShell.Binding("interact")} pick up   •   I inventory and secure slot   •   Interact at gate to leave", 16);
         ShortSurvival = false;
         Button("5 min    Easy Survival • fewer rare drops", () => { ShortSurvival = true; NewRun(true); });
         Button("Enter    10 min    Classic Survival", Start);
@@ -68,7 +68,6 @@ public partial class SurvivalMode
         }
         _hud.Text = "";
         _inspect.GetParent<Control>().Hide();
-        _crypt.Hide();
         foreach (var node in _arena.GetChildren())
             if (node is CanvasLayer layer && layer.Layer != BattleHud.HudLayer) layer.Hide();
         _crypt.ProcessMode = ProcessModeEnum.Disabled;
@@ -87,7 +86,6 @@ public partial class SurvivalMode
         var player = _crypt.GetNode<Player>("Player");
         switch (key.Keycode)
         {
-            case Key.Enter: trip.Request(); break;
             case Key.N when key.ShiftPressed: trip.Abandon(); break;
             case Key.N: break;
             case Key.End: player.Body.Receive(new(99, DamageType.Poison, 100000, 0, 1), 1); break;

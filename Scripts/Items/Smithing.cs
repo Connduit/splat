@@ -11,17 +11,17 @@ public sealed record PatternRecipe(Method Action,string Name,int Gold,int Iron,i
 public static class Smithing
 {
     public static readonly PatternRecipe[] Recipes = [
-        new(Method.Add,"Add random affix",12,3), new(Method.Remove,"Erase selected affix",8,1),
-        new(Method.Replace,"Replace with random prefix / suffix",16,3),
-        new(Method.Roll,"Reroll selected value in range",6,1),
-        new(Method.Reforge,"Replace all affixes randomly",15,4),
-        new(Method.Preserve,"Reforge others • keep selected",24,5,1),
-        new(Method.Raise,"Improve tier • random new value",30,6,2),
-        new(Method.Drill,"Open socket",15,3), new(Method.Inlay,"Forge and insert rune",10,3),
-        new(Method.Extract,"Destroy last rune",4,1),
-        new(Method.Enchant,"Apply or replace enchantment",20,4,1),
-        new(Method.Cleanse,"Erase enchantment",5,1),
-        new(Method.Create,"Forge uncommon gear • random base and roll",12,4)
+        new(Method.Add,"Add Random Affix",12,3), new(Method.Remove,"Erase Selected Affix",8,1),
+        new(Method.Replace,"Replace with Random Prefix / Suffix",16,3),
+        new(Method.Roll,"Reroll Selected Value in Range",6,1),
+        new(Method.Reforge,"Replace All Affixes Randomly",15,4),
+        new(Method.Preserve,"Reforge Others • Keep Selected",24,5,1),
+        new(Method.Raise,"Improve Tier • Random New Value",30,6,2),
+        new(Method.Drill,"Open Socket",15,3), new(Method.Inlay,"Forge and Insert Rune",10,3),
+        new(Method.Extract,"Destroy Last Rune",4,1),
+        new(Method.Enchant,"Apply or Replace Enchantment",20,4,1),
+        new(Method.Cleanse,"Erase Enchantment",5,1),
+        new(Method.Create,"Forge Uncommon Gear • Random Base and Roll",12,4)
     ];
     public static readonly Bonus[] Runes = [
         new(GearStat.PhysicalDamage,8), new(GearStat.ElementalDamage,8), new(GearStat.Armor,18),
@@ -136,6 +136,34 @@ public static class Smithing
 
 public sealed partial class Loadout
 {
+    internal static readonly string[] Materials = ["Iron","Tempered Iron","Enchanted Alloy","Rune Steel","Ancient Core","Primordial Shard"];
+    private int[] _stock = new int[Materials.Length];
+    internal string Stock => string.Join("   •   ",Materials.Skip(1).Select((name,i)=>$"{name} {_stock[i+1]}"));
+    internal static int YieldTier(Item item) => Math.Min((int)item.Quality,item.Level>=13 ? 5 : item.Level>=9 ? 4 : 3);
+    internal (int Tier,int Count) Cost(Item? item, Method? method=null,int target=0)
+    {
+        if (item==null || method==Method.Create) return default;
+        int tier=(int)item.Quality;
+        if (method==Method.Enchant) tier=Math.Max(2,tier);
+        if (method==Method.Raise && (uint)target<item.Rolls.Count)
+            tier=Math.Max(tier,6-item.Rolls[target].Tier);
+        if (method==null && item.Upgrade>0) tier=Math.Max(tier,item.Upgrade);
+        if (tier==0) return default;
+        int count=1+(item.Level>=13 ? 1 : 0)+(item.Definition.Weapon?.TwoHanded==true ? 1 : 0)
+            +(method is Method.Raise or Method.Preserve ? 1 : 0);
+        return (tier,count);
+    }
+    internal string Reagent(Item? item,Method? method=null,int target=0)
+    {
+        var (tier,count)=Cost(item,method,target);
+        return count==0 ? "" : $"   {Materials[tier]}  {_stock[tier]}/{count}";
+    }
+    internal bool Funded(Item? item,Method? method=null,int target=0)
+    {
+        var (tier,count)=Cost(item,method,target);
+        return _stock[tier]>=count;
+    }
+
     public int Dust { get; private set; }
     public string? CraftIssue(int index,Item? item,PatternRecipe recipe,int target,int choice)
     {
@@ -147,10 +175,11 @@ public sealed partial class Loadout
         else
         {
             if (item==null || At(index)!=item || item.Owner!=this || item.Starter || item.Locked || item.Salvaged)
-                return "Select unlocked, non-starter gear in your pack.";
+                return "Select unlocked gear in your pack.";
             var issue=Smithing.Prepare(item,recipe.Action,target,choice,null,out _);
             if (issue!=null) return issue;
         }
+        if (!Funded(item,recipe.Action,target)) return "Salvage gear for"+Reagent(item,recipe.Action,target);
         return Gold<recipe.Gold || Iron<recipe.Iron || Dust<recipe.Dust ? "Insufficient materials." : null;
     }
 
@@ -171,6 +200,8 @@ public sealed partial class Loadout
             item!.Salvaged=true;
             item.Owner=null;
         }
+        var (tier,count)=Cost(item,recipe.Action,target);
+        _stock[tier]-=count;
         Gold-=recipe.Gold;
         Iron-=recipe.Iron;
         Dust-=recipe.Dust;

@@ -66,7 +66,8 @@ public sealed class ResourcePlan
         foreach (var rule in _rules)
             if (rule.Fits(skill,_pack) && (best == null || rule.Priority > best.Priority)) best = rule;
         int cost = Math.Max(1,skill.Cost-_discount-(attached==global::Support.Efficiency ? 2 : 0));
-        return new(best?.To ?? skill.Fuel,Math.Max(1,(cost*(best?.Percent ?? 100)+99)/100),
+        string fuel=skill.Fuel=="Primary" ? _pack.Character?.Resource.Name ?? "Mana" : skill.Fuel;
+        return new(best?.To ?? fuel,Math.Max(1,(cost*(best?.Percent ?? 100)+99)/100),
             skill.Activation == Activation.Automatic ? skill.Reserve : 0,best);
     }
 }
@@ -79,7 +80,7 @@ public sealed partial class SkillSystem
     public ResourcePool? Pool(string name) => Rule.Name == name ? Resource : _extra.GetValueOrDefault(name);
     public Payment PaymentFor(SkillDefinition def)
     {
-        var price = _plan?.Resolve(def,Build?.Stacks("infuse")>0) ?? new(def.Fuel,def.Cost,def.Reserve);
+        var price = _plan?.Resolve(def,Build?.Stacks("infuse")>0) ?? new(def.Fuel=="Primary" ? Rule.Name : def.Fuel,def.Cost,def.Reserve);
         return price.Amount == 0 ? price : price with { Amount = Math.Max(1,price.Amount-(Build?.Stacks("economy") ?? 0)) };
     }
 

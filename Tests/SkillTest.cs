@@ -33,6 +33,12 @@ public partial class SkillTest : Node
                     if (item.Id is "rank-companion" or "rank-piercing") Check(run.Apply(item),"rank up");
             }
             Check(run.Progress(link)==link.Needed,"pair "+link.Name);
+            if (link.Id=="rupture")
+            {
+                skills.Resource.SetCurrent(25);
+                Check(!Cast(4) && skills.Resource.Current==25,"Nova holds 12 in reserve");
+                skills.Resource.SetCurrent(35);
+            }
             Check(Cast(4),"automatic "+link.Name);
             if (link.Id=="inferno")
             {
@@ -68,6 +74,7 @@ public partial class SkillTest : Node
     private static void Library()
     {
         Check(SkillCatalog.All.Count == 36,"skill count");
+        Check(SkillCatalog.All.All(d=>d.Cost>0 || d.RequiredStack!=null),"every ability spends a resource");
         foreach (var def in SkillCatalog.All)
         {
             var calling = Calling.Find(def.School.ToLowerInvariant());
@@ -228,7 +235,7 @@ public partial class SkillTest : Node
         slots[0]!.Modify(boost);
         Check(Cast(0) && combat.Shots.Count == 3 && slots[0]!.Modifiers.ExtraChains == 0, "compatible boost");
         Check(combat.Shots[0].Spec.Blast == 115 && combat.Shots[0].Payload.Amount.Value == 30 &&
-            Mathf.IsEqualApprox(slots[0]!.Remaining, .6375f), "area, damage and cooldown");
+            Mathf.IsEqualApprox(slots[0]!.Remaining, .24f), "area, damage and cooldown");
         Reset();
         slots[0]!.Modify(default);
         var first = Spawn(80);

@@ -38,18 +38,18 @@ and recovers 10 per second while alive. Training also supplies a separate 50 Rag
 In character runs, Warrior starts with Rage, Rogue and Ranger with Energy,
 and Mage, Necromancer and Paladin with Mana. Spells keep their own costs.
 An unlocked skill stays learned even if a pool or conversion is lost.
-Paid primary automatic skills leave 16 units for manual combat. Weapon attacks and movement
+Automatic skills reserve 12 primary resource or 16 for fixed-pool skills. Weapon attacks and movement
 remain available when resources are empty. See [class rules](docs/CLASSES.md)
 for starter conversions, secondary effects and additional pools.
 
 | Skill | Activation | Cooldown | Resource | Effect |
 | --- | --- | ---: | ---: | --- |
-| Fireball | Manual | 0.85 s | 16 Mana | Fire blast on enemy impact, Burn on survivors |
-| Whirlwind | Manual | 4 s | 25 Rage | Moving physical pulse every 0.25 s for 1.5 s |
-| Chain Lightning | Automatic | 2 s | 12 Mana | Up to five distinct visible targets, 145-unit jumps |
-| Blade Orbit | Automatic | 6 s | 0 | Three blades for 4 s, 0.4 s shared hit interval per target |
-| Frost Nova | Automatic | 4 s | 0 | Cold pulse and Chill within 155 units |
-| Healing Aura | Automatic | 3 s | 10 Mana | Restore up to 22 missing HP |
+| Fireball | Manual | 0.32 s | 16 Mana | Fire blast on enemy impact, Burn on survivors |
+| Whirlwind | Manual | 1.65 s | 25 Rage | Moving physical pulse every 0.25 s for 1.5 s |
+| Chain Lightning | Automatic | 1.1 s | 12 Mana | Up to five distinct visible targets, 145-unit jumps |
+| Blade Orbit | Automatic | 4 s | 12 primary | Three blades for 4 s, 0.4 s shared hit interval per target |
+| Frost Nova | Automatic | 2 s | 14 primary | Cold pulse and Chill within 155 units |
+| Healing Aura | Automatic | 1.8 s | 10 Mana | Restore up to 22 missing HP |
 
 Chill reduces movement speed by 40% for two seconds. Burn deals fire damage
 each second for three seconds. Both refresh without stacking. Poison ticks
@@ -170,15 +170,14 @@ See [talent rules, refunds and build choices](docs/TALENT_SYSTEM.md).
 
 Whirlwind, Blade Orbit, Frost Nova and Healing Aura unlock at levels 2–5
 respectively unless already granted by class. Assign skills to compatible manual or automatic slots in
-Haven. Run-only learning never changes these choices. Permanent talent ranks persist across both run modes.
+Haven. Run cards only improve the current build. Permanent talent ranks persist across both run modes.
 
 The merchant sells unlimited fixed common gear for 20 gold plus its base
 value. Sale value is one third of list price rounded down plus three per
 rarity above Common and two per temper rank. The forge increases an item's
-rolled base by two per rank for 15 gold and three iron, up to three times.
+rolled base by two per rank for 15 gold, three iron and any tier materials, up to three times.
 Affixes and item identity survive tempering. The pack and stash default
-to 20 slots each. Gold, iron and dust belong to the character. Starter weapons
-cannot be sold, stored, tempered or salvaged.
+to 20 slots each. Gold, iron and dust belong to the character. Starting weapons are ordinary equipment. Empty hands use the unarmed attack.
 
 ## Threats and counterplay
 
@@ -211,7 +210,7 @@ See [interface design](docs/UI_DESIGN.md) and [run progression](docs/PROGRESSION
 New heroes receive only their class weapon. Warriors and Paladins start with
 a sword, Mages and Necromancers a staff, Rogues a dagger and Rangers a bow.
 Paladins also have a shield. Older characters retain all owned items.
-Space interacts with stations and picks up nearby loot. Enter confirms extraction.
+Space interacts with stations and picks up nearby loot. Interact at an open portal and confirm extraction.
 
 ## v0.3 visual language
 
@@ -238,3 +237,11 @@ Haven connects to the Ancient Crypt, Withering Woods and Ashen Depths. Pick a pr
 ## v0.6 endgame
 
 Level 50 heroes with a successful regional return and a ruler kill can use the Endgame button at Haven's gate. The six formats keep their identities and add a shared preparation and tier progression loop. The permanent cap remains 100. Post-cap mastery refines builds within a ten-point ceiling. Account renown grants convenience only. See [endgame](docs/ENDGAME.md), [mastery](docs/MASTERY_SYSTEM.md) and [loadouts](docs/BUILD_LOADOUTS.md). Unlocks, weights, fees and durations are provisional.
+
+## v0.6.1 permanent builds and temporary development
+
+Permanent unlocks define the skill library. Players prepare manual skills, automatic skills, supports and talents in Haven. Existing HUD reassignment of learned skills remains available. Ordinary level-ups develop equipped abilities, compatible combinations, stats and weapons. They never teach a new base skill. A rank or support can complete a synergy without another reward transaction. Tomes teach permanent skills after successful settlement. Temporary cards and transformations expire with the run.
+
+World pickup and slot assignment are separate choices. A find remains at risk even when worn. A portal requests the existing room channel or landing action. Only settlement can deliver finds. Salvaging retained gear in Haven supplies the higher crafting tiers. See [v0.6.1](docs/V061.md).
+
+Manual skills favor shorter repeat times so available resources constrain sustained damage. Strong burst and defensive effects such as Meteor and Divine Shield retain long cooldowns. Previously free automatic skills spend the hero’s primary pool to keep existing cross-class setups playable. Execution spends Combo Points. HUD assignment leaves combat running. The merchant charges 15 gold for a new selection of six level-appropriate common bases, saved per character.

@@ -8,7 +8,7 @@ public enum Score { Haven, Vault, Horde, King, Escape }
 public partial class Sound : Node
 {
     private static Sound? _active;
-    private readonly AudioStreamPlayer[] _voices = new AudioStreamPlayer[12];
+    private readonly AudioStreamPlayer[] _voices = new AudioStreamPlayer[8];
     private readonly AudioStreamWav[] _clips = new AudioStreamWav[Enum.GetValues<Cue>().Length];
     private readonly ulong[] _next = new ulong[Enum.GetValues<Cue>().Length];
     private readonly AudioStreamPlayer _music = new(), _air = new(), _pulse = new();
@@ -83,13 +83,14 @@ public partial class Sound : Node
             double f = frequencies[i];
             Cue cue=(Cue)i;
             bool rise = cue is Cue.Level or Cue.Pickup or Cue.Cast or Cue.Heal or Cue.Summon or Cue.Ward;
+            double filtered=0;
             double grain=cue switch
             {
-                Cue.Ember or Cue.Fire or Cue.Bolt=>.65,
-                Cue.Attack or Cue.Dagger or Cue.Hit or Cue.Bow or Cue.Heavy=>.35,
+                Cue.Ember or Cue.Fire or Cue.Bolt=>.28,
+                Cue.Attack or Cue.Dagger or Cue.Hit or Cue.Bow or Cue.Heavy=>.14,
                 _=>0
             };
-            _clips[i] = Render(rise || cue==Cue.Boss ? .48 : .18, t => (grain*(_random.NextDouble()*2-1)+Math.Sin(Math.Tau * f * t * (1 + (rise ? .8 : -2) * t)))
+            _clips[i] = Render(rise || cue==Cue.Boss ? .48 : .18, t => (grain*(filtered=.86*filtered+.14*(_random.NextDouble()*2-1))+Math.Sin(Math.Tau * f * t * (1 + (rise ? .8 : -2) * t)))
                 * Math.Exp(-t * (cue==Cue.Boss ? 6 : rise ? 10 : 27)), false);
         }
         var rng = new Random(9);
@@ -141,8 +142,8 @@ public partial class Sound : Node
         byte[] data = new byte[count * 2];
         for (int i = 0; i < count; i++)
         {
-            double fade = Math.Min(1, Math.Min(i, count - i) / 120.0);
-            short value = (short)(sample((double)i / rate) * fade * 12000);
+            double fade = Math.Min(1, Math.Min(i, count - 1 - i) / 120.0);
+            short value = (short)(sample((double)i / rate) * fade * (loop ? 8500 : 6400));
             data[2 * i] = (byte)value;
             data[2 * i + 1] = (byte)(value >> 8);
         }
@@ -173,7 +174,7 @@ public partial class Sound : Node
         int i = (int)cue;
         ulong now = Time.GetTicksMsec();
         if (now < s._next[i]) return;
-        s._next[i] = now + 100;
+        s._next[i] = now + (cue is Cue.Hit or Cue.Death or Cue.Critical ? 170UL : 100UL);
         bool priority=cue is Cue.Hurt or Cue.Warning or Cue.Boss or Cue.Level;
         for (int slot=priority ? 0 : 3;slot<s._voices.Length;slot++)
         {

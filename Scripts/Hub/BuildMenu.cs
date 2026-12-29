@@ -36,8 +36,8 @@ public partial class GameShell
             else { _buildSlot = builds.Count; builds.Add(snapshot); }
             Change(true);
         }
-        Button(40, 510, 310, "Save current as new", () => Store(false), builds.Count < Account.World.BuildLimit);
-        Button(40, 565, 310, "Rename selected", () => Store(true, true), selected != null);
+        Button(40, 510, 310, "Save Current As New", () => Store(false), builds.Count < Account.World.BuildLimit);
+        Button(40, 565, 310, "Rename Selected", () => Store(true, true), selected != null);
         Ui.Surface(_panel, 380, 88, 855, 539);
         if (selected != null)
         {

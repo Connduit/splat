@@ -55,7 +55,7 @@ Haven is safe. Move with WASD and use **Space** within 90 pixels of a station. T
 | N | Open the Talent Atlas, including Training for attributes |
 | K | Assign skills, clear a slot or restore the class starter pair |
 | Space at stash | Double-click to transfer in either direction, or drag to swap |
-| Space at merchant | Double-click stock to buy or pack items to sell. Buy back individual sales before leaving |
+| Space at merchant | Refresh six offers for 15 gold. Double-click stock to buy or pack items to sell. Buy back individual sales before leaving |
 | Space at blacksmith | Preview and temper equipment or salvage it for iron |
 | G | Choose Standard or Veteran and start Survival or Sunken Vault |
 | Esc | Close a service or pause. Save and return to title from Haven pause |
@@ -100,7 +100,7 @@ Standalone Survival starts with Fireball (Z) and automatic Chain Lightning. Prof
 
 Collect green and gold XP orbs. At each level, the game pauses until you
 click a choice or press its number. Any additional levels are offered in
-sequence. Learned skills fill the first appropriate free slot. Manual keys
+sequence. Run cards develop equipped skills only. Manual keys
 are Z/X/V/B. Tab shows upgrades, synergy requirements and the seed when diagnostics are hidden. Enter on results
 returns to Haven for profiles or restarts in standalone Survival.
 
@@ -260,17 +260,17 @@ on the ground. **I** pauses play and opens the inventory. I or Esc resumes.
 
 ## Explore the Sunken Vault
 
-Choose Enter Sunken Vault at the gate. Each entry generates a random layout. Tab shows the running seed.
+Choose Enter Sunken Vault at the gate. Each entry generates a random layout. Tab shows modifiers and the seed.
 Follow the corridors. The gold ring on the minimap tracks you.
 
 | Map | Action |
 | --- | --- |
 | A | Start at the Landing |
 | C | Defeat one combat group including reinforcements to unlock early exit |
-| X | Stand in the Waygate circle and press Enter to extract |
+| X | Stand in the Waygate circle and interact and confirm to extract |
 | S | Touch the center of the Reliquary for the seal and pick up the rare cache with Space |
 | E | Defeat the Warden |
-| F | Clear the Sanctum, collect the rewards and press Enter in the circle with all objectives met |
+| F | Clear the Sanctum, collect the rewards and interact in the circle with all objectives met |
 
 Both exits end the run after two seconds. Step outside to cancel. Collect
 anything you want before leaving. The game keeps only carried items and stacks.
@@ -278,7 +278,7 @@ anything you want before leaving. The game keeps only carried items and stacks.
 In **I**, select a fresh pack item and choose Protect. One item can be secured.
 Release returns it to the pack at risk. Hover to distinguish owned gear from
 fresh finds. In standalone development mode only, the next vault run brings up to eight retained items into the
-pack. If more remain, select an owned non-starter pack item and use Swap with
+pack. If more remain, select an owned pack item and use Swap with
 next stored item to cycle through them. Quitting the game clears session storage.
 
 ### Vault controls for development
@@ -325,3 +325,7 @@ atlas sources are optional and live under tools/art.
 
 Development runs load the four art sheets directly from PNGs after dotnet build.
 Exported games use Godot’s imported textures.
+
+## v0.6.1 playtest
+
+[Changes and checks](docs/V061.md) cover the new run cards, portal controls, forging and HUD. In Haven, K opens the searchable libraries. Settings → Auto-Loot controls pickup. Gameplay → Fill empty slots controls equipment independently. Space is the default interaction at a portal. Stand near blue to descend or gold to extract.

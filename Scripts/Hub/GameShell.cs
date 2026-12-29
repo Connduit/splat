@@ -12,7 +12,9 @@ public partial class GameShell : Node
     private readonly ConfigFile _preferences = new();
     private readonly CanvasLayer _ui = new() { Layer = 15 };
     private readonly ColorRect _panel = new() { Size = new(1280,720), Color = new Color("101728fa") };
-    private readonly Label _hint = new() { Position = new(32, 23) };
+    private readonly Control _hint = new() { Position = new(22,20), MouseFilter = Control.MouseFilterEnum.Ignore };
+    private readonly StyleBoxFlat _havenFrame = Art.Frame("101722f2");
+    private string _station="", _saveWarning="";
     private Haven? _haven;
     private SurvivalMode? _mode;
     private string _message = "";
@@ -38,12 +40,8 @@ public partial class GameShell : Node
         _panel.Theme = Ui.Theme;
         _panel.Color = new(Ui.Ink);
         _ui.AddChild(_panel);
-        _hint.AddThemeStyleboxOverride("normal", new StyleBoxFlat
-        {
-            BgColor = new Color("101628e8"), ContentMarginLeft = 10, ContentMarginRight = 10,
-            ContentMarginTop = 6, ContentMarginBottom = 6
-        });
-        _hint.AddThemeFontSizeOverride("font_size", 18);
+        _hint.TextureFilter = CanvasItem.TextureFilterEnum.Nearest;
+        _hint.Draw += DrawHavenCard;
         MainMenu();
     }
 
@@ -242,19 +240,54 @@ public partial class GameShell : Node
         var h=Account.Hero;
         int available=h.PassivePoints+h.AttributePoints+h.Mastery.Free+SkillPoints(h)+
             (h.Level>=h.Class.PrimaryLevel ? h.Points : 0);
-        _pointHint=available>0 ? $"\nTalent Atlas   •   {available} unspent" : "";
+        _pointHint=available>0 ? $"Talent Atlas   ·   {available} unspent" : "";
+        _hint.QueueRedraw();
     }
 
     public override void _Process(double delta)
     {
         if (_haven == null || _panel.Visible) return;
         _hint.Visible = !GetTree().Paused;
-        var h = Account.Hero;
+        _hint.Scale=Vector2.One*Ui.Scale;
         var key = _haven.Nearest();
         bool hints = (bool)_preferences.GetValue("game","hints",true);
-        _hint.Text = $"HAVEN    •    {h.Name}    Lv {h.Level}\n{Account.Pack.Gold} gold    •    {Account.Pack.Iron} iron" +
-            (hints && key != Service.None ? $"    •    {Haven.Stations.First(s => s.Page == key).Name}" : "") +
-            _pointHint + (_unsaved ? "\n" + Short(_message) : "");
+        string station=hints && key!=Service.None ? Haven.Stations.First(s=>s.Page==key).Name : "";
+        string warning=_unsaved ? Short(_message) : "";
+        if (_station==station && _saveWarning==warning) return;
+        _station=station;
+        _saveWarning=warning;
+        _hint.QueueRedraw();
+    }
+
+    private void DrawHavenCard()
+    {
+        if (_haven==null) return;
+        var h=Account.Hero;
+        var font=ThemeDB.FallbackFont;
+        var gold=new Color(Ui.Brass);
+        int width=Math.Max(292,160+Mathf.CeilToInt(font.GetStringSize(h.Name,fontSize:20).X));
+        int height=80+(_pointHint=="" ? 0 : 31)+(_station=="" ? 0 : 31);
+        _hint.DrawStyleBox(_havenFrame,new(0,0,width,height));
+        _hint.DrawLine(new(14,1),new(width-14,1),gold);
+        _hint.DrawRect(new(12,12,56,56),new Color("080e17"));
+        _hint.DrawRect(new(12,12,56,56),new Color("97784d"),false);
+        _hint.DrawTextureRectRegion(Art.Heroes,new(19,14,42,52),Art.HeroFrame(h.Class));
+        _hint.DrawString(font,new(81,32),"HAVEN   /   "+h.Class.Name.ToUpperInvariant(),fontSize:13,modulate:gold);
+        _hint.DrawString(font,new(81,58),h.Name,fontSize:20,modulate:new(Ui.Paper));
+        _hint.DrawString(font,new(width-77,57),$"Lv. {h.Level}",HorizontalAlignment.Right,62,15,new(Ui.Muted));
+        int y=80;
+        void Row(string action,string text,Color color)
+        {
+            if (text=="") return;
+            _hint.DrawLine(new(13,y),new(width-13,y),new Color("39434c"));
+            _hint.DrawString(font,new(15,y+20),text,fontSize:14,modulate:color);
+            _hint.DrawString(font,new(width-98,y+20),Binding(action),HorizontalAlignment.Right,83,14,gold);
+            y+=31;
+        }
+        Row("passives",_pointHint,new(Ui.Paper));
+        Row("interact",_station,new(Ui.Jade));
+        if (_saveWarning!="")
+            _hint.DrawMultilineString(font,new(0,height+22),_saveWarning,width:width,fontSize:15,modulate:Colors.Salmon);
     }
 
     internal bool IsPanelShortcut(InputEventKey key) =>

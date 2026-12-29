@@ -67,7 +67,7 @@ public partial class BattleHud : Control
             p+Vector2.Down*size, p+Vector2.Left*size],tint);
     }
 
-    private void Orb(int x, string name, int value, int maximum, string tint)
+    private void Orb(int x, string name, int value, int maximum, string tint, Charges? stacks=null)
     {
         Vector2 center = new(x,43);
         DrawCircle(center,69,Ink);
@@ -87,12 +87,30 @@ public partial class BattleHud : Control
         DrawArc(center,51,.65f,1.8f,30,new Color("ffffff2a"),2,true);
         for (int i=0;i<12;i++)
         {
+            if (stacks!=null && i>=7) continue;
             Vector2 point = center + Vector2.FromAngle(i*Mathf.Tau/12)*63;
             Jewel(point,i%3 == 0 ? 6 : 2,Gold);
             if (i%3 == 0) Jewel(point,3,Ink);
         }
-        Caption(x-55,39,110,name,Colors.Wheat,14);
-        Caption(x-55,57,110,$"{value} / {maximum}",Colors.White,15);
+        int offset=stacks==null ? 0 : 13;
+        Caption(x-55,39-offset,110,name,Colors.Wheat,14);
+        Caption(x-55,57-offset,110,$"{value} / {maximum}",Colors.White,15);
+        if (stacks==null) return;
+
+        // Set the charge stones directly into the upper half of the bezel.
+        var lit=stacks.Ready ? Gold : new Color(Ui.Jade);
+        int cap=stacks.Rule.Maximum;
+        for (int i=0;i<cap;i++)
+        {
+            float angle=Mathf.Pi*(1+(i+1f)/(cap+1));
+            var pos=center+Vector2.FromAngle(angle)*63;
+            Jewel(pos,9,Ink);
+            Jewel(pos,7,i<stacks.Count ? lit : Bronze);
+            Jewel(pos,5,i<stacks.Count ? lit.Lightened(.45f) : new Color("191a23"));
+        }
+        DrawLine(new(x-39,51),new(x+39,51),new Color("ffffff55"));
+        Caption(x-53,66,106,stacks.Rule.Name,stacks.Ready ? Gold : Colors.White,12);
+        Caption(x-38,82,76,$"{stacks.Count} / {cap}",lit,14);
     }
 
     private static int SlotX(int slot,int manual) => slot < manual ? 329+82*slot : 685+82*(slot-manual);
@@ -181,14 +199,7 @@ public partial class BattleHud : Control
         DrawLine(new(170,-3),new(1078,-3),Gold);
         DrawLine(new(170,110),new(1078,110),Bronze);
         Orb(116,"Health",body.Health,body.Maximum,"cf122f");
-        Orb(1132,skills.Rule.Name,skills.Resource.Current,skills.Resource.Maximum,skills.Rule.Color);
-        if (skills.Stacks is {} stacks)
-        {
-            DrawStyleBox(_panel,new(834,-68,362,28));
-            Caption(834,-48,205,$"{stacks.Rule.Name}  {stacks.Count}/{stacks.Rule.Maximum}",stacks.Ready ? Gold : Colors.White,14);
-            for (int i=0;i<stacks.Rule.Maximum;i++)
-                Jewel(new(1047+i*19,-54),7,i<stacks.Count ? (stacks.Ready ? Gold : Colors.Aquamarine) : Bronze);
-        }
+        Orb(1132,skills.Rule.Name,skills.Resource.Current,skills.Resource.Maximum,skills.Rule.Color,skills.Stacks);
         int extraX = 210;
         foreach (var (name,pool) in skills.ExtraPools)
         {

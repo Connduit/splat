@@ -71,6 +71,18 @@ public static class Factions
         return unit with { Name = region.Sovereign, Faction = region, Boss = plan, Preferred = region == Province.Woods ? 190 : 0 };
     }
 
+    internal static EnemyDefinition OtherCaptain(DungeonDefinition route)
+    {
+        var unit=route.Pool[EnemyRank.Elite];
+        return route.Type==DungeonType.Expedition ?
+            Bind(route with { Type=DungeonType.Exploration,Layout=null }).Pool[EnemyRank.Elite] :
+            Champion(unit,route.Region,true,true);
+    }
+
+    internal static EnemyDefinition Banner(EnemyDefinition unit) => unit with {
+        Boss=null,Role=Role.Archer,Tactic=Tactic.Rally,Name="War Banner",Preferred=180,AttackRange=350,AttackRate=.33f
+    };
+
     private static EnemyDefinition Champion(EnemyDefinition unit, Province region, bool rival, bool captain)
     {
         int id = region.Index + (rival ? 6 : 0);
@@ -188,4 +200,4 @@ public static class Factions
     }
 }
 
-public enum Tactic { None, Flank, Ward, Drain, Guard, Heal, Call, Revive, Root, Charge, Rage, Ring, Chill, Wall, Ranks, Cross, Orbit, Fan }
+public enum Tactic { None, Flank, Ward, Drain, Guard, Heal, Call, Revive, Root, Charge, Rage, Ring, Chill, Wall, Ranks, Cross, Orbit, Fan, Rally }

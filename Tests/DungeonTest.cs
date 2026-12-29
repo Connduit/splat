@@ -129,6 +129,7 @@ public partial class DungeonTest : Node
 
     private void WorldRoutes()
     {
+        var trials=new System.Collections.Generic.HashSet<string>();
         var mode=GD.Load<PackedScene>("res://Scenes/Survival.tscn").Instantiate<SurvivalMode>();
         AddChild(mode);
         foreach (var region in Province.All)
@@ -138,6 +139,8 @@ public partial class DungeonTest : Node
             mode.Region=region;
             int seed=120+(region==Province.Crypt ? 0 : region==Province.Woods ? 2 : 4)+(format==DungeonType.Expedition ? 1 : 0);
             if (format==DungeonType.Exploration) seed=120+variant;
+            bool material=format==DungeonType.Exploration && variant==0;
+            mode.Challenge=material ? new Contract(region.Id,format,5,seed){Mods=["rush"]} : null;
             mode.NewRun(true,format,seed);
             var arena=mode.GetNode<EnemyArena>("Crypt/Enemies");
             var player=mode.Actor;
@@ -186,6 +189,27 @@ public partial class DungeonTest : Node
                 trip.Request();
                 trip.Step(6);
                 Check(arena.Loot.Drops.Length==drops && trip.Remaining==0,"no repeat event");
+                if (format==DungeonType.Exploration)
+                {
+                    trials.Add(trip.Trial!.Id);
+                    player.Position=trip.Altar(variant%2);
+                    Check(trip.CanInteract,"altar");
+                    trip.Request();
+                    Check(trip.Stage==1 && !trip.CanInteract,"trial once");
+                    Fight();
+                    Fight();
+                    Check(trip.Conquered && trip.Remaining==0 && arena.Loot.Drops.Length>drops,"trial "+trip.Trial.Id);
+                    if (material)
+                    {
+                        var drop=arena.Loot.Drops[^1].Item!;
+                        var receipt=new RewardResult(mode.Run.Id,ExitReason.Extracted,[drop],[],[],0,0,0,0);
+                        Check(trip.BankedReagent(receipt) &&
+                            !trip.BankedReagent(receipt with { Extracted=[] }) &&
+                            !trip.BankedReagent(receipt with { Reason=ExitReason.Death,Extracted=[],Protected=[drop] }),"trial reagent");
+                    }
+                    trip.Request();
+                    Check(trip.Stage==3,"no repeat trial");
+                }
             }
             Visit(rooms[2]);
             Visit(rooms[3]);
@@ -267,6 +291,8 @@ public partial class DungeonTest : Node
         }
         Check(mode.Run.State==RunState.Victory,"delve bank");
         mode.QueueFree();
+        Check(trials.Count==Ordeal.Pool.Length,"trial coverage "+string.Join(",",trials));
+        GD.Print("PASS 81 six optional trials, two branches and no repeat payout");
         GD.Print("PASS regional objectives, 15 one-shot events, pressure, siege failure and delve landings");
     }
 
@@ -399,6 +425,15 @@ public partial class DungeonTest : Node
             j.Completed[DungeonType.Hunt]=4;
             j.Record(mode.Run,ExitReason.Completed);
             Check(j.Trials.Contains(trial.Id),"pinnacle record");
+            Check(j.Seals[trial.Name]==1,"court seal");
+            j.Record(mode.Run,ExitReason.Death);
+            Check(j.Seals[trial.Name]==1,"no seal on death");
+            j.Seals[trial.Name]=Journey.SealCost;
+            var plan=mode.Challenge!;
+            var mark=Inscription.All.First(i=>i.Boss==trial.Name);
+            Check(j.CanFocus(plan,region,mark.Id) && !j.CanFocus(plan,region,"royal-tithe"),"boss source");
+            var prize=new ItemGenerator(81).Generate(16,challenge:plan with { Exclusive=mark.Id },major:true,boss:trial.Name);
+            Check(prize?.Mark==mark,"focused prize");
             mode.QueueFree();
         }
         GD.Print("PASS six pinnacle objective gates, attack warnings, phases, exits and records");

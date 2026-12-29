@@ -472,3 +472,9 @@ Factions.Bind specializes the immutable route pool and attaches weighted templat
 EnemyDefinition carries a tactic. The dense store updates headings every six ticks nearby and twelve beyond 650 units. Movement and collisions run every tick. CombatSystem resolves support via a separate grid query buffer on attack readiness. Spread reduces compound attacks to snapshot warnings. Nested summons join their owner’s active battle before death bookkeeping. Player slows have a three-second immunity interval after expiration.
 
 Profile v13 extends material stock from six to thirteen entries. Restore copies legacy values into a zero-filled array. Boss salvage uses existing permanent inventory and forge deductions. No active run or physical portal state is serialized.
+
+## v0.8.1 • Combat reactions and settlement
+
+CombatSystem.Strike checks direct-hit reactions after damage and before new status application. StatusSystem maintains dense indices for constant-time consumption. SkillTriggers queues a position snapshot and resolves after active target enumeration with depth four and per-rule cooldowns. SkillSystem.Clear purges pending work. PathImprint pairs a primary path with a cast tag and weapon transformation. Resolve remains previewable. Successful activation commits summon, relay, charge and ward changes. CombatMeter exists only during debug samples.
+
+Ordeal uses the existing Exploration battle queue and checked spawn anchors. Stage changes add no dungeon goals. Profile v14 stores bounded ruler seal counts on Journey. Legacy profiles initialize empty balances. Regional mastery derives from existing WorldRecord keys. The live exclusive is omitted from JSON. Entry saves the debit and rolls back failed writes. Profile.Commit validates the active run ID before awarding seals or matching an extracted challenge prize to the regional reagent.

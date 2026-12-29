@@ -38,6 +38,7 @@ public sealed class WorldLoot(int seed)
         [EnemyRank.Guardian] = BossPlan.King.Reward
     };
 
+    internal CombatMeter? Meter;
     public int Tomes { get; private set; }
     public void Reward(EnemyRank rank, Vector2 position, int level, LootTable? reward = null, Loadout? recipient = null,string? boss=null)
     {
@@ -93,6 +94,7 @@ public sealed class WorldLoot(int seed)
         {
             int free = gear.Free;
             if (free < 0 || !gear.Store(item,this)) return false;
+            if (Meter!=null) Meter.Items++;
             if (Options.Equip)
                 foreach (var slot in Slots)
                 {
@@ -113,6 +115,7 @@ public sealed class WorldLoot(int seed)
             int iron = !automatic || Options.Iron ? drop.Iron : 0;
             if (gold+iron==0) return false;
             gear.Collect(gold,iron);
+            if (Meter!=null) { Meter.Gold+=gold; Meter.Iron+=iron; }
             if (Options.Notices && Notice=="")
             {
                 _resourceNotice = true;

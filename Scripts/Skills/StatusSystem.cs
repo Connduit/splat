@@ -27,6 +27,7 @@ public sealed class StatusSystem(EnemySimulation enemies, CombatSystem combat, S
         public float Remaining = payload.Duration;
         public float Next = payload.Definition.Interval;
         public int Stacks = 1;
+        public int Index;
     }
 
     private readonly List<Active> _active = new();
@@ -44,6 +45,13 @@ public sealed class StatusSystem(EnemySimulation enemies, CombatSystem combat, S
     }
     public int Count => _active.Count;
 
+    internal bool Consume(long id,string status)
+    {
+        if (!_index.TryGetValue((id,status),out var item)) return false;
+        RemoveAt(item.Index);
+        return true;
+    }
+
     public void Apply(long target, StatusPayload payload)
     {
         if (!enemies.TryGet(target, out var enemy) || enemy.Body.Dead) return;
@@ -53,6 +61,7 @@ public sealed class StatusSystem(EnemySimulation enemies, CombatSystem combat, S
         {
             existing = new(target, payload);
             _index.Add((target, definition.Id), existing);
+            existing.Index=_active.Count;
             _active.Add(existing);
             _counts[target] = _counts.GetValueOrDefault(target) + 1;
         }
@@ -63,6 +72,7 @@ public sealed class StatusSystem(EnemySimulation enemies, CombatSystem combat, S
             existing.Stacks = Math.Min(existing.Stacks + 1, definition.MaxStacks);
         }
         if (definition.Slow > 0) enemy.Body.SpeedFactor = Math.Min(enemy.Body.SpeedFactor, 1 - definition.Slow);
+        if (combat.Meter!=null) combat.Meter.Applications++;
         triggers.Publish(new(TriggerKind.Status, payload.Tick.Source, target, definition.Id));
     }
 
@@ -79,6 +89,7 @@ public sealed class StatusSystem(EnemySimulation enemies, CombatSystem combat, S
                 if (Has(item.Target,status.Id)) enemy.Body.SpeedFactor = Math.Min(enemy.Body.SpeedFactor,1-status.Slow);
         }
         _active[index] = _active[^1];
+        _active[index].Index=index;
         _active.RemoveAt(_active.Count - 1);
     }
 

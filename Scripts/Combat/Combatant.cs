@@ -27,7 +27,7 @@ public sealed record CharacterStats(Stat MaxHealth, Stat MoveSpeed, Stat Damage,
     };
 }
 
-public readonly record struct Damage(long Source, DamageType Type, Stat Amount, float CritChance, float CritMultiplier, WeaponContact? Contact = null, bool Periodic = false, bool Decay = false, float Penetration = 0, bool Shatter = false, bool Volley = false, bool Execute = false);
+public readonly record struct Damage(long Source, DamageType Type, Stat Amount, float CritChance, float CritMultiplier, WeaponContact? Contact = null, bool Periodic = false, bool Decay = false, float Penetration = 0, bool Shatter = false, bool Volley = false, bool Execute = false, string? Ability = null);
 public readonly record struct Hit(long Source, long Target, DamageType Type, int Amount, bool Critical, bool Killed);
 
 public sealed class Combatant

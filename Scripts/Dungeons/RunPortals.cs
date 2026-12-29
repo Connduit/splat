@@ -10,13 +10,19 @@ public partial class RunPortals : Node2D
 
     public override void _Process(double delta)
     {
-        bool show=Mode.Run.AtLanding || Mode.Trip?.Current?.Template.Kind is RoomKind.Final or RoomKind.Extraction;
+        bool show=Mode.Trip?.Choosing==true || Mode.Run.AtLanding || Mode.Trip?.Current?.Template.Kind is RoomKind.Final or RoomKind.Extraction;
         if (show || Visible) QueueRedraw();
         Visible=show;
     }
 
     public override void _Draw()
     {
+        if (Mode.Trip is { Choosing:true } branch)
+        {
+            Gate(branch.Altar(0),"Epic trial",Colors.SkyBlue);
+            Gate(branch.Altar(1),"Legendary trial",Colors.Gold);
+            return;
+        }
         if (Mode.Run.AtLanding)
         {
             Gate(Down,"Descend",Colors.SkyBlue);

@@ -43,6 +43,7 @@ public sealed partial class SkillSystem
         _extra["Rage"] = new(50); // Standalone training kit.
         Statuses = new(enemies, combat, Triggers);
         combat.Afflicted += ApplyStatus;
+        Triggers.On(TriggerKind.Reaction,React,.01f);
         combat.HitResolved += OnHit;
         Triggers.On(TriggerKind.Critical, message =>
         {
@@ -87,6 +88,10 @@ public sealed partial class SkillSystem
     public void Clear()
     {
         Statuses.Clear();
+        Triggers.Reset();
+        _relayUntil=_reactionReady=_returnReady=_critReady=0;
+        _storedWard=0;
+        _imprintReady=_imprintUntil=0;
         _allies.Clear();
         _corpses.Clear();
         _evading = _cry = _guardWindow = _evadeWindow = 0;
@@ -278,6 +283,14 @@ public sealed partial class SkillSystem
         if (effect.Kind == EffectKind.Summon)
             mod = mod with { Damage = mod.Damage + .1f*(skill.Rank-1) };
         if (def == SkillCatalog.HolyStrike && _equipment != null) effect = effect with { Power = effect.Power + _equipment.Main.MinDamage };
+        if (CanRelay(def))
+        {
+            mod=mod with { Damage=mod.Damage+.35f };
+            if (Build!.Stacks("surge-link")>0)
+                mod=mod with { CooldownReduction=Math.Min(.9f,mod.CooldownReduction+.25f) };
+        }
+        if (CanOffer(def)) mod=mod with { Damage=mod.Damage+.7f };
+        if (CanReturn(def)) effect=effect with { Power=effect.Power+_storedWard };
         return (effect,mod,spent,shatter,volley);
     }
 
@@ -291,7 +304,17 @@ public sealed partial class SkillSystem
         if (support==Support.None && gift!=Support.None)
             sources=$"Talents {hero?.Spent(TreeKind.Skill,id) ?? 0} pt • Gear support {gift}";
         if (_player.Gear.SkillBonus(id)>0) sources+=$" • Gear +{_player.Gear.SkillBonus(id):0%} damage";
-        return Build==null ? sources : $"{sources} • Run rank {skill.Rank}";
+        if (Build==null) return sources;
+        sources+=$" • Run rank {skill.Rank}";
+        if (_imprint is {} imprint && skill.Definition.Tags.HasFlag(imprint.Trigger))
+        {
+            if (Build.Stacks("inscribe")>0) sources+=$" • Arms {imprint.Element} + {imprint.Mark.Id}";
+            if (Build.Stacks("shelter")>0) sources+=" • Grants ward";
+        }
+        if (CanRelay(skill.Definition)) sources+=" • Relay ready";
+        if (CanOffer(skill.Definition)) sources+=" • Costs oldest summon";
+        if (CanReturn(skill.Definition)) sources+=$" • +{_storedWard} stored power";
+        return sources;
     }
 
     internal static string CastSummary(SkillDefinition def) => $"Base • {def.Description}";
@@ -324,6 +347,15 @@ public sealed partial class SkillSystem
         }
         else if (e.Kind==EffectKind.Shield) stats.Add("Barrier bonus");
         else if (e.Kind==EffectKind.Heal) stats.Add("Healing talents and skill rank");
+        if (def.Tags.HasFlag(SkillTags.Damage))
+        {
+            string? interaction=e.Type switch {
+                DamageType.Cold=>"Consumes burn for a fire burst",
+                DamageType.Lightning=>"Consumes chill for 3 arcs",
+                DamageType.Holy=>"Consumes rot for 20 barrier",
+                _=>null };
+            if (interaction!=null) extras.Add(interaction+" (shared 0.6s)");
+        }
         if (e.Duration>0 || e.Status!=null) extras.Add("Duration");
         if (e.Status!=null) extras.Add("Status duration");
         extras.Add("Cooldown reduction");
@@ -378,7 +410,8 @@ public sealed partial class SkillSystem
         if (def.Id == "mark")
             foreach (var id in Statuses.Marked) _visited.Add(id);
         if (def.Target == Targeting.Nearest && !Nearest(origin, range, out target)) return false;
-        var damage = Payload(effect.Type, effect.Power, mod) with { Shatter = shatter, Volley = volley };
+        bool relay=CanRelay(def), offer=CanOffer(def), discharge=CanReturn(def);
+        var damage = Payload(effect.Type, effect.Power, mod) with { Ability=def.Id, Shatter = shatter, Volley = volley };
         var support=_equipment?.Character?.Attached(def.Id);
         if (support==Support.Executioner) damage=damage with { Execute=true };
         if (def == SkillCatalog.Deadeye) damage = damage with { CritChance = 1 };
@@ -386,6 +419,7 @@ public sealed partial class SkillSystem
             damage = damage with { Decay = true };
         StatusPayload? status = effect.Status == null ? null : Status(effect.Status, mod);
         if (support==Support.Contagion && status is {} debuff) status=debuff with { Spread=true };
+        if (status is {} dot) status=dot with { Tick=dot.Tick with { Ability=def.Id } };
         switch (effect.Kind)
         {
             case EffectKind.Heal:
@@ -426,6 +460,10 @@ public sealed partial class SkillSystem
                 break;
         }
 
+        if (offer) _allies.RemoveAt(0);
+        if (relay) _relayUntil=0;
+        if (discharge) _storedWard=0;
+        if (def.Activation==Activation.Automatic && Build?.Stacks("relay")>0) _relayUntil=_time+3;
         skill.Waiting = false;
         if (def.Activation == Activation.Manual) _empowered = false;
         if (price.Amount > 0) wallet!.Spend(price.Amount);
@@ -435,6 +473,11 @@ public sealed partial class SkillSystem
         if (def.Cost > 0) _rushTime = 3;
         if (price.Amount > 0) wallet!.Recover(Math.Min(price.Amount-1,SkillPower(def.Id,Power.Refund)));
         skill.LastCooldown = skill.Remaining = def.Cooldown * (1 - mod.CooldownReduction);
+        if (relay && Build?.Stacks("safe-link")>0) GrantBarrier(24);
+        if (spent>0 && Build?.Stacks("rewind")>0)
+            Slots.Tick(Math.Min(1.2f,.2f*spent));
+        Prime(def);
+        _combat.Meter?.Cast(def.Id);
         LastCast = def.Name;
         Cast?.Invoke(def,effect);
         Triggers.Publish(new(TriggerKind.Activated, _player.Id, target.Id, def.Id));

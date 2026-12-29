@@ -5,6 +5,7 @@ public sealed class ResourcePool
     public int Maximum { get; private set; }
     public int Current { get; private set; }
     public event Action? Changed;
+    internal CombatMeter? Meter;
 
     public ResourcePool(int maximum) => Reset(maximum);
 
@@ -54,6 +55,7 @@ public sealed class ResourcePool
     {
         int next = Math.Clamp(value, 0, Maximum);
         if (Current == next) return;
+        Meter?.Resource(next-Current);
         Current = next;
         Changed?.Invoke();
     }

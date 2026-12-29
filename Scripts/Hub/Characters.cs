@@ -118,6 +118,8 @@ public partial class GameShell
             Text(x+20,295,h.Resource.Name+"    •    "+path.Innate,16,Ui.Jade);
             Wrap(x+20,327,350,path.Effect);
             Wrap(x+20,399,350,string.Join("   /   ",Branches(path.Id)),Ui.Brass);
+            if (PathImprint.For(path.Id) is {} imprint)
+                Wrap(x+20,450,350,"Run choice • "+imprint.Hint,Ui.Jade,14);
             bool available = h.Level >= (h.Path == null ? h.Class.PrimaryLevel : h.Class.SecondaryLevel) && h.Secondary == null;
             string state = h.Path == path ? "Primary" : h.Secondary == path ? "Secondary" : available ? "Available" : "Locked";
             Button(x+20,500,348,state+"    /    Preview",()=>OpenTree(path.Id),selected:owned);

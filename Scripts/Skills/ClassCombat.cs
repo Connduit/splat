@@ -5,6 +5,7 @@ using System;
 public sealed class WeaponContact
 {
     internal bool Paid;
+    internal StatusPayload? Mark;
 }
 
 public sealed partial class SkillSystem
@@ -37,6 +38,7 @@ public sealed partial class SkillSystem
         RefreshPools();
         foreach (var rule in _plan!.Extras) _extra[rule.Name].SetCurrent(rule.Start);
         _path = hero.Path;
+        _imprint=PathImprint.For(PathId);
         ConfigureTalents(hero);
         RefreshSkeletonCap();
         _souls = new float[3+PowerOf(Power.Pack)];
@@ -70,7 +72,65 @@ public sealed partial class SkillSystem
         if (_sequence == 0 && PathId == "blademaster") damage = damage with { CritChance = 1 };
         if (_riposteTime > 0) damage = damage with { Amount = damage.Amount with
             { Added = damage.Amount.Added + PowerOf(Power.Return)*.01f } };
-        return damage with { Contact = new(), Decay = PowerOf(Power.Grave)>0 };
+        return Imprint(damage with { Contact = new(), Decay = PowerOf(Power.Grave)>0 });
+    }
+
+    private float _relayUntil, _reactionReady, _critReady, _returnReady;
+    private int _storedWard;
+    private static bool Finisher(SkillDefinition def) => def.Activation==Activation.Manual &&
+        def.Tags.HasFlag(SkillTags.Damage) && def.Effect.Kind!=EffectKind.Summon;
+    private bool CanRelay(SkillDefinition def) => _time<_relayUntil && Finisher(def);
+    private bool CanOffer(SkillDefinition def) => _allies.Count>0 && Build?.Stacks("offering")>0 && Finisher(def);
+    private bool CanReturn(SkillDefinition def) => _storedWard>0 && Finisher(def);
+
+    internal void Absorbed(int amount)
+    {
+        if (amount<=0 || _time<_returnReady || Build?.Stacks("return")!=1) return;
+        _storedWard=Math.Min(40,_storedWard+amount);
+        _returnReady=_time+.3f;
+    }
+
+    // Called before applying this hit's status. Never enumerate new targets inside Strike.
+    internal void ContactEffects(Enemy enemy,Damage payload,Hit hit)
+    {
+        if (payload.Periodic || hit.Amount==0 || payload.Ability=="reaction") return;
+        if (hit.Critical && Build?.Stacks("reclaim")>0 && _time>=_critReady)
+        {
+            Resource.Recover(5);
+            _critReady=_time+.75f;
+        }
+        if (_time<_reactionReady || !Statuses.Has(enemy.Id)) return;
+        string? consume=payload.Type switch {
+            DamageType.Cold when Statuses.Has(enemy.Id,"burn")=>"burn",
+            DamageType.Lightning when Statuses.Has(enemy.Id,"chill")=>"chill",
+            DamageType.Holy when Statuses.Has(enemy.Id,"rot")=>"rot",
+            _=>null
+        };
+        if (consume==null || !Statuses.Consume(enemy.Id,consume)) return;
+        _reactionReady=_time+.6f;
+        Triggers.Publish(new(TriggerKind.Reaction,_player.Id,enemy.Id,consume,payload.Type,enemy.Position));
+    }
+
+    private void React(SkillEvent message)
+    {
+        if (_player.Dead) return;
+        if (_combat.Meter!=null) _combat.Meter.Reactions++;
+        if (message.Id=="rot") { GrantBarrier(20); return; }
+        bool ice=message.Id=="chill";
+        float radius=ice ? 165 : 100;
+        var attack=_player.Attack(ice ? DamageType.Lightning : DamageType.Fire,ice ? 16 : 24)
+            with { Ability="reaction" };
+        int remaining=ice ? 3 : 6;
+        _enemies.QueryRadius(message.Position,radius,_spreadTargets);
+        foreach (long id in _spreadTargets)
+        {
+            if (!_enemies.TryGet(id,out var other) || other.Body.Dead ||
+                !_combat.Visible(message.Position,other.Position)) continue;
+            _combat.Strike(other,attack,Vector2.Zero);
+            if (ice) Arc?.Invoke(message.Position,other.Position);
+            if (--remaining==0) break;
+        }
+        Ring?.Invoke(message.Position,radius,ice ? Colors.LightBlue : Colors.OrangeRed);
     }
 
     internal Damage Against(Enemy enemy, Damage damage)
@@ -225,7 +285,7 @@ public sealed partial class SkillSystem
             var payload = PathId == "beastmaster" ? _player.Attack(DamageType.Physical,45) : _player.Attack(DamageType.Shadow,23);
             payload = payload with { Amount = payload.Amount with
                 { Factor = payload.Amount.Factor*(1+.01f*PowerOf(Power.Pet)-.25f*PowerOf(Power.Pack)) } };
-            _combat.Strike(target,payload,Vector2.Zero);
+            _combat.Strike(target,payload with { Ability=Hawk ? "hawk" : "souls" },Vector2.Zero);
         }
     }
 

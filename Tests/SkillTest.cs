@@ -5,6 +5,50 @@ using System.Collections.Generic;
 
 public partial class SkillTest : Node
 {
+    private static void Depth()
+    {
+        var profile=new Profile("Arc",calling:Calling.Find("mage"));
+        profile.Grant(int.MaxValue);
+        Check(profile.Hero.ChoosePath("elementalist"),"primary");
+        foreach(var path in PathRule.All)
+            Check(PathImprint.For(path.Id) is {} imprint && SkillCatalog.All.Any(s=>s.Tags.HasFlag(imprint.Trigger)),"imprint "+path.Id);
+        var slots=new SkillLoadout();
+        slots.Equip(0,SkillCatalog.Fireball);
+        slots.Equip(4,SkillCatalog.Nova);
+        var bounds=new CryptBounds(10);
+        var sim=new EnemySimulation(12,bounds);
+        var body=new Combatant(0,new(300,240,0,1));
+        var combat=new CombatSystem(sim,bounds,body){ Meter=new() };
+        var build=new RunUpgrades(81,body,slots,new()){Gear=profile.Pack};
+        var skills=new SkillSystem(sim,combat,body,slots){Build=build,Automatic=false};
+        skills.Configure(profile.Pack);
+        bool Pick(string id)=>build.Apply(Upgrade.Pool.Single(u=>u.Id==id));
+        Check(!Pick("safe-link") && Pick("relay") && Pick("safe-link") && !Pick("surge-link"),"relay branches");
+        Check(Pick("inscribe") && !Pick("shelter"),"path choice");
+        sim.TrySpawn(new("victim",0,900),new(75,0),default);
+        var enemy=sim.Active[0];
+        skills.Statuses.Apply(enemy.Id,new(StatusDefinition.Burn,body.Attack(DamageType.Fire,1),3));
+        Check(skills.TryCast(4,default,Vector2.Right) && !skills.Statuses.Has(enemy.Id,"burn"),"consume");
+        int before=enemy.Body.Health;
+        skills.Triggers.Flush(.02f);
+        Check(enemy.Body.Health<before && combat.Meter.Reactions==1,"deferred burst");
+        var weapon=skills.Attack(default,body.Attack(DamageType.Physical,10));
+        Check(weapon.Type==DamageType.Lightning && weapon.Contact?.Mark!=null &&
+            skills.Attack(default,body.Attack(DamageType.Physical,10)).Type==DamageType.Physical,"one weapon");
+        Check(!skills.TryCast(0,default,default) && skills.TryCast(0,default,Vector2.Right) &&
+            body.Barrier==24 && combat.Shots[0].Payload.Amount.Added>=.35f,"manual release");
+        combat.Strike(enemy,weapon,default);
+        skills.Triggers.Flush(.02f);
+        Check(combat.Meter.Reactions==1,"shared cooldown");
+        skills.Step(default,Vector2.Right,0,.65f);
+        combat.Strike(enemy,body.Attack(DamageType.Lightning,3),default);
+        skills.Triggers.Flush(.02f);
+        Check(combat.Meter.Reactions==2 && !skills.Statuses.Has(enemy.Id,"chill"),"conduction");
+        skills.Clear();
+        Check(body.Barrier==0,"clear run");
+        GD.Print("PASS 81 status reactions, relay, path imprints and exclusions");
+    }
+
     private static void Combinations()
     {
         foreach (var pair in new[] { ("warrior","rupture"), ("ranger","divine-volley"),
@@ -303,6 +347,7 @@ public partial class SkillTest : Node
                 foreach (var d in SkillCatalog.All)
                     GD.Print($"| {d.Name} | {d.Activation} | {d.Requirement} | {d.Cooldown} | {d.Target} {d.Range} | {d.Effect.Type} | {d.Tags} | {d.UnlockLevel} | {d.Description} |");
             Combinations();
+            Depth();
             foreach (var rule in SupportRule.All)
                 Check(SkillCatalog.All.Any(rule.Fits),"eligible skill for "+rule.Id);
             var mage=new Profile("Arcanist",calling:Calling.Find("mage"));

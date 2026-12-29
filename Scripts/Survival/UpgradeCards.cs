@@ -1,5 +1,6 @@
 using Godot;
 using System;
+using System.Linq;
 
 public partial class SurvivalMode
 {
@@ -63,10 +64,18 @@ public partial class SurvivalMode
                     button.DrawRect(new(18+n*25,177,21,4), n < Run.Upgrades.Stacks(item) ? color :
                         n == Run.Upgrades.Stacks(item) ? new Color(color,.5f) : new Color("354150"));
             };
-            Line(item.Description, 86, 16, Colors.White);
+            Line(Run.Upgrades.Describe(item), 84, 15, Colors.White);
             int stacks = Run.Upgrades.Stacks(item);
             var tags = item.Requires;
-            Line($"{stacks} → {stacks+1} / {item.Limit}" + (tags == 0 ? "" : $"    {tags}"), 134, 14, Colors.LightSteelBlue);
+            if (item.Id is "inscribe" or "shelter") Line("Once per 2.5s",134,14,Colors.LightSteelBlue);
+            else Line($"{stacks} → {stacks+1} / {item.Limit}" + (tags == 0 ? "" : $"    {tags}"), 134, 14, Colors.LightSteelBlue);
+            if (item.Prerequisite!=null || item.Excludes!=null)
+            {
+                string NameOf(string id) => Upgrade.Pool.First(u=>u.Id==id).Name;
+                string needs=item.Prerequisite==null ? "" : "Needs "+NameOf(item.Prerequisite);
+                string blocks=item.Excludes==null ? "" : "   Locks "+NameOf(item.Excludes);
+                Line(needs+blocks,154,13,Colors.Wheat);
+            }
             int y = 193;
             string targets=Run.Upgrades.Targets(item);
             if (targets!="")

@@ -36,6 +36,18 @@ public sealed record SideEvent(string Id,string Name,string Objective,Encounter?
     ];
 }
 
+public sealed record Ordeal(string Id,string Name,string Objective,Encounter Opening,Encounter Finale)
+{
+    public static readonly Ordeal[] Pool=[
+        new("horde","Horde","Survive the swarms",new(10,7,EnemyRank.Runner,6,false),new(14,9,EnemyRank.Common,8,false)),
+        new("anchor","Ritual","Break the summoning anchors",new(4,1,EnemyRank.Common,0,false),new(7,2,EnemyRank.Common,0,false)),
+        new("hunt","Guardian","Slay both captains",new(2,1,EnemyRank.Elite,0,false),new(4,1,EnemyRank.Elite,0,false)),
+        new("pursuit","Pursuit","Dodge charges and kill the pack",new(4,2,EnemyRank.Runner,1,false),new(6,3,EnemyRank.Runner,2,false)),
+        new("linked","Warband","Break the banner and its guards",new(5,1,EnemyRank.Elite,0,false),new(8,2,EnemyRank.Elite,2,false)),
+        new("rift","Anomaly","Clear the casters amid faster pulses",new(4,1,EnemyRank.Common,0,false),new(6,2,EnemyRank.Elite,2,false))
+    ];
+}
+
 public sealed class Exploration
 {
     private sealed class Battle(Room room, Encounter encounter)
@@ -74,6 +86,65 @@ public sealed class Exploration
         !Done.Contains(Definition.Region==Province.Woods ? Goal.ClearCombat : Goal.CollectSeal));
     public SideEvent? Event { get; }
     public bool Resolved { get; private set; }
+    public Ordeal? Trial { get; }
+    public int Stage { get; private set; }
+    public bool Conquered => Stage==3;
+    public bool Fighting => Stage is 1 or 2;
+    public bool Choosing => Resolved && Side(Current) && Stage==0;
+    public Vector2 Altar(int index) => Map.Rooms[^1].Center+
+        (Vector2)Map.Rooms[^1].Template.Spawns[index]*DungeonLayout.Tile;
+    private int Choice => !Choosing ? -1 : RunPortals.Near(_player.Position,Altar(0)) ? 0 :
+        RunPortals.Near(_player.Position,Altar(1)) ? 1 : -1;
+    private bool _greed;
+    private Guid _regionalPrize;
+    private bool MaterialTrial => Definition.Contract?.Tier>=5;
+    internal bool BankedReagent(RewardResult result) =>
+        _regionalPrize!=Guid.Empty && result.RunId==_run.Id &&
+        result.Reason is ExitReason.Completed or ExitReason.Extracted &&
+        (result.Extracted.Any(i=>i.Id==_regionalPrize) || result.Protected.Any(i=>i.Id==_regionalPrize));
+    private void BeginTrial(int choice)
+    {
+        _greed=choice==1;
+        Stage=1;
+        Cleared.Remove(Current!.Index);
+        _battles.Add(new(Current,Trial!.Opening){ Delay=1 });
+    }
+
+    private EnemyDefinition TrialUnit(int index,EnemyDefinition unit)
+    {
+        var basis=Definition.Pool[EnemyRank.Common];
+        return Trial!.Id switch {
+            "anchor" when index<Stage => new("Ritual anchor",0,120,6,400,.3f,Rank:EnemyRank.Elite,
+                Role:Role.Mage,Faction:Definition.Region,Tactic:Tactic.Call),
+            "hunt" when index==0 => Stage==1 ? Definition.Pool[EnemyRank.Elite] :
+                Factions.OtherCaptain(Definition),
+            "pursuit" when index%2==0 => unit with { Name="Pursuer",Tactic=Tactic.Charge,AttackRange=160,AttackRate=.5f },
+            "linked" when index==0 => Factions.Banner(Definition.Pool[EnemyRank.Elite]),
+            "linked" when index==1 => Factions.Unit(basis,6),
+            "linked" when index==2 => Factions.Unit(basis,5),
+            "rift" when index==1 || index==3 => Factions.Unit(basis,4),
+            "horde" when index==0 => Factions.Unit(basis,3),
+            _=>unit
+        };
+    }
+
+    private bool FinishStage(Battle battle)
+    {
+        if (Stage==1)
+        {
+            Stage=2;
+            _battles.Add(new(battle.Room,Trial!.Finale){ Delay=2 });
+            return true;
+        }
+        Stage=3;
+        int level=_run.Level+Pressure+2+(Definition.Contract?.LevelBonus ?? 0);
+        var quality=_greed ? Quality.Legendary : Quality.Epic;
+        var item=_items.Generate(level,Definition.Region.Focus,quality) ?? _items.Generate(level,quality:quality)!;
+        if (_arena.Loot.Place(item,battle.Room.Cache) && !_greed && MaterialTrial) _regionalPrize=item.Id;
+        Notify(Trial!.Name+" • collect "+item.Name);
+        Sound.Play(Cue.Ward);
+        return false;
+    }
     private bool _started;
     private float _ritual;
     public bool Side(Room? room) => Event!=null && room==Map.Rooms[^1];
@@ -116,6 +187,7 @@ public sealed class Exploration
         {
             var events=SideEvent.Pool.Where(e=>e.Region==null || e.Region==Definition.Region.Id).ToArray();
             Event=events[(int)((uint)_run.Seed%events.Length)];
+            Trial=Ordeal.Pool[new Random(_run.Seed ^ (Definition.Region.Index+1)*719).Next(Ordeal.Pool.Length)];
         }
         _items = new(_run.Seed ^ 773);
         _random = new(_run.Seed ^ 344);
@@ -217,7 +289,8 @@ public sealed class Exploration
             int squad=room.Template.Squad>=0 ? room.Template.Squad : (room.Index+Definition.Region.Index+Pressure)%6;
             if (!leader && type.Rank==EnemyRank.Common && slot>=0 && slot<(room.Template.HalfSize.X<5 ? 1 : 2))
                 type=Factions.Member(type,squad,slot);
-            if (Side(room) && _started)
+            if (Side(room) && Fighting) type=TrialUnit(battle.Spawned,type);
+            else if (Side(room) && _started)
             {
                 int special = Event!.Id switch {
                     "forge" => battle.Spawned==0 ? 5 : 2,
@@ -256,10 +329,13 @@ public sealed class Exploration
         {
             battle.Reinforced = true;
             battle.Pending = wave.Reinforcements + (Side(room) && _started && wave.Reinforcements==0 ? 0 : Pressure);
+            if (Fighting && Side(room))
+                battle.Pending=wave.Reinforcements+(_greed ? 3 : 0);
             battle.Delay = Math.Max(1, 5 - Pressure);
             return false;
         }
         if (battle.Alive.Count != 0) return false;
+        if (Side(room) && Fighting && FinishStage(battle)) return true;
         Cleared.Add(room.Index);
         if (Side(room) && _started && !Resolved) ResolveEvent();
         if (room.Template.Kind == RoomKind.Combat) Complete(Goal.ClearCombat);
@@ -272,11 +348,16 @@ public sealed class Exploration
         Current.Center.DistanceSquaredTo(_player.Position) <= 76 * 76;
 
     private bool Sealed => Event?.Id=="lock" && !Done.Contains(Goal.CollectSeal);
-    internal bool CanInteract => CanExit || CanStrip || AtEvent && !_started && !Sealed;
+    internal bool CanInteract => Choice>=0 || CanExit || CanStrip || AtEvent && !_started && !Sealed;
     internal bool CanExit => (Near(RoomKind.Extraction) && Available) ||
         (Near(RoomKind.Final) && Definition.Exit.Completion && Ready);
 
     public string Prompt =>
+        Choice==0 ? $"Interact • {Trial!.Name} ×2 • Epic {Definition.Region.Focus}"+
+            (MaterialTrial ? $" • Return with prize for {Loadout.Materials[6+Definition.Region.Index]}" : "") :
+        Choice==1 ? $"Interact • {Trial!.Name} ×2 • +3 foes/stage, +2 pressure • Legendary {Definition.Region.Focus}" :
+        Choosing ? $"Optional • {Trial!.Objective} • Blue: Epic / Gold: Legendary + risk" :
+        Fighting && Side(Current) ? $"{Trial!.Name} {Stage}/2 • {Trial.Objective} • {Remaining} left" :
         Current?.Template.Kind==RoomKind.Final && !Ward && _battles.Any(b=>b.Beacons) ?
             $"Destroy both {Definition.Contract!.Trial!.Beacon}s" :
         AtEvent && Sealed ? "Sealed • retrieve the seal at S and return" :
@@ -298,6 +379,7 @@ public sealed class Exploration
     public void Request()
     {
         if (_run.State!=RunState.Active || Result!=null || _player.Body.Dead) return;
+        if (Choice>=0) { BeginTrial(Choice); return; }
         if (AtEvent && !_started)
         {
             if (Sealed) return;
@@ -336,7 +418,7 @@ public sealed class Exploration
         }
         if (Near(RoomKind.Treasure)) Complete(Goal.CollectSeal);
         var rules = Definition.Pressure;
-        Pressure = Math.Min(rules.Cap, (Definition.Type==DungeonType.Expedition ? Caches*2 : (int)Elapsed / rules.Seconds) + Seen.Count / rules.Rooms);
+        Pressure = Math.Min(rules.Cap, (_greed ? 2 : 0) + (Definition.Type==DungeonType.Expedition ? Caches*2 : (int)Elapsed / rules.Seconds) + Seen.Count / rules.Rooms);
         for (int i = _battles.Count - 1; i >= 0; i--)
             if (Advance(_battles[i], delta)) _battles.RemoveAt(i);
         if (!_channel) return;

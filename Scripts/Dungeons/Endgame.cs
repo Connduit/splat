@@ -31,6 +31,10 @@ public sealed partial record Contract(string Region, DungeonType Format, int Tie
     [System.Text.Json.Serialization.JsonIgnore]
     public Pinnacle? Trial => Format == DungeonType.Hunt && Tier >= 5 ?
         Pinnacle.For(Region) : null;
+    // A seal is debited on entry and exists only on the live run.
+    [System.Text.Json.Serialization.JsonIgnore] public string? Exclusive { get; init; }
+    public string Ruler(Province zone) => Trial?.Name ?? (Format==DungeonType.Expedition ? zone.Rival : zone.Sovereign);
+    public bool SingleCourt => Format is DungeonType.Hunt or DungeonType.Exploration or DungeonType.Expedition;
     public bool Endless { get; init; }
     public bool Allowed(Hero hero, WorldRecord world, Province region, DungeonType format) =>
         (!Endless || Format == DungeonType.Survival && Tier == Endgame.Last) && Compatible() && Region == region.Id && Format == format && Endgame.Eligible(hero, world, region) &&
@@ -40,21 +44,35 @@ public sealed partial record Contract(string Region, DungeonType Format, int Tie
 public sealed class Journey
 {
     public Dictionary<DungeonType, int> Completed { get; init; } = new();
+    public const int SealCost=4, HighRisk=8;
+    public Dictionary<string,int> Seals { get; init; } = new();
+    public bool CanFocus(Contract plan,Province zone,string id) =>
+        plan.SingleCourt && plan.Region==zone.Id && plan.Target==null &&
+        Seals.GetValueOrDefault(plan.Ruler(zone))==SealCost &&
+        Inscription.All.Any(i=>i.Id==id && i.Boss==plan.Ruler(zone));
+
     public HashSet<string> Trials { get; init; } = new();
     public int Depth { get; set; }
     public int Seconds { get; set; }
     public int Sequence { get; set; }
     public Contract? Plan { get; set; }
     public int Open(DungeonType type) => Math.Min(Endgame.Last, Completed.GetValueOrDefault(type) + 1);
-    public bool Valid() => Depth >= 0 && Seconds >= 0 && Trials != null && Completed != null && Completed.All(p => Enum.IsDefined(p.Key) && p.Value >= 1 && p.Value <= Endgame.Last) &&
+    public bool Valid() => Seals!=null && Seals.All(p=>p.Value is >=0 and <=SealCost &&
+        Inscription.All.Any(i=>i.Boss==p.Key)) && Depth >= 0 && Seconds >= 0 && Trials != null && Completed != null && Completed.All(p => Enum.IsDefined(p.Key) && p.Value >= 1 && p.Value <= Endgame.Last) &&
         (Plan == null || Plan.Compatible() && Plan.Risk > 0 && Province.All.Any(r => r.Id == Plan.Region) && Enum.IsDefined(Plan.Format) && Plan.Tier >= 1 && Plan.Tier <= Open(Plan.Format));
 
-    public void Record(SurvivalRun run, ExitReason reason)
+    public void Record(SurvivalRun run, ExitReason reason, bool ordeal=false)
     {
         if (run.Definition.Contract is not { } plan || plan.Tier > Open(plan.Format)) return;
         if (plan.Format == DungeonType.Delve) Depth = Math.Max(Depth, run.FloorsCleared);
         if (plan.Format == DungeonType.Survival) Seconds = Math.Max(Seconds, (int)(run.PreviousTime + run.Director.Elapsed));
         if (!Endgame.Cleared(plan.Format, reason, run.FloorsCleared) && !(plan.Endless && reason == ExitReason.Extracted)) return;
+        if (run.RulersSlain>0)
+        {
+            string ruler=plan.Ruler(run.Definition.Region);
+            int earned=1+(plan.Risk>=HighRisk ? 1 : 0)+(ordeal ? 1 : 0);
+            Seals[ruler]=Math.Min(SealCost,Seals.GetValueOrDefault(ruler)+earned);
+        }
         if (plan.Trial != null) Trials.Add(plan.Trial.Id);
         Completed[plan.Format] = Math.Max(Completed.GetValueOrDefault(plan.Format), plan.Tier);
     }

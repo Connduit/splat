@@ -204,6 +204,7 @@ public partial class EnemyArena : Node2D
         AddChild(skillView);
         var panel = _metrics;
         _debug.AddChild(panel);
+        _stats.AddThemeFontSizeOverride("font_size",14);
         panel.AddChild(_stats);
         panel.AddThemeStyleboxOverride("panel", new StyleBoxFlat
         {
@@ -218,6 +219,8 @@ public partial class EnemyArena : Node2D
         if (GameShell.Shortcut(key,"debug_hud") || (key.CtrlPressed && key.Keycode == Key.F))
         {
             _debug.Visible = !_debug.Visible;
+            Combat.Meter=Skills.Resource.Meter=Skills.Triggers.Meter=Loot.Meter=_debug.Visible ? new CombatMeter() : null;
+            if (Run!=null) Run.Meter=Combat.Meter;
             GetViewport().SetInputAsHandled();
             return;
         }
@@ -304,6 +307,7 @@ public partial class EnemyArena : Node2D
             }
         }
         if (Run != null) Skills.RunBonuses = Run.Upgrades.Bonuses;
+        Combat.Meter?.Tick(delta,Skills.Statuses.Count>0);
         Skills.Step(target, _player.Facing, _player.SkillRequests, (float)delta);
         target = _player.Position;
         Combat.Step(new(target, _player.Facing, _player.Attacking), Equipped(), (float)delta, !Paused);
@@ -378,6 +382,7 @@ public partial class EnemyArena : Node2D
             "1–5   +50 / 100 / 200 / 500 / 1000   Shift+C clear\n" +
             (Run == null ? $"P pause   Shift+F auto {(Spawner.Continuous ? "ON" : "OFF")}   G grid   N survival" :
                 $"P enemies {(Paused ? "paused" : "active")}    G grid    {GameShell.Binding("debug_hud")} hide");
+        if (Combat.Meter!=null) _stats.Text+="\n"+Combat.Meter.Report();
         _frames = 0;
         _elapsed = 0;
     }

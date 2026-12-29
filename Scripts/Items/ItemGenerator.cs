@@ -46,7 +46,9 @@ public sealed class ItemGenerator(int seed)
         if (challenge!=null)
         {
             if (rarity<Quality.Mythic && _random.Next(100)<challenge.Bonus/3+(challenge.Has("fine") ? 8 : 0)) rarity++;
-            string? prize=challenge.Target!=null && major && _random.Next(100)<20+challenge.Tier ? challenge.Target :
+            string? prize=major && challenge.SingleCourt && challenge.Exclusive is {} chosen && boss!=null &&
+                Inscription.All.Any(i=>i.Id==chosen && i.Boss==boss) ? chosen :
+                challenge.Target!=null && major && _random.Next(100)<20+challenge.Tier ? challenge.Target :
                 major && challenge.Trial!=null && _random.Next(100)<35 ? challenge.Trial.Prize : null;
             if (prize!=null)
             {

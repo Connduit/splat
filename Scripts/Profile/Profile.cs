@@ -97,7 +97,7 @@ public sealed record StoredPack(PackData Pack, int Gold, int Iron);
 
 public sealed class Profile
 {
-    public const int Version = 13;
+    public const int Version = 14;
     public WorldRecord World { get; private set; } = new();
     public Guid Id { get; private init; } = Guid.NewGuid();
     private Loadout? _selected;
@@ -208,18 +208,20 @@ public sealed class Profile
         Pack.Collect(result.Gold, result.Iron);
         int remaining = -Hero.Experience;
         for (int level = Hero.Level; level < Hero.Rules.Cap; level++) remaining += Hero.Rules.Required(level);
-        int xp = Math.Min(remaining, Hero.Rules.Reward(result.Reason, kills, hard));
+        int xp = Math.Min(remaining, Hero.Rules.Earned(Hero.Level,result.Reason,kills,hard,trip?.Conquered==true));
         bool atCap=Hero.Level==Hero.Rules.Cap;
         Grant(xp);
         if (run!=null)
         {
+            if (trip?.BankedReagent(result)==true) Pack.RecoverReagent(run.Definition.Region);
             World.Record(run,trip,result.Reason);
             World.Unlock(Hero.Level);
-            Hero.Journey.Record(run,result.Reason);
+            Hero.Journey.Record(run,result.Reason,trip?.Conquered==true);
             if (run.CurrentPlan is {} contract && result.Reason is ExitReason.Completed or ExitReason.Extracted)
             {
                 int value=20+contract.Tier*2+contract.Risk+Math.Min(20,run.FloorsCleared*2)+
-                    (contract.Trial!=null ? 40 : 0)+(trip?.Resolved==true ? 10 : 0);
+                    (contract.Trial!=null ? 40 : 0)+(trip?.Resolved==true ? 10 : 0)+
+                    (trip?.Conquered==true ? 20 : 0)+World.Mastered(run.Definition.Region);
                 if (atCap) Hero.Mastery.Experience=Math.Min(Mastery.Max*Mastery.Step,Hero.Mastery.Experience+value);
                 World.Renown=Math.Min(900,World.Renown+value);
             }

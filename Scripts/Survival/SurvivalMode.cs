@@ -1,6 +1,7 @@
 using Godot;
 using System;
 using System.Linq;
+using System.Collections.Generic;
 
 public partial class SurvivalMode : Node
 {
@@ -227,7 +228,7 @@ public partial class SurvivalMode : Node
             {
                 report+=Heading(group.Key==UpgradeCategory.Stat ? "Character" : group.Key==UpgradeCategory.Skill ? "Skills" : "Weapon");
                 foreach (var item in group)
-                    report+=$"[color=#{ItemCatalog.Qualities[(int)item.Rarity].Color}]{item.Name} ×{upgrades.Stacks(item)}   •   {item.Rarity}[/color]    {item.Description} per rank\n";
+                    report+=$"[color=#{ItemCatalog.Qualities[(int)item.Rarity].Color}]{item.Name} ×{upgrades.Stacks(item)}   •   {item.Rarity}[/color]    {upgrades.Describe(item)} per rank\n";
             }
             if (Run.CurrentPlan is {} contract)
                 foreach (var group in contract.Active.GroupBy(m=>m.Group=="player" ? "Restrictions" : "Dungeon Modifiers"))
@@ -351,7 +352,10 @@ public partial class SurvivalMode : Node
                 DungeonType.Survival=>$"Best {Clock(hero.Journey.Seconds)}",
                 _=>$"Rulers {Run.RulersSlain}"
             };
-            Text($"{contract.Label}   /   "+string.Join(" · ",contract.Active.Select(m=>m.Name)),14);
+            string court=contract.Ruler(Region);
+            Text($"{contract.Label}   /   "+string.Join(" · ",contract.Active.Select(m=>m.Name))+
+                $"   •   {court} seals {hero.Journey.Seals.GetValueOrDefault(court)}/{Journey.SealCost}"+
+                (_trip?.BankedReagent(result)==true ? $"   •   +1 {Loadout.Materials[6+Region.Index]}" : ""),14);
             Text($"+{hero.Mastery.Experience-masteryBefore} mastery XP   •   Account {Game.Account.World.Renown}/900   •   {record}   •   "+
                 (open>previous ? $"Unlocked T{open}" : $"Open T{open}"),14);
         }

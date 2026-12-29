@@ -74,3 +74,5 @@ Shield absorbs damage after mitigation before health and does not regenerate.
 ## Endgame
 
 See [tier and access rules](ENDGAME.md) and [cap mastery](MASTERY_SYSTEM.md). The gate shows available tiers by activity. The Talent Atlas records personal bests separately from account renown. [Builds](BUILD_LOADOUTS.md) preserve item IDs and point allocations without banking currency or consumables.
+
+See [v0.8.1](V081.md) for the permanent completion bonus after level 10, trial XP and projected clears to each path unlock.

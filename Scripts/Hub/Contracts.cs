@@ -81,12 +81,25 @@ public partial class GameShell
         int roll = Random.Shared.Next();
         var add = plan.Add(roll);
         var less = plan with { Mods = plan.Mods.Where((_, i) => i != _modIndex).ToArray() };
-        var swap = less.Add(roll, plan.Mods[_modIndex]);
+        var replacements=DungeonMod.Pool.Where(m=>!plan.Has(m.Id))
+            .Select(m=>(Mod:m,Plan:less with { Mods=[..less.Mods,m.Id] }))
+            .Where(pair=>pair.Plan.Risk>0 && pair.Plan.Compatible()).ToArray();
         Text(667, 156, "Prepare one entry    /    Gold + iron", 16, Ui.Brass);
         Button(667, 200, 158, "Reroll   12 + 2", () => Edit(plan.Roll(roll), 12, 2));
         Button(841, 200, 164, "Add   18 + 3", () => Edit(add, 18, 3), add != null);
         Button(667, 253, 158, "Remove   20 + 3", () => Edit(less, 20, 3), less.Risk > 0);
-        Button(841, 253, 164, "Replace   15 + 2", () => Edit(swap, 15, 2), swap != null);
+        var swap=new OptionButton { Position=new(841,253),Size=new(164,42),FitToLongestItem=false,ClipText=true,
+            Disabled=replacements.Length==0,TooltipText="Select a modifier on the left, then choose its replacement." };
+        Art.Dress(swap);
+        swap.AddItem("Replace 15 + 2");
+        foreach(var pair in replacements) swap.AddItem($"{pair.Mod.Name} • Risk {pair.Mod.Risk}");
+        swap.ItemSelected+=index=>{
+            if (index<=0) return;
+            var chosen=replacements[(int)index-1];
+            swap.Selected=0;
+            Confirm("Replace "+plan.Mods[_modIndex]+"?", $"{chosen.Mod.Name} • {chosen.Mod.Description}\nRisk {chosen.Plan.Risk} • +{chosen.Plan.Bonus}% drops\n15 gold and 2 iron",()=>Edit(chosen.Plan,15,2));
+        };
+        _panel.AddChild(swap);
         var target = LootFocus.All[_targetIndex];
         var focus=new OptionButton { Position=new(667,316),Size=new(338,41),FitToLongestItem=false,ClipText=true };
         Art.Dress(focus);
@@ -109,7 +122,23 @@ public partial class GameShell
         if (type == DungeonType.Survival && _tier == Endgame.Last)
             Button(32, 594, 490, "Abyssal   /   10 min then bank every 2 min", () => Enter(type, challenge: plan with { Endless = true }));
         Button(712, 643, 310, "Enter " + plan.Label, () => Enter(type, challenge: plan));
-        Wrap(32, 649, 650, _message, Ui.Brass);
+        string ruler=plan.Ruler(_region);
+        int seals=journey.Seals.GetValueOrDefault(ruler);
+        var pieces=Inscription.All.Where(i=>i.Boss==ruler).ToArray();
+        if (plan.SingleCourt && seals==Journey.SealCost && plan.Target==null)
+        {
+            for (int i=0;i<pieces.Length;i++)
+            {
+                var piece=pieces[i];
+                var claim=Button(32+i*327,643,318,$"4 seals • {piece.Name}",()=>
+                    Confirm("Spend four seals and enter?", $"Guarantee {piece.Name} from {ruler}. Pick it up and extract. Seals are spent even on death.",
+                        ()=>Enter(type,challenge:plan,exclusive:piece.Id)));
+                claim.TooltipText="Enter with a guaranteed ruler drop. Normal entry preserves your seals.";
+            }
+            if (_message!="") Text(32,693,Short(_message),13,Ui.Brass);
+        }
+        else Wrap(32,645,660,_message!="" ? _message :
+            $"{ruler}   •   {seals}/{Journey.SealCost} seals   •   +1 on ruler clear, +1 risk 8+, +1 trial\nSpend in room routes without targeting. Mastery {Account.World.Mastered(_region)}/12 • ◆ risk 8+ return.",Ui.Brass,14);
     }
 
     private static int HashCodeFor(Guid id, DungeonType type, int tier, int sequence) =>

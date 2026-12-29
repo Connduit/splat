@@ -515,3 +515,7 @@ Milestones 16.1–16.9 are implemented on dev5. See the [coverage and validation
 ## v0.7.3 • World and enemy expansion
 
 [Release candidate on dev5](docs/V073.md). Regional content, encounter behaviors and progression integration are available for testing. Keep balance, high-density visual checks and full manual runs open before sign-off.
+
+## v0.8.1 • Advanced gameplay depth
+
+[Release candidate and validation checklist](docs/V081.md). Combat reactions, path choices, branch trials, regional mastery, ruler seals and debug samples are implemented. Manual progression, balance and rendered crowd checks remain open before v0.8.2.

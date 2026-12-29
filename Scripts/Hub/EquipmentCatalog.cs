@@ -7,6 +7,17 @@ public partial class GameShell
 {
     private sealed record Entry(string Key,string Title,string Group,string Icon,string Source,string Detail);
 
+    private static string OriginOf(string boss)
+    {
+        foreach (var zone in Province.All)
+        {
+            if (zone.Sovereign==boss) return zone.Name+" • Exploration";
+            if (zone.Rival==boss) return zone.Name+" • Expedition";
+            if (Pinnacle.For(zone.Id).Name==boss) return zone.Name+" • T5+ Hunt";
+        }
+        return "Ruler";
+    }
+
     private static IEnumerable<Entry> Entries()
     {
         foreach (var d in ItemCatalog.Items)
@@ -18,7 +29,7 @@ public partial class GameShell
         foreach (var m in Inscription.All)
         {
             var d=ItemCatalog.Items.Single(b=>b.Id==m.BaseId);
-            yield return new("mark/"+m.Id,m.Name,m.Kind,d.Id,m.Boss!=null ? "Exclusive   /   "+m.Boss :
+            yield return new("mark/"+m.Id,m.Name,m.Kind,d.Id,m.Boss!=null ? OriginOf(m.Boss)+" • "+m.Boss+" • 4 seals" :
                 $"Lv {Math.Max(3,d.RequiredLevel)}+ {d.Category} drops or ruler attunement",
                 d.Name+"   •   "+d.Category+"\n"+m.Details);
         }

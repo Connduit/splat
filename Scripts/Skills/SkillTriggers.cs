@@ -1,8 +1,8 @@
 using System;
 using System.Collections.Generic;
 
-public enum TriggerKind { Activated, Hit, Critical, Kill, Damaged, Status }
-public readonly record struct SkillEvent(TriggerKind Kind, long Source, long Target, string? Id = null, DamageType? Type = null);
+public enum TriggerKind { Activated, Hit, Critical, Kill, Damaged, Status, Reaction }
+public readonly record struct SkillEvent(TriggerKind Kind, long Source, long Target, string? Id = null, DamageType? Type = null, Godot.Vector2 Position = default);
 
 // Gameplay reactions run after combat finishes enumerating targets.
 public sealed class SkillTriggers
@@ -17,6 +17,7 @@ public sealed class SkillTriggers
 
     private readonly List<Rule> _rules = new();
     private readonly Queue<(Rule Rule, SkillEvent Event, int Depth)> _pending = new();
+    internal CombatMeter? Meter;
     private float _time;
     private int _depth;
 
@@ -34,11 +35,18 @@ public sealed class SkillTriggers
         }
     }
 
+    internal void Reset()
+    {
+        _pending.Clear();
+        foreach (var rule in _rules) rule.Next=0;
+    }
+
     public void Flush(float delta)
     {
         if (_depth != 0) return;
         while (_pending.TryDequeue(out var item))
         {
+            if (Meter!=null) Meter.Triggered++;
             _depth = item.Depth;
             try { item.Rule.Action(item.Event); }
             finally { _depth = 0; }

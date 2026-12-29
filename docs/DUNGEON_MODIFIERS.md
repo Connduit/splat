@@ -28,6 +28,6 @@ DungeonMod.Pool contains the generation data. Each effect ID can appear once. A 
 | iron | Two extra iron on successful iron rolls | 0 | — | Fortune |
 | fine | Eight percentage points more rarity upgrade chance | 0 | — | Fortune |
 
-Reroll costs 12 gold and 2 iron. Add costs 18 and 3. Remove costs 20 and 3 and must leave risk. Replace costs 15 and 2. Attune a named ruler reward for 30 and 5. These are provisional sinks comparable to smithing. Tier choice is free. Paid edits validate the resulting contract and roll back balances on save failure. No action converts loose equipment to materials during play.
+Reroll costs 12 gold and 2 iron. Add costs 18 and 3. Remove costs 20 and 3 and must leave risk. Replace costs 15 and 2. Select a slot and choose a compatible modifier from the replacement list. Attune a named ruler reward for 30 and 5. These are provisional sinks comparable to smithing. Tier choice is free. Paid edits validate the resulting contract and roll back balances on save failure. No action converts loose equipment to materials during play.
 
 Extend the pool with a stable ID, risk, reward, eligibility and weight. Bind its effect at the relevant execution point in Contract.Scale, Contract.Tune, Exploration, RegionalHazards, Combatant, ClassCombat or WorldLoot. Verify generation coverage in ProfileTest and gameplay in the existing scenes.

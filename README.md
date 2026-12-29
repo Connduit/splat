@@ -1,5 +1,7 @@
 # Splat
 
+See the [v0.8.1 gameplay guide, changelog and playtest checklist](docs/V081.md).
+
 See the [v0.7.3 world guide and playtest checklist](docs/V073.md) for six regions, encounters and targeted rewards.
 
 See the [v0.7.2 equipment guide](docs/ITEMIZATION.md), [catalog](docs/ITEM_CATALOG.md) and [release checks](docs/V072.md). In Haven, open the stash to browse discoveries or visit the blacksmith to craft.

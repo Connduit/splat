@@ -5,11 +5,12 @@ public partial class HollowView : Sprite2D
 {
     private Province? _faction;
     private string? _trait;
-    private bool _protected;
+    private bool _protected, _rallied;
     private int _rankRow;
     private Pattern? _tell;
     public override void _Draw()
     {
+        if (_rallied) DrawArc(new(0,-14),18,0,Mathf.Tau,24,Colors.Orange,2);
         if (_protected) DrawArc(new(0,-14),16,0,Mathf.Tau,24,Colors.LightSkyBlue,1.5f);
         if (_trait!=null) DrawString(ThemeDB.FallbackFont,new(-60,_rankRow==9 ? -51 : -39),_trait,HorizontalAlignment.Center,120,10,Colors.Wheat);
         if (_rankRow==9) DrawTextureRect(Art.Icon(23),new(-6,-48,12,12),false);
@@ -47,9 +48,10 @@ public partial class HollowView : Sprite2D
         int row = Row(enemy);
         string? trait=row==9 || enemy.Type.Tactic is Tactic.Guard or Tactic.Heal or Tactic.Call ? enemy.Type.Name : null;
         bool guarded=enemy.Body.Barrier>0 || enemy.Body.Shield>0;
-        if (guarded!=_protected || _rankRow!=row || tell!=_tell || trait!=_trait || _faction!=enemy.Type.Faction)
+        if (_rallied!=(enemy.RallyTime>0) || guarded!=_protected || _rankRow!=row || tell!=_tell || trait!=_trait || _faction!=enemy.Type.Faction)
         {
             _protected=guarded;
+            _rallied=enemy.RallyTime>0;
             _trait=trait;
             _rankRow=row;
             _tell=tell;

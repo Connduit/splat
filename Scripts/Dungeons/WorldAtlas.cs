@@ -61,6 +61,10 @@ public sealed class WorldRecord
     public HashSet<string> Objectives { get; init; } = new();
     public Dictionary<string, int> Bosses { get; init; } = new();
     public Dictionary<string, int> BestKills { get; init; } = new();
+    public int Mastered(Province zone) =>
+        RouteCard.All.Count(c=>Victories.Contains(zone.Id+"/"+c.Type))+
+        Ordeal.Pool.Count(t=>Objectives.Contains(zone.Id+"/ordeal/"+t.Id));
+
     public bool Open(Province region, int level) => Regions.Contains(region.Id) || level >= region.Level || region == Province.Woods && Victories.Count > 0 ||
         region == Province.Depths && Bosses.ContainsKey("woods");
 
@@ -74,6 +78,10 @@ public sealed class WorldRecord
         if (run.Definition.Type == DungeonType.Delve && run.FloorsCleared > 0) Objectives.Add(key + "/Floor");
         if (reason is not (ExitReason.Completed or ExitReason.Extracted)) return;
         Victories.Add(key);
+        if (trip is { Conquered:true, Trial:{} trial })
+            Objectives.Add(region.Id+"/ordeal/"+trial.Id);
+        if (run.Definition.Contract is { Risk:>=Journey.HighRisk })
+            Objectives.Add(key+"/high-risk");
         Objectives.Add(key + "/" + reason);
         Fragments.Add(region.Id);
         if (trip?.Resolved == true) Fragments.Add(region.Id + "/" + trip.Event!.Id);

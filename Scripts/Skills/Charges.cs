@@ -55,6 +55,9 @@ public sealed partial class SkillSystem
     internal readonly record struct EffectIcon(int Glyph,string Name,string Description,float Seconds=0,int Count=1,bool Harmful=false);
     internal void ActiveEffects(System.Collections.Generic.List<EffectIcon> list)
     {
+        if (_imprintUntil>_time && _imprint!=null) list.Add(new(0,"Inscribed weapon",_imprint.Hint,_imprintUntil-_time));
+        if (_relayUntil>_time) list.Add(new(16,"Passing Flame","Next manual damage skill gains 35% damage",_relayUntil-_time));
+        if (_storedWard>0) list.Add(new(4,"Mirror Ward","Next manual damage skill gains stored power",Count:_storedWard));
         if (_player.Barrier>0) list.Add(new(4,"Barrier",$"Absorbs {_player.Barrier} damage",_wardTime));
         if (_cry>0) list.Add(new(0,"Battle Cry",$"+{_cryPower}% damage",_cry));
         if (_rushTime>0 && PowerOf(Power.Sustain)>0)

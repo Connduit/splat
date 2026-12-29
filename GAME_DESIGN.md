@@ -261,3 +261,7 @@ Gear can specialize one learned skill, lend an extra resource pool or exchange d
 ## v0.7.3 • The broken bell
 
 Select a region and format independently. Expeditions have a second court with its own drops, while tier 5 Hunts awaken that region’s pinnacle. Paired lights near extraction point to voluntary challenges. Return safely with a fragment to read it at Haven. See [world guide](docs/V073.md).
+
+## v0.8.1 • Advanced gameplay depth
+
+[Combat and progression guide](docs/V081.md). Primer skills set up weapon conversions or defensive recovery. Shared elemental reactions reward attack order. After a branch event choose a material-oriented trial, accept extra reinforcements for a rarer prize or leave. Repeated ruler clears unlock a choice of exclusive on a future run. Successful extraction remains part of the reward loop.

@@ -668,6 +668,19 @@ public partial class ProfileTest : Node
     }
     private static void EndgameChecks()
     {
+        var migrated=new Profile("Seals",calling:Calling.Find("warrior"));
+        var data81=migrated.Capture();
+        var legacy81=System.Text.Json.Nodes.JsonNode.Parse(System.Text.Json.JsonSerializer.Serialize(data81))!;
+        legacy81["Version"]=13;
+        legacy81["Characters"]![0]!["Journey"]!.AsObject().Remove("Seals");
+        var old81=Profile.Restore(System.Text.Json.JsonSerializer.Deserialize<ProfileData>(legacy81.ToJsonString())!);
+        Check(old81.Hero.Journey.Seals.Count==0,"v13 migration");
+        old81.Hero.Journey.Seals[Province.Crypt.Sovereign]=3;
+        Check(Profile.Restore(old81.Capture()).Hero.Journey.Seals[Province.Crypt.Sovereign]==3,"saved seals");
+        for(int level=1;level<Hero.Rules.Cap;level++)
+            Check(Hero.Rules.Required(level+1)>Hero.Rules.Required(level) &&
+                Hero.Rules.Earned(level,ExitReason.Death,100,true,true)==25,"xp curve");
+        GD.Print("PASS 81 legacy journey, saved seals and XP curve");
         var seeds=new Random(676);
         var seen=new System.Collections.Generic.HashSet<string>();
         foreach(var region in Province.All)

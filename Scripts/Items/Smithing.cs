@@ -279,6 +279,7 @@ public sealed partial class Loadout
         return 0;
     }
     private int[] _stock = new int[Materials.Length];
+    internal void RecoverReagent(Province region) => _stock[6+region.Index]++;
     internal int MaterialCount(int tier) => tier==0 ? Iron : _stock[tier];
     internal static int YieldTier(Item item) => Math.Min((int)item.Quality,item.Level>=13 ? 5 : item.Level>=9 ? 4 : 3);
     internal (int Tier,int Count) Cost(Item? item, Method? method=null,int target=0)

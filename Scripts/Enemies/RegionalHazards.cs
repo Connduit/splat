@@ -37,7 +37,8 @@ public partial class EnemyArena
             return;
         }
         float before = _nextPulse;
-        _nextPulse -= delta;
+        bool anomaly=Expedition is { Fighting:true, Trial.Id:"rift" } trip && trip.Side(trip.Current);
+        _nextPulse -= delta+(anomaly ? Mathf.Clamp(before-WarningTime-delta,0,delta) : 0);
         if (_nextPulse > WarningTime) return;
         if (before > WarningTime)
         {

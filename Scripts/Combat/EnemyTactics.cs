@@ -116,7 +116,9 @@ public sealed partial class CombatSystem
         {
             if (id==enemy.Id || !enemies.TryGet(id,out var ally) || ally.Body.Dead ||
                 ally.Type.Boss!=null || !Visible(enemy.Position,ally.Position)) continue;
-            if (enemy.Type.Tactic==Tactic.Guard)
+            if (enemy.Type.Tactic==Tactic.Rally)
+                enemies.Rally(id);
+            else if (enemy.Type.Tactic==Tactic.Guard)
                 ally.Body.Barrier=Mathf.Max(ally.Body.Barrier,Mathf.Min(16,ally.Body.Maximum/4));
             else if (ally.Body.Health<ally.Body.Maximum) ally.Body.Heal(Mathf.Min(24,ally.Body.Maximum/5));
             else continue;
@@ -253,8 +255,12 @@ public sealed partial class CombatSystem
     private void Hurt(Damage damage, Vector2 point)
     {
         if (Specialist != null && Specialist.Defend(ref damage)) return;
+        int wards=player.Shield+player.Barrier;
         if (player.Receive(damage, System.Random.Shared.NextSingle()) is Hit hit)
         {
+            int absorbed=wards-player.Shield-player.Barrier;
+            Specialist?.Absorbed(absorbed);
+            Meter?.Hurt(hit.Amount,absorbed);
             if (hit.Amount>0 && enemies.TryGet(damage.Source,out var source))
             {
                 switch (source.Type.Tactic)

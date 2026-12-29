@@ -17,6 +17,15 @@ public sealed record Upgrade(string Id, string Name, string Description, Upgrade
     {
         var items = new List<Upgrade>
         {
+            new("inscribe","Inscribed Weapon","Prime a weapon conversion with a path skill.",UpgradeCategory.Skill,1,1,Quality.Rare,Excludes:"shelter"),
+            new("shelter","Sheltering Seal","Prime defenses with a path skill.",UpgradeCategory.Skill,1,1,Quality.Rare,Excludes:"inscribe"),
+            new("relay","Passing Flame","Auto casts prime manual damage for +35% once within 3s.",UpgradeCategory.Skill,1,1,Quality.Rare),
+            new("surge-link","Quick Relay","Primed casts gain 25% cooldown reduction.",UpgradeCategory.Skill,1,1,Quality.Epic,Prerequisite:"relay",Excludes:"safe-link"),
+            new("safe-link","Sheltering Relay","Primed casts grant 24 barrier for 4s.",UpgradeCategory.Skill,1,1,Quality.Epic,Prerequisite:"relay",Excludes:"surge-link"),
+            new("return","Mirror Ward","Store absorbed damage every 0.3s. Next manual hit skill gains up to 40 power.",UpgradeCategory.Skill,1,1,Quality.Epic,Prerequisite:"ward"),
+            new("offering","Last Tribute","Manual damage consumes oldest summon for +70% damage. Excludes Rewind.",UpgradeCategory.Skill,1,1,Quality.Epic,Excludes:"rewind"),
+            new("reclaim","Critical Reserve","Direct crits restore 5 primary resource every 0.75s.",UpgradeCategory.Stat,1,1,Quality.Rare,Prerequisite:"crit"),
+            new("rewind","Rewind","Charge spends trim all cooldowns by 0.2s per stack, up to 1.2s.",UpgradeCategory.Skill,1,1,Quality.Epic,Excludes:"offering"),
             new("binary","Binary Orbit","Blade Orbit doubles rotation speed and gains 20% radius",UpgradeCategory.Skill,1,1,Quality.Epic,SkillTags.Orbit,Prerequisite:"rank-orbit"),
             new("infuse","Fury Support","Mana projectiles use Rage at 85% cost this run",UpgradeCategory.Skill,1,1,Quality.Rare,SkillTags.Projectile),
             new("vigor", "Vigor", "+6 Vitality for this run", UpgradeCategory.Stat, 6),
@@ -138,6 +147,26 @@ public sealed class RunUpgrades
     private bool Affects(Upgrade item, SkillInstance skill)
     {
         var def=skill.Definition;
+        if (item.Id is "inscribe" or "shelter")
+            return PathImprint.For(Gear?.Character?.PathId) is {} path && def.Tags.HasFlag(path.Trigger) &&
+                (item.Id!="inscribe" || Gear!.Main.Id!=Weapon.Unarmed.Id) && Usable(def);
+        if (item.Id is "relay" or "surge-link" or "safe-link" or "return" or "offering")
+        {
+            if (def.Activation!=Activation.Manual || !def.Tags.HasFlag(SkillTags.Damage) ||
+                def.Effect.Kind==EffectKind.Summon || !Usable(def)) return false;
+            if (item.Id=="return") return true;
+            for (int i=0;i<_slots.Count;i++)
+                if (_slots[i]?.Definition is {} other && (item.Id=="offering" ?
+                    other.Effect.Kind==EffectKind.Summon : other.Activation==Activation.Automatic) && Usable(other)) return true;
+            return false;
+        }
+        if (item.Id=="rewind")
+        {
+            if (Gear?.Character is not {} hero || ChargeRule.For(hero)==null || !Usable(def)) return false;
+            if (def.RequiredStack!=null) return true;
+            return def.Tags.HasFlag(SkillTags.Damage) && def.Activation==Activation.Manual &&
+                (hero.Class.Id!="rogue" || def.Effect.Kind==EffectKind.Drain);
+        }
         if (item.Id=="resonance")
             return def.Tags.HasFlag(SkillTags.Damage) && Links.Any(l=>l.Skills.Length>1 &&
                 Array.IndexOf(l.Targets,def)>=0 && Progress(l)==l.Needed && l.Skills.All(Usable));
@@ -171,6 +200,10 @@ public sealed class RunUpgrades
         return Usable(def);
     }
 
+    internal string Describe(Upgrade item) =>
+        item.Id is "inscribe" or "shelter" && PathImprint.For(Gear?.Character?.PathId) is {} path ?
+            path.Description(item.Id=="inscribe") : item.Description;
+
     internal string Targets(Upgrade item)
     {
         if (item.Category!=UpgradeCategory.Skill || item.Id.StartsWith("rank-")) return "";
@@ -196,6 +229,8 @@ public sealed class RunUpgrades
         return false;
     }
 
+    private int OfferWeight(Upgrade item) => item.Weight*(item.Prerequisite!=null ? 2 : 1);
+
     public List<Upgrade> Draw(int count)
     {
         var pool = new List<Upgrade>();
@@ -204,16 +239,16 @@ public sealed class RunUpgrades
             if (Eligible(item))
             {
                 pool.Add(item);
-                total += item.Weight;
+                total += OfferWeight(item);
             }
         var choices = new List<Upgrade>();
         while (choices.Count < count && pool.Count > 0)
         {
             int roll = _random.Next(total);
             int index = 0;
-            while (roll >= pool[index].Weight) roll -= pool[index++].Weight;
+            while (roll >= OfferWeight(pool[index])) roll -= OfferWeight(pool[index++]);
             choices.Add(pool[index]);
-            total -= pool[index].Weight;
+            total -= OfferWeight(pool[index]);
             pool.RemoveAt(index);
         }
         if (count>0 && choices.Count==0)
@@ -229,6 +264,7 @@ public sealed class RunUpgrades
         Stat Increase(Stat stat) => stat with { Added = stat.Added + value };
         switch (item.Id)
         {
+            case "inscribe" or "shelter" or "relay" or "safe-link" or "surge-link" or "offering" or "return" or "rewind" or "reclaim":
             case "resonance":
             case "binary":
             case "economy":

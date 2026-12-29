@@ -8,6 +8,15 @@ public sealed record Passive(string Id, string Name, string Description, Bonus B
 
 public sealed record LevelRules(int Cap = 100, int First = 100, int Growth = 40, int Attributes = 3, int Passives = 1)
 {
+    // Keep the saved level thresholds. Reward successful clears more as the curve steepens.
+    public const int PacingStart=10,PerLevel=5,TrialBonus=40;
+    public int Earned(int level,ExitReason reason,int kills,bool hard,bool trial)
+    {
+        int basis=Reward(reason,kills,hard);
+        if (reason is not (ExitReason.Completed or ExitReason.Extracted)) return basis;
+        int extra=Math.Max(0,level-PacingStart)*PerLevel;
+        return basis+(reason==ExitReason.Completed ? extra : extra/2)+(trial ? TrialBonus : 0);
+    }
     public int Required(int level) => First + (level - 1) * Growth;
     public int Reward(ExitReason reason, int kills, bool hard) => reason switch
     {

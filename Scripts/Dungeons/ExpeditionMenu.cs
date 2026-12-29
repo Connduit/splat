@@ -59,6 +59,8 @@ public partial class SurvivalMode
         Text($"{Clock(trip.Elapsed)}   •   {Run.Kills} kills   •   {trip.Seen.Count} rooms   •   Level {trip.FinalLevel}   •   Seed {Run.Seed}", 17);
         Text($"{Region.Name} / {trip.Definition.Name}   •   {trip.Definition.Goals.Count(trip.Done.Contains)}/{trip.Definition.Goals.Count} goals   •   Pressure {trip.Pressure}   •   {trip.Caches} caches",16);
         if (trip.Resolved) Text((result.Reason is ExitReason.Extracted or ExitReason.Completed ? "Recovered" : "Lost")+" fragment   /   "+trip.Event!.Name,15);
+        if (trip.Conquered) Text($"{trip.Trial!.Name} trial • "+(result.Reason is ExitReason.Completed or ExitReason.Extracted ?
+            "Regional record secured" : "Record lost"),15);
         RewardColumns(result);
         if (Game != null) Commit(result);
         else

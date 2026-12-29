@@ -24,6 +24,7 @@ public sealed class SurvivalRun
     public RunUpgrades Upgrades { get; private set; }
     public event Action? Leveled;
     public event Action? ExperienceCollected;
+    internal CombatMeter? Meter;
     public int Level { get; private set; } = 1;
     public int Experience { get; private set; }
     public int Pending { get; private set; }
@@ -164,6 +165,7 @@ public sealed class SurvivalRun
     public void Grant(int amount)
     {
         if (State != RunState.Active || amount <= 0) return;
+        if (Meter!=null) Meter.Experience+=amount;
         Experience += amount;
         while (Experience >= Required)
         {

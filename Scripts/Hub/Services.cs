@@ -99,7 +99,7 @@ public partial class GameShell
         int y=186;
         foreach (var route in RouteCard.All)
         {
-            Button(40,y,242,route.Name+(world.Victories.Contains(_region.Id+"/"+route.Type) ? "   ✓" : ""),()=>{ _route=route; Render(); },selected:route==_route);
+            Button(40,y,242,route.Name+(world.Objectives.Contains(_region.Id+"/"+route.Type+"/high-risk") ? "   ◆" : world.Victories.Contains(_region.Id+"/"+route.Type) ? "   ✓" : ""),()=>{ _route=route; Render(); },selected:route==_route);
             y+=54;
         }
         Ui.Surface(_panel,310,174,554,344);
@@ -111,7 +111,7 @@ public partial class GameShell
         Wrap(330,297,506,_route.Exit,Ui.Jade,15);
         Text(330,328,$"T5 Hunt   •   {Pinnacle.For(_region.Id).Name}    /    "+(Endgame.Eligible(Account.Hero,world,_region) ? "Endgame open" : "Lv 50 + ruler + return"),14,Ui.Muted);
         string key=_region.Id+"/"+_route.Type;
-        Text(330,350,$"Best kills   {world.BestKills.GetValueOrDefault(key)}    •    Rulers defeated   {world.Bosses.GetValueOrDefault(_region.Id)}    •    Best depth   {world.Depth}",15);
+        Text(330,350,$"Kills   {world.BestKills.GetValueOrDefault(key)}   •   Rulers   {world.Bosses.GetValueOrDefault(_region.Id)}   •   Depth   {world.Depth}   •   Region mastery   {world.Mastered(_region)}/12",15);
         bool available=Open(_region);
         if (!available)
             Wrap(330,392,506,_region==Province.Woods ? "Reach level 3 or return successfully from a run." :
@@ -142,7 +142,7 @@ public partial class GameShell
         Wrap(30,666,816,Short(_message),Ui.Brass);
     }
 
-    private void Enter(DungeonType format, bool shortSurvival = false,Contract? challenge=null)
+    private void Enter(DungeonType format, bool shortSurvival = false,Contract? challenge=null,string? exclusive=null)
     {
         if (!Account.World.Open(_region,Account.Hero.Level)) return;
         var journey=Account.Hero.Journey;
@@ -150,9 +150,23 @@ public partial class GameShell
         {
             if (!challenge.Allowed(Account.Hero,Account.World,_region,format)) return;
             var old=journey.Plan;
+            string ruler=challenge.Ruler(_region);
+            if (exclusive!=null)
+            {
+                if (!journey.CanFocus(challenge,_region,exclusive)) return;
+                journey.Seals[ruler]=0;
+            }
             if (old!=null && old==(challenge with { Endless=false })) journey.Plan=null;
             journey.Sequence++;
-            if (!Save()) { journey.Sequence--; journey.Plan=old; Render(); return; }
+            if (!Save())
+            {
+                journey.Sequence--;
+                journey.Plan=old;
+                if (exclusive!=null) journey.Seals[ruler]=Journey.SealCost;
+                Render();
+                return;
+            }
+            if (exclusive!=null) challenge=challenge with { Exclusive=exclusive };
         }
         else if (!Save()) { Render(); return; }
         LeaveHub();

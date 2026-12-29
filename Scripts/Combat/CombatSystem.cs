@@ -10,6 +10,7 @@ public readonly record struct Projectile(Vector2 Position, Vector2 Direction, Sh
 
 public sealed partial class CombatSystem(EnemySimulation enemies, CryptBounds bounds, Combatant player)
 {
+    internal CombatMeter? Meter;
     private readonly List<long> _near = new();
     private readonly List<long> _dead = new();
     private readonly List<(float Distance, long Id)> _contacts = new();
@@ -68,7 +69,7 @@ public sealed partial class CombatSystem(EnemySimulation enemies, CryptBounds bo
                 Area(command.Origin, weapon.Range*(Specialist?.WeaponReach ?? 1), aim, weapon.HalfArc, payload);
             }
             else
-                Launch(command.Origin, aim, new(weapon.Type, weapon.Range*(Specialist?.WeaponReach ?? 1), weapon.Speed*(Specialist?.Flight ?? 1),
+                Launch(command.Origin, aim, new(payload.Type, weapon.Range*(Specialist?.WeaponReach ?? 1), weapon.Speed*(Specialist?.Flight ?? 1),
                     weapon.Lifetime*(Specialist?.WeaponReach ?? 1), weapon.Blast, weapon.MaxHits + (Specialist?.Pierce ?? 0) + (weapon.Blast==0 ? Math.Min(2,player.Gear[GearStat.Pierce]) : 0)), payload);
         }
 
@@ -85,7 +86,7 @@ public sealed partial class CombatSystem(EnemySimulation enemies, CryptBounds bo
             if (!enemies.TryGet(id, out var enemy) || enemies.Raiding(enemy) ||
                 enemy.Position.DistanceTo(command.Origin) > enemy.Type.AttackRange ||
                 bounds.Trace(enemy.Position, command.Origin) < 1 || !enemies.ReadyToAttack(id)) continue;
-            if (enemy.Type.Tactic is Tactic.Heal or Tactic.Guard or Tactic.Call)
+            if (enemy.Type.Tactic is Tactic.Heal or Tactic.Guard or Tactic.Call or Tactic.Rally)
                 Assist(enemy,command.Origin);
             if (enemy.Type.Boss != null || enemy.Type.Role != Role.Melee || enemy.Type.Tactic==Tactic.Charge)
                 Prepare(enemy, command.Origin);
@@ -116,6 +117,8 @@ public sealed partial class CombatSystem(EnemySimulation enemies, CryptBounds bo
             payload=payload with { Amount=payload.Amount with { Added=payload.Amount.Added+.15f } };
         if (enemy.Body.Receive(payload, Random.Shared.NextSingle()) is not Hit hit) return;
         if (hit.Amount > 0 && payload.Contact != null) Specialist?.WeaponHit(payload.Contact,hit.Critical,enemy.Id);
+        Specialist?.ContactEffects(enemy,payload,hit);
+        Meter?.Strike(payload,hit);
         Dealt += hit.Amount;
         if (hit.Killed)
         {
@@ -125,6 +128,7 @@ public sealed partial class CombatSystem(EnemySimulation enemies, CryptBounds bo
         else if (hit.Amount > 0) enemies.KnockBack(enemy.Id, direction * 190);
         HitResolved?.Invoke(hit, enemy.Position);
         if (!hit.Killed && payload.Decay) Specialist?.ApplyDecay(enemy.Id);
+        if (!hit.Killed && payload.Contact?.Mark is {} mark) Afflicted?.Invoke(enemy.Id,mark);
         if (!hit.Killed && status.HasValue) Afflicted?.Invoke(enemy.Id, status.Value);
     }
 

@@ -88,7 +88,9 @@ public sealed class EncounterDirector
         {
             var elite = common with { Name = "Knight", MaxHealth = common.MaxHealth * 5,
                 Damage = common.Damage * 2, Experience = 30, Role = Role.Heavy, AttackRange = 75, AttackRate = .5f, Rank = EnemyRank.Elite };
-            if (spawner.Spawn(Factions.Modify(elite,_random.Next(Factions.Rolls),sim.Challenge?.Tier ?? 0), player, 1) > 0)
+            var champion=sim.Challenge?.Tier>=6 && _random.Next(4)==0 ? Factions.Banner(elite) :
+                Factions.Modify(elite,_random.Next(Factions.Rolls),sim.Challenge?.Tier ?? 0);
+            if (spawner.Spawn(champion, player, 1) > 0)
             {
                 budget--;
                 _nextElite = Elapsed + phase.EliteInterval;

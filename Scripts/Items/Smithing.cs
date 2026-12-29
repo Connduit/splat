@@ -268,7 +268,7 @@ public sealed partial class Loadout
 {
     internal static readonly string[] Materials = ["Iron","Tempered Iron","Enchanted Alloy","Rune Steel","Ancient Core","Primordial Shard"];
     private int[] _stock = new int[Materials.Length];
-    internal string Stock => string.Join("   •   ",Materials.Skip(1).Select((name,i)=>$"{name} {_stock[i+1]}"));
+    internal int MaterialCount(int tier) => tier==0 ? Iron : _stock[tier];
     internal static int YieldTier(Item item) => Math.Min((int)item.Quality,item.Level>=13 ? 5 : item.Level>=9 ? 4 : 3);
     internal (int Tier,int Count) Cost(Item? item, Method? method=null,int target=0)
     {

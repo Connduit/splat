@@ -136,4 +136,97 @@ public static class Ui
             item == null ? "303944" : tint.ToHtml(false)));
         if (item == null) button.AddThemeColorOverride("icon_normal_color",Colors.DimGray);
     }
+
+    public static Label Caption(Control parent,int x,int y,int width,string text,int size=15,string color=Muted,
+        HorizontalAlignment alignment=HorizontalAlignment.Left)
+    {
+        var label=new Label { Text=text,Position=new(x,y),Size=new(width,size+9),ClipText=true,
+            HorizontalAlignment=alignment,MouseFilter=Control.MouseFilterEnum.Ignore,Modulate=new(color) };
+        label.AddThemeFontSizeOverride("font_size",size);
+        parent.AddChild(label);
+        return label;
+    }
+
+    public static void Rule(Control parent,int x,int y,int width,string color="39414b") =>
+        parent.AddChild(new ColorRect { Position=new(x,y),Size=new(width,1),Color=new(color),
+            MouseFilter=Control.MouseFilterEnum.Ignore });
+
+    public static void PanelTitle(Control parent,int x,int width,string title,int glyph,Calling? portrait=null)
+    {
+        var icon=Surface(parent,x,19,42,42,"846742");
+        icon.AddChild(new TextureRect { Position=portrait==null ? new(5,5) : new(5,1),
+            Size=portrait==null ? new(32,32) : new(32,40),
+            Texture=portrait==null ? Art.Icon(glyph) : new AtlasTexture { Atlas=Art.Heroes,Region=Art.HeroFrame(portrait) },
+            TextureFilter=CanvasItem.TextureFilterEnum.Nearest,MouseFilter=Control.MouseFilterEnum.Ignore });
+        Caption(parent,x+56,22,width-56,title,24,Brass);
+        Rule(parent,x,76,width,Edge);
+        Rule(parent,x,76,42,Brass);
+    }
+
+    public static void Primary(Button button)
+    {
+        button.AddThemeStyleboxOverride("normal",Art.Frame("21403f","538880"));
+        button.AddThemeStyleboxOverride("hover",Art.Frame("285451",Jade));
+        button.AddThemeColorOverride("font_color",new(Jade));
+    }
+
+    // The slot owns input. Its art, level, state and sockets share the same local coordinates.
+    public static void PackSlot(ItemSlot cell,bool selected,bool risk=false)
+    {
+        var item=cell.Item;
+        cell.Text="";
+        cell.Icon=null;
+        var tint=item==null ? new Color("343e49") : LootView.Tint(item);
+        var fill=new Color("101722");
+        if (item!=null) fill=fill.Lerp(tint,.10f);
+        var frame=Art.Frame(selected ? "403324" : fill.ToHtml(false),
+            selected ? Brass : item==null ? "283341" : tint.Darkened(.45f).ToHtml(false));
+        if (selected) frame.SetBorderWidthAll(2);
+        cell.AddThemeStyleboxOverride("normal",frame);
+        cell.AddThemeStyleboxOverride("hover",Art.Frame("2b3844",Brass));
+        if (item==null) return;
+        var art=new Control { MouseFilter=Control.MouseFilterEnum.Ignore,TextureFilter=CanvasItem.TextureFilterEnum.Nearest };
+        cell.AddChild(art);
+        art.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        art.Draw+=()=>
+        {
+            float w=art.Size.X, h=art.Size.Y;
+            var center=new Vector2(Mathf.Round(w/2),Mathf.Round(h/2)-1);
+            art.DrawCircle(center,22,new Color(tint,.07f));
+            art.DrawTextureRect(Art.Icon(Art.Glyph(item.Definition.Id)),new(center-new Vector2(19,19),new(38,38)),false);
+            art.DrawLine(new(9,h-3),new(w-9,h-3),tint,2);
+            art.DrawString(ThemeDB.FallbackFont,new(6,16),item.Level.ToString(),fontSize:12,modulate:tint);
+            string badge=risk ? "!" : item.Locked ? "L" : item.Favorite ? "★" : item.Mark?.Set!=null ? "S" :
+                item.Kind=="Curse" ? "†" : item.Kind!="" ? "◆" : "";
+            art.DrawString(ThemeDB.FallbackFont,new(w-21,17),badge,HorizontalAlignment.Center,18,14,
+                risk || item.Kind=="Curse" ? Colors.Salmon : new(Brass));
+            for (int i=0;i<item.Sockets;i++)
+            {
+                var p=new Vector2(w-10,h-12-i*10);
+                art.DrawCircle(p,4,new(Edge));
+                art.DrawCircle(p,3,i<item.Runes.Length ? new(Jade) : new(Ink));
+            }
+        };
+    }
+
+    public static Label Inspection(Control parent,int x,int y,int width,Item? selected,string hint)
+    {
+        var label=Caption(parent,x,y,width,hint,15);
+        Inspect(label,selected,hint);
+        return label;
+    }
+
+    private static void Inspect(Label label,Item? item,string hint)
+    {
+        string state=item is { Locked:true } ? "    ·    Locked" : item is { Favorite:true } ? "    ·    Favorite" : "";
+        label.Text=item==null ? hint : $"{item.Name}    ·    {item.Quality} {item.Kind}    ·    Lv. {item.Level}{state}";
+        label.Modulate=item==null ? new(Muted) : LootView.Tint(item);
+    }
+
+    public static void Track(ItemSlot cell,Label line,Item? selected,string hint)
+    {
+        if (cell.Item==null) return;
+        cell.MouseEntered+=()=>Inspect(line,cell.Item,hint);
+        cell.MouseExited+=()=>Inspect(line,selected,hint);
+    }
 }

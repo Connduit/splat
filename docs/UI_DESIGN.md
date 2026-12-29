@@ -105,3 +105,9 @@ The gate's Endgame page pairs a selectable modifier list with the gold and iron 
 The equipment summary shares live combat values with the detailed sheet. Tab groups card stacks, dungeon restrictions and synergies. Hover active icons above the action row for details. Totals live in inventory. The paused results panel leaves the world visible and separates retained, protected and lost finds.
 
 The HUD slot popup is live in Haven and during combat. Level-up and result panels automatically dismiss it. Merchant stock costs 15 gold to refresh from Buy. The selected offer clears, while buyback remains available during the same visit.
+
+## Equipment and Haven trade windows
+
+The character pack, shared stash and inventory share a five-column grid. Each cell keeps its original bag index for clicks and dragging. Item level sits at the upper left, status at the upper right, sockets along the right edge and rarity along the bottom. The inspection line restores the selected item after hover. Full comparison cards still use ItemSlot and InventoryView.Describe.
+
+The merchant separates name, category and price. The blacksmith lists all recipes in one selector, previews the relevant sockets or affix and keeps tempering and salvage below the craft review. The equipment panel keeps the paper doll and pairs defensive and offensive values in aligned columns. Search persists through item actions until inventory closes.

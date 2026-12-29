@@ -152,7 +152,8 @@ public partial class EnemyArena : Node2D
         };
         var hint = new Label { Position = new(16, 486) };
         BattleHud.Attach(this,_player,Skills,this);
-        hint.AddThemeStyleboxOverride("normal",Art.Frame("101724ee"));
+        hint.AddThemeColorOverride("font_outline_color", Colors.Black);
+        hint.AddThemeConstantOverride("outline_size", 3);
         hint.AddThemeFontSizeOverride("font_size",14);
         hud.AddChild(hint);
         hud.AddChild(_boss);

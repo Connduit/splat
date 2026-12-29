@@ -16,3 +16,6 @@ Follow README.md for building and running the movement and crowd scenes.
 Exercise changes interactively when possible. Record actual checks, limitations
 and performance context. Keep design, architecture and progress documents
 current. Distinguish suggestions from decisions.
+
+After validating requested changes, automatically commit and push only the
+changes for that task to the selected remote branch unless instructed otherwise.

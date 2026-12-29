@@ -121,7 +121,7 @@ public partial class BattleHud : Control
         var def = skill.Definition;
         var price = Skills.PaymentFor(def);
         string state = skill.Remaining > 0 ? $"{skill.Remaining:F1}s remaining" :
-            Skills.Unavailable(def,price) ?? (skill.Waiting ? "Waiting for target" : "Ready");
+            Skills.SkeletonStatus(def) ?? Skills.Unavailable(def,price) ?? (skill.Waiting ? "Waiting for target" : "Ready");
         string[] lines = [
             $"{def.Name}    •    {def.Activation}    •    Rank {skill.Rank}",
             def.Description,
@@ -244,8 +244,8 @@ public partial class BattleHud : Control
                 reason = price.Reserve>0 && skills.Pool(price.Fuel)?.Current>=price.Amount ?
                     $"Keep {price.Reserve}" : def.RequiredStack!=null ? $"Need {def.SpendStacks}" : price.Label;
             bool off = auto && !skills.Automatic;
-            string detail = off ? "Off" : low ? reason! : skill.Waiting ? "Waiting" :
-                price.Amount > 0 ? price.Label : skill.Remaining > 0 ? "Recast" : "Ready";
+            string detail = off ? "Off" : skills.SkeletonStatus(def) ?? (low ? reason! : skill.Waiting ? "Waiting" :
+                price.Amount > 0 ? price.Label : skill.Remaining > 0 ? "Recast" : "Ready");
             Tile(x,Art.Glyph(def.Id),key,detail,skill.Remaining,skill.LastCooldown,low || off,auto);
             if (picking<0 && new Rect2(x,0,78,83).HasPoint(mouse)) SkillTooltip(skill,x+39,-68);
         }

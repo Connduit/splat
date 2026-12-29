@@ -61,13 +61,40 @@ public partial class BattleHud : Control
         return Glass[tint] = ImageTexture.CreateFromImage(image);
     }
 
+    private static ImageTexture? _shieldGlass;
+
+    // The shield occupies the gap between two offset spheres inside the health glass.
+    private static ImageTexture ShieldGlass()
+    {
+        if (_shieldGlass!=null) return _shieldGlass;
+        using var image=Image.CreateEmpty(112,112,false,Image.Format.Rgba8);
+        var deep=new Color("2359a5db");
+        var frost=new Color("84dfffee");
+        var edge=new Color("dcfaff");
+        for (int y=0;y<112;y++)
+        for (int x=0;x<112;x++)
+        {
+            float u=x-55.5f, v=y-55.5f;
+            float rim=56-Mathf.Sqrt(u*u+v*v);
+            float seam=Mathf.Sqrt((u+37)*(u+37)+v*v)-56;
+            if (rim<0 || seam<0) continue;
+            float mist=.5f+.5f*Mathf.Sin(.33f*v+2*Mathf.Sin(.14f*u+.09f*v));
+            float glow=Mathf.Exp(-rim*.15f)+Mathf.Exp(-seam*.18f);
+            var color=deep.Lerp(frost,Mathf.Clamp(.16f+.22f*mist+.8f*glow,0,1));
+            color=color.Lerp(edge,Mathf.Exp(-Mathf.Min(rim,seam)*.65f));
+            color.A*=Mathf.Min(1,Mathf.Min(rim,seam));
+            image.SetPixel(x,y,color);
+        }
+        return _shieldGlass=ImageTexture.CreateFromImage(image);
+    }
+
     private void Jewel(Vector2 p, float size, Color tint)
     {
         DrawColoredPolygon([p+Vector2.Up*size, p+Vector2.Right*size,
             p+Vector2.Down*size, p+Vector2.Left*size],tint);
     }
 
-    private void Orb(int x, string name, int value, int maximum, string tint, Charges? stacks=null)
+    private void Orb(int x, string name, int value, int maximum, string tint, Charges? stacks=null, float shield=0)
     {
         Vector2 center = new(x,43);
         DrawCircle(center,69,Ink);
@@ -82,6 +109,11 @@ public partial class BattleHud : Control
             DrawTextureRectRegion(Liquid(tint),new(x-56,99-height,112,height),new(0,112-height,112,height));
             float half = Mathf.Sqrt(height*(112-height));
             if (half > 0) DrawLine(new(x-half,99-height),new(x+half,99-height),new Color(tint).Lightened(.55f),2);
+        }
+        if (shield>0)
+        {
+            int fill=Mathf.Clamp(Mathf.CeilToInt(112*shield),1,112);
+            DrawTextureRectRegion(ShieldGlass(),new(x-56,99-fill,112,fill),new(0,112-fill,112,fill));
         }
         DrawArc(center,49,3.55f,4.66f,30,new Color("ffffff59"),3,true);
         DrawArc(center,51,.65f,1.8f,30,new Color("ffffff2a"),2,true);
@@ -198,7 +230,7 @@ public partial class BattleHud : Control
         DrawStyleBox(_panel,new(111,-5,1026,117));
         DrawLine(new(170,-3),new(1078,-3),Gold);
         DrawLine(new(170,110),new(1078,110),Bronze);
-        Orb(116,"Health",body.Health,body.Maximum,"cf122f");
+        Orb(116,"Health",body.Health,body.Maximum,"cf122f",shield:(float)body.Shield/Mathf.Max(1,body.MaxShield));
         Orb(1132,skills.Rule.Name,skills.Resource.Current,skills.Resource.Maximum,skills.Rule.Color,skills.Stacks);
         int extraX = 210;
         foreach (var (name,pool) in skills.ExtraPools)
@@ -211,9 +243,8 @@ public partial class BattleHud : Control
         if (body.Barrier>0) Caption(550,-48,180,$"Barrier  {body.Barrier}",Colors.Gold);
         if (body.MaxShield > 0)
         {
-            DrawArc(new(116,43),69,Mathf.Pi,Mathf.Pi + Mathf.Tau*body.Shield/body.MaxShield,80,Colors.Aquamarine,4);
             DrawStyleBox(_panel,new(52,-55,128,25));
-            Caption(52,-37,128,$"Shield {body.Shield}/{body.MaxShield}",Colors.Aquamarine,13);
+            Caption(52,-37,128,$"Shield {body.Shield}/{body.MaxShield}",new Color("9ee5ff"),13);
         }
         if (run != null || hero != null)
         {

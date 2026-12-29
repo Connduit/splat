@@ -17,7 +17,7 @@ public partial class GameShell
             int value=i;
             Button(490+i*164,294,150,labels[i],()=>{ _resistance=value; Render(); },selected:i==value);
         }
-        Wrap(300,378,680,"Use your current weapons and skills against stationary targets. No rewards or career records. F7 reopens setup. Esc ends practice.");
+        Wrap(300,378,680,$"Use your current weapons and skills against stationary targets. No rewards or career records. {Binding("interact")} reopens setup. Esc ends practice.");
         Button(300,500,260,"Return",Resume);
         Ui.Primary(Button(596,500,380,"Begin Practice",()=>{ Resume(); _haven!.Practice(_targets,_resistance); }));
     }
@@ -111,7 +111,7 @@ public partial class Haven
         _refresh-=delta;
         if (_refresh>0) return;
         _refresh=.25;
-        _report!.Text="   PRACTICE     /     F7  Setup      Esc  Finish\n   "+meter.PracticeReport();
+        _report!.Text=$"   PRACTICE     /     {GameShell.Binding("interact")}  Setup      Esc  Finish\n   "+meter.PracticeReport();
         if (actor.Position.DistanceTo(new(0,-462))>300) RefreshLoadout();
     }
 }

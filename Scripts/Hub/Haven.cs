@@ -26,15 +26,15 @@ public partial class Haven : Crypt
     public Player Actor => GetNode<Player>("Player");
     public static readonly (string Name, Service Page, Vector2 Position)[] Stations =
     [
-        ("Stylist  ·  F5", Service.Stylist, new(-350,5)),
-        ("Archivist  ·  F6", Service.Archive, new(-126,-92)),
-        ("Alchemist  ·  F8", Service.Alchemist, new(126,-92)),
-        ("Builds  ·  F9", Service.Builds, new(-100,205)),
-        ("Range  ·  F7", Service.Range, new(0,-212)),
+        ("Stylist", Service.Stylist, new(-350,5)),
+        ("Archivist", Service.Archive, new(-126,-92)),
+        ("Alchemist", Service.Alchemist, new(126,-92)),
+        ("Builds", Service.Builds, new(-100,205)),
+        ("Training Range", Service.Range, new(0,-212)),
         ("Gate  ·  G", Service.Gate, new(105, 175)),
-        ("Stash  ·  F2", Service.Stash, new(-175, 85)),
-        ("Merchant  ·  F3", Service.Merchant, new(175, 85)),
-        ("Smith  ·  F4", Service.Forge, new(345, 5))
+        ("Stash", Service.Stash, new(-175, 85)),
+        ("Merchant", Service.Merchant, new(175, 85)),
+        ("Blacksmith", Service.Forge, new(345, 5))
     ];
 
     public Service Nearest()

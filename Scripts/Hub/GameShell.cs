@@ -365,17 +365,9 @@ public partial class GameShell : Node
             return;
         }
         if (_haven == null) return;
-        var page = Shortcut(key,"interact") ? _haven.Nearest() :
+        var page = Shortcut(key,"interact") ? (_haven.Practicing ? Service.Range : _haven.Nearest()) :
             Shortcut(key,"skills") ? Service.Skills :
             Shortcut(key,"passives") ? Service.Training :
-            key.Keycode == Key.F2 ? Service.Stash :
-            key.Keycode == Key.F3 ? Service.Merchant :
-            key.Keycode == Key.F4 ? Service.Forge :
-            key.Keycode == Key.F5 ? Service.Stylist :
-            key.Keycode == Key.F6 ? Service.Archive :
-            key.Keycode == Key.F7 ? Service.Range :
-            key.Keycode == Key.F8 ? Service.Alchemist :
-            key.Keycode == Key.F9 ? Service.Builds :
             key.Keycode == Key.G ? Service.Gate :
             OS.IsDebugBuild() && key.CtrlPressed && key.Keycode == Key.P ? Service.Debug : Service.None;
         if (_haven.Practicing && (key.Keycode==Key.Escape || page!=Service.None))

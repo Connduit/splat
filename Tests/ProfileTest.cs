@@ -70,6 +70,7 @@ public partial class ProfileTest : Node
         restored.Begin(assisted.Id);
         restored.Commit(new(assisted.Id,ExitReason.Death,[],[],[],0,0,0,0),0,false,assisted);
         Check(restored.Hero.Records.Read("Damage")==85,"ignore debug damage");
+        Check(GameShell.Shortcut(new InputEventKey { PhysicalKeycode=Key.Space },"interact"),"Space interacts in Haven");
         var local=new Profile("Practice",calling:Calling.Find("warrior"));
         var haven=GD.Load<PackedScene>("res://Scenes/Haven.tscn").Instantiate<Haven>();
         haven.Actor.Gear=local.Pack;

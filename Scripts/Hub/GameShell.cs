@@ -248,7 +248,7 @@ public partial class GameShell : Node
     {
         if (_haven == null || _panel.Visible) return;
         _hint.Visible = !GetTree().Paused;
-        _hint.Scale=Vector2.One*Ui.Scale;
+        _hint.Scale=Vector2.One*(.9f*Ui.Scale);
         var key = _haven.Nearest();
         bool hints = (bool)_preferences.GetValue("game","hints",true);
         string station=hints && key!=Service.None ? Haven.Stations.First(s=>s.Page==key).Name : "";

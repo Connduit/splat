@@ -33,7 +33,7 @@ public sealed record Upgrade(string Id, string Name, string Description, Upgrade
             new("tempo", "Fast Casting", "Reduce base skill cooldowns by 10%", UpgradeCategory.Skill, .1f),
             new("area", "Expanse", "+15% skill radius", UpgradeCategory.Skill, .15f, Requires: SkillTags.Area),
             new("split", "Fork", "+1 projectile per skill volley", UpgradeCategory.Skill, 1, 3, Quality.Epic, SkillTags.Projectile),
-            new("jump", "Conductor", "+2 Chain Lightning targets", UpgradeCategory.Skill, 2, 4, Quality.Rare, SkillTags.Chain),
+            new("jump", "Conductor", "+2 chain targets", UpgradeCategory.Skill, 2, 4, Quality.Rare, SkillTags.Chain),
             new("blade", "Satellite", "+1 orbiting blade", UpgradeCategory.Skill, 1, 4, Quality.Epic, SkillTags.Orbit),
             new("linger", "Lingering Touch", "+30% status duration", UpgradeCategory.Skill, .3f, Requires: SkillTags.Status),
             new("edge", "Honed Edge", "+5 weapon damage", UpgradeCategory.Weapon, 5),
@@ -44,6 +44,8 @@ public sealed record Upgrade(string Id, string Name, string Description, Upgrade
             new("bastion", "Bastion", "+20 armor, excludes Glass cannon", UpgradeCategory.Stat, 20, 1,
                 Quality.Epic, Prerequisite: "guard", Excludes: "glass")
         };
+        items.Add(new("resonance","Harmonic Echo","Active skill pairs grant their targets 15% damage and 10% cooldown reduction once per skill",
+            UpgradeCategory.Skill,1,1,Quality.Epic,SkillTags.Damage));
         items.Add(new("economy","Economy","Reduce paid skill costs by 1",UpgradeCategory.Skill,1,3));
         foreach (var skill in SkillCatalog.All)
         {
@@ -72,6 +74,7 @@ public sealed class RunUpgrades
         set
         {
             _gear = value;
+            _revision=-1;
             Links = value?.Character is { } h ? [.. Synergy.All, .. Synergy.Resonances(h.Class), Synergy.Signature(h.Class)] : Synergy.All;
         }
     }
@@ -96,7 +99,22 @@ public sealed class RunUpgrades
     }
 
     public int Stacks(string id) => _stacks.GetValueOrDefault(id);
-    public int Progress(Synergy rule, Upgrade? pick = null) => rule.Progress(_slots, this, pick);
+    // Shared links depend only on equipped IDs, ranks and run cards.
+    // Class conditions can change with equipment and are always checked live.
+    private int _revision=-1;
+    private readonly Dictionary<string,int> _progress = new();
+    public int Progress(Synergy rule, Upgrade? pick = null)
+    {
+        if (pick!=null || rule.Condition!=null) return rule.Progress(_slots,this,pick);
+        if (_revision!=_slots.Revision)
+        {
+            _revision=_slots.Revision;
+            _progress.Clear();
+        }
+        if (!_progress.TryGetValue(rule.Id,out int points))
+            _progress[rule.Id]=points=rule.Progress(_slots,this);
+        return points;
+    }
     public string Explain(Synergy rule) => rule.Explain(_slots, this);
 
     public int Stacks(Upgrade item) => _stacks.GetValueOrDefault(item.Id);
@@ -120,6 +138,13 @@ public sealed class RunUpgrades
     private bool Affects(Upgrade item, SkillInstance skill)
     {
         var def=skill.Definition;
+        if (item.Id=="resonance")
+            return def.Tags.HasFlag(SkillTags.Damage) && Links.Any(l=>l.Skills.Length>1 &&
+                Array.IndexOf(l.Targets,def)>=0 && Progress(l)==l.Needed && l.Skills.All(Usable));
+        var support=Gear?.Character?.Attached(def.Id);
+        if (item.Id=="jump" && support is Support.Grounding or Support.StaticLeap ||
+            item.Id=="split" && support==Support.Rail ||
+            item.Id=="area" && support==Support.Needle) return false;
         if (!def.Tags.HasFlag(item.Requires)) return false;
         if (item.Id=="binary") return def==SkillCatalog.Orbit && Usable(def);
         if (item.Id=="split" && def.Effect.Kind!=EffectKind.Projectile) return false;
@@ -204,6 +229,7 @@ public sealed class RunUpgrades
         Stat Increase(Stat stat) => stat with { Added = stat.Added + value };
         switch (item.Id)
         {
+            case "resonance":
             case "binary":
             case "economy":
             case "infuse": break;
@@ -243,6 +269,7 @@ public sealed class RunUpgrades
             default: return false;
         }
         _stacks[item.Id] = Stacks(item) + 1;
+        _revision=-1;
         History.Add(item);
         return true;
     }

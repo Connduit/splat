@@ -11,7 +11,9 @@ public enum Power
     Pierce, Flight, Reach, Spell, Afflicted, Finish, Open, Low, Frenzy, Combo, Echo,
     Sustain, Return, NoDecay, ArmorWard, Pet, Pack, Trap, Snare, Reserve, Grave,
     Duration, StatusTime, Radius, PowerUp, Recast, Shots, Chains, Blades, Velocity,
-    Ignite, Inferno, Chill, Healing, Blessing, Pulse, Refund, ChainRange, BurnPower, CapacityBonus, ForceBonus, Faith
+    Ignite, Inferno, Chill, Healing, Blessing, Pulse, Refund, ChainRange, BurnPower, CapacityBonus, ForceBonus, Faith,
+    MuscleMagic, PrecisionCast, BloodWard, GreatBlow, ElementCycle, Nightfall, SoulGuard,
+    ReleaseWard, ReleaseHaste, ReleaseHeal, ReleaseVolley, ReleaseReach, ReleaseCurse, Pattern
 }
 
 public readonly record struct Perk(Power Type, int Amount, string Label)
@@ -104,11 +106,35 @@ public static partial class TalentGraph
         Effect("Anger",FuryPool,1,"Unlock 50 Rage (+8 hit, +5 hurt) or +2 Rage on weapon hit if native",0);
         Effect("Agile",EnergyPool,1,"Unlock 36 Energy, 9/s or +8 native Energy. Whirlwind uses 110% Energy (Rogue keeps 80%)",3);
         Effect("Infuse",Infuse,1,"Mana projectiles use 90% cost in Rage",10);
-        Effect("Faith",Power.Faith,1,"Unlock Faith. Hits, blocks and heals build up to 5. Manual casts spend 3+ for damage and barrier.",4);
+        Effect("Faith",Power.Faith,1,"Raise Faith cap to 5, lifetime to 10s and gain rate to once per 0.4s.",4);
         Effect("Capacity",ChargeCap,1,"+# Combo Point capacity",17);
         Effect("Retention",Persistence,2,"+#s before Combo Point decay",20);
         Effect("Frequency",ChargeRate,25,"+#% Combo Point generation rate limit",11);
         Effect("Release",Finisher,2,"+#% manual damage per charge spent",0);
+        Effect("IronScript",MuscleMagic,1,"Half Strength as % skill damage on Mana skills, +10% base cooldown",2);
+        Effect("DeadCenter",PrecisionCast,1,"+2 non-blast pierces, −30% skill radius",27);
+        Effect("Mercy",BloodWard,1,"Half overhealing becomes barrier for 4s, −20% healing power",15);
+        Effect("Hammerfall",GreatBlow,1,"Spend Momentum to stagger with melee, −10% melee damage",24);
+        Effect("Prism",ElementCycle,1,"Spend Arcane Charges to freeze, −10% skill damage",14);
+        Effect("Veil",Nightfall,1,"Finishers grant 0.45s evasion, −15% finisher damage",38);
+        Effect("SoulGuard",SoulGuard,1,"Summons give 12 barrier for 4s, −15% summon damage",30);
+        Effect("Bastion",ReleaseWard,1,"Spend stacks for 8 barrier each, −10% release damage",4);
+        Effect("Surge",ReleaseHaste,1,"Spend stacks for 20% cooldown reduction, −12% release damage",11);
+        Effect("Renewal",ReleaseHeal,1,"Spend stacks to heal 3 each, −12% release damage",15);
+        Effect("Cascade",ReleaseVolley,1,"Spend stacks for +2 shots or jumps, −15% shot or chain damage on release",27);
+        Effect("Horizon",ReleaseReach,1,"Spend stacks for +45% area radius, −12% area damage on release",14);
+        Effect("Corruption",ReleaseCurse,1,"Spending stacks replaces status with rot, −10% release damage",29);
+        // A skill owns only one pattern. The support layer can replace its shape.
+        void PatternGift(string name,string description,int icon) =>
+            Effect(name,Power.Pattern,1,description,icon);
+        PatternGift("Crossfire","+2 shots, −20% damage",42);
+        PatternGift("Packguard","+1 summon cap, −15% summon damage",30);
+        PatternGift("Web","+3 jumps, −30% jump distance",12);
+        PatternGift("Aftershock","Repeat at 0.35s for 0.4s, −25% damage",32);
+        PatternGift("Fever","−30% hit interval, −15% damage",11);
+        PatternGift("AmbushMine","Instant arming, −20% radius",46);
+        PatternGift("Lifeline","Double drain cap, −10% damage",48);
+        PatternGift("Vortex","+2 blades, −20% radius",13);
         return table;
     }
 
@@ -135,6 +161,19 @@ public static partial class TalentGraph
                     giftsHere = [..giftsHere, gifts[new[]{"Capacity","Retention","Frequency"}[b]]];
                 if (tree is "archmage" or "assassin" or "trickster" or "duelist" && b==2 && i==5)
                     giftsHere = [..giftsHere,gifts["Release"]];
+                if (kind==TreeKind.Path && b==2 && i==path.Length-1)
+                {
+                    string release = tree switch
+                    {
+                        "juggernaut" or "templar" or "battlemage" => "Bastion",
+                        "berserker" or "duelist" or "trickster" => "Surge",
+                        "death-knight" or "soulbinder" or "beastmaster" => "Renewal",
+                        "marksman" or "archmage" or "elementalist" => "Cascade",
+                        "trapper" or "blademaster" or "crusader" => "Horizon",
+                        _ => "Corruption"
+                    };
+                    giftsHere=[..giftsHere,gifts[release]];
+                }
                 var gift = giftsHere[0];
                 string name = parts.Length > 1 ? parts[0].Replace('_',' ') : gift.Name;
                 bool key = i == path.Length-1;
@@ -189,6 +228,8 @@ public static partial class TalentGraph
             };
             string shape = e.Kind switch
             {
+                EffectKind.Chain => "Leap",
+                EffectKind.Orbit => "Pulse",
                 EffectKind.Summon => "Retinue",
                 EffectKind.Projectile => "Split",
                 EffectKind.Cry or EffectKind.Shield => "Lasting",
@@ -200,10 +241,19 @@ public static partial class TalentGraph
             string utility = e.Status != null ? "Lingering" :
                 e.Kind == EffectKind.Projectile ? "Swiftness" :
                 e.Interval > 0 ? "Pulse" : e.Duration > 0 ? "Lasting" : "Recast";
+            string pattern=e.Kind switch
+            {
+                EffectKind.Chain=>"Web", EffectKind.Summon=>"Packguard",
+                EffectKind.Projectile=>"Crossfire", EffectKind.Trap=>"AmbushMine",
+                EffectKind.Drain=>"Lifeline", EffectKind.Orbit=>"Vortex",
+                EffectKind.Ground or EffectKind.Sweep or EffectKind.Pulse when e.Duration==0=>"Aftershock",
+                EffectKind.Ground or EffectKind.Sweep or EffectKind.Pulse when e.Duration>e.Interval=>"Fever",
+                _=>"Cadence/Recast+"+tempo
+            };
             trees[skill.Id] = [
                 $"Focus {force} {tempo} Overdrive/{force}+{force}+Delay",
                 $"Reach Recast {utility} Flourish/{shape}+{utility}",
-                $"Rhythm {tempo} {force} Cadence/Recast+{tempo}"];
+                $"Rhythm {tempo} {force} {pattern}"];
         }
         foreach (var (id,rows) in trees) Add(TreeKind.Skill,id,rows);
         void Side(string tree,string id,string parent,string gift,string name,int x,int y)

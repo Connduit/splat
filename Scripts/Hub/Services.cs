@@ -201,10 +201,10 @@ public partial class GameShell
         _selected = index;
         bool occupied = slots[index]!=null;
         int count = choices.Length + (occupied ? 1 : 0);
-        int columns = Math.Clamp(count,1,6);
+        int columns = Math.Clamp(count,1,10);
         int width = columns*48+12;
         int height = 12+48*Math.Max(1,(count+columns-1)/columns);
-        int x = center-width/2;
+        int x = Math.Clamp(center-width/2,8,1272-width);
         int y = Mathf.RoundToInt(705-101*Ui.Scale)-height;
         _ui.Layer = BattleHud.HudLayer+1;
         _pickerBounds = new Rect2(x,y,width,height);
@@ -261,8 +261,8 @@ public partial class GameShell
         _panel.AddChild(filters);
         string[] choices = _supports ?
             ["All Supports","Compatible","Incompatible","Available","Locked","Resource","Projectile","Area","Duration","Damage","Summon","Healing","Defense","Chain","Orbit","Status"] :
-            ["All Skills","Compatible","Available","Locked","Equipped","Manual","Automatic","Mana","Energy","Rage",
-            ..Enum.GetNames<DamageType>(),..Enum.GetNames<SkillTags>(),..SkillCatalog.All.Select(s=>s.Effect.Kind.ToString()).Distinct()];
+            ["All Skills","Compatible","Available","Locked","Equipped","Unspent Points","Manual","Automatic","Mana","Energy","Rage",
+            ..Calling.All.Select(c=>c.Name),..Enum.GetNames<DamageType>(),..Enum.GetNames<SkillTags>(),..SkillCatalog.All.Select(s=>s.Effect.Kind.ToString()).Distinct()];
         foreach (var name in choices.Distinct()) filters.AddItem(name);
         for (int i=0;i<filters.ItemCount;i++) if (filters.GetItemText(i)==_filter) filters.Selected=i;
         var scroll=new ScrollContainer { Position=new(370,249), Size=new(305,303),
@@ -295,18 +295,19 @@ public partial class GameShell
                 foreach (var rule in SupportRule.All.OrderBy(r=>r.Id.ToString()))
                 {
                     bool known=h.Unlocked.Contains(pick.Id);
-                    bool fits=rule.Fits(pick) && (rule.Id!=Support.FuryInfusion || preview.Pool("Rage")!=null);
+                    bool fits=rule.Fits(pick) && (ResourcePlan.Transfer(rule.Id) is not {} transfer || preview.Pool(transfer.To)!=null);
                     bool selected=h.Attached(pick.Id)==rule.Id;
                     string name=System.Text.RegularExpressions.Regex.Replace(rule.Id.ToString(),"([a-z])([A-Z])","$1 $2");
                     string tags=rule.Tags==0 ? "Paid skills" : rule.Tags.ToString();
-                    if (!Match($"{name} {rule.Id} {tags} {rule.Description}")) continue;
+                    if (ResourcePlan.Transfer(rule.Id) is {} conversion) tags+=$", {conversion.From} → {conversion.To}";
+                    if (!Match($"{name} {rule.Id} {tags} {rule.Kind} {rule.Description}")) continue;
                     if (!(_filter switch {
                         "" or "All Supports"=>true, "Available"=>known && fits, "Locked"=>!known,
-                        "Compatible"=>fits,"Incompatible"=>!fits,"Resource"=>rule.Id is Support.Efficiency or Support.FuryInfusion,
+                        "Compatible"=>fits,"Incompatible"=>!fits,"Resource"=>rule.Id==Support.Efficiency || ResourcePlan.Transfer(rule.Id)!=null,
                         _=>tags.Split(", ").Contains(_filter) })) continue;
                     string action=selected ? "Remove" : !known ? "Unlock skill first" : !fits ? "Incompatible" : "Attach";
                     Row(name+(selected ? "   ✓" : ""),$"{action}  •  {pick.Name}\n{rule.Description}\nRequires {tags} {rule.Kind}",
-                        10+(int)rule.Id,selected,()=>Change(h.Attach(pick.Id,selected ? Support.None : rule.Id)),
+                        (10+(int)rule.Id)%60,selected,()=>Change(h.Attach(pick.Id,selected ? Support.None : rule.Id)),
                         selected || fits && h.CanSupport(pick.Id,rule.Id));
                 }
             }
@@ -314,14 +315,15 @@ public partial class GameShell
             {
                 bool known=h.Unlocked.Contains(skill.Id);
                 var payment=preview.PaymentFor(skill);
-                string tags=$"{skill.Tags}, {skill.Effect.Kind}, {skill.Activation}, {skill.Fuel}, {payment.Fuel}";
+                string tags=$"{skill.Tags}, {skill.Effect.Kind}, {skill.Activation}, {skill.Fuel}, {payment.Fuel}, {skill.School}";
                 if (skill.Tags.HasFlag(SkillTags.Damage)) tags+=", "+skill.Effect.Type;
-                if (!Match($"{skill.Name} {tags} {skill.School}")) continue;
+                if (!Match($"{skill.Name} {tags} {skill.Description}")) continue;
+                int points=h.Available(TalentGraph.SkillRoots[skill.Id]);
                 if (!(_filter switch {
+                    "Unspent Points"=>known && points>0,
                     "" or "All Skills"=>true,"Available"=>known && Compatible(skill),"Locked"=>!known,
                     "Equipped"=>h.Skills.Contains(skill.Id),"Compatible"=>Compatible(skill),
                     _=>tags.Split(", ").Contains(_filter) })) continue;
-                int points=h.Available(TalentGraph.Nodes.Values.First(n=>n.Tree==skill.Id));
                 string state=known ? points>0 ? $"   • {points} pt" : "" : $"   Lv {Hero.UnlockAt(skill.Id)}";
                 Row(skill.Name+state,$"{skill.Activation}  •  {payment.Summary(skill)}\n{skill.Description}\n{skill.Tags}",
                     Art.Glyph(skill.Id),skill==_preview,()=>{ _preview=skill; Render(); });
@@ -367,7 +369,7 @@ public partial class GameShell
         bool fits = _selected >= 0 && (_selected < h.Manual) == (pick.Activation == Activation.Manual);
         _panel.AddChild(new TextureRect { Texture=Art.Icon(Art.Glyph(pick.Id)),Position=new(730,110),Size=new(27,27) });
         Text(766,113,pick.Name+"   •   "+pick.School+"   •   Rank 1",19,Ui.Brass);
-        Wrap(731,142,488,pick.Description,Ui.Paper,14);
+        Wrap(731,142,488,SkillSystem.CastSummary(pick),Ui.Paper,14);
         var plan = new ResourcePlan(Account.Pack);
         var payment = plan.Resolve(pick);
         int max = h.Resource.Name==payment.Fuel ? h.Resource.Capacity+Account.Pack.Bonuses()[GearStat.Mana] :
@@ -393,7 +395,7 @@ public partial class GameShell
             connections.AddChild(label);
         }
         var attached=h.Attached(pick.Id);
-        Text(731,439,$"Support   {attached}   •   {pick.Effect.Type}   •   {pick.Cooldown:0.##}s base   •   {pick.Requirement}",14,Ui.Brass);
+        Text(731,439,$"Support   {attached}   •   Base {pick.Effect.Type}   •   {pick.Cooldown:0.##}s   •   {pick.Requirement}",14,Ui.Brass);
         Button(731,464,240,"Browse Supports",()=>{ ResetLibrary(true); _filter="Compatible"; Render(); });
         Button(980,464,247,"Skill Talents",()=>OpenTree(pick.Id),known);
         Wrap(731,514,480,SupportRule.All.FirstOrDefault(r=>r.Id==attached)?.Description ??

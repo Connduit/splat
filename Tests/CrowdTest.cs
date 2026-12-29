@@ -11,6 +11,7 @@ public partial class CrowdTest : Node
     private readonly List<long> _near = new();
 
     private readonly bool _mixed = Array.Exists(OS.GetCmdlineUserArgs(), arg => arg == "--mixed");
+    private readonly bool _expansion = Array.Exists(OS.GetCmdlineUserArgs(), arg => arg == "--expansion");
     private long _allocated;
     private int _frames;
     private ulong _startUsec;
@@ -31,6 +32,15 @@ public partial class CrowdTest : Node
         {
             arena.Combat.Clear();
             arena.Skills.Clear();
+            if (_expansion)
+            {
+                var bar=arena.Skills.Slots;
+                int m=0, a=bar.ManualCount;
+                foreach (var skill in SkillCatalog.All)
+                    if (skill.Id is "arcane-barrage" or "blizzard" or "raise-wraith" or "lightning-orb" or "thunderstorm")
+                        Check(bar.Equip(skill.Activation==Activation.Manual ? m++ : a++,skill),"stress loadout");
+                Check(m==2 && a==bar.ManualCount+3,"expansion roster");
+            }
             arena.Loot.Clear();
             sim.Clear();
             if (Array.Exists(OS.GetCmdlineUserArgs(),arg=>arg=="--tier20"))
@@ -80,6 +90,7 @@ public partial class CrowdTest : Node
         }
         if (tick == 359)
         {
+            if (_expansion) Check(_fields>0 && arena.Skills.Allies.Count>0,"mixed fields and summons");
             long bytes = GC.GetAllocatedBytesForCurrentThread() - _allocated;
             GD.Print($"Mixed {count} foes, {arena.Loot.Drops.Length} items, peaks {_shots} shots {_fields} fields {_statuses} statuses, " +
                 $"sim {_total / 300:F2} ms, wall {(Time.GetTicksUsec()-_startUsec)/1000.0/Math.Max(1,_frames):F2} ms/frame, last draw calls {Performance.GetMonitor(Performance.Monitor.RenderTotalDrawCallsInFrame)}, heap {GC.GetTotalMemory(false) / 1048576f:F1} MiB, {bytes / 300} B/tick");

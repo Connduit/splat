@@ -8,7 +8,7 @@ public enum SkillTags { Damage = 1, Area = 2, Projectile = 4, Chain = 8, Duratio
 
 public sealed record SkillEffect(EffectKind Kind, int Power, DamageType Type = DamageType.Physical,
     float Radius = 0, float Duration = 0, float Interval = 0, int Count = 1, float Speed = 0,
-    float ChainRange = 0, StatusDefinition? Status = null, int Pierce = 1, float Delay = 0, float Reach = 0);
+    float ChainRange = 0, StatusDefinition? Status = null, int Pierce = 1, float Delay = 0, float Reach = 0, bool Solitary = false);
 
 public sealed record SkillDefinition(string Id, string Name, string Description, Activation Activation,
     Targeting Target, float Cooldown, int Cost, float Range, SkillTags Tags, SkillEffect Effect,
@@ -247,7 +247,7 @@ public static class SkillCatalog
         Fuel: "Primary", Reserve: 12, School: "Paladin", UnlockLevel: 35);
 
     public static readonly System.Collections.Generic.IReadOnlyList<SkillDefinition> All =
-        Array.AsReadOnly(new[] { Fireball, Whirlwind, Lightning, Orbit, Nova, Aura,
+        Array.AsReadOnly<SkillDefinition>([ Fireball, Whirlwind, Lightning, Orbit, Nova, Aura,
             Cleave, Flurry, VenomBlades, PiercingShot, RainOfArrows, SoulBolt, RaiseSkeleton, HolyStrike,
-            Earthshatter, BattleCry, IronRetaliation, ArcaneLance, Meteor, ArcaneFamiliar, Shadowstep, Execution, PhantomEcho, SmokeVeil, ArrowVolley, Deadeye, PrimalCompanion, EmberTrap, CorpseBurst, SiphonLife, PlagueAura, WanderingSouls, DivineJudgment, DivineShield, Consecration, MarkOfJudgment });
+            Earthshatter, BattleCry, IronRetaliation, ArcaneLance, Meteor, ArcaneFamiliar, Shadowstep, Execution, PhantomEcho, SmokeVeil, ArrowVolley, Deadeye, PrimalCompanion, EmberTrap, CorpseBurst, SiphonLife, PlagueAura, WanderingSouls, DivineJudgment, DivineShield, Consecration, MarkOfJudgment, .. Arts.Library() ]);
 }

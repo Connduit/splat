@@ -61,6 +61,11 @@ public sealed partial class Hero
             PassivePoints += Rules.Passives;
         }
         Experience = Level == Rules.Cap ? 0 : (int)total;
+        LearnByLevel();
+    }
+
+    internal void LearnByLevel()
+    {
         foreach (var skill in SkillCatalog.All)
             if (skill.UnlockLevel <= Level) Unlocked.Add(skill.Id);
     }

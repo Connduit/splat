@@ -73,7 +73,7 @@ public partial class SkillTest : Node
 
     private static void Library()
     {
-        Check(SkillCatalog.All.Count == 36,"skill count");
+        Check(SkillCatalog.All.Count >= 120,"skill count");
         Check(SkillCatalog.All.All(d=>d.Cost>0 || d.RequiredStack!=null),"every ability spends a resource");
         foreach (var def in SkillCatalog.All)
         {
@@ -159,8 +159,120 @@ public partial class SkillTest : Node
             Check(skills.Allies.Count==0,"summon cleanup");
             if (def.Id=="skeleton") Check(skills.SkeletonStatus(def)=="0/3","skeleton reset");
         }
-        GD.Print("PASS 36 native skill casts, cooldowns, payments, damage, utility and cleanup");
+        GD.Print($"PASS {SkillCatalog.All.Count} native skill casts, cooldowns, payments, damage, utility and cleanup");
     }
+    private static void Expansion()
+    {
+        var catalog=SkillCatalog.All;
+        var nodes=TalentGraph.Nodes.Values.Where(n=>n.Kind==TreeKind.Skill).ToLookup(n=>n.Tree);
+        Check(catalog.Select(s=>s.Id).Distinct().Count()==catalog.Count,"stable skill ids");
+        foreach (var c in Calling.All)
+        {
+            var owner=new Profile("Library",calling:c);
+            Check(owner.Hero.Unlocked.Count==2,"starter pair "+c.Name);
+            owner.Grant(int.MaxValue);
+            foreach (var def in catalog.Where(s=>s.School==c.Name))
+            {
+                Check(owner.Hero.Unlocked.Contains(def.Id) && nodes[def.Id].Count() is >=8 and <=12,"mastery "+def.Id);
+                Check(Upgrade.Pool.Any(u=>u.Id=="rank-"+def.Id),"run rank "+def.Id);
+            }
+        }
+        var profile=new Profile("Weaver",calling:Calling.Find("mage"));
+        profile.Grant(int.MaxValue);
+        var h=profile.Hero;
+        var bounds=new CryptBounds(10);
+        var sim=new EnemySimulation(8,bounds);
+        var body=new Combatant(0,new(300,240,0,1,0,2));
+        var combat=new CombatSystem(sim,bounds,body);
+        var slots=h.CreateSlots();
+        var run=new RunUpgrades(1,body,slots,new()) { Gear=profile.Pack };
+        var skills=new SkillSystem(sim,combat,body,slots);
+        skills.Configure(profile.Pack);
+        Check(SupportRule.All.Select(s=>s.Id).Distinct().Count()==Enum.GetValues<Support>().Length-1,"support ids");
+        int shapes=0;
+        foreach (var rule in SupportRule.All)
+        {
+            var def=catalog.First(rule.Fits);
+            var instance=new SkillInstance(def);
+            var price=skills.PaymentFor(def);
+            var before=skills.Resolve(instance,price);
+            Check(h.Attach(def.Id,rule.Id),"attach "+rule.Id);
+            var after=skills.Resolve(instance,skills.PaymentFor(def));
+            Check(after!=before || price!=skills.PaymentFor(def),"no effect "+rule.Id);
+            if (before.Effect!=after.Effect && (before.Effect with { Power=after.Effect.Power })!=after.Effect) shapes++;
+            Check(h.Attach(def.Id,Support.None),"detach "+rule.Id);
+        }
+        skills.Build=run;
+        foreach (var link in Synergy.All.Where(l=>l.Id.EndsWith("-bond")))
+        {
+            for (int i=0;i<slots.Count;i++) slots.Equip(i,null);
+            int manual=0,auto=slots.ManualCount;
+            var target=link.Targets.Single();
+            var instance=new SkillInstance(target);
+            var price=skills.PaymentFor(target);
+            var before=skills.Resolve(instance,price);
+            Check(run.Progress(link)==0,"inactive "+link.Id);
+            foreach (var skill in link.Skills)
+                Check(slots.Equip(skill.Activation==Activation.Manual ? manual++ : auto++,skill),"pair slots");
+            Check(run.Progress(link)==link.Needed && skills.Resolve(instance,price)!=before,"link "+link.Id);
+        }
+        var ice=catalog.Single(s=>s.Id=="ice-lance");
+        var blizzard=catalog.Single(s=>s.Id=="blizzard");
+        var axe=catalog.Single(s=>s.Id=="weapon-throw");
+        for (int i=0;i<slots.Count;i++) slots.Equip(i,null);
+        slots.Equip(0,axe);
+        var echo=Upgrade.Pool.Single(u=>u.Id=="resonance");
+        Check(!run.Eligible(echo) && skills.Pool("Rage")==null,"no pair or Rage");
+        Check(h.Attach(axe.Id,Support.Spellsteel) && skills.PaymentFor(axe).Fuel=="Mana","Mage throwing axe");
+        slots.Equip(1,blizzard);
+        Check(run.Apply(echo) && skills.TryCast(0,Vector2.Zero,Vector2.Right),"empowered cross-class cast");
+        Check(combat.Shots.Single().Spec.Status!=null && slots[0]!.Remaining<axe.Cooldown,"chilling shot");
+        slots.Equip(1,null);
+        Check(skills.Resolve(slots[0]!,skills.PaymentFor(axe)).Effect.Status==null,"pair removal");
+        Check(h.Attach(ice.Id,Support.Shrapnel) && h.Assign(1,ice.Id),"transformed loadout");
+        Check(h.Train("ice-lance.Rhythm.1") && h.Train("ice-lance.Rhythm.2") &&
+            h.Train("ice-lance.Rhythm.3"),"Crossfire");
+        skills.Configure(profile.Pack);
+        slots.Equip(1,ice);
+        Check(skills.TryCast(1,Vector2.Zero,Vector2.Right) && combat.Shots.Count==4 &&
+            combat.Shots.Skip(1).All(p=>p.Spec.Blast==75 && p.Spec.MaxHits==1),"Crossfire and Shrapnel");
+        h.Unlocked.Remove("blizzard");
+        var saved=Profile.Restore(profile.Capture()).Hero;
+        Check(saved.Attached(ice.Id)==Support.Shrapnel && saved.Rank("ice-lance.Rhythm.3")==1 &&
+            saved.Skills[1]==ice.Id && saved.Unlocked.Contains("blizzard"),"expanded save and level catch-up");
+        // Direct hits can propagate once. Secondary applications never call Strike.
+        combat.Clear();
+        skills.Clear();
+        Check(h.Attach("bolt",Support.Contagion),"contagion support");
+        slots.Equip(0,SkillCatalog.SoulBolt);
+        for (int n=0;n<5;n++)
+            Check(sim.TrySpawn(new("Crowd",0,900),new(80+40*(n%3),40*(n/3)),Vector2.Zero),"spread target");
+        Check(skills.TryCast(0,Vector2.Zero,Vector2.Right),"rot bolt");
+        var shot=combat.Shots.Single();
+        combat.Strike(sim.Active[0],shot.Payload,Vector2.Zero,shot.Spec.Status);
+        Check(skills.Statuses.Count==4,"spread bounded to three neighbors");
+        combat.Strike(sim.Active[0],shot.Payload,Vector2.Zero,shot.Spec.Status);
+        Check(skills.Statuses.Count==4,"spread gate");
+        var mine=catalog.Single(s=>s.Id=="glacial-prison");
+        Check(h.Attach(mine.Id,Support.HairTrigger) && slots.Equip(4,mine) &&
+            skills.TryCast(4,Vector2.Zero,Vector2.Right) && skills.Fields.Count==0,"instant mine consumed");
+        Check(h.Attach("skeleton",Support.LoneTitan),"titan support");
+        skills.Configure(profile.Pack);
+        Check(slots.Equip(4,SkillCatalog.RaiseSkeleton) &&
+            skills.TryCast(4,Vector2.Zero,Vector2.Right) &&
+            skills.SkeletonStatus(SkillCatalog.RaiseSkeleton)=="1/1","solitary cap");
+        var rogue=new Profile("Shade",calling:Calling.Find("rogue"));
+        rogue.Grant(int.MaxValue);
+        Check(rogue.Hero.Attach("ice-lance",Support.QuickBlood),"energy conversion");
+        skills.Clear();
+        skills.Configure(rogue.Pack);
+        slots.Equip(0,ice);
+        var energy=skills.Resource.Current;
+        Check(skills.TryCast(0,Vector2.Zero,Vector2.Right) && skills.Resource.Current==energy-15,
+            "Energy Ice Lance, exactly one payment");
+        GD.Print($"PASS {nodes.Sum(g=>g.Count())} skill nodes, {SupportRule.All.Length} resolved supports, {shapes} non-power effect changes, {Synergy.All.Length} shared links, converted cast and save");
+    }
+
     private static void Check(bool condition, string name)
     {
         if (!condition) throw new InvalidOperationException(name);
@@ -172,6 +284,10 @@ public partial class SkillTest : Node
         {
             Run();
             Library();
+            Expansion();
+            if (OS.GetCmdlineUserArgs().Contains("--catalog"))
+                foreach (var d in SkillCatalog.All)
+                    GD.Print($"| {d.Name} | {d.Activation} | {d.Requirement} | {d.Cooldown} | {d.Target} {d.Range} | {d.Effect.Type} | {d.Tags} | {d.UnlockLevel} | {d.Description} |");
             Combinations();
             foreach (var rule in SupportRule.All)
                 Check(SkillCatalog.All.Any(rule.Fits),"eligible skill for "+rule.Id);

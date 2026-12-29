@@ -62,6 +62,38 @@ public sealed partial class SkillSystem
     private void TalentCast(SkillDefinition skill, ref SkillEffect effect, ref SkillModifiers mod)
     {
         int Get(Power p) => SkillPower(skill.Id,p);
+        if (Get(Power.Pattern)>0)
+        {
+            switch (effect.Kind)
+            {
+                case EffectKind.Projectile:
+                    mod=mod with { ExtraShots=mod.ExtraShots+2, Damage=mod.Damage-.2f };
+                    break;
+                case EffectKind.Summon:
+                    effect=effect with { Count=effect.Count+1 };
+                    mod=mod with { Damage=mod.Damage-.15f };
+                    break;
+                case EffectKind.Chain:
+                    effect=effect with { Count=effect.Count+3,ChainRange=effect.ChainRange*.7f };
+                    break;
+                case EffectKind.Trap:
+                    effect=effect with { Delay=0,Radius=effect.Radius*.8f };
+                    break;
+                case EffectKind.Drain:
+                    effect=effect with { Count=effect.Count*2 };
+                    mod=mod with { Damage=mod.Damage-.1f };
+                    break;
+                case EffectKind.Orbit:
+                    effect=effect with { Count=effect.Count+2,Radius=effect.Radius*.8f };
+                    break;
+                default:
+                    bool single=effect.Duration==0;
+                    effect=single ? effect with { Duration=.4f,Interval=.35f } :
+                        effect with { Interval=effect.Interval*.7f };
+                    mod=mod with { Damage=mod.Damage-(single?.25f:.15f) };
+                    break;
+            }
+        }
         var status = Get(Power.Ignite)>0 ? StatusDefinition.Burn : Get(Power.Chill)>0 ? StatusDefinition.Chill : effect.Status;
         if (status == StatusDefinition.Burn && Get(Power.BurnPower)>0)
             status = status with { Power = status.Power+Get(Power.BurnPower) };
@@ -87,11 +119,65 @@ public sealed partial class SkillSystem
         };
     }
 
+    private void ReleaseModifiers(SkillDefinition def,int spent,ref SkillEffect effect,ref SkillModifiers mod)
+    {
+        float damage=0;
+        if (PowerOf(Power.MuscleMagic)>0 && def.Fuel=="Mana")
+        {
+            damage+=.005f*_player.Gear[GearStat.Strength];
+            mod=mod with { CooldownReduction=mod.CooldownReduction-.1f };
+        }
+        if (PowerOf(Power.PrecisionCast)>0)
+        {
+            mod=mod with { Area=mod.Area-.3f };
+            if (effect.Kind==EffectKind.Projectile && effect.Radius==0) effect=effect with { Pierce=effect.Pierce+2 };
+        }
+        if (PowerOf(Power.BloodWard)>0 && effect.Kind==EffectKind.Heal) effect=effect with { Power=effect.Power*4/5 };
+        if (PowerOf(Power.SoulGuard)>0 && effect.Kind==EffectKind.Summon) damage-=.15f;
+        if (PowerOf(Power.GreatBlow)>0 && def.Tags.HasFlag(SkillTags.Melee))
+        {
+            damage-=.1f;
+            if (spent>0) effect=effect with { Status=StatusDefinition.Stagger };
+        }
+        if (PowerOf(Power.ElementCycle)>0)
+        {
+            damage-=.1f;
+            if (spent>0) effect=effect with { Status=StatusDefinition.Freeze };
+        }
+        if (spent>0)
+        {
+            if (PowerOf(Power.Nightfall)>0) damage-=.15f;
+            if (PowerOf(Power.ReleaseWard)>0) damage-=.1f;
+            if (PowerOf(Power.ReleaseHeal)>0) damage-=.12f;
+            if (PowerOf(Power.ReleaseHaste)>0)
+            {
+                damage-=.12f;
+                mod=mod with { CooldownReduction=mod.CooldownReduction+.2f };
+            }
+            if (PowerOf(Power.ReleaseVolley)>0 && effect.Kind is EffectKind.Chain or EffectKind.Projectile)
+            {
+                damage-=.15f;
+                mod=mod with { ExtraShots=mod.ExtraShots+2,ExtraChains=mod.ExtraChains+2 };
+            }
+            if (PowerOf(Power.ReleaseReach)>0 && effect.Radius>0)
+            {
+                damage-=.12f;
+                mod=mod with { Area=mod.Area+.45f };
+            }
+            if (PowerOf(Power.ReleaseCurse)>0)
+            {
+                damage-=.1f;
+                effect=effect with { Status=StatusDefinition.Rot };
+            }
+        }
+        mod=mod with { Damage=mod.Damage+damage };
+    }
+
     internal void BurningGround(Vector2 point, ShotSpec spec)
     {
-        if (!spec.Ground || _fields.Count >= 32) return;
+        if (!spec.Ground || _fields.Count >= MaxFields) return;
         var pulse = new SkillEffect(EffectKind.Pulse,4,DamageType.Fire,Duration:2,Interval:.5f);
         _fields.Add(new Field(pulse,_player.Attack(DamageType.Fire,4) with { Periodic=true },
-            spec.Blast*.7f,2,spec.Status) { Anchor=point });
+            (spec.Blast>0 ? spec.Blast : SkillCatalog.Fireball.Effect.Radius)*.7f,2,spec.Status) { Anchor=point });
     }
 }

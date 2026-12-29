@@ -19,20 +19,18 @@ Attribute order is Strength, Dexterity, Intelligence, Vitality, Wisdom, Willpowe
 ## Combat resources
 
 Provisional starting values include class attributes. Each class has a native primary pool.
-Only Rogues, primary Archmages and Paladins with Prayer have a secondary meter.
-Execution spends all Combo Points from one up. Other skills leave them alone.
-At three or more Arcane Charges or Faith, the next successful manual skill spends
-the full meter. Damage gains 10% per point before specialization and talent
-adjustments. After the idle delay, one point expires each second.
+All six classes use one secondary meter. At three or more charges a successful manual damage cast spends all stacks. Rogues instead spend from one point with Execution or manual drain skills. Automatic spenders are Warrior retaliation, Mage chains, Ranger traps, Necromancer summons and Paladin holy damage. A spend adds 10% damage per point before specialization and talent adjustments. Once the gain timer expires, lose one point per second.
 
 | Class | Primary start / max | Recovery/s | Secondary | Cap | Delay | Gain |
-|---|---|---:|---|---:|---:|---|
-| Warrior | Rage 30 / 93 | 0 | — | — | — | — |
-| Mage | Mana 130 / 130 | 13 | Arcane Charges (Archmage) | 6 | 9s | Paid casts |
-| Rogue | Energy 53 / 53 | 21 | Combo Points | 5 | 6s | Weapon hits |
-| Ranger | Energy 71 / 71 | 17 | — | — | — | — |
-| Necromancer | Mana 117 / 117 | 9 | — | — | — | — |
-| Paladin | Mana 104 / 104 | 9 | Faith (Prayer) | 5 | 10s | Weapon hits, blocks and effective Healing Aura |
+|---|---|---:|---|---:|---|---|
+| Warrior | Rage 30 / 93 | 0 | Momentum | 5 | 5s | Weapon contact, sweep, damage taken or moving in combat |
+| Mage | Mana 130 / 130 | 13 | Arcane Charges | 4 | 7s | Fire, cold, lightning or arcane casts and critical weapon hits. Archmage gains on all paid casts with cap 6 and delay 9s |
+| Rogue | Energy 53 / 53 | 21 | Combo Points | 5 | 6s | Weapon hits, traps or native poison status casts |
+| Ranger | Energy 71 / 71 | 17 | Focus | 5 | 6s | Weapon hits, traps, summons or holding position in combat |
+| Necromancer | Mana 117 / 117 | 9 | Essence | 6 | 8s | Kills, corpse skills, drains, summons and native rot. Death Knight also gains on contact |
+| Paladin | Mana 104 / 104 | 9 | Faith | 3 | 6s | Weapon hits, blocks, healing, shields or holy casts. Prayer raises cap to 5 and delay to 10s |
+
+Movement and stationary gains require 1.25 continuous seconds. Base gain intervals in table order are 0.45, 0.45, 0.1, 0.6, 0.35 and 0.6 seconds. Archmage uses 0.3 and Prayer uses 0.4. Casting checks the base skill for generation and spending, so damage conversions do not change the class gate.
 
 Rage gains 10 per weapon attack that connects and 8 on taking damage. After
 four seconds outside combat it loses 4/s. Runs start idle. Wisdom and Willpower
@@ -102,4 +100,4 @@ Traps pulse every 0.75 seconds within 110 units. Holy and Shadow scale with
 elemental damage and use mean fire, cold and lightning resistance. Decay
 ticks for 8 base Shadow power every second for four seconds, alongside Burn.
 Independent summon AI, individual Holy and Shadow resistances,
-cross-class paths and new ability libraries remain deferred.
+and cross-class paths remain deferred.

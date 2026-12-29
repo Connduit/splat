@@ -19,6 +19,8 @@ public sealed record Talent(string Id, string Tree, TreeKind Kind, string Branch
 public static partial class TalentGraph
 {
     public static readonly IReadOnlyDictionary<string,Talent> Nodes = Build();
+    internal static readonly IReadOnlyDictionary<string,Talent> SkillRoots = Nodes.Values
+        .Where(n=>n.Kind==TreeKind.Skill).GroupBy(n=>n.Tree).ToDictionary(g=>g.Key,g=>g.First());
 
     public static void Validate(IEnumerable<Talent> definitions)
     {

@@ -279,6 +279,7 @@ public sealed class Profile
         {
             Validate(hero);
             if (migratePair) hero.MigrateClassPair();
+            hero.LearnByLevel();
             var saved = hero.Id == data.Active ? new StoredPack(data.Pack, data.Gold, data.Iron) : data.Others[hero.Id];
             if (saved.Gold < 0 || saved.Iron < 0) throw new InvalidDataException("Invalid balance");
             var gear = Loadout.Restore(saved.Pack, hero, ids);

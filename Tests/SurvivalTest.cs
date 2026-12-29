@@ -162,6 +162,12 @@ public partial class SurvivalTest : Node
         for (int i = 0; i < 5; i++) Check(upgrades.Apply(Find("life")), "life stack");
         Check(!upgrades.Apply(Find("life")) && body.Maximum == 550, "stack limit");
 
+        var replay=new SurvivalRun(9,body,slots,new("Hollow",0,10));
+        Check(replay.Upgrades.Apply(Find("rank-fireball")) && slots[0]!.Rank==2,"temporary rank");
+        slots.Equip(0,null);
+        replay.ResetProgress();
+        Check(slots[0]?.Definition==SkillCatalog.Fireball && slots[0]!.Rank==1,"off-bar rank cleanup");
+
         CheckDuration(false, 600);
         CheckDuration(true, 300);
     }

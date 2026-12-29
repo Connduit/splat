@@ -58,11 +58,24 @@ public sealed class ResourcePlan
     }
 
     private static readonly Conversion Support = new("Fury support","Mana","Rage",85,40,SkillTags.Projectile);
+    internal static Conversion? Transfer(Support? id) => id switch
+    {
+        global::Support.QuickBlood => QuickBlood,
+        global::Support.Spellsteel => Spellsteel,
+        global::Support.SpiritArrows => SpiritArrows,
+        global::Support.FuryInfusion => Support,
+        _ => null
+    };
+    private static readonly Conversion QuickBlood = new("Quick Blood support","Mana","Energy",125,40,SkillTags.Damage);
+    private static readonly Conversion Spellsteel = new("Spellsteel","Rage","Mana",120,40,SkillTags.Damage);
+    private static readonly Conversion SpiritArrows = new("Spirit Arrows","Energy","Mana",130,40,SkillTags.Projectile);
+
     public Payment Resolve(SkillDefinition skill, bool support = false)
     {
         if (skill.Cost == 0) return new(skill.Fuel,0,0);
         var attached=_pack.Character?.Attached(skill.Id);
-        Conversion? best = (support || attached==global::Support.FuryInfusion) && Support.Fits(skill,_pack) ? Support : null;
+        var best = Transfer(attached) ?? (support ? Support : null);
+        if (best!=null && !best.Fits(skill,_pack)) best=null;
         foreach (var rule in _rules)
             if (rule.Fits(skill,_pack) && (best == null || rule.Priority > best.Priority)) best = rule;
         int cost = Math.Max(1,skill.Cost-_discount-(attached==global::Support.Efficiency ? 2 : 0));

@@ -9,12 +9,13 @@ public sealed partial class SkillSystem
     private int _cryPower;
     public event Action<Vector2>? Reposition;
 
-    public sealed class Ally(long id, string skill, Vector2 position, SkillEffect effect, Damage attack, float lifetime)
+    public sealed class Ally(long id, string skill, Vector2 position, SkillEffect effect, Damage attack, float lifetime, StatusPayload? status)
     {
         public readonly long Id = id;
         public readonly string Skill = skill;
         public readonly SkillEffect Effect = effect;
         public readonly Damage Attack = attack;
+        public readonly StatusPayload? Status = status;
         public long Owner => Attack.Source;
         public Vector2 Position = position;
         public float Life = lifetime, Next;
@@ -48,7 +49,7 @@ public sealed partial class SkillSystem
                     if (a.Position.DistanceTo(victim.Position) <= e.Reach)
                     {
                         Arc?.Invoke(a.Position,victim.Position);
-                        _combat.Strike(victim,a.Attack,a.Position.DirectionTo(victim.Position));
+                        _combat.Strike(victim,a.Attack,a.Position.DirectionTo(victim.Position),a.Status);
                         a.Next = e.Interval;
                     }
                 }
@@ -68,10 +69,24 @@ public sealed partial class SkillSystem
         return count;
     }
 
-    private int SummonCap(SkillEffect effect) => Math.Min(6, effect.Count + PowerOf(Power.Pack));
+    private int SummonCap(SkillEffect effect) => effect.Solitary ? 1 : Math.Min(6, effect.Count + PowerOf(Power.Pack));
 
-    internal string? SkeletonStatus(SkillDefinition def) => def == SkillCatalog.RaiseSkeleton
-        ? $"{SummonCount(def.Id)}/{SummonCap(def.Effect)}" : null;
+    internal string? SkeletonStatus(SkillDefinition def)
+    {
+        if (def != SkillCatalog.RaiseSkeleton) return null;
+        return $"{SummonCount(def.Id)}/{_skeletonCap}";
+    }
+
+    private int _skeletonCap=SkillCatalog.RaiseSkeleton.Effect.Count;
+    private void RefreshSkeletonCap()
+    {
+        var def=SkillCatalog.RaiseSkeleton;
+        var effect=def.Effect;
+        SkillModifiers mod=default;
+        TalentCast(def,ref effect,ref mod);
+        SupportRule.Apply(_equipment?.Character?.Attached(def.Id) ?? Support.None,ref effect,ref mod);
+        _skeletonCap=SummonCap(effect);
+    }
 
     private bool CastSpecial(SkillDefinition def, SkillEffect e, Vector2 origin, Vector2 aim,
         Enemy target, Damage damage, float radius, float duration, StatusPayload? status)
@@ -83,10 +98,10 @@ public sealed partial class SkillSystem
             case EffectKind.Summon:
                 int count = SummonCount(def.Id);
                 int cap = SummonCap(e);
-                if (count >= cap || _allies.Count >= 12) return false;
-                int batch = def.Id == "souls" ? Math.Min(cap-count,12-_allies.Count) : 1;
+                if (count >= cap || _allies.Count >= MaxAllies) return false;
+                int batch = def.Id == "souls" ? Math.Min(cap-count,MaxAllies-_allies.Count) : 1;
                 for (int i=0; i<batch; i++)
-                    _allies.Add(new(--_nextAlly,def.Id,origin,e,damage,duration > 0 ? duration : float.PositiveInfinity));
+                    _allies.Add(new(--_nextAlly,def.Id,origin,e,damage,duration > 0 ? duration : float.PositiveInfinity,status));
                 if (def.Id == "echo") _evadeWindow = 0;
                 break;
             case EffectKind.Step:
@@ -132,17 +147,17 @@ public sealed partial class SkillSystem
             case EffectKind.Ground:
             case EffectKind.Trap:
             case EffectKind.Sweep:
-                if (_fields.Count >= 32) return false;
-                if (e.Kind == EffectKind.Trap && _fields.Exists(f => f.Effect.Kind == EffectKind.Trap)) return false;
+                if (_fields.Count >= MaxFields) return false;
+                if (e.Kind == EffectKind.Trap && _fields.Exists(f => f.TrapId == def.Id)) return false;
                 if (def.Id=="retaliation") _guardWindow = 0;
                 var field = new Field(e,damage,radius,duration,status)
                 {
+                    TrapId = e.Kind==EffectKind.Trap ? def.Id : null,
                     Anchor = e.Kind == EffectKind.Sweep ? null : point,
                     Direction = def.Target == Targeting.Self ? Vector2.Right : aim,
                     NextPulse = e.Delay
                 };
-                UpdateField(field,origin,0);
-                if (duration > 0) _fields.Add(field);
+                if (UpdateField(field,origin,0) && duration>0) _fields.Add(field);
                 break;
             default: return false;
         }

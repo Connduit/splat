@@ -41,9 +41,8 @@ public partial class GameShell
         Render();
     }
 
-    private static int SkillPoints(Hero h) => TalentGraph.Nodes.Values
-        .Where(n=>n.Kind==TreeKind.Skill && h.Unlocked.Contains(n.Tree))
-        .DistinctBy(n=>n.Tree).Sum(n=>h.Available(n));
+    private static int SkillPoints(Hero h) => TalentGraph.SkillRoots.Values
+        .Where(n=>h.Unlocked.Contains(n.Tree)).Sum(n=>h.Available(n));
 
     private void AtlasTabs(Hero h)
     {

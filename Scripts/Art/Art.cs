@@ -1,4 +1,6 @@
 using Godot;
+using System.Linq;
+using System.Collections.Generic;
 
 public static class Art
 {
@@ -40,6 +42,18 @@ public static class Art
         Region = new(i % 8 * 24, i / 8 * 24, 24, 24),
         FilterClip = true
     };
+    private static readonly Dictionary<string,int> SkillGlyphs = SkillCatalog.All.ToDictionary(s=>s.Id,s=>s.Effect.Kind switch
+    {
+        EffectKind.Trap=>46, EffectKind.Chain=>12, EffectKind.Drain=>48,
+        EffectKind.Summon=>s.Effect.Reach>=150 ? 37 : 45,
+        EffectKind.Orbit=>13, EffectKind.Sweep=>24,
+        _=>s.Effect.Type switch
+        {
+            DamageType.Fire=>10, DamageType.Cold=>14, DamageType.Poison=>26, DamageType.Shadow=>29,
+            DamageType.Lightning=>12, DamageType.Holy=>31, DamageType.Arcane=>35, _=>27
+        }
+    });
+
     public static int Glyph(string id) => id switch
     {
         "axe" or "greataxe" or "greatsword" or "halberd" => 24,
@@ -98,7 +112,7 @@ public static class Art
         "divine-shield" => 51,
         "consecration" => 52,
         "mark" => 53,
-        _ => 8
+        _ => SkillGlyphs.GetValueOrDefault(id,8)
     };
     public static void Glow(Node2D parent, Vector2 at, Color color, float size)
     {

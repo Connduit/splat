@@ -16,7 +16,7 @@ public sealed record StatusDefinition(string Id, float Duration, float Slow = 0,
         Type: DamageType.Poison, MaxStacks: 5);
 }
 
-public readonly record struct StatusPayload(StatusDefinition Definition, Damage Tick, float Duration);
+public readonly record struct StatusPayload(StatusDefinition Definition, Damage Tick, float Duration, bool Spread=false);
 
 public sealed class StatusSystem(EnemySimulation enemies, CombatSystem combat, SkillTriggers triggers)
 {

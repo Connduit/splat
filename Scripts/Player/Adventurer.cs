@@ -17,18 +17,13 @@ public partial class Adventurer : Node2D
     public void Bind(CombatSystem combat, SkillSystem skills)
     {
         combat.Attacked += () => _attack = .19f;
-        skills.Cast += () =>
+        skills.Cast += (def,_) =>
         {
-            foreach (var def in SkillCatalog.All)
+            if (def.Tags.HasFlag(SkillTags.Melee)) _attack = .19f;
+            if (def.Activation==Activation.Manual || _cast<=0)
             {
-                if (def.Name != skills.LastCast) continue;
-                if (def.Tags.HasFlag(SkillTags.Melee)) _attack = .19f;
-                if (def.Activation==Activation.Manual || _cast<=0)
-                {
-                    _cast = .23f;
-                    _glyph = Art.Glyph(def.Id);
-                }
-                break;
+                _cast = .23f;
+                _glyph = Art.Glyph(def.Id);
             }
         };
         combat.HitResolved += (hit, _) =>

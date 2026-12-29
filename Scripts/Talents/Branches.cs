@@ -5,7 +5,7 @@ public static partial class TalentGraph
     private static string[] Shared =>
     [
         "Steel Edge Tempo Rhythm Force Precision Ruin Drainlife Heavy_Hand/Edge+Force+Weight",
-        "Mystic Spark Insight Sorcery Breach Focus Lingering Hex Arcane_Covenant/Sorcery+Spark+Price",
+        "Mystic Spark Insight Sorcery Breach Focus Lingering Hex Arcane_Covenant/Sorcery+Spark+Price+IronScript",
         "Ballistics Sight Grace Fletching Precision Ambush Ruin Cull Throughshot/Bore+Sight",
         "Bastion Heart Steel Aegis Seal Vigor Defiance Shelter Stoneheart/Fortress+Burden",
         "Well Focus Flow Harvest Economy Defiance Rhythm Footwork Deep_Well/Reservoir+Price",
@@ -14,27 +14,27 @@ public static partial class TalentGraph
     private static Dictionary<string,string[]> Classes => new()
     {
         ["warrior"] = [
-            "Might Heavy_Hand/Cleave Force Bloodlust Ruin Crushing_Blows/Impact Precision Cull Titan/Force+Reach Kingslayer/Cull+Ruin+Weight",
+            "Might Heavy_Hand/Cleave Force Bloodlust Ruin Crushing_Blows/Impact Precision Cull Titan/Force+Reach Kingslayer/Cull+Ruin+Weight+Hammerfall",
             "Fortitude Iron_Skin/Steel Heart Block Seal Unyielding/Riposte Vigor Aegis Shelter Iron_Resolve/Fortress+Steel+Burden",
             "Discipline Precision Tempo Momentum Focus Battle_Rhythm/Rhythm Haste Rush Ferocity Relentless/Rush+Tempo+Drain"],
         ["mage"] = [
             "Arcana Focus Wisdom Flow Insight Reservoir/Reservoir Sorcery Haste Aegis Arcane_Well/Focus+Flow+Price",
-            "Elements Spark Impact Lingering Reach Reaction/Hex Precision Ruin Cull Flashover/Impact+Spark+Drain",
+            "Elements Spark Impact Lingering Reach Reaction/Hex Precision Ruin Cull Flashover/Impact+Spark+Drain+Prism",
             "Spellcraft Haste Grace Spellblade Flow Quickening/Rush Insight Footwork Slip Afterimage/Slip+Spellblade+Burden"],
         ["rogue"] = [
             "Lethality Precision Ruin Ambush Edge Execution/Cull Tempo Force Drainlife Coup_de_Grace/Cull+Ruin+Price",
             "Agility Stride Grace Slip Haste Evasive_Step/Footwork Tempo Rhythm Momentum Fleetfoot/Stride+Slip+Drain",
-            "Subterfuge Haste Flow Hex Spark Shade/Aegis Seal Shelter Riposte Shadow_Blade/Blight+Burden"],
+            "Subterfuge Haste Flow Hex Spark Shade/Aegis Seal Shelter Riposte Shadow_Blade/Blight+Burden+Veil"],
         ["ranger"] = [
-            "Precision Sight Fletching Ambush Precision Deadeye/Ruin Grace Cull Edge Pinpoint/Bore+Weight",
+            "Precision Sight Fletching Ambush Precision Deadeye/Ruin Grace Cull Edge Pinpoint/Bore+Weight+DeadCenter",
             "Wilderness Stride Heart Bloodlust Seal Trailcraft/Footwork Vigor Harvest Defiance Survivalist/Heart+Drainlife+Burden",
             "Tactics Focus Flow Rhythm Tempo Volley/Momentum Haste Spellblade Reach Tactical_Retreat/Slip+Footwork+Price"],
         ["necromancer"] = [
             "Death_Magic Spark Insight Hex Lingering Decay/Blight Sorcery Cull Ruin Soul_Rend/Hex+Spark+Price",
-            "Summoning Heart Vigor Harvest Aegis Spirit_Ward/Shelter Wisdom Seal Bloodlust Soul_Armor/Fortress+Aegis",
+            "Summoning Heart Vigor Harvest Aegis Spirit_Ward/Shelter Wisdom Seal Bloodlust Soul_Armor/Fortress+Aegis+SoulGuard",
             "Soulcraft Focus Flow Spellblade Haste Soul_Rush/Rush Impact Reach Sorcery Soul_Engine/Reservoir+Harvest+Price"],
         ["paladin"] = [
-            "Devotion Heart Wisdom Harvest Seal Prayer/Flow Haste Vigor Bloodlust Sacred_Font/Harvest+Bloodlust+Drain",
+            "Devotion Heart Wisdom Harvest Seal Prayer/Flow Haste Vigor Bloodlust Sacred_Font/Harvest+Bloodlust+Drain+Mercy",
             "Protection Steel Aegis Defiance Seal Vow/Shelter Vigor Heart Riposte Citadel/Fortress+Aegis+Burden",
             "Divine_Power Force Edge Rhythm Impact Judgment/Spellblade Spark Reach Rush Zealous_Blade/Spellblade+Spark+Weight"],
     };

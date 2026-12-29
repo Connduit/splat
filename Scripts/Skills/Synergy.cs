@@ -44,8 +44,48 @@ public sealed record Synergy(string Id, string Name, string Description, SkillDe
             [SkillCatalog.Whirlwind], default, StatusDefinition.Chill),
         new("inferno", "Infernal Orbit", "Blade Orbit applies Burn",
             [SkillCatalog.Fireball, SkillCatalog.Orbit], SkillTags.Orbit, 1, null, 0, 1,
-            [SkillCatalog.Orbit], default, StatusDefinition.Burn)
+            [SkillCatalog.Orbit], default, StatusDefinition.Burn),
+        Pair("Cold Steel","weapon-throw","blizzard",StatusDefinition.Chill),
+        Pair("Red Harvest","blood-tithe","plague",StatusDefinition.Poison),
+        Pair("Sunken Forge","war-stomp","sunspot",new SkillModifiers(Area:.3f)),
+        Pair("Storm Front","thunder-maul","lightning-orb",new SkillModifiers(ExtraChains:3)),
+        Pair("Needle Ice","ice-lance","frost-arrow",new SkillModifiers(ExtraShots:2)),
+        Pair("Fever Dream","arcane-barrage","poison-cloud",StatusDefinition.Poison),
+        Pair("Funeral Bell","thunderstorm","raise-wraith",StatusDefinition.Rot),
+        Pair("Glittering Dust","fan-of-knives","flash-powder",StatusDefinition.Stagger),
+        Pair("Dancing Embers","blade-dance","ember-hawks",StatusDefinition.Burn),
+        Pair("Dark Passage","dusk-reaper","night-bat",StatusDefinition.Rot),
+        Pair("Winter Trail","ricochet-shot","snare-trap",StatusDefinition.Chill),
+        Pair("Ashfall","explosive-arrow","ember-relay",StatusDefinition.Burn),
+        Pair("Bloodhound","bear-companion","hemorrhage",new SkillModifiers(Damage:.25f)),
+        Pair("Witchwood","windshot","bone-spear",new SkillModifiers(ExtraShots:1)),
+        Pair("Frostbound","skeleton","rime-spirit",StatusDefinition.Chill),
+        Pair("Toll the Dead","death-coil","blood-nova",new SkillModifiers(ExtraChains:3)),
+        Pair("Pale Court","raise-golem","guardian-spirit",new SkillModifiers(CooldownReduction:.2f)),
+        Pair("Last Rites","holy-lance","withering-curse",StatusDefinition.Rot),
+        Pair("Shield Choir","radiant-burst","divine-shield",new SkillModifiers(Area:.4f)),
+        Pair("Sanctified Steel","strike","censer-mist",StatusDefinition.Burn),
+        Pair("Wildfire","furnace-breath","flare-volley",new SkillModifiers(Duration:.5f)),
+        Pair("Night Watch","shadow-daggers","twin-vigils",new SkillModifiers(ExtraShots:2))
     ];
+
+    private static Synergy Pair(string name,string target,string partner,StatusDefinition status) =>
+        Pair(name,target,partner,default,status);
+
+    private static Synergy Pair(string name,string target,string partner,SkillModifiers bonus,StatusDefinition? status=null)
+    {
+        SkillDefinition Find(string id) => SkillCatalog.All.Single(s=>s.Id==id);
+        var skill=Find(target);
+        string effect = status!=null ? $"applies {status.Id} if its status slot is free" :
+            bonus.ExtraShots>0 ? $"+{bonus.ExtraShots} shots" :
+            bonus.ExtraChains>0 ? $"+{bonus.ExtraChains} jumps" :
+            bonus.Area>0 ? $"+{bonus.Area:P0} radius" :
+            bonus.Duration>0 ? $"+{bonus.Duration:P0} duration" :
+            bonus.CooldownReduction>0 ? $"+{bonus.CooldownReduction:P0} cooldown reduction" :
+            $"+{bonus.Damage:P0} damage";
+        return new(target+"-bond",name,skill.Name+" "+effect,[skill,Find(partner)],
+            SkillTags.Damage,1,null,0,1,[skill],bonus,status);
+    }
 
     public static Synergy[] Resonances(Calling c)
     {

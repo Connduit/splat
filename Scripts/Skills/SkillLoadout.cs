@@ -17,6 +17,7 @@ public sealed class SkillLoadout
     // Keep instance cooldowns even if a skill moves or is temporarily removed.
     private readonly Dictionary<string, SkillInstance> _known = new();
     private readonly SkillInstance?[] _slots;
+    internal int Revision { get; private set; }
     public int ManualCount { get; }
     public int Count => _slots.Length;
     public SkillInstance? this[int slot] => _slots[slot];
@@ -33,6 +34,12 @@ public sealed class SkillLoadout
         }
     }
 
+    internal void ResetRanks()
+    {
+        foreach (var skill in _known.Values) skill.Rank=1;
+        Revision++;
+    }
+
     internal bool Contains(string id)
     {
         foreach (var slot in _slots) if (slot?.Definition.Id == id) return true;
@@ -44,6 +51,7 @@ public sealed class SkillLoadout
         if (slot < 0 || slot >= Count) return false;
         if (skill == null)
         {
+            Revision++;
             _slots[slot] = null;
             return true;
         }
@@ -52,6 +60,7 @@ public sealed class SkillLoadout
             _known.Add(skill.Id, instance = new(skill));
         int previous = Array.IndexOf(_slots, instance);
         if (previous >= 0) _slots[previous] = _slots[slot];
+        Revision++;
         _slots[slot] = instance;
         return true;
     }

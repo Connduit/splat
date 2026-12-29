@@ -503,3 +503,7 @@ Final build succeeded with zero warnings and errors. All eight suites passed acr
 ## v0.6.1 • Post-playtest refinement
 
 [Implementation report, verification and remaining playtest work](docs/V061.md). Continue tuning portal clarity, audio and material income with real runs before moving into v0.7.
+
+## v0.7.1 • Character and skill expansion
+
+Milestones 15.1–15.9 have implementations on dev5. See the [release report](docs/V071.md) for the coverage matrix, headless and manual checks, and remaining balance work. The project is single-player. Multiplayer is off the roadmap. The next playtest should compare progression speed, elite time to kill, companion uptime and sustain across equivalent dungeon seeds.

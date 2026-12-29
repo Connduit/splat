@@ -125,9 +125,10 @@ public partial class BattleHud : Control
             Skills.SkeletonStatus(def) ?? Skills.Unavailable(def,price) ?? (skill.Waiting ? "Waiting for target" : "Ready");
         string[] lines = [
             $"{def.Name}    •    {def.Activation}    •    Rank {skill.Rank}",
-            def.Description,
+            SkillSystem.CastSummary(def),
             ..Skills.Describe(skill).Split('\n'),
-            $"{price.Summary(def)}    •    {state}"
+            $"{price.Summary(def)}    •    {state}",
+            Skills.Sources(skill)
         ];
         int width = 0;
         foreach (string line in lines)

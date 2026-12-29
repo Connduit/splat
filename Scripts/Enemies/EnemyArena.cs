@@ -183,23 +183,18 @@ public partial class EnemyArena : Node2D
         AddChild(new ThreatView { Combat = Combat, Actor = _player });
         AddChild(new LootView { Arena = this, Player = _player, Hint = hint, ZIndex = 2 });
         AddChild(new InventoryView { Arena = this, Player = _player });
-        Skills.Cast += () =>
+        Skills.Cast += (_,effect) =>
         {
-            foreach (var skill in SkillCatalog.All)
+            Sound.Play(effect.Kind switch
             {
-                if (skill.Name!=Skills.LastCast) continue;
-                Sound.Play(skill.Effect.Kind switch
+                EffectKind.Summon=>Cue.Summon, EffectKind.Shield=>Cue.Ward,
+                EffectKind.Heal=>Cue.Heal, EffectKind.Chain=>Cue.Bolt,
+                _=>effect.Type switch
                 {
-                    EffectKind.Summon=>Cue.Summon, EffectKind.Shield=>Cue.Ward,
-                    EffectKind.Heal=>Cue.Heal, EffectKind.Chain=>Cue.Bolt,
-                    _=>skill.Effect.Type switch
-                    {
-                        DamageType.Fire=>Cue.Fire, DamageType.Cold=>Cue.Ice,
-                        DamageType.Shadow=>Cue.Shadow, DamageType.Physical=>Cue.Heavy, _=>Cue.Cast
-                    }
-                });
-                break;
-            }
+                    DamageType.Fire=>Cue.Fire, DamageType.Cold=>Cue.Ice,
+                    DamageType.Shadow=>Cue.Shadow, DamageType.Physical=>Cue.Heavy, _=>Cue.Cast
+                }
+            });
         };
         Skills.Ring += feedback.Ring;
         Skills.Reposition += point => _player.Position = point;

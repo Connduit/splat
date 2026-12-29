@@ -9,6 +9,7 @@ public sealed partial class SkillSystem
     private readonly Combatant _player;
     private readonly List<long> _near = new();
     private readonly HashSet<long> _visited = new();
+    internal const int MaxFields=32, MaxTargets=16, MaxAllies=12;
     private readonly List<Field> _fields = new();
     private float _scan;
 
@@ -28,7 +29,7 @@ public sealed partial class SkillSystem
     public IReadOnlyList<Field> Fields => _fields;
     internal ReadOnlySpan<Enemy> VisibleEnemies => _enemies.Active;
     public event Action<Vector2,Vector2,float,DamageType>? Sweep;
-    public event Action? Cast;
+    public event Action<SkillDefinition,SkillEffect>? Cast;
     public event Action<Vector2, Vector2>? Arc;
     public event Action<Vector2, float, Color>? Ring;
     public string LastCast { get; private set; } = "—";
@@ -41,13 +42,31 @@ public sealed partial class SkillSystem
         Slots = slots ?? new();
         _extra["Rage"] = new(50); // Standalone training kit.
         Statuses = new(enemies, combat, Triggers);
-        combat.Afflicted += Statuses.Apply;
+        combat.Afflicted += ApplyStatus;
         combat.HitResolved += OnHit;
         Triggers.On(TriggerKind.Critical, message =>
         {
             if (Venom && message.Source == player.Id && message.Type != DamageType.Poison)
                 Statuses.Apply(message.Target, Status(StatusDefinition.Poison, default));
         }, .25f);
+    }
+
+    private readonly List<long> _spreadTargets=new();
+    private float _nextSpread;
+    private void ApplyStatus(long id,StatusPayload payload)
+    {
+        Statuses.Apply(id,payload);
+        if (!payload.Spread || _time<_nextSpread || !_enemies.TryGet(id,out var source)) return;
+        _nextSpread=_time+.4f;
+        _enemies.QueryRadius(source.Position,110,_spreadTargets);
+        int budget=3;
+        foreach (long other in _spreadTargets)
+        {
+            if (other==id || !_enemies.TryGet(other,out var foe) || foe.Body.Dead ||
+                source.Position.DistanceSquaredTo(foe.Position)>110*110 || !_combat.Visible(source.Position,foe.Position)) continue;
+            Statuses.Apply(other,payload with { Spread=false });
+            if (--budget==0) break;
+        }
     }
 
     private void OnHit(Hit hit, Vector2 position)
@@ -91,6 +110,7 @@ public sealed partial class SkillSystem
         _trapTime = _combatTime = _barrier = _petTimer = 0;
         _empowered = false;
         _momentum = 0;
+        _stanceTime=_nextSpread=0;
         _chainTime = _rushTime = _riposteTime = 0;
         Array.Clear(_souls);
         Slots.Tick(float.MaxValue);
@@ -163,11 +183,10 @@ public sealed partial class SkillSystem
         finally { _casting = false; }
     }
 
-    private (SkillEffect,SkillModifiers,int,bool,bool) Resolve(SkillInstance skill, Payment price)
+    internal (SkillEffect Effect, SkillModifiers Modifiers, int Spent, bool Shatter, bool Volley) Resolve(SkillInstance skill, Payment price)
     {
         var def = skill.Definition;
-        int spent = def.RequiredStack != null ? (Stacks?.Rule.Name == def.RequiredStack ? Stacks.Count : 0) :
-            _classId!="rogue" && def.Activation==Activation.Manual && Stacks?.Ready==true ? Stacks.Count : 0;
+        int spent = SpendFor(def);
         var effect = def.Effect;
         var mod = skill.Modifiers;
         var bonus = RunBonuses.Compatible(def.Tags);
@@ -197,11 +216,14 @@ public sealed partial class SkillSystem
             ExtraChains = mod.ExtraChains + Math.Min(3,stats[GearStat.Chains]),
             ExtraBlades = mod.ExtraBlades + Math.Min(2,stats[GearStat.Blades])
         };
-        if (projectile && stats[GearStat.Pierce]>0)
+        if (projectile && effect.Radius==0 && stats[GearStat.Pierce]>0)
             effect = effect with { Pierce=effect.Pierce+Math.Min(2,stats[GearStat.Pierce]) };
         ModifyCast(def, ref effect, ref mod);
+        ReleaseModifiers(def,spent,ref effect,ref mod);
         var attached=_equipment?.Character?.Attached(def.Id) ?? Support.None;
         SupportRule.Apply(attached,ref effect,ref mod);
+        if (attached==Support.GuardedStrike && (_player.Shield>0 || _player.Barrier>0))
+            mod=mod with { Damage=mod.Damage+.4f };
         if (def==SkillCatalog.Orbit && Build?.Stacks("binary")>0)
         {
             effect=effect with { Speed=effect.Speed*2 };
@@ -222,10 +244,20 @@ public sealed partial class SkillSystem
         bool shatter = false, volley = false;
         if (Build is { } build)
         {
+            bool resonance = build.Stacks("resonance")>0;
             foreach (var rule in build.Links)
             {
                 if (Array.IndexOf(rule.Targets, def) < 0 || build.Progress(rule) != rule.Needed) continue;
-                mod = mod with { Damage = mod.Damage + rule.Bonus.Damage, ExtraChains = mod.ExtraChains + rule.Bonus.ExtraChains };
+                if (resonance && rule.Skills.Length>1)
+                {
+                    mod=mod with { Damage=mod.Damage+.15f,CooldownReduction=Math.Min(.9f,mod.CooldownReduction+.1f) };
+                    resonance=false;
+                }
+                var link=rule.Bonus;
+                mod = mod with { Damage=mod.Damage+link.Damage, ExtraChains=mod.ExtraChains+link.ExtraChains,
+                    Area=mod.Area+link.Area, Duration=mod.Duration+link.Duration,
+                    CooldownReduction=Math.Min(.9f,mod.CooldownReduction+link.CooldownReduction),
+                    ExtraShots=mod.ExtraShots+link.ExtraShots };
                 if (rule.Id == "rupture")
                 {
                     if (def == SkillCatalog.Nova) effect = effect with { Status = StatusDefinition.Freeze };
@@ -235,12 +267,29 @@ public sealed partial class SkillSystem
                 if (rule.Status != null && effect.Status == null) effect = effect with { Status = rule.Status };
             }
         }
-        if (effect.Kind == EffectKind.Orbit) effect = effect with { Count = effect.Count + bonus.ExtraBlades + mod.ExtraBlades };
+        if (attached is Support.Rail or Support.Grounding or Support.StaticLeap)
+            mod = mod with { ExtraShots=0,ExtraChains=0 };
+        mod = mod with { ExtraShots=Math.Min(mod.ExtraShots,Math.Max(0,MaxTargets-effect.Count)),
+            ExtraChains=Math.Min(mod.ExtraChains,Math.Max(0,MaxTargets-effect.Count)) };
+        if (effect.Kind == EffectKind.Orbit)
+            effect = effect with { Count = Math.Min(MaxTargets,effect.Count + bonus.ExtraBlades + mod.ExtraBlades) };
+
         if (effect.Kind == EffectKind.Summon)
             mod = mod with { Damage = mod.Damage + .1f*(skill.Rank-1) };
         if (def == SkillCatalog.HolyStrike && _equipment != null) effect = effect with { Power = effect.Power + _equipment.Main.MinDamage };
         return (effect,mod,spent,shatter,volley);
     }
+
+    internal string Sources(SkillInstance skill)
+    {
+        var id=skill.Definition.Id;
+        var hero=_equipment?.Character;
+        var support=hero?.Attached(id) ?? Support.None;
+        string sources=$"Talents {hero?.Spent(TreeKind.Skill,id) ?? 0} pt • Support {support}";
+        return Build==null ? sources : $"{sources} • Run rank {skill.Rank}";
+    }
+
+    internal static string CastSummary(SkillDefinition def) => $"Base • {def.Description}";
 
     internal string Describe(SkillInstance instance)
     {
@@ -259,14 +308,16 @@ public sealed partial class SkillSystem
         };
         string shape = e.Kind switch
         {
-            EffectKind.Projectile => $"   •   {e.Count+m.ExtraShots} shots × {e.Pierce} hits   •   speed {e.Speed:0}",
-            EffectKind.Summon => $"   •   cap {SummonCap(e)}",
+            EffectKind.Projectile => $" • shots {e.Count+m.ExtraShots} × {e.Pierce} hits • speed {e.Speed:0}",
+            EffectKind.Summon => $" • cap {SummonCap(e)} • reach {e.Reach:0} • {e.Interval:0.##}s",
+            EffectKind.Drain => $" • heal ≤{e.Count}",
+            EffectKind.Trap => $" • arms {e.Delay:0.##}s",
             EffectKind.Chain => $"   •   {e.Count+m.ExtraChains} targets   •   jump {e.ChainRange:0}",
             EffectKind.Orbit => $"   •   {e.Count} blades",
-            _ => ""
+            _ => e.Interval>0 && e.Duration>e.Interval ? $" • every {e.Interval:0.##}s" : ""
         };
         if (e.Radius>0) shape += $"   •   radius {e.Radius*(1+m.Area):0}";
-        return $"{def.Cooldown*(1-m.CooldownReduction):0.##}s cooldown   •   {def.Target} {(e.Kind==EffectKind.Pulse ? e.Radius*(1+m.Area) : def.Range):0}{timing}\n{strength}{shape}{status}";
+        return $"{def.Cooldown*(1-m.CooldownReduction):0.##}s cooldown • {e.Kind} • {(e.Kind==EffectKind.Pulse && def.Target==Targeting.Direction ? Targeting.Self : def.Target)} {(e.Kind==EffectKind.Pulse ? e.Radius*(1+m.Area) : def.Range):0}{timing}\n{strength}{shape}{status}";
     }
 
     private bool Activate(int slot, Vector2 origin, Vector2 aim)
@@ -281,21 +332,26 @@ public sealed partial class SkillSystem
         float radius = effect.Radius * (1 + mod.Area);
         float range = effect.Kind == EffectKind.Pulse ? radius : def.Range;
         skill.Waiting = true;
-        if (def.Target == Targeting.Direction && aim.IsZeroApprox()) return false;
+        if (def.Target == Targeting.Direction && effect.Kind!=EffectKind.Pulse && aim.IsZeroApprox()) return false;
         _visited.Clear();
         Enemy target = default;
         if (def.Id == "mark")
             foreach (var id in Statuses.Marked) _visited.Add(id);
         if (def.Target == Targeting.Nearest && !Nearest(origin, range, out target)) return false;
         var damage = Payload(effect.Type, effect.Power, mod) with { Shatter = shatter, Volley = volley };
+        var support=_equipment?.Character?.Attached(def.Id);
+        if (support==Support.Executioner) damage=damage with { Execute=true };
         if (def == SkillCatalog.Deadeye) damage = damage with { CritChance = 1 };
         if (PathId == "lich" && def.Cost > 0 && def.Activation == Activation.Manual)
             damage = damage with { Decay = true };
         StatusPayload? status = effect.Status == null ? null : Status(effect.Status, mod);
+        if (support==Support.Contagion && status is {} debuff) status=debuff with { Spread=true };
         switch (effect.Kind)
         {
             case EffectKind.Heal:
                 if (_player.Health == _player.Maximum || effect.Power <= 0) return false;
+                if (PowerOf(Power.BloodWard)>0)
+                    GrantBarrier((_player.Health+effect.Power-_player.Maximum)/2);
                 _player.Heal(effect.Power);
 
                 _player.Recharge(SkillPower(def.Id,Power.Blessing));
@@ -320,6 +376,7 @@ public sealed partial class SkillSystem
                 break;
             case EffectKind.Pulse:
             case EffectKind.Orbit:
+                if (effect.Duration>0 && _fields.Count>=MaxFields) return false;
                 var field = new Field(effect, damage, radius, effect.Duration * (1 + mod.Duration), status);
                 UpdateField(field, origin, 0);
                 if (field.Duration > 0) _fields.Add(field);
@@ -332,12 +389,14 @@ public sealed partial class SkillSystem
         skill.Waiting = false;
         if (def.Activation == Activation.Manual) _empowered = false;
         if (price.Amount > 0) wallet!.Spend(price.Amount);
+        if (effect.Kind==EffectKind.Summon && PowerOf(Power.SoulGuard)>0) GrantBarrier(12);
+        if (support==Support.ProtectiveCasting) GrantBarrier(9);
         ChargeCast(def,price.Amount,spent);
         if (def.Cost > 0) _rushTime = 3;
         if (price.Amount > 0) wallet!.Recover(Math.Min(price.Amount-1,SkillPower(def.Id,Power.Refund)));
         skill.LastCooldown = skill.Remaining = def.Cooldown * (1 - mod.CooldownReduction);
         LastCast = def.Name;
-        Cast?.Invoke();
+        Cast?.Invoke(def,effect);
         Triggers.Publish(new(TriggerKind.Activated, _player.Id, target.Id, def.Id));
         return true;
     }
@@ -351,6 +410,7 @@ public sealed partial class SkillSystem
         public readonly StatusPayload? Status = status;
         public readonly Dictionary<long, float> NextHit = new();
         public float Elapsed, NextPulse;
+        public string? TrapId;
         public Vector2? Anchor;
         public Vector2 Center;
         public Vector2 Direction = Vector2.Right;

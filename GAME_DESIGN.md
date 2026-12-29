@@ -245,3 +245,11 @@ Permanent unlocks define the skill library. Players prepare manual skills, autom
 World pickup and slot assignment are separate choices. A find remains at risk even when worn. A portal requests the existing room channel or landing action. Only settlement can deliver finds. Salvaging retained gear in Haven supplies the higher crafting tiers. See [v0.6.1](docs/V061.md).
 
 Manual skills favor shorter repeat times so available resources constrain sustained damage. Strong burst and defensive effects such as Meteor and Divine Shield retain long cooldowns. Previously free automatic skills spend the hero’s primary pool to keep existing cross-class setups playable. Execution spends Combo Points. HUD assignment leaves combat running. The merchant charges 15 gold for a new selection of six level-appropriate common bases, saved per character.
+
+## v0.7.1 • Character and skill expansion
+
+Build in Haven and adapt inside the dungeon. Each school has twenty skills. Schools guide discovery while payments, secondary gates and equipment determine feasibility. A character begins with two abilities. Expansion unlocks run from levels 4 to 44 and can arrive earlier through recovered tomes. An automatic expansion skill keeps eight units of its payment pool in reserve.
+
+For short fights, combine an early burst and a concentrated support. In attrition routes, a summon opening or a controlled field can protect a sustained drain build. Weapon contact, positioning and successful casts interact with the [six charge meters](docs/CLASSES.md). Repeated patterns trade hit power for coverage. Partner requirements compete for slots and may require a second pool. Harmonic Echo rewards a live combination once per target skill. It expires with the run.
+
+All tuning is provisional. See [coverage and playtest notes](docs/V071.md).

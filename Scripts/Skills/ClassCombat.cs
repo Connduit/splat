@@ -38,6 +38,7 @@ public sealed partial class SkillSystem
         foreach (var rule in _plan!.Extras) _extra[rule.Name].SetCurrent(rule.Start);
         _path = hero.Path;
         ConfigureTalents(hero);
+        RefreshSkeletonCap();
         _souls = new float[3+PowerOf(Power.Pack)];
         RegenPerSecond = Rule.Regen;
         Resource.Reset(Rule.Capacity + _player.Gear[GearStat.Mana]);
@@ -80,6 +81,7 @@ public sealed partial class SkillSystem
         {
             int extra = (_cry > 0 ? _cryPower : 0)
                 + (Statuses.Has(enemy.Id,"judgment") ? damage.Volley ? 50 : 20 : 0)
+                + (damage.Execute && enemy.Body.Health<enemy.Body.Maximum*.35f ? 50 : 0)
                 + (damage.Shatter && Statuses.Has(enemy.Id,"freeze") ? 100 : 0)
                 + (enemy.Body.Health == enemy.Body.Maximum ? PowerOf(Power.Open) : 0)
                 + (enemy.Body.Health < enemy.Body.Maximum*.35f ? PowerOf(Power.Finish) : 0)
@@ -123,7 +125,7 @@ public sealed partial class SkillSystem
                 if (Rule.Name!="Rage") Pool("Rage")?.Recover(ResourcePlan.Fury.OnHurt);
                 _hurtGate = Rule.GainInterval;
             }
-            if (PathId=="templar") Stacks?.Gain();
+            if (PathId=="templar" || _classId=="warrior") Stacks?.Gain();
             _riposteTime = 2;
             if (PathId == "juggernaut" && _barrier <= 0)
             {
@@ -133,6 +135,7 @@ public sealed partial class SkillSystem
         }
         else if (hit.Killed && hit.Source == _player.Id)
         {
+            if (_classId=="necromancer") Stacks?.Gain();
             if (_killGate<=0) { Resource.Recover(Rule.OnKill+PowerOf(Power.KillGain)); _killGate=.2f; }
             _player.Heal(PowerOf(Power.KillHeal));
             if (PathId == "soulbinder")
@@ -161,11 +164,21 @@ public sealed partial class SkillSystem
         }
     }
 
+    private float _stanceTime;
+    private Vector2 _lastPosition;
     private void ClassStep(Vector2 origin, float delta)
     {
         _combatTime -= delta;
         TickExtras(delta);
         Stacks?.Tick(delta);
+        bool moving=origin.DistanceSquaredTo(_lastPosition)>.01f;
+        _lastPosition=origin;
+        if (_combatTime>0 && (_classId=="warrior" && moving || _classId=="ranger" && !moving))
+        {
+            _stanceTime+=delta;
+            if (_stanceTime>=1.25f) { Stacks?.Gain(); _stanceTime=0; }
+        }
+        else _stanceTime=0;
         _weaponGate -= delta;
         _hurtGate -= delta;
         _killGate -= delta;
@@ -228,13 +241,13 @@ public sealed partial class SkillSystem
         if (skill.Tags.HasFlag(SkillTags.Projectile) && effect.Radius == 0)
             effect = effect with { Pierce = effect.Pierce + Pierce };
         if (PathId == "juggernaut" && skill.Id == "retaliation" ||
-            PathId == "duelist" && skill.Id == "flurry" ||
+            PathId == "duelist" && effect.Kind==EffectKind.Sweep ||
             PathId == "trickster" && skill.Id is "step" or "echo" ||
-            PathId == "blademaster" && skill.Id is "cleave" or "strike" ||
-            PathId == "berserker" && skill.Id == "whirlwind" ||
-            PathId == "assassin" && skill.Id is "venom" or "execution" ||
-            PathId == "beastmaster" && skill.Id == "companion" ||
-            PathId == "trapper" && skill.Id == "trap" ||
+            PathId == "blademaster" && skill.Tags.HasFlag(SkillTags.Melee) ||
+            PathId == "berserker" && effect.Kind==EffectKind.Pulse ||
+            PathId == "assassin" && (skill.Id=="execution" || effect.Status==StatusDefinition.Poison) ||
+            PathId == "beastmaster" && effect.Kind==EffectKind.Summon ||
+            PathId == "trapper" && effect.Kind==EffectKind.Trap ||
             PathId == "soulbinder" && effect.Kind == EffectKind.Summon ||
             PathId == "crusader" && effect.Type == DamageType.Holy)
             mod = mod with { CooldownReduction = Math.Min(.9f,mod.CooldownReduction+.15f), Damage = mod.Damage+.15f };

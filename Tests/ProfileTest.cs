@@ -336,7 +336,7 @@ public partial class ProfileTest : Node
             var origin = Vector2.Zero;
             bool Cast(int slot) => skills.TryCast(slot,origin,Vector2.Right);
             void Tick(float dt) => skills.Step(origin,Vector2.Right,0,dt);
-            Check((skills.Stacks != null)==(c.Id=="rogue"),"base secondary "+c.Id);
+            Check(skills.Stacks != null,"base secondary "+c.Id);
             string native = c.Id switch { "warrior"=>"Rage", "rogue" or "ranger"=>"Energy", _=>"Mana" };
             Check(skills.Rule.Name==native && skills.ExtraPools.Count==0,"native "+c.Id);
             Check(Profile.Restore(account.Capture() with { Version=4 }).Hero.Resource.Name==native,"v4 mapping");
@@ -346,6 +346,20 @@ public partial class ProfileTest : Node
                 if (c.Id is "mage" or "necromancer") Check(Cast(0),"boss cast");
                 else combat.Strike(sim.Active[0],skills.Attack(origin,new(0,DamageType.Physical,1,0,1)),Vector2.Right);
                 Tick(1);
+            }
+            if (c.Id is "warrior" or "ranger" or "necromancer")
+            {
+                var meter=skills.Stacks!;
+                Check(meter.Count>=3,"built "+meter.Rule.Name);
+                var baseCast=slots[0]!;
+                var resolved=skills.Resolve(baseCast,skills.PaymentFor(baseCast.Definition));
+                Check(resolved.Spent==meter.Count && Cast(0) && meter.Count==0,"release "+meter.Rule.Name);
+                var uncharged=skills.Resolve(baseCast,skills.PaymentFor(baseCast.Definition));
+                Check(Mathf.IsEqualApprox(resolved.Modifiers.Damage-uncharged.Modifiers.Damage,
+                    .1f*resolved.Spent),"charge scaling "+meter.Rule.Name);
+                meter.Gain(2);
+                meter.Tick(20);
+                Check(meter.Count==0,"decay "+meter.Rule.Name);
             }
             if (c.Id=="rogue")
             {
@@ -371,7 +385,7 @@ public partial class ProfileTest : Node
                 if (c.Id=="paladin")
                 {
                     Check(body.Barrier>0,"Faith barrier");
-                    Check(h.RefundTalents(pack,["paladin.Devotion.5"]) && ChargeRule.For(h)==null,"refund Prayer");
+                    Check(h.RefundTalents(pack,["paladin.Devotion.5"]) && ChargeRule.For(h)?.Maximum==3,"refund Prayer");
                 }
             }
             skills.Clear();
@@ -527,7 +541,7 @@ public partial class ProfileTest : Node
             case "soulbinder":
                 combat.Strike(target,hit with { Amount = 10000 },aim);
                 skills.Step(origin,aim,0,.02f);
-                Check(skills.Companions == 1 && skills.Stacks == null,"bound soul"); break;
+                Check(skills.Companions == 1 && skills.Stacks?.Count>0,"bound soul"); break;
             case "death-knight":
                 body.Receive(new(1,DamageType.Fire,10,0,1),1);
                 combat.Strike(target,skills.Attack(origin,hit),aim);

@@ -127,6 +127,7 @@ public partial class InventoryView : CanvasLayer
             text += $"\n{w.MinDamage+item.Base.Value}–{w.MaxDamage+item.Base.Value} {w.Type}   {w.Rate:0.#}/s";
         if (!item.Starter)
         {
+            if (d.Requirement is {} req) text+=$"\nRequires {req.Value} base {req.Stat} (incl. allocated)";
             if (d.Weapon == null) text += $"\n{item.Base}";
             text += $"\nImplicit   {d.Implicit}";
             foreach (var roll in item.Rolls)
@@ -135,16 +136,18 @@ public partial class InventoryView : CanvasLayer
             if (item.Mark is { } mark)
             {
                 text += $"\nBase   {d.Name}";
-                if (mark.Set is {} set)
+                if (mark.Set is {} set && gear!=null)
                 {
-                    int worn = gear?.SetCount(set) ?? 0;
-                    text += $"\n{set.Name}   {worn}/3\n2   {set.Pair}   •   3   {set.Trio}";
+                    int worn = gear.SetCount(set);
+                    text += $"\n{set.Name}   {worn}/3\n2   {set.Pair}  ({(worn>=2 ? "active" : "inactive")})\n3   {set.Trio}  ({(worn>=3 ? "active" : "inactive")})";
                 }
-                else text += $"\n{mark.Effect}";
-                if (item.Kind=="Curse") text += "\nCurse   −15% movement speed";
+                else text += "\n"+mark.Details;
+                if (mark.Boss!=null) text+="\nSource   "+mark.Boss;
             }
-            if (item.Sockets>0) text += $"\nSockets {item.Runes.Length}/{item.Sockets}   {string.Join(", ",item.Runes)}";
-            foreach (var rune in Smithing.Runes.Where(r=>item.Runes.Contains(r.Stat))) text += $"\nRune   {rune}";
+            if (item.Sockets>0) text += $"\nSockets {item.Runes.Length}/{item.Sockets}   {string.Join(" → ",item.Runes.Select(Smithing.RuneName))}";
+            foreach (var stat in item.Runes)
+                text += $"\n{Smithing.RuneName(stat)}   {Smithing.Runes.Single(r=>r.Stat==stat)}";
+            if (item.Word is {} word) text+=$"\n{word.Name}   •   {word.Effect}";
             if (item.Enchant!=null) text += $"\nEnchanted   {Smithing.Enchants.Single(e=>e.Stat==item.Enchant)}";
             if (item.Locked || item.Favorite) text += $"\n{(item.Locked ? "Locked" : "")} {(item.Favorite ? "Favorite" : "")}";
             if (item.Upgrade > 0) text += $"\nTempered +{item.Upgrade}";
@@ -193,7 +196,7 @@ public partial class InventoryView : CanvasLayer
         foreach (var (slot,x,y) in rack)
         {
             var item = Gear.Worn(slot);
-            bool match = selected != null && Fits(selected,slot,Gear) && selected.Definition.RequiredLevel <= Gear.Level;
+            bool match = selected != null && Fits(selected,slot,Gear) && selected.Definition.Meets(Gear.Character) && selected.Definition.RequiredLevel <= Gear.Level;
             Text(x,y-22,slot == GearSlot.Off && Gear.Main.Category==WeaponCategory.Bow ? "Quiver" : slot==GearSlot.Off && Gear.Main.TwoHanded ? "Two hands" : slot switch { GearSlot.Ring1=>"Ring I", GearSlot.Ring2=>"Ring II", _=>slot.ToString() },14,
                 match ? Colors.Aquamarine : Colors.LightSteelBlue);
             Button(x,y,104,item == null ? "—" : "", () =>

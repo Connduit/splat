@@ -17,7 +17,7 @@ public sealed class LootFilter
     public bool Notify { get; set; }
     public bool Recycle { get; set; }
 
-    public static readonly string[] Kinds = ["","Unique","Set","Relic","Curse"];
+    public static readonly string[] Kinds = ["","Unique","Set","Relic","Curse","Rune","Runeword","Boss"];
     public bool Valid() => Name.Length is >0 and <=24 && Enum.IsDefined(Minimum) &&
         Enum.IsDefined(Category) && (Category & ItemCategory.Equipment)!=0 && Level is >=1 and <=100 &&
         (BaseId=="" || ItemCatalog.Items.Any(d=>d.Id==BaseId)) && Kinds.Contains(Kind) &&
@@ -26,7 +26,9 @@ public sealed class LootFilter
     public bool Matches(Item item)
     {
         if (item.Quality<Minimum || item.Level<Level || (Category & item.Definition.Category)==0 ||
-            BaseId!="" && item.Definition.Id!=BaseId || Kind!="" && Kind!=item.Kind ||
+            BaseId!="" && item.Definition.Id!=BaseId || (Kind switch {
+                ""=>false,"Rune"=>item.Runes.Length==0,"Runeword"=>item.Word==null,
+                "Boss"=>item.Mark?.Boss==null,_=>Kind!=item.Kind }) ||
             Socket && item.Sockets<=item.Runes.Length) return false;
         if (Affix==null && Tier==4) return true;
         foreach (var roll in item.Rolls)

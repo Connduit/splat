@@ -169,7 +169,11 @@ public partial class GameShell
             Button(42, 145 + i * 53, 544, $"+   {stat}    {g[stat]}     /    {effects[i]}",
                 () => Change(h.Allocate(stat)), _mode==null && h.AttributePoints > 0);
         }
-        Button(42, 476, 544, "Refund Attributes", () => { h.RefundAttributes(); Change(true); },_mode==null);
+        var dependent=Enum.GetValues<GearSlot>().Select(Account.Pack.Worn)
+            .FirstOrDefault(i=>i!=null && !i.Definition.Meets(h,includeAllocated:false));
+        var refund=Button(42,476,544,"Refund Attributes",()=>{ h.RefundAttributes(); Change(true); },
+            _mode==null && dependent==null);
+        if (dependent!=null) refund.TooltipText=$"Unequip {dependent.Name} before refunding its required attributes.";
         Ui.Surface(_panel,652,128,604,462);
         Text(674,156,"Training",26,Ui.Brass);
         Text(674,206,$"{h.PassivePoints} general points    •    {h.Points} specialization points");
@@ -518,7 +522,23 @@ public partial class GameShell
         void Field<T>(int i,string label,T value,T[] options,Action<T> apply)
         {
             string shown=value?.ToString() ?? "";
-            Button(286+i%2*356,146+i/2*54,344,label+"   /   "+(shown=="" ? "Any" : shown),
+            int x=286+i%2*356,y=146+i/2*54;
+            if (options.Length>8)
+            {
+                var menu=new OptionButton { Position=new(x,y), Size=new(344,42),FitToLongestItem=false,ClipText=true };
+                Art.Dress(menu);
+                foreach (var option in options)
+                {
+                    string caption=option?.ToString() ?? "";
+                    if (label=="Base" && caption!="") caption=ItemCatalog.Items.Single(d=>d.Id==caption).Name;
+                    menu.AddItem(label+"   /   "+(caption=="" ? "Any" : caption));
+                }
+                menu.Selected=Array.IndexOf(options,value);
+                menu.ItemSelected+=index=>Callable.From(()=>Edit(()=>apply(options[(int)index]))).CallDeferred();
+                _panel.AddChild(menu);
+                return;
+            }
+            Button(x,y,344,label+"   /   "+(shown=="" ? "Any" : shown),
                 ()=>Edit(()=>apply(options[(Array.IndexOf(options,value)+1)%options.Length])));
         }
         Button(286,78,344,$"Profile {hero.FilterIndex+1}   /   {f.Name}",
@@ -533,7 +553,7 @@ public partial class GameShell
         Field(2,"Level ≥",f.Level,new[]{1,3,5,8,10,13,15,20},v=>f.Level=v);
         Field(3,"Class",f.Kind,LootFilter.Kinds,v=>f.Kind=v);
         Field(4,"Base",f.BaseId,ItemCatalog.Items.Select(d=>d.Id).Prepend("").ToArray(),v=>f.BaseId=v);
-        Field(5,"Affix",f.Affix,ItemCatalog.Affixes.Select(a=>(GearStat?)a.Stat).Prepend(null).ToArray(),v=>f.Affix=v);
+        Field(5,"Affix",f.Affix,ItemCatalog.Affixes.Select(a=>(GearStat?)a.Stat).Distinct().Prepend(null).ToArray(),v=>f.Affix=v);
         Field(6,"Tier or better",f.Tier,new[]{4,3,2,1},v=>f.Tier=v);
         Field(7,"Open socket",f.Socket,new[]{false,true},v=>f.Socket=v);
         Button(286,376,344,f.Highlight ? "Highlight matches" : "Hide other drops",()=>Edit(()=>f.Highlight=!f.Highlight));
@@ -566,7 +586,7 @@ public partial class GameShell
         if (item!=null && r.Action!=Method.Create)
         {
             Button(660,196,554,item.Name+"    •    Hover for details",()=>{},item:item);
-            if (item.Rolls.Count>0 && r.Action is Method.Remove or Method.Replace or Method.Roll or Method.Preserve or Method.Raise)
+            if (item.Rolls.Count>0 && r.Action is Method.Remove or Method.Replace or Method.Roll or Method.Preserve or Method.Raise or Method.Polish or Method.Study or Method.Ward or Method.Infuse)
             {
                 var roll=item.Rolls[_target];
                 Button(660,248,554,$"Target   T{roll.Tier} {roll.Definition.Name}   {roll.Value} [{roll.Minimum}–{roll.Maximum}]",
@@ -574,12 +594,23 @@ public partial class GameShell
             }
             string[] choices=r.Action switch
             {
-                Method.Inlay=>Smithing.Runes.Select(b=>b.ToString()).ToArray(),
+                Method.Bind=>Smithing.Words.Select(w=>w.Name+"   /   "+w.Recipe).ToArray(),
+                Method.Study or Method.Ward or Method.Infuse=>Smithing.Imprints(r.Action).Select(a=>$"{a.Name}   /   {a.Kind}   Lv {Math.Max(5,a.Level)}+").ToArray(),
+                Method.Inlay or Method.Recut=>Smithing.Runes.Select(b=>Smithing.RuneName(b.Stat)+"   "+b).ToArray(),
                 Method.Enchant=>Smithing.Enchants.Select(b=>b.ToString()).ToArray(),
                 Method.Add or Method.Replace=>["Prefix","Suffix"],
                 _=>[]
             };
-            if (choices.Length>0) Button(660,302,554,"Choose   /   "+choices[_choice],()=>{ _choice=(_choice+1)%choices.Length; Render(); });
+            if (choices.Length>3)
+            {
+                var picker=new OptionButton { Position=new(660,302), Size=new(554,41), FitToLongestItem=false, ClipText=true };
+                Art.Dress(picker);
+                foreach (var label in choices) picker.AddItem(label);
+                picker.Selected=_choice;
+                picker.ItemSelected+=i=>{ _choice=(int)i; Callable.From(Render).CallDeferred(); };
+                _panel.AddChild(picker);
+            }
+            else if (choices.Length>0) Button(660,302,554,"Choose   /   "+choices[_choice],()=>{ _choice=(_choice+1)%choices.Length; Render(); });
         }
         int target=_target, choice=_choice;
         var issue=pack.CraftIssue(index,item,r,target,choice);
@@ -588,6 +619,13 @@ public partial class GameShell
         {
             var details=r.Action==Method.Create ? "One random Uncommon item" : item!.Name;
             string Target() => item!.Rolls[target].Definition.Name;
+            string ImprintPreview()
+            {
+                var affix=Smithing.Imprints(r.Action)[choice];
+                var old=item!.Rolls[target];
+                var (min,max)=Smithing.Range(affix,old.Tier);
+                return $"Replace {Target()} with {affix.Name} ({affix.Kind}).\nRandom T{old.Tier} {affix.Stat} roll in [{min}–{max}].";
+            }
             string effect=r.Action switch
             {
                 Method.Replace => $"Lose {Target()} and roll a random {(AffixKind)(choice+1)}.",
@@ -598,12 +636,24 @@ public partial class GameShell
                 Method.Preserve => $"Keep {Target()}. Replace the other affixes randomly.",
                 Method.Remove => $"Remove {Target()} and leave an empty affix slot.",
                 Method.Drill => $"Socket count   {item!.Sockets} → {item.Sockets+1}",
+                Method.Polish => $"{Target()} increases to {item!.Rolls[target].Maximum}.",
+                Method.Study or Method.Ward or Method.Infuse =>
+                    ImprintPreview(),
+                Method.Bind => $"Fill both sockets   •   {Smithing.Words[choice].Recipe}",
+                Method.Recut => $"Destroy the last rune and add {Smithing.RuneName(Smithing.Runes[choice].Stat)}.",
+                Method.Reverse => "Swap installed runes. Ordered bonuses may change.",
                 Method.Inlay => $"Add rune   {Smithing.Runes[choice]}",
                 Method.Extract => $"Destroy rune   {item!.Runes[^1]}",
                 Method.Enchant => $"Replace {item!.Enchant?.ToString() ?? "empty enchantment"} with {Smithing.Enchants[choice]}",
                 Method.Cleanse => $"Remove {item!.Enchant}",
                 _ => "The base and affix are random."
             };
+            if (r.Action is Method.Bind or Method.Recut or Method.Reverse or Method.Inlay or Method.Extract &&
+                Smithing.Prepare(item!,r.Action,target,choice,null,out var preview)==null)
+            {
+                var word=preview.Restore(new()).Word;
+                effect+=$"\nRuneword   {item!.Word?.Name ?? "none"} → {word?.Name ?? "none"} {word?.Effect}";
+            }
             Confirm(r.Name,$"{details}\n{r.Cost}{pack.Reagent(item,r.Action,target)}\n\n{effect}",()=>
             {
                 if (!pack.Craft(index,item,r,target,choice)) { Change(false); return; }
@@ -647,7 +697,8 @@ public partial class GameShell
                 Render();
             });
             Text(42,594,"Double-click or drag to transfer in either direction.",15);
-            Button(656,554,576,"Loot filters   /   "+Account.Hero.Filter.Name,Filters);
+            Button(656,554,274,"Loot Filters   /   "+Account.Hero.Filter.Name,Filters);
+            Button(940,554,292,"Equipment Catalog",EquipmentCatalog);
             return;
         }
         var chosen = pack.At(_selected);

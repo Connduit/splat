@@ -507,3 +507,7 @@ Final build succeeded with zero warnings and errors. All eight suites passed acr
 ## v0.7.1 • Character and skill expansion
 
 Milestones 15.1–15.9 have implementations on dev5. See the [release report](docs/V071.md) for the coverage matrix, headless and manual checks, and remaining balance work. The project is single-player. Multiplayer is off the roadmap. The next playtest should compare progression speed, elite time to kill, companion uptime and sustain across equivalent dungeon seeds.
+
+## v0.7.2 • Equipment and crafting
+
+Milestones 16.1–16.9 are implemented on dev5. See the [coverage and validation report](docs/V072.md). Remaining release work includes extended manual economy runs, comparison of drop rates across formats and playtesting hybrid support combinations.

@@ -90,7 +90,7 @@ public partial class GameShell : Node
     private ItemSlot Button(int x, int y, int width, string name, Action action, bool enabled = true,
         Item? item = null, bool selected = false, int glyph = -1)
     {
-        var b = new ItemSlot { Item = item, Text = name, Position = new(x,y), Size = new(width,42), Disabled = !enabled,
+        var b = new ItemSlot { Item = item, Gear = item!=null ? _haven?.Actor.Gear : null, Text = name, Position = new(x,y), Size = new(width,42), Disabled = !enabled,
             FocusMode = Control.FocusModeEnum.All, ClipText = true,
             TooltipText = item == null ? "" : "Equipment" };
         b.AddThemeFontSizeOverride("font_size", 16);

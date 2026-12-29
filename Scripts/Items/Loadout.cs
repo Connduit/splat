@@ -81,7 +81,7 @@ public sealed partial class Loadout
     public bool Equip(int index, GearSlot slot, bool preview = false)
     {
         if (At(index) is not { } item || !Enum.IsDefined(slot) || (item.Definition.Slots & slot) == 0 ||
-            Level < item.Definition.RequiredLevel || (item.Starter && slot != GearSlot.Main)) return false;
+            !item.Definition.Meets(Character) || Level < item.Definition.RequiredLevel || (item.Starter && slot != GearSlot.Main)) return false;
         var weapon = item.Definition.Weapon;
         if (slot == GearSlot.Off && !Fits(Worn(GearSlot.Main)?.Definition.Weapon, item)) return false;
         var previous = Worn(slot);
@@ -102,7 +102,7 @@ public sealed partial class Loadout
         item.PendingRecycle=false;
         _worn[slot] = item;
         if (!InDungeon && slot == GearSlot.Main && item.Quality >= Quality.Rare)
-            Character?.Unlocked.Add(item.Definition.Id switch
+            Character?.Unlocked.Add(item.Definition.Id.Split('/')[0] switch
             {
                 "bow" => "volley", "staff" => "lance", "dagger" => "step", _ => "earth"
             });

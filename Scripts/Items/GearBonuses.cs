@@ -6,6 +6,10 @@ public sealed class GearBonuses
 {
     public static readonly GearBonuses Empty = new([]);
     private readonly int[] _values = new int[Enum.GetValues<GearStat>().Length];
+    private readonly Dictionary<string,Support> _gifts=new();
+    public Support Gift(string skill) => _gifts.GetValueOrDefault(skill);
+    private readonly Dictionary<string,int> _skills=new();
+    public float SkillBonus(string id) => _skills.GetValueOrDefault(id)*.01f;
     public int this[GearStat stat] => _values[(int)stat];
     public float Percent(GearStat stat) => this[stat] * .01f;
 
@@ -15,6 +19,7 @@ public sealed class GearBonuses
         Dictionary<Collection,int>? sets = null;
         foreach (var item in items)
         {
+            if (item.Mark is { Skill:{} skill } unique) _gifts[skill]=unique.Gift;
             if (item.Mark is { Set:{} set } mark && (seen ??= new()).Add(mark.Id))
             {
                 sets ??= new();
@@ -25,6 +30,8 @@ public sealed class GearBonuses
                     _values[(int)effect.Stat] += effect.Value;
                 }
             }
+            foreach (var roll in item.Rolls)
+                if (roll.Definition.SkillId is {} id) _skills[id]=_skills.GetValueOrDefault(id)+roll.Value;
             foreach (var bonus in item.Bonuses())
                 if (bonus.Stat != WeaponDamage) _values[(int)bonus.Stat] += bonus.Value;
         }

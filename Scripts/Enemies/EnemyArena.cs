@@ -167,7 +167,7 @@ public partial class EnemyArena : Node2D
             Run?.Kill(enemy);
             Expedition?.Killed(enemy);
             Loot.Reward(enemy.Type.Rank, enemy.Position, Run?.Level ?? 20, enemy.Type.Boss?.Reward,
-                enemy.Type.Rank==EnemyRank.Guardian && Expedition == null && Run?.Definition.Type!=DungeonType.Delve && Run?.CurrentPlan?.Endless!=true && _player.Gear.InDungeon ? _player.Gear : null);
+                enemy.Type.Rank==EnemyRank.Guardian && Expedition == null && Run?.Definition.Type!=DungeonType.Delve && Run?.CurrentPlan?.Endless!=true && _player.Gear.InDungeon ? _player.Gear : null, enemy.Type.Name);
         };
         var hint = new Label { Position = new(16, 486) };
         BattleHud.Attach(this,_player,Skills,this);

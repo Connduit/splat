@@ -39,7 +39,7 @@ public sealed class WorldLoot(int seed)
     };
 
     public int Tomes { get; private set; }
-    public void Reward(EnemyRank rank, Vector2 position, int level, LootTable? reward = null, Loadout? recipient = null)
+    public void Reward(EnemyRank rank, Vector2 position, int level, LootTable? reward = null, Loadout? recipient = null,string? boss=null)
     {
         if (rank == EnemyRank.Elite && _random.Next(8) == 0)
             _drops.Add(new(position,null,0,0,true));
@@ -53,7 +53,7 @@ public sealed class WorldLoot(int seed)
             table=table with { Equipment=Math.Min(1,table.Equipment*(1+plan.Bonus/100f+(plan.Has("hoard") ? .2f : 0))) };
         }
         if (_random.NextSingle() < table.Equipment &&
-            _generator.Generate(level + table.LevelBonus, category, weights: table.Weights,challenge:Challenge,major:rank==EnemyRank.Guardian) is { } item)
+            _generator.Generate(level + table.LevelBonus, category, weights: table.Weights,challenge:Challenge,major:rank==EnemyRank.Guardian,boss:boss) is { } item)
         {
             if (recipient != null) recipient.Award(item);
             else Place(item, position);

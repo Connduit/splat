@@ -253,3 +253,7 @@ Build in Haven and adapt inside the dungeon. Each school has twenty skills. Scho
 For short fights, combine an early burst and a concentrated support. In attrition routes, a summon opening or a controlled field can protect a sustained drain build. Weapon contact, positioning and successful casts interact with the [six charge meters](docs/CLASSES.md). Repeated patterns trade hit power for coverage. Partner requirements compete for slots and may require a second pool. Harmonic Echo rewards a live combination once per target skill. It expires with the run.
 
 All tuning is provisional. See [coverage and playtest notes](docs/V071.md).
+
+## v0.7.2 • Equipment and crafting
+
+Gear can specialize one learned skill, lend an extra resource pool or exchange damage for defense. A manual support overrides an equipment support. Native class resources and spending rules remain in force. Players can seek ruler-specific pieces, use Rare gear and ordered rune pairs, or invest in a full set. Visit the stash to track permanent discoveries across characters. See [equipment](docs/ITEMIZATION.md), [crafting](docs/CRAFTING.md) and the [release report](docs/V072.md).

@@ -49,3 +49,13 @@ high rarities on confirmation.
 ## Automatic pickup
 
 Gold, iron and skill tomes default on. Gear defaults off. Select a quality floor, equipment group and radius in Auto-Loot. Hidden gear stays on the ground even during Alt reveal. In highlight mode the optional strict setting requires a match. Manually interact with remaining drops at normal range. Mixed gold and iron can be split. Gameplay → Fill empty slots works on manual and automatic pickup after a successful pack transfer. It cannot replace a worn item or bypass a full pack. Interface controls pickup notices and active effects. Settings live outside the profile.
+
+## v0.7.2 targeting and discoveries
+
+The shared pool includes 100 bases. Normal inscription rolls start at item level 3, with a 22% check on Uncommon and Rare and 55% on Epic and above. Only a matching root with an eligible inscription can produce one. Skill-linked inscriptions start at Rare. Variants compete through their implicit and affix rolls. The gate's attunement selector lists nonexclusive inscriptions, categories and named runes.
+
+Attunement rolls first. An eligible pinnacle prize follows. If neither wins, a named ruler has a 25% chance to replace its equipment roll with one of its two exclusive rewards, equally weighted and at least Rare. This adds no extra drops. The [catalog](ITEM_CATALOG.md) lists the five bosses. Existing arena, ground pickup, secure storage and settlement rules still apply. Boss rewards salvage according to actual item level and quality.
+
+Stash → Equipment Catalog opens the profile collection. Search names or sources, filter by category, recorded rarity and discovery status. Unseen effects stay hidden. A run item must reach permanent storage through successful settlement or protection. Haven purchases and crafts count on save. Selling, salvaging or deleting a character preserves recorded entries. Existing inventories are scanned when loading older saves. Lost historical copies cannot be inferred.
+
+The filter classification field now includes Boss, Rune and Runeword. SkillDamage matches any individual skill suffix. Use Shift while hovering for roll ranges.

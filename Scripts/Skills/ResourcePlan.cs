@@ -38,12 +38,16 @@ public sealed class ResourcePlan
         if (pack.Character is not {} h) return;
         var bonuses = pack.Bonuses();
         _discount = h.PowerTotal(Power.Thrift)+Math.Min(3,bonuses[GearStat.Efficiency]);
+        if (bonuses[GearStat.WildAccess]>0)
+            _rules.Add(new("Sapwake","Mana","Energy",110,46,SkillTags.Summon));
+        if (bonuses[GearStat.ForgeAccess]>0)
+            _rules.Add(new("Kiln","Mana","Rage",95,46,SkillTags.Area,StrengthPercent:50));
         if (bonuses[GearStat.FuryAccess]>0)
             _rules.Add(new("Scripture","Mana","Rage",90,45,SkillTags.Projectile));
         if (h.Resource.Name!="Mana" && (bonuses[GearStat.MagicAccess]>0 || h.PowerTotal(Power.MagicPool)>0 || pack.Worn(GearSlot.Amulet)?.Definition.Id=="amulet"))
             Extras.Add(Magic);
-        if (h.Resource.Name!="Rage" && (bonuses[GearStat.FuryAccess]>0 || h.PowerTotal(Power.FuryPool)>0 || h.PathId=="battlemage")) Extras.Add(Fury);
-        if (h.Resource.Name!="Energy" && h.PowerTotal(Power.EnergyPool)>0) Extras.Add(Agility);
+        if (h.Resource.Name!="Rage" && (bonuses[GearStat.FuryAccess]>0 || bonuses[GearStat.ForgeAccess]>0 || h.PowerTotal(Power.FuryPool)>0 || h.PathId=="battlemage")) Extras.Add(Fury);
+        if (h.Resource.Name!="Energy" && (bonuses[GearStat.WildAccess]>0 || h.PowerTotal(Power.EnergyPool)>0)) Extras.Add(Agility);
         if (h.PowerTotal(Power.Infuse)>0)
             _rules.Add(new("Fury Infusion","Mana","Rage",90,30,SkillTags.Projectile));
         if (h.ClassId!="rogue" && h.PowerTotal(Power.EnergyPool)>0)
@@ -127,6 +131,7 @@ public sealed partial class SkillSystem
     public void RefreshPools()
     {
         if (_equipment == null) return;
+        RefreshSkeletonCap();
         _plan = new(_equipment);
         foreach (var rule in new[]{ResourcePlan.Magic,ResourcePlan.Fury,ResourcePlan.Agility})
         {

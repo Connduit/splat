@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Collections.Generic;
 
 [Flags]
@@ -19,7 +20,8 @@ public enum GearStat
 {
     Health, Speed, PhysicalDamage, ElementalDamage, AttackSpeed, CritChance, CritMultiplier,
     Armor, Resistance, Strength, Dexterity, Intelligence, Vitality, Wisdom, Willpower,
-    Mana, ManaRegen, Cooldown, Area, WeaponDamage, AreaDamage, Duration, StatusDuration, SummonDamage, ProjectileDamage, MeleeDamage, Efficiency, FindRadius, ArmorPiercing, OnHitHeal, StackDamage, ShadowDamage, HolyDamage, ArcaneDamage, AilmentDamage, BarrierBonus, BlockChance, Evasion, KillHealFlat, KillRestore, HitRestore, MagicAccess, FuryAccess, Chains, Shots, Pierce, Blades
+    Mana, ManaRegen, Cooldown, Area, WeaponDamage, AreaDamage, Duration, StatusDuration, SummonDamage, ProjectileDamage, MeleeDamage, Efficiency, FindRadius, ArmorPiercing, OnHitHeal, StackDamage, ShadowDamage, HolyDamage, ArcaneDamage, AilmentDamage, BarrierBonus, BlockChance, Evasion, KillHealFlat, KillRestore, HitRestore, MagicAccess, FuryAccess, Chains, Shots, Pierce, Blades, SkillDamage, WildAccess, ForgeAccess,
+    WeaponReach, FlightSpeed, Riposte, HighReserve, Opening, Merciless, LastStand, HexDamage
 }
 [Flags]
 public enum AffixKind { Prefix = 1, Suffix = 2 }
@@ -29,13 +31,25 @@ public readonly record struct Bonus(GearStat Stat, int Value)
 {
     public override string ToString()
     {
-        bool percent = Stat is GearStat.Speed or GearStat.PhysicalDamage or GearStat.ElementalDamage
+        bool percent = Stat is GearStat.WeaponReach or GearStat.FlightSpeed or GearStat.Riposte or GearStat.HighReserve or GearStat.Opening or GearStat.Merciless or GearStat.LastStand or GearStat.HexDamage
+            or GearStat.SkillDamage or GearStat.Speed or GearStat.PhysicalDamage or GearStat.ElementalDamage
             or GearStat.AttackSpeed or GearStat.CritChance or GearStat.CritMultiplier
             or GearStat.Resistance or GearStat.Cooldown or GearStat.Area or GearStat.AreaDamage or GearStat.Duration or GearStat.StatusDuration or GearStat.SummonDamage or GearStat.ProjectileDamage or GearStat.MeleeDamage
             or GearStat.ArmorPiercing or GearStat.StackDamage or GearStat.AilmentDamage or GearStat.ShadowDamage
             or GearStat.ArcaneDamage or GearStat.HolyDamage or GearStat.BlockChance or GearStat.Evasion;
         string label = Stat switch
         {
+            GearStat.WeaponReach => "weapon reach",
+            GearStat.FlightSpeed => "weapon projectile speed",
+            GearStat.Riposte => "weapon damage for 2s after blocking",
+            GearStat.HighReserve => "attack speed above half resource",
+            GearStat.Opening => "direct damage to full-life foes",
+            GearStat.Merciless => "direct damage to foes below 35% life",
+            GearStat.LastStand => "direct damage below 35% life",
+            GearStat.HexDamage => "direct damage to afflicted foes",
+            GearStat.SkillDamage => "skill damage",
+            GearStat.WildAccess => "Energy pool, Mana summons → 110% Energy",
+            GearStat.ForgeAccess => "Rage pool, Mana areas → 95% Rage (+1% per 2 Strength)",
             GearStat.MagicAccess => "Mana pool access", GearStat.FuryAccess => "Rage pool + projectile Mana → 90% Rage",
             GearStat.BlockChance => "block chance", GearStat.Evasion => "evade chance",
             GearStat.HitRestore => "resource per weapon contact", GearStat.KillRestore => "resource per kill (0.2s gate)",
@@ -60,12 +74,18 @@ public readonly record struct Bonus(GearStat Stat, int Value)
 public sealed record ItemDefinition(string Id, string Name, string Description, ItemCategory Category,
     GearSlot Slots, Bonus Base, Bonus Implicit, int RequiredLevel = 1, Weapon? Weapon = null,
     WeaponCategory? RequiresMain = null, bool Drops = true, string Icon = "res://icon.svg",
-    AffixKind Allowed = AffixKind.Prefix | AffixKind.Suffix, string Tag = "equipment");
+    AffixKind Allowed = AffixKind.Prefix | AffixKind.Suffix, string Tag = "equipment",
+    Bonus? Requirement = null)
+{
+    public bool Meets(Hero? h,bool includeAllocated=true) => Requirement is not {} r || h==null ||
+        (h.Legacy ? 1 : h.Class.Attributes[Array.IndexOf(Hero.Primary,r.Stat)]) +
+        (includeAllocated ? h.Allocated.GetValueOrDefault(r.Stat) : 0)>=r.Value;
+}
 
 public sealed record Affix(string Name, GearStat Stat, AffixKind Kind, int Min, int Max,
-    int Weight = 10, ItemCategory Categories = ItemCategory.Equipment, int Level = 1, string? Group = null)
+    int Weight = 10, ItemCategory Categories = ItemCategory.Equipment, int Level = 1, string? Group = null, string? SkillId = null)
 {
-    public string Family => Group ?? Stat.ToString();
+    public string Family { get; } = Group ?? Stat.ToString();
 }
 
 public readonly record struct GearRoll(Affix Definition, int Tier, int Minimum, int Maximum, int Value);
@@ -77,6 +97,8 @@ public sealed class Item
     public string Kind => Mark?.Kind ?? (Definition.Id=="oath" ? "Unique" : "");
     public int Sockets { get; internal init; }
     public GearStat[] Runes { get; internal init; } = [];
+    public Runeword? Word => Runes.Length!=2 ? null :
+        Array.Find(Smithing.Words,w=>w.First==Runes[0] && w.Second==Runes[1] && w.Fits(this));
     public GearStat? Enchant { get; internal init; }
     public bool PendingRecycle { get; internal set; }
     public bool Locked { get; internal set; }
@@ -106,14 +128,16 @@ public sealed class Item
     {
         if (Starter) yield break;
         if (Mark is { Set:null } mark) yield return mark.Effect;
-        if (Kind=="Curse") yield return new(GearStat.Speed,-15);
+        if (Mark?.Companion is {} secondary) yield return secondary;
+        if (Mark is { Kind:"Curse" } curse) yield return curse.Drawback;
+        if (Word is {} word) yield return word.Effect;
         foreach (var bonus in Smithing.Runes)
             if (Array.IndexOf(Runes,bonus.Stat)>=0) yield return bonus;
         foreach (var bonus in Smithing.Enchants)
             if (Enchant==bonus.Stat) yield return bonus;
         yield return Base;
         yield return Definition.Implicit;
-        foreach (var roll in Rolls) yield return new(roll.Definition.Stat, roll.Value);
+        foreach (var roll in Rolls) if (roll.Definition.SkillId==null) yield return new(roll.Definition.Stat, roll.Value);
     }
 }
 
@@ -127,7 +151,7 @@ public static class ItemCatalog
     });
 
     private const GearSlot Hands = GearSlot.Main | GearSlot.Off;
-    public static readonly IReadOnlyList<ItemDefinition> Items = Array.AsReadOnly(new ItemDefinition[]
+    public static readonly IReadOnlyList<ItemDefinition> Items = Expand(new ItemDefinition[]
     {
         new("sword", "Iron Sword", "One-handed cleave", ItemCategory.Weapon, Hands,
             new(GearStat.WeaponDamage, 2), new(GearStat.PhysicalDamage, 5), Weapon: Weapon.Sword),
@@ -224,6 +248,90 @@ public static class ItemCatalog
             new(GearStat.Mana, 20), new(GearStat.ManaRegen, 2))
     });
 
+    private static IReadOnlyList<ItemDefinition> Expand(ItemDefinition[] roots)
+    {
+        var list=new List<ItemDefinition>(roots);
+        void Branch(string id, string name, GearStat stat,int amount, GearStat attribute, int level)
+        {
+            var source=Array.Find(roots,d=>d.Id==id)!;
+            string key=id+"/"+name.ToLowerInvariant();
+            string title=name+" "+source.Name;
+            list.Add(source with {
+                Id=key, Name=title, RequiredLevel=level, Implicit=new(stat,amount),
+                Requirement=new(attribute,level==5 ? 4 : 8),
+                Description=id=="amulet" ? "Faceted pendant" : source.Description,
+                Weapon=source.Weapon is {} w ? w with { Id=key, Name=title } : null
+            });
+        }
+        Branch("sword","Thorn",GearStat.OnHitHeal,2,GearStat.Strength,5);
+        Branch("sword","Tempest",GearStat.Chains,1,GearStat.Intelligence,12);
+        Branch("bow","Viper",GearStat.AilmentDamage,16,GearStat.Willpower,5);
+        Branch("bow","Comet",GearStat.AreaDamage,19,GearStat.Strength,12);
+        Branch("staff","Bone",GearStat.SummonDamage,18,GearStat.Willpower,5);
+        Branch("staff","Solstice",GearStat.Duration,20,GearStat.Willpower,12);
+        Branch("dagger","Raven",GearStat.CritMultiplier,20,GearStat.Dexterity,5);
+        Branch("dagger","Dusk",GearStat.ShadowDamage,24,GearStat.Intelligence,12);
+        Branch("axe","Echo",GearStat.Area,12,GearStat.Strength,5);
+        Branch("axe","Splinter",GearStat.ArmorPiercing,8,GearStat.Strength,12);
+        Branch("mace","Vigil",GearStat.BarrierBonus,16,GearStat.Vitality,5);
+        Branch("mace","Lantern",GearStat.HolyDamage,25,GearStat.Wisdom,12);
+        Branch("hammer","Thunder",GearStat.AreaDamage,12,GearStat.Strength,5);
+        Branch("hammer","Bell",GearStat.StatusDuration,30,GearStat.Willpower,12);
+        Branch("rapier","Duelist",GearStat.Evasion,5,GearStat.Dexterity,5);
+        Branch("rapier","Torrent",GearStat.HitRestore,2,GearStat.Strength,12);
+        Branch("spear","Pike",GearStat.MeleeDamage,15,GearStat.Strength,5);
+        Branch("spear","Gale",GearStat.AttackSpeed,12,GearStat.Dexterity,12);
+        Branch("wand","Frost",GearStat.StatusDuration,18,GearStat.Willpower,5);
+        Branch("wand","Mirror",GearStat.Shots,1,GearStat.Dexterity,12);
+        Branch("scepter","Dawn",GearStat.KillHealFlat,3,GearStat.Vitality,5);
+        Branch("scepter","Choir",GearStat.SummonDamage,24,GearStat.Willpower,12);
+        Branch("greatsword","Wight",GearStat.ShadowDamage,16,GearStat.Intelligence,5);
+        Branch("greatsword","Siege",GearStat.BlockChance,9,GearStat.Vitality,12);
+        Branch("greataxe","Reaper",GearStat.KillRestore,2,GearStat.Willpower,5);
+        Branch("greataxe","Wrath",GearStat.StackDamage,4,GearStat.Wisdom,12);
+        Branch("maul","Citadel",GearStat.Armor,32,GearStat.Vitality,5);
+        Branch("maul","Fault",GearStat.Area,22,GearStat.Strength,12);
+        Branch("polearm","Hook",GearStat.OnHitHeal,2,GearStat.Strength,5);
+        Branch("polearm","Eclipse",GearStat.Blades,1,GearStat.Strength,12);
+        Branch("halberd","Flare",GearStat.ElementalDamage,15,GearStat.Intelligence,5);
+        Branch("halberd","Judge",GearStat.CritChance,7,GearStat.Dexterity,12);
+        Branch("pike","Needle",GearStat.ArmorPiercing,5,GearStat.Dexterity,5);
+        Branch("pike","Banner",GearStat.SummonDamage,24,GearStat.Willpower,12);
+        Branch("crossbow","Barbed",GearStat.AilmentDamage,15,GearStat.Willpower,5);
+        Branch("crossbow","Harpoon",GearStat.Pierce,2,GearStat.Dexterity,12);
+        Branch("tower","Bastion",GearStat.BlockChance,6,GearStat.Vitality,5);
+        Branch("tower","Sanctuary",GearStat.BarrierBonus,28,GearStat.Vitality,12);
+        Branch("book","Scholar",GearStat.Efficiency,1,GearStat.Wisdom,5);
+        Branch("book","Herald",GearStat.FuryAccess,1,GearStat.Strength,12);
+        Branch("orb","Rift",GearStat.ArcaneDamage,15,GearStat.Intelligence,5);
+        Branch("orb","Prism",GearStat.Chains,1,GearStat.Intelligence,12);
+        Branch("quiver","Falcon",GearStat.Pierce,1,GearStat.Dexterity,5);
+        Branch("quiver","Brood",GearStat.Shots,1,GearStat.Dexterity,12);
+        Branch("shield","Thorn",GearStat.MeleeDamage,12,GearStat.Strength,5);
+        Branch("shield","Mirror",GearStat.ElementalDamage,18,GearStat.Intelligence,12);
+        Branch("guard","Chain",GearStat.BlockChance,5,GearStat.Vitality,5);
+        Branch("guard","Frenzy",GearStat.AttackSpeed,12,GearStat.Dexterity,12);
+        Branch("light","Wisp",GearStat.Evasion,5,GearStat.Dexterity,5);
+        Branch("light","Spectral",GearStat.MagicAccess,1,GearStat.Wisdom,12);
+        Branch("medium","Scout",GearStat.FindRadius,24,GearStat.Dexterity,5);
+        Branch("medium","Venom",GearStat.AilmentDamage,24,GearStat.Willpower,12);
+        Branch("heavy","Chapel",GearStat.HolyDamage,16,GearStat.Wisdom,5);
+        Branch("heavy","Tomb",GearStat.KillHealFlat,6,GearStat.Vitality,12);
+        Branch("helm","Seer",GearStat.Wisdom,5,GearStat.Intelligence,5);
+        Branch("helm","Oracle",GearStat.Cooldown,7,GearStat.Wisdom,12);
+        Branch("gloves","Claw",GearStat.CritMultiplier,16,GearStat.Dexterity,5);
+        Branch("gloves","Ember",GearStat.ProjectileDamage,20,GearStat.Dexterity,12);
+        Branch("boots","Moss",GearStat.Resistance,4,GearStat.Vitality,5);
+        Branch("boots","Shade",GearStat.Evasion,8,GearStat.Dexterity,12);
+        Branch("belt","Flint",GearStat.Vitality,5,GearStat.Vitality,5);
+        Branch("belt","Forge",GearStat.BarrierBonus,22,GearStat.Vitality,12);
+        Branch("ring","Moth",GearStat.Duration,12,GearStat.Willpower,5);
+        Branch("ring","Hive",GearStat.SummonDamage,20,GearStat.Willpower,12);
+        Branch("amulet","Spiral",GearStat.Blades,1,GearStat.Strength,5);
+        Branch("amulet","Hollow",GearStat.StackDamage,4,GearStat.Wisdom,12);
+        return list.AsReadOnly();
+    }
+
     private const ItemCategory Offensive = ItemCategory.Weapon | ItemCategory.Accessory | ItemCategory.Offhand;
     public static readonly IReadOnlyList<Affix> Affixes = Array.AsReadOnly(new Affix[]
     {
@@ -263,14 +371,49 @@ public static class ItemCatalog
         new("Arcane", GearStat.Mana, AffixKind.Prefix, 6, 14),
         new("of Flow", GearStat.ManaRegen, AffixKind.Suffix, 1, 2, 5),
         new("of Haste", GearStat.Cooldown, AffixKind.Suffix, 2, 4, 5, Level: 2),
+        new("Longarm",GearStat.WeaponReach,AffixKind.Prefix,3,6,4,ItemCategory.Weapon,5),
+        new("of Tailwinds",GearStat.FlightSpeed,AffixKind.Suffix,5,9,4,ItemCategory.Offhand,5),
+        new("of Reprisal",GearStat.Riposte,AffixKind.Suffix,6,11,4,ItemCategory.Shield,5),
+        new("of Plenty",GearStat.HighReserve,AffixKind.Suffix,2,4,4,ItemCategory.Accessory,5),
+        new("Ambushing",GearStat.Opening,AffixKind.Prefix,6,10,4,ItemCategory.Weapon,5),
+        new("Merciless",GearStat.Merciless,AffixKind.Prefix,4,7,4,ItemCategory.Weapon,5),
+        new("Last Stand",GearStat.LastStand,AffixKind.Prefix,5,10,4,ItemCategory.Armor,5),
+        new("Hexed",GearStat.HexDamage,AffixKind.Prefix,3,5,4,ItemCategory.Accessory,5),
         new("Vast", GearStat.Area, AffixKind.Prefix, 4, 8, 6)
-    });
+    }.Concat(SkillCatalog.All.Where(s=>s.Tags.HasFlag(SkillTags.Damage)).Select(s=>
+        new Affix("of "+s.Name,GearStat.SkillDamage,AffixKind.Suffix,8,14,1,Offensive,
+            Math.Max(5,s.UnlockLevel/3),"skill/"+s.Id,s.Id))).ToArray());
 }
 
 public sealed record Collection(string Name, Bonus Pair, Bonus Trio);
 public sealed record Inscription(string Id, string BaseId, string Name, string Kind, Bonus Effect,
-    Collection? Set = null)
+    Collection? Set = null, string? Skill = null, Support Gift = Support.None,
+    Bonus? Penalty = null, string? Boss = null, Bonus? Companion = null)
 {
+    public string Details
+    {
+        get
+        {
+            if (Set is {} set) return $"{set.Name}   2: {set.Pair}  /  3: {set.Trio}";
+            string text=Effect.ToString()+(Companion is {} second ? "   •   "+second : "");
+            if (Skill!=null)
+                text+=$"\nUnlinked {SkillCatalog.All.Single(s=>s.Id==Skill).Name}   •   {SupportRule.All.Single(r=>r.Id==Gift).Description}";
+            if (Kind=="Curse") text+="\nCurse   "+Drawback;
+            return text;
+        }
+    }
+    public Bonus Drawback => Penalty ?? new(GearStat.Speed,-15);
+    private static Inscription Art(string skill,string root,string title,Support gift,GearStat stat,int value) =>
+        new("art-"+skill,root,title,"Unique",new(stat,value),Skill:skill,Gift:gift);
+
+    private static readonly Collection Stormforged = new("Stormforged",new(GearStat.ElementalDamage,18),new(GearStat.Chains,2));
+    private static readonly Collection Frostbound = new("Frostbound",new(GearStat.StatusDuration,25),new(GearStat.BarrierBonus,45));
+    private static readonly Collection Crimson = new("Crimson",new(GearStat.MeleeDamage,20),new(GearStat.OnHitHeal,4));
+    private static readonly Collection Conduit = new("Conduit",new(GearStat.Mana,28),new(GearStat.MagicAccess,1));
+    private static readonly Collection Venomous = new("Venomous",new(GearStat.AilmentDamage,30),new(GearStat.Duration,22));
+    private static readonly Collection Wildheart = new("Wildheart",new(GearStat.SummonDamage,22),new(GearStat.KillHealFlat,8));
+    private static readonly Collection Radiant = new("Radiant",new(GearStat.HolyDamage,30),new(GearStat.StackDamage,6));
+    private static readonly Collection Phantom = new("Phantom",new(GearStat.Evasion,8),new(GearStat.Opening,45));
     private static readonly Collection Iron = new("Iron Covenant",new(GearStat.Armor,35),new(GearStat.BlockChance,12));
     private static readonly Collection Ember = new("Emberweave",new(GearStat.ElementalDamage,20),new(GearStat.Shots,1));
     private static readonly Collection Hunt = new("Silent Hunt",new(GearStat.Speed,10),new(GearStat.Pierce,2));
@@ -278,6 +421,154 @@ public sealed record Inscription(string Id, string BaseId, string Name, string K
 
     public static readonly IReadOnlyList<Inscription> All = Array.AsReadOnly(new Inscription[]
     {
+        Art("shield-bash","sword","Shieldwake",Support.Broadside,GearStat.MeleeDamage,12),
+        Art("weapon-throw","bow","Hundredfold",Support.Scatter,GearStat.ProjectileDamage,10),
+        Art("war-stomp","heavy","Bell of the North",Support.ExpandedReach,GearStat.AreaDamage,14),
+        Art("seismic-rift","boots","Earthsplitters",Support.ExpandedReach,GearStat.Duration,14),
+        Art("ancestral-guard","helm","Ancestors' Call",Support.Legion,GearStat.SummonDamage,14),
+        Art("rending-strike","halberd","Wheel of Iron",Support.Backdraft,GearStat.MeleeDamage,12),
+        Art("iron-shower","wand","Winter Hail",Support.WinterBinding,GearStat.ProjectileDamage,10),
+        Art("blood-tithe","amulet","Blood Tithe",Support.BloodDraw,GearStat.KillRestore,2),
+        Art("cinder-flail","belt","Coalwheel",Support.OuterRing,GearStat.Blades,1),
+        Art("thunder-maul","scepter","Thundernet",Support.DenseWeb,GearStat.Chains,1),
+        Art("barbed-pit","gloves","Springjaw",Support.HairTrigger,GearStat.Area,12),
+        Art("glacier-break","axe","Hoarfang",Support.RimeBinding,GearStat.MeleeDamage,12),
+        Art("iron-avalanche","light","Landslide",Support.ExpandedReach,GearStat.Duration,14),
+        Art("furnace-breath","greatsword","Dragon's Breath",Support.Broadside,GearStat.MeleeDamage,12),
+        Art("ice-lance","crossbow","Split Icicle",Support.Multishot,GearStat.ProjectileDamage,10),
+        Art("lightning-orb","rapier","Storm Cage",Support.InnerRing,GearStat.Blades,1),
+        Art("blizzard","staff","Eye of Winter",Support.FocusedImpact,GearStat.Duration,14),
+        Art("ember-relay","orb","Distant Spark",Support.StaticLeap,GearStat.Cooldown,5),
+        Art("arcane-barrage","quiver","Starflight",Support.SwiftFlight,GearStat.ProjectileDamage,10),
+        Art("gravity-well","orb","Anchor of Worlds",Support.DazeBinding,GearStat.Duration,14),
+        Art("flame-wall","maul","Kiln Dance",Support.Backdraft,GearStat.MeleeDamage,12),
+        Art("glacial-prison","boots","Icebound",Support.SiegeMine,GearStat.Area,12),
+        Art("storm-cone","gloves","Tempest Hands",Support.Scatter,GearStat.ProjectileDamage,10),
+        Art("aether-siphon","dagger","Ember Siphon",Support.AshBinding,GearStat.KillRestore,2),
+        Art("sunspot","tower","Meridian",Support.FocusedImpact,GearStat.AreaDamage,14),
+        Art("rime-spirit","ring","Snowdrift",Support.Siege,GearStat.SummonDamage,14),
+        Art("prism-fracture","wand","Prism Breaker",Support.Grounding,GearStat.Cooldown,5),
+        Art("thunderstorm","gloves","Rainmaker",Support.ExpandedReach,GearStat.Duration,14),
+        Art("fan-of-knives","dagger","Winter Fan",Support.WinterBinding,GearStat.ProjectileDamage,10),
+        Art("poison-cloud","boots","Viper's Step",Support.FocusedImpact,GearStat.Duration,14),
+        Art("blade-dance","polearm","Sixth Blade",Support.Satellite,GearStat.Blades,1),
+        Art("ambush","shield","Grave Ambush",Support.BlightBinding,GearStat.AreaDamage,14),
+        Art("hemorrhage","ring","The Bleeder",Support.BloodDraw,GearStat.KillRestore,2),
+        Art("black-needle","bow","Black Thicket",Support.Multishot,GearStat.ProjectileDamage,10),
+        Art("toxic-strike","mace","Numbing Kiss",Support.RimeBinding,GearStat.MeleeDamage,12),
+        Art("caltrops","belt","Quickspike",Support.HairTrigger,GearStat.Area,12),
+        Art("shadow-daggers","wand","Night Flight",Support.SwiftFlight,GearStat.ProjectileDamage,10),
+        Art("widow-silk","staff","Webweaver",Support.DenseWeb,GearStat.Chains,1),
+        Art("flash-powder","boots","Blinding Step",Support.ExpandedReach,GearStat.AreaDamage,14),
+        Art("night-bat","book","Hunger at Dusk",Support.Feral,GearStat.SummonDamage,14),
+        Art("dusk-reaper","hammer","Reaper's Span",Support.Broadside,GearStat.MeleeDamage,12),
+        Art("frost-wire","book","Frostline",Support.StaticLeap,GearStat.Cooldown,5),
+        Art("explosive-arrow","crossbow","Barrage",Support.Scatter,GearStat.ProjectileDamage,10),
+        Art("ricochet-shot","scepter","Final Rebound",Support.Grounding,GearStat.Cooldown,5),
+        Art("frost-arrow","quiver","Shattered Rime",Support.Scatter,GearStat.ProjectileDamage,10),
+        Art("bear-companion","belt","The Bear Den",Support.Legion,GearStat.SummonDamage,14),
+        Art("falcon-strike","light","Falcon Mantle",Support.ExpandedReach,GearStat.Duration,14),
+        Art("snare-trap","quiver","Hunter's Patience",Support.SiegeMine,GearStat.Area,12),
+        Art("poison-volley","gloves","Toxic Bloom",Support.Multishot,GearStat.ProjectileDamage,10),
+        Art("windshot","dagger","Windrunner",Support.SwiftFlight,GearStat.ProjectileDamage,10),
+        Art("storm-cage","gloves","Storm Snare",Support.HairTrigger,GearStat.Area,12),
+        Art("thorn-spiral","belt","Briarwheel",Support.OuterRing,GearStat.Blades,1),
+        Art("split-timber","bow","Falling Timber",Support.Scatter,GearStat.ProjectileDamage,10),
+        Art("ember-hawks","staff","Cinder Roost",Support.Siege,GearStat.SummonDamage,14),
+        Art("bramble-lash","spear","Bramble Dance",Support.Backdraft,GearStat.MeleeDamage,12),
+        Art("flare-volley","wand","Cold Flare",Support.WinterBinding,GearStat.ProjectileDamage,10),
+        Art("bone-spear","crossbow","Bone Splinter",Support.Multishot,GearStat.ProjectileDamage,10),
+        Art("bone-prison","staff","Grave Enclosure",Support.ExpandedReach,GearStat.Duration,14),
+        Art("raise-golem","helm","Ravenous Golem",Support.Feral,GearStat.SummonDamage,14),
+        Art("raise-wraith","ring","Pale Procession",Support.Legion,GearStat.SummonDamage,14),
+        Art("death-coil","orb","Death Web",Support.DenseWeb,GearStat.Chains,1),
+        Art("blood-nova","medium","Crimson Heart",Support.FocusedImpact,GearStat.AreaDamage,14),
+        Art("soul-harvest","amulet","Soulfire",Support.AshBinding,GearStat.KillRestore,2),
+        Art("withering-curse","orb","Narrow Grave",Support.FocusedImpact,GearStat.Duration,14),
+        Art("grave-spikes","boots","Tomb Trigger",Support.SiegeMine,GearStat.Area,12),
+        Art("pale-lanterns","rapier","Last Light",Support.InnerRing,GearStat.Blades,1),
+        Art("ossuary","quiver","Bone Flight",Support.SwiftFlight,GearStat.ProjectileDamage,10),
+        Art("bile-leech","dagger","Pestilent Fang",Support.BloodDraw,GearStat.KillRestore,2),
+        Art("funeral-pyre","gloves","Funeral Knell",Support.DazeBinding,GearStat.Duration,14),
+        Art("carrion-swarm","book","Carrion Roost",Support.Siege,GearStat.SummonDamage,14),
+        Art("blessed-hammer","gloves","Hammers of Dawn",Support.Scatter,GearStat.ProjectileDamage,10),
+        Art("radiant-burst","heavy","Duskplate",Support.BlightBinding,GearStat.AreaDamage,14),
+        Art("sacred-ground","boots","Consecrated Steps",Support.ExpandedReach,GearStat.Duration,14),
+        Art("guardian-spirit","belt","Restless Guardian",Support.Feral,GearStat.SummonDamage,14),
+        Art("holy-lance","dagger","Winter Vigil",Support.WinterBinding,GearStat.ProjectileDamage,10),
+        Art("purifying-flame","wand","Far Beacon",Support.StaticLeap,GearStat.Cooldown,5),
+        Art("sunlit-vow","ring","Burning Oath",Support.AshBinding,GearStat.KillRestore,2),
+        Art("crown-of-thorns","polearm","Briar Crown",Support.Satellite,GearStat.Blades,1),
+        Art("dawn-cleave","sword","First Frost",Support.RimeBinding,GearStat.MeleeDamage,12),
+        Art("votive-seal","belt","Seal of Hours",Support.HairTrigger,GearStat.Area,12),
+        Art("pilgrim-star","bow","Starfall",Support.Multishot,GearStat.ProjectileDamage,10),
+        Art("censer-mist","tower","Incense Guard",Support.ExpandedReach,GearStat.AreaDamage,14),
+        Art("bell-of-mercy","staff","Final Toll",Support.Grounding,GearStat.Cooldown,5),
+        Art("twin-vigils","staff","The Choir Unseen",Support.Legion,GearStat.SummonDamage,14),
+        Art("fireball","staff","Glass Comet",Support.Needle,GearStat.ProjectileDamage,12),
+        Art("skeleton","book","The Lonely Regent",Support.LoneTitan,GearStat.SummonDamage,15),
+        Art("cleave","greataxe","Millstone",Support.Backdraft,GearStat.OnHitHeal,2),
+        Art("lightning","wand","Long Circuit",Support.StaticLeap,GearStat.Cooldown,6),
+        Art("orbit","maul","Satellite Forge",Support.OuterRing,GearStat.Blades,1),
+        Art("piercing","crossbow","Thunderhead",Support.Shrapnel,GearStat.AreaDamage,16),
+        new("stormforged-helm","helm","Stormforged Crown","Set",default,Stormforged),
+        new("stormforged-gloves","gloves","Stormforged Claws","Set",default,Stormforged),
+        new("stormforged-belt","belt","Stormforged Cord","Set",default,Stormforged),
+        new("frostbound-light","light","Frostbound Veil","Set",default,Frostbound),
+        new("frostbound-boots","boots","Frostbound Steps","Set",default,Frostbound),
+        new("frostbound-ring","ring","Frostbound Seal","Set",default,Frostbound),
+        new("crimson-heavy","heavy","Crimson Mail","Set",default,Crimson),
+        new("crimson-helm","helm","Crimson Crown","Set",default,Crimson),
+        new("crimson-gloves","gloves","Crimson Claws","Set",default,Crimson),
+        new("conduit-belt","belt","Conduit Cord","Set",default,Conduit),
+        new("conduit-gloves","gloves","Conduit Claws","Set",default,Conduit),
+        new("conduit-amulet","amulet","Conduit Pendant","Set",default,Conduit),
+        new("venomous-medium","medium","Venomous Coat","Set",default,Venomous),
+        new("venomous-ring","ring","Venomous Seal","Set",default,Venomous),
+        new("venomous-belt","belt","Venomous Cord","Set",default,Venomous),
+        new("wildheart-boots","boots","Wildheart Steps","Set",default,Wildheart),
+        new("wildheart-helm","helm","Wildheart Crown","Set",default,Wildheart),
+        new("wildheart-amulet","amulet","Wildheart Pendant","Set",default,Wildheart),
+        new("radiant-shield","shield","Radiant Bulwark","Set",default,Radiant),
+        new("radiant-heavy","heavy","Radiant Mail","Set",default,Radiant),
+        new("radiant-belt","belt","Radiant Cord","Set",default,Radiant),
+        new("phantom-light","light","Phantom Veil","Set",default,Phantom),
+        new("phantom-ring","ring","Phantom Seal","Set",default,Phantom),
+        new("phantom-boots","boots","Phantom Steps","Set",default,Phantom),
+        new("moon-dial","ring","Moon Dial","Relic",new(GearStat.MagicAccess,1),Companion:new(GearStat.ArcaneDamage,16)),
+        new("lion-seal","amulet","Lion Seal","Relic",new(GearStat.FuryAccess,1),Companion:new(GearStat.HitRestore,1)),
+        new("cinder-pearl","orb","Cinder Pearl","Relic",new(GearStat.AilmentDamage,18),Companion:new(GearStat.Duration,12)),
+        new("pilgrim-bell","belt","Pilgrim Bell","Relic",new(GearStat.KillRestore,3),Companion:new(GearStat.Speed,5)),
+        new("twin-fangs","gloves","Twin Fangs","Relic",new(GearStat.Pierce,2),Companion:new(GearStat.OnHitHeal,1)),
+        new("nest-of-crows","helm","Nest of Crows","Relic",new(GearStat.SummonDamage,20),Companion:new(GearStat.StackDamage,2)),
+        new("tide-glass","orb","Tide Glass","Relic",new(GearStat.Chains,1),Companion:new(GearStat.StatusDuration,20)),
+        new("quiet-compass","boots","Quiet Compass","Relic",new(GearStat.FindRadius,36),Companion:new(GearStat.Evasion,5)),
+        new("lantern-of-mercy","book","Lantern of Mercy","Relic",new(GearStat.BarrierBonus,24),Companion:new(GearStat.KillHealFlat,3)),
+        new("ember-rose","amulet","Ember Rose","Relic",new(GearStat.Shots,1),Companion:new(GearStat.Efficiency,1)),
+        new("marrow-wheel","ring","Marrow Wheel","Relic",new(GearStat.Blades,1),Companion:new(GearStat.MeleeDamage,12)),
+        new("last-watch","shield","Last Watch","Relic",new(GearStat.BlockChance,8),Companion:new(GearStat.Riposte,30)),
+        new("spiteful-lens","orb","Spiteful Lens","Curse",new(GearStat.Shots,2),Penalty:new(GearStat.Efficiency,-4)),
+        new("choir-of-teeth","book","Choir of Teeth","Curse",new(GearStat.SummonDamage,60),Penalty:new(GearStat.ElementalDamage,-22)),
+        new("whispering-steel","dagger","Whispering Steel","Curse",new(GearStat.AttackSpeed,33),Penalty:new(GearStat.Armor,-28)),
+        new("salt-in-the-wound","gloves","Salt in the Wound","Curse",new(GearStat.OnHitHeal,5),Penalty:new(GearStat.Resistance,-12)),
+        new("black-benediction","scepter","Black Benediction","Curse",new(GearStat.HolyDamage,58),Penalty:new(GearStat.Cooldown,-12)),
+        new("blind-prophet","helm","Blind Prophet","Curse",new(GearStat.CritChance,19),Penalty:new(GearStat.CritMultiplier,-28)),
+        new("widow-crown","helm","Widow Crown","Curse",new(GearStat.AilmentDamage,70),Penalty:new(GearStat.PhysicalDamage,-25)),
+        new("cage-of-thorns","heavy","Cage of Thorns","Curse",new(GearStat.Armor,110),Penalty:new(GearStat.Speed,-11)),
+        new("burnt-offering","amulet","Burnt Offering","Curse",new(GearStat.ElementalDamage,44),Penalty:new(GearStat.Health,-55)),
+        new("hollow-march","boots","Hollow March","Curse",new(GearStat.Speed,24),Penalty:new(GearStat.Resistance,-10)),
+        new("carrion-storm","ring","Carrion Storm","Curse",new(GearStat.Chains,4),Penalty:new(GearStat.Efficiency,-3)),
+        new("rusted-halo","belt","Rusted Halo","Curse",new(GearStat.Blades,3),Penalty:new(GearStat.Area,-18)),
+        new("royal-tithe","helm","Tithe of Bones","Unique",new(GearStat.KillRestore,3),Boss:"Hollow King",Companion:new(GearStat.SummonDamage,24)),
+        new("vacant-throne","ring","Vacant Throne","Curse",new(GearStat.ShadowDamage,58),Penalty:new(GearStat.Health,-45),Boss:"Hollow King"),
+        new("sapwake","amulet","Sapwake","Relic",new(GearStat.WildAccess,1),Boss:"Rootbound Warden",Companion:new(GearStat.SummonDamage,18)),
+        new("thornmantle","medium","Thornmantle","Unique",new(GearStat.AilmentDamage,30),Boss:"Rootbound Warden",Companion:new(GearStat.HexDamage,16)),
+        new("kiln-law","maul","Law of the Kiln","Unique",new(GearStat.ForgeAccess,1),Boss:"Ashforged Colossus",Companion:new(GearStat.Strength,8)),
+        new("smolder","heavy","Smoldering Husk","Curse",new(GearStat.BarrierBonus,75),Penalty:new(GearStat.Speed,-9),Boss:"Ashforged Colossus"),
+        new("afterlife","orb","Afterlife","Relic",new(GearStat.StackDamage,5),Boss:"Eternal Hollow",Companion:new(GearStat.KillHealFlat,5)),
+        new("black-choir","staff","Black Choir","Unique",new(GearStat.SummonDamage,32),Boss:"Eternal Hollow",Companion:new(GearStat.Blades,2)),
+        new("kiln-eye","ring","Eye of the Kiln","Relic",new(GearStat.ForgeAccess,1),Boss:"Ashen Sovereign",Companion:new(GearStat.Area,18)),
+        new("white-ember","wand","White Ember","Unique",new(GearStat.Shots,2),Boss:"Ashen Sovereign",Companion:new(GearStat.AilmentDamage,20)),
         new("storm","staff","Stormweaver","Unique",new(GearStat.Chains,2)),
         new("phantom","boots","Phantom's Step","Unique",new(GearStat.Evasion,12)),
         new("aegis","shield","Frostbound Aegis","Unique",new(GearStat.BlockChance,18)),

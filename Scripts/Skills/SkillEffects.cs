@@ -84,7 +84,8 @@ public sealed partial class SkillSystem
         var effect=def.Effect;
         SkillModifiers mod=default;
         TalentCast(def,ref effect,ref mod);
-        SupportRule.Apply(_equipment?.Character?.Attached(def.Id) ?? Support.None,ref effect,ref mod);
+        var link=_equipment?.Character?.Attached(def.Id) ?? Support.None;
+        SupportRule.Apply(link==Support.None ? _player.Gear.Gift(def.Id) : link,ref effect,ref mod);
         _skeletonCap=SummonCap(effect);
     }
 

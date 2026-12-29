@@ -2,7 +2,14 @@ using System;
 using System.Linq;
 using System.Collections.Generic;
 
-public enum Method { Add, Remove, Replace, Roll, Reforge, Preserve, Raise, Drill, Inlay, Extract, Enchant, Cleanse, Create }
+public sealed record Runeword(string Id,string Name,GearStat First,GearStat Second,ItemCategory Category,Bonus Effect)
+{
+    public bool Fits(Item item) => item.Definition.Category==Category && item.Sockets==2 &&
+        item.Level>=9 && item.Quality>=Quality.Rare;
+    public string Recipe => $"{Smithing.RuneName(First)} → {Smithing.RuneName(Second)}  •  Rare+ {Category} Lv 9+";
+}
+
+public enum Method { Add, Remove, Replace, Roll, Reforge, Preserve, Raise, Drill, Inlay, Extract, Enchant, Cleanse, Create, Bind, Reverse, Recut, Polish, Study, Ward, Infuse }
 public sealed record PatternRecipe(Method Action,string Name,int Gold,int Iron,int Dust=0)
 {
     public string Cost => $"{Gold} gold   {Iron} iron   {Dust} dust";
@@ -21,11 +28,90 @@ public static class Smithing
         new(Method.Extract,"Destroy Last Rune",4,1),
         new(Method.Enchant,"Apply or Replace Enchantment",20,4,1),
         new(Method.Cleanse,"Erase Enchantment",5,1),
-        new(Method.Create,"Forge Uncommon Gear • Random Base and Roll",12,4)
+        new(Method.Create,"Forge Uncommon Gear • Random Base and Roll",12,4),
+        new(Method.Bind,"Inscribe Runeword",68,10,3),
+        new(Method.Reverse,"Reverse Rune Order",8,2),
+        new(Method.Recut,"Replace Last Rune",16,4,1),
+        new(Method.Polish,"Maximize Selected Roll",58,9,3),
+        new(Method.Study,"Imprint Skill Damage",42,8,2),
+        new(Method.Ward,"Imprint Defense",30,6,1),
+        new(Method.Infuse,"Imprint Damage Type",36,7,2)
     ];
     public static readonly Bonus[] Runes = [
-        new(GearStat.PhysicalDamage,8), new(GearStat.ElementalDamage,8), new(GearStat.Armor,18),
-        new(GearStat.ManaRegen,2), new(GearStat.Speed,4), new(GearStat.SummonDamage,12)
+        new(GearStat.PhysicalDamage,8),
+        new(GearStat.ElementalDamage,8),
+        new(GearStat.Armor,18),
+        new(GearStat.ManaRegen,2),
+        new(GearStat.Speed,4),
+        new(GearStat.SummonDamage,12),
+        new(GearStat.Health,24),
+        new(GearStat.HolyDamage,9),
+        new(GearStat.ShadowDamage,9),
+        new(GearStat.ArcaneDamage,9),
+        new(GearStat.AilmentDamage,10),
+        new(GearStat.Duration,10),
+        new(GearStat.StatusDuration,12),
+        new(GearStat.ProjectileDamage,9),
+        new(GearStat.MeleeDamage,9),
+        new(GearStat.Mana,12),
+        new(GearStat.BarrierBonus,10),
+        new(GearStat.CritChance,3),
+        new(GearStat.Cooldown,3),
+        new(GearStat.Area,7),
+        new(GearStat.ArmorPiercing,3),
+        new(GearStat.BlockChance,3),
+        new(GearStat.StackDamage,2),
+        new(GearStat.KillHealFlat,2),
+        new(GearStat.AttackSpeed,5),
+        new(GearStat.Evasion,3),
+    ];
+    public static string RuneName(GearStat stat) => stat switch
+    {
+        GearStat.PhysicalDamage=>"Fell",
+        GearStat.ElementalDamage=>"Glim",
+        GearStat.Armor=>"Rook",
+        GearStat.ManaRegen=>"Dew",
+        GearStat.Speed=>"Rush",
+        GearStat.SummonDamage=>"Brood",
+        GearStat.Health=>"Cairn",
+        GearStat.HolyDamage=>"Chime",
+        GearStat.ShadowDamage=>"Veil",
+        GearStat.ArcaneDamage=>"Spire",
+        GearStat.AilmentDamage=>"Thorn",
+        GearStat.Duration=>"Eon",
+        GearStat.StatusDuration=>"Mire",
+        GearStat.ProjectileDamage=>"Wing",
+        GearStat.MeleeDamage=>"Fist",
+        GearStat.Mana=>"Lake",
+        GearStat.BarrierBonus=>"Briar",
+        GearStat.CritChance=>"Eye",
+        GearStat.Cooldown=>"Hush",
+        GearStat.Area=>"Basin",
+        GearStat.ArmorPiercing=>"Fang",
+        GearStat.BlockChance=>"Shell",
+        GearStat.StackDamage=>"Bell",
+        GearStat.KillHealFlat=>"Leech",
+        GearStat.AttackSpeed=>"Gale",
+        GearStat.Evasion=>"Mist",
+        _=>throw new ArgumentOutOfRangeException(nameof(stat))
+    };
+    public static readonly Runeword[] Words = [
+        new("sundering","Sundering",GearStat.PhysicalDamage,GearStat.ArmorPiercing,ItemCategory.Weapon,new(GearStat.MeleeDamage,22)),
+        new("low-tide","Low Tide",GearStat.Mana,GearStat.ManaRegen,ItemCategory.Offhand,new(GearStat.MagicAccess,1)),
+        new("first-rain","First Rain",GearStat.ManaRegen,GearStat.Mana,ItemCategory.Armor,new(GearStat.Efficiency,2)),
+        new("quiet-burial","Quiet Burial",GearStat.ShadowDamage,GearStat.SummonDamage,ItemCategory.Armor,new(GearStat.KillRestore,3)),
+        new("spirit-host","Spirit Host",GearStat.SummonDamage,GearStat.ShadowDamage,ItemCategory.Offhand,new(GearStat.SummonDamage,27)),
+        new("arrowfall","Arrowfall",GearStat.ProjectileDamage,GearStat.CritChance,ItemCategory.Weapon,new(GearStat.Shots,1)),
+        new("watchfire","Watchfire",GearStat.Armor,GearStat.BlockChance,ItemCategory.Shield,new(GearStat.Riposte,30)),
+        new("evening-star","Evening Star",GearStat.HolyDamage,GearStat.StackDamage,ItemCategory.Weapon,new(GearStat.HolyDamage,24)),
+        new("night-bloom","Night Bloom",GearStat.AilmentDamage,GearStat.Duration,ItemCategory.Armor,new(GearStat.HexDamage,15)),
+        new("storm-glass","Storm Glass",GearStat.ElementalDamage,GearStat.ArcaneDamage,ItemCategory.Weapon,new(GearStat.Chains,2)),
+        new("hearthwall","Hearthwall",GearStat.BarrierBonus,GearStat.Health,ItemCategory.Shield,new(GearStat.BarrierBonus,36)),
+        new("red-wake","Red Wake",GearStat.MeleeDamage,GearStat.KillHealFlat,ItemCategory.Weapon,new(GearStat.HitRestore,2)),
+        new("mourning-wind","Mourning Wind",GearStat.AttackSpeed,GearStat.Speed,ItemCategory.Armor,new(GearStat.Blades,1)),
+        new("chapel-fog","Chapel Fog",GearStat.Evasion,GearStat.Cooldown,ItemCategory.Armor,new(GearStat.Evasion,7)),
+        new("far-bank","Far Bank",GearStat.Area,GearStat.StatusDuration,ItemCategory.Offhand,new(GearStat.Duration,22)),
+        new("blood-script","Blood Script",GearStat.CritChance,GearStat.PhysicalDamage,ItemCategory.Offhand,new(GearStat.FuryAccess,1)),
     ];
     public static readonly Bonus[] Enchants = [
         new(GearStat.Efficiency,1), new(GearStat.StatusDuration,20), new(GearStat.KillHealFlat,2)
@@ -48,11 +134,20 @@ public static class Smithing
         throw new InvalidOperationException("Empty tier pool");
     }
 
+    public static (int Min,int Max) Range(Affix a,int tier) =>
+        (a.Min*Tiers[tier-1].Scale,a.Max*Tiers[tier-1].Scale);
+
     public static GearRoll Roll(Affix a,int tier,Random random)
     {
-        int min=a.Min*Tiers[tier-1].Scale, max=a.Max*Tiers[tier-1].Scale;
+        var (min,max)=Range(a,tier);
         return new(a,tier,min,max,random.Next(min,max+1));
     }
+
+    public static Affix[] Imprints(Method action) => ItemCatalog.Affixes.Where(a=>action switch {
+        Method.Study=>a.SkillId!=null,
+        Method.Ward=>a.Stat is GearStat.Armor or GearStat.BlockChance or GearStat.Evasion or GearStat.Resistance or GearStat.BarrierBonus,
+        Method.Infuse=>a.Stat is GearStat.PhysicalDamage or GearStat.ElementalDamage or GearStat.HolyDamage or GearStat.ArcaneDamage or GearStat.ShadowDamage,
+        _=>false }).OrderBy(a=>a.Name,StringComparer.Ordinal).ToArray();
 
     internal static string? Prepare(Item item,Method action,int target,int choice,Random? random,out ItemData result)
     {
@@ -62,7 +157,7 @@ public static class Smithing
         int best = Best(item.Level,item.Quality);
         bool selected = (uint)target<rolls.Count;
         int budget = ItemCatalog.Qualities[(int)item.Quality].Count;
-        if (action is Method.Remove or Method.Replace or Method.Roll or Method.Preserve or Method.Raise && !selected)
+        if (action is Method.Remove or Method.Replace or Method.Roll or Method.Preserve or Method.Raise or Method.Polish or Method.Study or Method.Ward or Method.Infuse && !selected)
             return "Choose an existing affix.";
         switch (action)
         {
@@ -94,7 +189,8 @@ public static class Smithing
                         (action is Method.Reforge or Method.Preserve || (int)a.Kind==choice+1) &&
                         !rolls.Any(r=>r.Definition.Family==a.Family)).ToArray();
                     if (pool.Length==0) return "No eligible affix in this group.";
-                    var a=pool[random?.Next(pool.Length) ?? 0];
+                    int pick=random?.Next(pool.Sum(entry=>entry.Weight)) ?? 0;
+                    var a=pool.First(entry=>(pick-=entry.Weight)<0);
                     rolls.Add(random==null ? new(a,4,0,0,0) : Roll(a,PickTier(best,random),random));
                 }
                 break;
@@ -106,6 +202,40 @@ public static class Smithing
                 if (tier<best) return "At the item level or rarity tier limit.";
                 if (random!=null) rolls[target]=Roll(old.Definition,tier,random);
                 break;
+            case Method.Study:
+            case Method.Ward:
+            case Method.Infuse:
+                var options=Imprints(action);
+                if ((uint)choice>=options.Length) return "Choose a valid imprint.";
+                var imprint=options[choice];
+                if (item.Quality<Quality.Rare || item.Level<Math.Max(5,imprint.Level))
+                    return $"Requires Rare+ gear of level {Math.Max(5,imprint.Level)}+.";
+                if ((imprint.Categories & item.Definition.Category)==0 || (imprint.Kind & item.Definition.Allowed)==0)
+                    return "Incompatible base or affix type.";
+                if (rolls[target].Definition==imprint || rolls.Where((_,i)=>i!=target).Any(r=>r.Definition.Family==imprint.Family))
+                    return "Choose another affix family.";
+                if (random!=null) rolls[target]=Roll(imprint,rolls[target].Tier,random);
+                break;
+            case Method.Polish:
+                var jewel=rolls[target];
+                if (item.Level<9 || item.Quality<Quality.Rare || jewel.Value>=jewel.Maximum)
+                    return "Requires a non-maximal roll on Lv 9+ Rare gear or better.";
+                rolls[target]=jewel with { Value=jewel.Maximum };
+                break;
+            case Method.Bind:
+                if ((uint)choice>=Words.Length || !Words[choice].Fits(item) || item.Runes.Length!=0)
+                    return "Match the recipe on Lv 9+ Rare gear with two empty sockets.";
+                result=data with { Runes=[Words[choice].First,Words[choice].Second] };
+                return null;
+            case Method.Reverse:
+                if (item.Runes.Length!=2) return "Needs two installed runes.";
+                result=data with { Runes=[item.Runes[1],item.Runes[0]] };
+                return null;
+            case Method.Recut:
+                if (item.Runes.Length==0 || (uint)choice>=Runes.Length || item.Runes.Contains(Runes[choice].Stat))
+                    return "Needs an installed rune and a different replacement.";
+                result=data with { Runes=[..item.Runes[..^1],Runes[choice].Stat] };
+                return null;
             case Method.Drill:
                 if (item.Sockets>=Limit(item.Definition)) return "Socket limit reached.";
                 result=data with { Sockets=item.Sockets+1 };
@@ -129,7 +259,7 @@ public static class Smithing
                 return null;
             default: return "Unknown recipe.";
         }
-        if (random!=null) result=data with { Rolls=rolls.Select(r=>new RollData(r.Definition.Stat,r.Tier,r.Minimum,r.Maximum,r.Value)).ToArray() };
+        if (random!=null) result=data with { Rolls=rolls.Select(r=>new RollData(r.Definition.Stat,r.Tier,r.Minimum,r.Maximum,r.Value,r.Definition.SkillId)).ToArray() };
         return null;
     }
 }
@@ -144,6 +274,11 @@ public sealed partial class Loadout
     {
         if (item==null || method==Method.Create) return default;
         int tier=(int)item.Quality;
+        if (method==Method.Bind || method==Method.Inlay && item.Runes.Length==1 &&
+            item.Level>=9 && item.Quality>=Quality.Rare) tier=Math.Max(3,tier);
+        if (method==Method.Recut) tier=Math.Max(1,tier);
+        if (method is Method.Polish or Method.Study or Method.Ward or Method.Infuse && (uint)target<item.Rolls.Count)
+            tier=Math.Max(tier,6-item.Rolls[target].Tier);
         if (method==Method.Enchant) tier=Math.Max(2,tier);
         if (method==Method.Raise && (uint)target<item.Rolls.Count)
             tier=Math.Max(tier,6-item.Rolls[target].Tier);

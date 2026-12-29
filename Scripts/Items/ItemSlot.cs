@@ -100,7 +100,9 @@ public partial class ItemSlot : Button
             {
                 var value = details[i];
                 Color tint = i < 2 ? LootView.Tint(item) :
-                    value.StartsWith("Requires") && Gear != null && Gear.Level < item.Definition.RequiredLevel ||
+                    value.StartsWith("Requires Lv") && Gear != null && Gear.Level < item.Definition.RequiredLevel ||
+                    value.StartsWith("Requires") && value.Contains("base") && !item.Definition.Meets(Gear?.Character) ||
+                    value.StartsWith("Curse") ||
                     value.StartsWith("At risk") || value.Contains('−') ? Colors.Salmon :
                     value.StartsWith("Protected") || value.StartsWith("Implicit") || value.Contains('+') ? Colors.Aquamarine : Colors.White;
                 Line(value,tint,i == 0 ? 19 : 14);

@@ -1,3 +1,4 @@
+using Godot;
 using System.Collections.Generic;
 using System;
 using System.Linq;
@@ -87,10 +88,12 @@ public partial class GameShell
         Button(667, 253, 158, "Remove   20 + 3", () => Edit(less, 20, 3), less.Risk > 0);
         Button(841, 253, 164, "Replace   15 + 2", () => Edit(swap, 15, 2), swap != null);
         var target = LootFocus.All[_targetIndex];
-        void Cycle(int direction) { _targetIndex = (_targetIndex + direction + LootFocus.All.Length) % LootFocus.All.Length; Render(); }
-        Button(667, 316, 45, "‹", () => Cycle(-1));
-        Button(960, 316, 45, "›", () => Cycle(1));
-        Wrap(721, 316, 233, target.Name + " / " + target.Kind, Ui.Jade, 15);
+        var focus=new OptionButton { Position=new(667,316),Size=new(338,41),FitToLongestItem=false,ClipText=true };
+        Art.Dress(focus);
+        foreach (var option in LootFocus.All) focus.AddItem($"{option.Kind}   /   {option.Name}");
+        focus.Selected=_targetIndex;
+        focus.ItemSelected+=i=>{ _targetIndex=(int)i; Callable.From(Render).CallDeferred(); };
+        _panel.AddChild(focus);
         Button(667, 373, 338, "Attune ruler drop   30 + 5", () => Edit(plan with { Target = target.Id }, 30, 5), plan.Target != target.Id);
         Wrap(668, 427, 338, plan.Target == null ? $"Regional focus   •   {_region.Focus}" :
             $"{20 + _tier}% ruler chance   •   " + LootFocus.All.Single(i => i.Id == plan.Target).Name, Ui.Jade);

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Godot;
 using System;
 using System.Diagnostics;
@@ -16,6 +17,7 @@ public partial class ItemTest : Node
         {
             AutoPickup();
             Generation();
+            Expansion();
             Ownership();
             DragAndBulk();
             var full = new Loadout(2);
@@ -90,6 +92,107 @@ public partial class ItemTest : Node
     }
 
     private static Item Fixed(string id) => ItemGenerator.Fixed(ItemCatalog.Items.Single(d => d.Id == id));
+
+    private static void Expansion()
+    {
+        var generator=new ItemGenerator(72);
+        var marks=Inscription.All;
+        Check(marks.Select(m=>m.Id).Distinct().Count()==marks.Count,"stable inscription keys");
+        foreach (var root in ItemCatalog.Items)
+        {
+            var item=ItemGenerator.Fixed(root);
+            Check(ItemData.Capture(item).Restore(new()).Definition==root,"base round trip "+root.Id);
+        }
+        foreach (var mark in marks.Where(m=>m.Skill!=null))
+        {
+            var skill=SkillCatalog.All.Single(s=>s.Id==mark.Skill);
+            var rule=SupportRule.All.Single(r=>r.Id==mark.Gift);
+            Check(rule.Fits(skill),"gift eligibility "+mark.Id);
+            var effect=skill.Effect;
+            SkillModifiers modifiers=default;
+            SupportRule.Apply(mark.Gift,ref effect,ref modifiers);
+            Check(effect!=skill.Effect || modifiers!=default,"gift changes cast "+mark.Id);
+        }
+        foreach (string boss in new[]{"Hollow King","Rootbound Warden","Ashforged Colossus","Eternal Hollow","Ashen Sovereign"})
+        {
+            var drops=Enumerable.Range(0,120).Select(_=>generator.Generate(16,major:true,boss:boss)!)
+                .Where(i=>i.Mark?.Boss!=null).ToArray();
+            Check(drops.All(i=>i.Mark!.Boss==boss && i.Quality>=Quality.Rare) &&
+                drops.Select(i=>i.Mark!.Id).Distinct().Count()==2,"boss table "+boss);
+        }
+        foreach (var word in Smithing.Words)
+        {
+            var root=ItemCatalog.Items.First(d=>d.Category==word.Category);
+            var blank=new Item(root,9,Quality.Rare,root.Base,[]){ Sockets=2 };
+            Check(Smithing.Prepare(blank,Method.Bind,0,Array.IndexOf(Smithing.Words,word),null,out var data)==null,"bind "+word.Id);
+            var item=data.Restore(new());
+            Check(item.Word==word && item.Bonuses().Contains(word.Effect) &&
+                (data with { Level=8 }).Restore(new()).Word==null &&
+                (data with { Runes=[word.Second,word.First] }).Restore(new()).Word!=word &&
+                (data with { Runes=[word.First] }).Restore(new()).Word==null,"ordered activation "+word.Id);
+        }
+        foreach (var calling in Calling.All)
+        {
+            var account=new Profile("Traveler",calling:calling);
+            var pack=account.Pack;
+            var mark=marks.Single(m=>m.Id=="sapwake");
+            var pendant=(ItemData.Capture(Fixed("amulet")) with { Mark=mark.Id }).Restore(new());
+            Check(pack.Add(pendant) && pack.Equip(0,GearSlot.Amulet),"wear "+calling.Id);
+            var plan=new ResourcePlan(pack);
+            Check(plan.Resolve(SkillCatalog.RaiseSkeleton,false).Fuel=="Energy" &&
+                (calling.Resource.Name=="Energy" || plan.Extras.Any(r=>r.Name=="Energy")),"hybrid summon "+calling.Id);
+            Check(pack.Unequip(GearSlot.Amulet) && new ResourcePlan(pack).Resolve(SkillCatalog.RaiseSkeleton,false).Fuel=="Mana","native restoration");
+        }
+        var p=new Profile("Curator",calling:Calling.All[0]);
+        var id=Guid.NewGuid();
+        var run=p.Begin(id);
+        var drop=generator.Generate(14,quality:Quality.Mythic)!;
+        var key="base/"+drop.Definition.Id;
+        Check(run.Add(drop) && p.Commit(new(id,ExitReason.Death,[],[],[drop],0,0,0,0),0,false)>=0 &&
+            (p.Discoveries.GetValueOrDefault(key)&32)==0,"no discovery for lost items");
+        var blade=new Item(Fixed("sword").Definition,12,Quality.Rare,new(GearStat.WeaponDamage,4),[]){ Sockets=2 };
+        var pack2=p.Pack;
+        pack2.Collect(500,500);
+        var recipe=Smithing.Recipes.Single(r=>r.Action==Method.Bind);
+        Check(pack2.Add(blade) && !pack2.Craft(0,blade,recipe,0,0),"iron cannot bind");
+        for (int i=0;i<5;i++)
+        {
+            var scrap=generator.Generate(14,quality:Quality.Epic)!;
+            Check(pack2.Add(scrap) && pack2.Salvage(1,scrap),"salvage reagent");
+        }
+        Check(pack2.Craft(0,blade,recipe,0,0) && pack2.At(0)!.Word==Smithing.Words[0],"paid bind");
+        var saved=p.Capture();
+        var baseRoll=ItemCatalog.Affixes.Single(a=>a.Stat==GearStat.Area);
+        var testBlade=new Item(blade.Definition,14,Quality.Rare,blade.Base,
+            [new GearRoll(baseRoll,3,8,16,8)]) { Sockets=2,Runes=[GearStat.PhysicalDamage,GearStat.ArmorPiercing] };
+        foreach (var method in new[]{Method.Study,Method.Ward,Method.Infuse,Method.Polish,Method.Recut,Method.Reverse})
+        {
+            var choice=method==Method.Recut ? 2 : Math.Max(0,Array.FindIndex(Smithing.Imprints(method),
+                a=>(a.Categories & ItemCategory.Weapon)!=0 && a.Level<=14));
+            var issue=Smithing.Prepare(testBlade,method,0,choice,new Random(7),out var revised);
+            Check(issue==null,"special craft "+method+" "+issue);
+            var crafted=revised.Restore(new());
+            Check(crafted.Id==testBlade.Id && (method switch {
+                Method.Recut or Method.Reverse=>crafted.Word==null,
+                Method.Polish=>crafted.Rolls[0].Value==16,
+                Method.Study=>new GearBonuses([crafted]).SkillBonus(crafted.Rolls[0].Definition.SkillId!)>0,
+                _=>crafted.Rolls[0].Definition==Smithing.Imprints(method)[choice] && crafted.Rolls[0].Tier==3
+            }),"special outcome "+method);
+        }
+        var warrior=new Profile("Learner",calling:Calling.Find("warrior"));
+        warrior.Grant(25000);
+        var restricted=Fixed("staff/solstice");
+        Check(warrior.Pack.Add(restricted) && !warrior.Pack.Equip(0,GearSlot.Main),"attribute gate");
+        for (int n=0;n<8;n++) warrior.Hero.Allocate(GearStat.Willpower);
+        Check(warrior.Pack.Equip(0,GearSlot.Main) && Profile.Restore(warrior.Capture()).Pack.Main.Id=="staff/solstice","qualified variant");
+        var restored=Profile.Restore(saved with { Version=11,Discoveries=null });
+        Check(restored.Pack.Salvage(0,restored.Pack.At(0)!) &&
+            Profile.Restore(restored.Capture()).Discoveries.ContainsKey("word/sundering"),"migration and retained word");
+        GD.Print($"PASS {ItemCatalog.Items.Count} bases, {ItemCatalog.Affixes.Count} affixes / {ItemCatalog.Affixes.Select(a=>a.Family).Distinct().Count()} families, "+
+            $"{marks.Count(m=>m.Kind=="Unique")+1} uniques, {marks.Where(m=>m.Set!=null).Select(m=>m.Set).Distinct().Count()} sets, "+
+            $"{marks.Count(m=>m.Kind=="Relic")} relics, {marks.Count(m=>m.Kind=="Curse")} curses, "+
+            $"{Smithing.Runes.Length} runes, {Smithing.Words.Length} words, {Smithing.Recipes.Length} recipes");
+    }
 
     private static void Generation()
     {
@@ -195,10 +298,9 @@ public partial class ItemTest : Node
             skills.Mana.Maximum == 120 && skills.Mana.Current == 100, "mana capacity");
         skills.Mana.Recover(20);
         Check(gear.Unequip(GearSlot.Amulet) && skills.Mana.Current == 100, "clamp mana");
-        var generator = new ItemGenerator(22);
-        var ring = Enumerable.Range(0, 1000).Select(_ => generator.Generate(20, ItemCategory.Accessory, Quality.Mythic)!)
-            .First(i => i.Definition.Id == "ring" && i.Rolls.Any(r => r.Definition.Stat == GearStat.Area)
-                && i.Rolls.Any(r => r.Definition.Stat == GearStat.Cooldown));
+        var root=ItemCatalog.Items.Single(d=>d.Id=="ring");
+        GearRoll Roll(GearStat stat)=>Smithing.Roll(ItemCatalog.Affixes.Single(a=>a.Stat==stat),2,new Random(22));
+        var ring=new Item(root,20,Quality.Mythic,root.Base,[Roll(GearStat.Area),Roll(GearStat.Cooldown)]);
         Check(gear.Add(ring) && gear.Equip(3, GearSlot.Ring2), "second ring");
         skills.RunBonuses = new(Area: .1f, CooldownReduction: .1f);
         Check(skills.TryCast(1, default, Vector2.Right) &&

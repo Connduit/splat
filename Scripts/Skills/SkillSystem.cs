@@ -194,7 +194,7 @@ public sealed partial class SkillSystem
             Area: _player.Gear.Percent(GearStat.Area)).Compatible(def.Tags);
         mod = mod with
         {
-            Damage = mod.Damage + bonus.Damage +
+            Damage = mod.Damage + bonus.Damage + _player.Gear.SkillBonus(def.Id) +
                 (def.Tags.HasFlag(SkillTags.Area) ? _player.Gear.Percent(GearStat.AreaDamage) : 0),
             CooldownReduction = Math.Min(.9f, mod.CooldownReduction + bonus.CooldownReduction + gear.CooldownReduction),
             Area = mod.Area + bonus.Area + gear.Area,
@@ -221,6 +221,7 @@ public sealed partial class SkillSystem
         ModifyCast(def, ref effect, ref mod);
         ReleaseModifiers(def,spent,ref effect,ref mod);
         var attached=_equipment?.Character?.Attached(def.Id) ?? Support.None;
+        if (attached==Support.None) attached=stats.Gift(def.Id);
         SupportRule.Apply(attached,ref effect,ref mod);
         if (attached==Support.GuardedStrike && (_player.Shield>0 || _player.Barrier>0))
             mod=mod with { Damage=mod.Damage+.4f };
@@ -286,6 +287,10 @@ public sealed partial class SkillSystem
         var hero=_equipment?.Character;
         var support=hero?.Attached(id) ?? Support.None;
         string sources=$"Talents {hero?.Spent(TreeKind.Skill,id) ?? 0} pt • Support {support}";
+        var gift=_player.Gear.Gift(id);
+        if (support==Support.None && gift!=Support.None)
+            sources=$"Talents {hero?.Spent(TreeKind.Skill,id) ?? 0} pt • Gear support {gift}";
+        if (_player.Gear.SkillBonus(id)>0) sources+=$" • Gear +{_player.Gear.SkillBonus(id):0%} damage";
         return Build==null ? sources : $"{sources} • Run rank {skill.Rank}";
     }
 

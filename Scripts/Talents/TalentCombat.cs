@@ -10,6 +10,14 @@ public sealed partial class SkillSystem
     private float _chainTime, _rushTime, _riposteTime;
     private int PowerOf(Power type) => _powers[(int)type] + (type switch
     {
+        Power.Reach => _player.Gear[GearStat.WeaponReach],
+        Power.Flight => _player.Gear[GearStat.FlightSpeed],
+        Power.Return => _player.Gear[GearStat.Riposte],
+        Power.Frenzy => _player.Gear[GearStat.HighReserve],
+        Power.Open => _player.Gear[GearStat.Opening],
+        Power.Finish => _player.Gear[GearStat.Merciless],
+        Power.Low => _player.Gear[GearStat.LastStand],
+        Power.Afflicted => _player.Gear[GearStat.HexDamage],
         Power.Pickup => _player.Gear[GearStat.FindRadius],
         Power.Penetration => _player.Gear[GearStat.ArmorPiercing],
         Power.Leech => _player.Gear[GearStat.OnHitHeal],

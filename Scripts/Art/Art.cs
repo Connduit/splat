@@ -54,7 +54,7 @@ public static class Art
         }
     });
 
-    public static int Glyph(string id) => id switch
+    public static int Glyph(string id) => id.Contains('/') ? Glyph(id.Split('/')[0]) : id switch
     {
         "axe" or "greataxe" or "greatsword" or "halberd" => 24,
         "mace" or "hammer" or "maul" => 22,

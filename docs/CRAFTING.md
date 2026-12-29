@@ -42,3 +42,21 @@ Dungeon preparation uses existing gold and iron. See [modifier operations](DUNGE
 The table lists base costs. For operations on existing gear, use the item's quality as the minimum reagent tier. Common needs no extra stock. In ascending order the others require Tempered Iron, Enchanted Alloy, Rune Steel, Ancient Core and Primordial Shard. Enchanting requires at least Alloy. Raising a tier 4, 3 or 2 affix requires at least Alloy, Steel or Core respectively. The second and third temper require at least Tempered Iron and Alloy. Pay one piece plus one each for item level 13+, two-handed bases and Preserve or Raise. The forge displays owned/required. Create stays a random Uncommon base.
 
 Salvage grants one reagent of the item's tier alongside the original iron and dust. Below item level 9, the yield caps at Steel. Levels 9–12 cap at Core. Shards require Mythic items of level 13 or above. High-level contracts and deep floors help reach these thresholds. No upward conversion exists. Stock is part of each character's v11 pack. Old saves start with empty extra stock.
+
+## Specialized recipes in v0.7.2
+
+Use the recipe arrows, select unlocked pack gear, then choose a target and review the result. The preview shows the required stock and the effect of changing a rune pair. Accessory sockets remain limited to one. Other categories support two.
+
+| New operation | Gold | Iron | Dust | Result |
+|---|---:|---:|---:|---|
+| Inscribe Runeword | 68 | 10 | 3 | Fills two empty sockets in the listed order on matching Rare+ level 9+ equipment |
+| Reverse Rune Order | 8 | 2 | 0 | Swaps two installed runes |
+| Replace Last Rune | 16 | 4 | 1 | Destroys the final rune and installs a different one |
+| Maximize Selected Roll | 58 | 9 | 3 | Raises an existing roll to its current maximum on Rare+ level 9+ gear |
+| Imprint Skill Damage | 42 | 8 | 2 | Replaces a roll with a selected skill suffix |
+| Imprint Defense | 30 | 6 | 1 | Replaces a roll with a defensive affix |
+| Imprint Damage Type | 36 | 7 | 2 | Replaces a roll with a compatible damage bonus |
+
+Imprinting requires Rare+ gear, item level 5 or higher, and the selected affix's level, type, category and family checks. The tier stays fixed and the new value is random. Imprinting and maximizing require at least Alloy, Steel, Core or Shard for tiers 4, 3, 2 or 1 respectively. The usual quality floor and quantity surcharges still apply. Direct inscription and the second inlay on word-eligible gear require at least Rune Steel. Replacing a rune costs at least Tempered Iron.
+
+Every [runeword](ITEM_CATALOG.md#runewords) requires a specific category, two distinct runes in the exact order, Rare+ quality and level 9+. Only one word can apply per item. Reversing, replacing or destroying a rune immediately changes eligibility. The runes retain their individual bonuses. There is no upward material exchange.

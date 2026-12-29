@@ -4,14 +4,14 @@ using System.IO;
 using System.Linq;
 using System.Text.Json.Serialization;
 
-public sealed record RollData(GearStat Stat, int Tier, int Minimum, int Maximum, int Value);
+public sealed record RollData(GearStat Stat, int Tier, int Minimum, int Maximum, int Value, string? SkillId=null);
 public sealed record ItemData(Guid Id, string Definition, int Level, Quality Quality, int Base,
     bool Starter, int Upgrade, RollData[] Rolls, string? Mark = null,
     int Sockets=0, GearStat[]? Runes=null, GearStat? Enchant=null, bool Locked=false, bool Favorite=false, bool PendingRecycle=false)
 {
     public static ItemData Capture(Item item) => new(item.Id, item.Definition.Id, item.Level, item.Quality,
         item.Base.Value, item.Starter, item.Upgrade, item.Rolls.Select(r =>
-            new RollData(r.Definition.Stat, r.Tier, r.Minimum, r.Maximum, r.Value)).ToArray(), item.Mark?.Id,item.Sockets,item.Runes.ToArray(),item.Enchant,item.Locked,item.Favorite,item.PendingRecycle);
+            new RollData(r.Definition.Stat, r.Tier, r.Minimum, r.Maximum, r.Value,r.Definition.SkillId)).ToArray(), item.Mark?.Id,item.Sockets,item.Runes.ToArray(),item.Enchant,item.Locked,item.Favorite,item.PendingRecycle);
 
     public Item Restore(HashSet<Guid> ids)
     {
@@ -26,7 +26,7 @@ public sealed record ItemData(Guid Id, string Definition, int Level, Quality Qua
         var families = new HashSet<string>();
         GearRoll Roll(RollData r)
         {
-            var a = ItemCatalog.Affixes.SingleOrDefault(a => a.Stat == r.Stat)
+            var a = ItemCatalog.Affixes.SingleOrDefault(a => a.Stat == r.Stat && a.SkillId==r.SkillId)
                 ?? throw new InvalidDataException($"Missing affix {r.Stat}");
             if (!families.Add(a.Family) || r.Tier is < 1 or > 4 || r.Minimum < 0 ||
                 r.Maximum > 10000 || r.Value < r.Minimum || r.Value > r.Maximum ||
@@ -91,13 +91,13 @@ public sealed partial class Loadout
 
 public sealed record ProfileData(int Version, Guid Id, Guid Active, Hero[] Characters, PackData Pack,
     PackData Stash, ItemData[] Overflow, [property: JsonRequired] int Gold, [property: JsonRequired] int Iron,
-    string[] Unlocks, Guid[]? Committed, Dictionary<Guid, StoredPack>? Others = null, WorldRecord? World=null);
+    string[] Unlocks, Guid[]? Committed, Dictionary<Guid, StoredPack>? Others = null, WorldRecord? World=null, Dictionary<string,int>? Discoveries=null);
 
 public sealed record StoredPack(PackData Pack, int Gold, int Iron);
 
 public sealed class Profile
 {
-    public const int Version = 11;
+    public const int Version = 12;
     public WorldRecord World { get; private set; } = new();
     public Guid Id { get; private init; } = Guid.NewGuid();
     private Loadout? _selected;
@@ -225,6 +225,7 @@ public sealed class Profile
             }
         }
         _committed.Add(result.RunId);
+        RecordEquipment();
         _active = null;
         return xp;
     }
@@ -239,11 +240,29 @@ public sealed class Profile
         return true;
     }
 
-    public ProfileData Capture() => new(Version, Id, _selected?.Character?.Id ?? Guid.Empty,
+    // One bit per observed rarity. Run copies never enter this scan.
+    internal Dictionary<string,int> Discoveries { get; } = new();
+    internal void RecordEquipment()
+    {
+        foreach (var item in _packs.Values.SelectMany(p=>p.Items()).Concat(Stash.Items()).Concat(Overflow))
+        {
+            void Learn(string key) => Discoveries[key]=Discoveries.GetValueOrDefault(key) | (1<<(int)item.Quality);
+            Learn("base/"+item.Definition.Id);
+            if (item.Mark!=null) Learn("mark/"+item.Mark.Id);
+            foreach (var rune in item.Runes) Learn("rune/"+rune);
+            if (item.Word is {} word) Learn("word/"+word.Id);
+        }
+    }
+
+    public ProfileData Capture()
+    {
+        RecordEquipment();
+        return new(Version, Id, _selected?.Character?.Id ?? Guid.Empty,
         Characters.ToArray(), _selected?.Capture() ?? new PackData([],new()), Stash.Capture(),
         Overflow.Select(ItemData.Capture).ToArray(), _selected?.Gold ?? 0, _selected?.Iron ?? 0, Unlocks.ToArray(), _committed.ToArray(),
         _packs.Where(pair => pair.Key != Hero.Id).ToDictionary(pair => pair.Key,
-            pair => new StoredPack(pair.Value.Capture(), pair.Value.Gold, pair.Value.Iron)),World);
+            pair => new StoredPack(pair.Value.Capture(), pair.Value.Gold, pair.Value.Iron)),World,new(Discoveries));
+    }
 
     public static Profile Restore(ProfileData data)
     {
@@ -294,6 +313,13 @@ public sealed class Profile
             item.Owner = profile;
             profile.Overflow.Add(item);
         }
+        if (data.Discoveries!=null)
+            foreach (var (key,mask) in data.Discoveries)
+            {
+                if (key.Length>128 || mask is <=0 or >63) throw new InvalidDataException("Invalid discovery");
+                profile.Discoveries[key]=mask;
+            }
+        profile.RecordEquipment();
         profile.World=data.World ?? new();
         if (profile.World.Renown is <0 or >900 || profile.World.Regions==null || profile.World.Bosses==null || profile.World.BestKills==null || profile.World.Depth<0 || profile.World.Bosses.Any(x=>x.Value<0) ||
             profile.World.BestKills.Any(x=>x.Value<0) || profile.World.Victories==null ||

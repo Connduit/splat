@@ -34,10 +34,10 @@ public sealed record DungeonMod(string Id, string Name, string Description, int 
 
 public sealed record LootFocus(string Id, string Name, string Kind, ItemCategory Category = 0, GearStat? Rune = null)
 {
-    public static readonly LootFocus[] All = Inscription.All.Select(i => new LootFocus(i.Id, i.Name, i.Kind))
+    public static readonly LootFocus[] All = Inscription.All.Where(i=>i.Boss==null).Select(i => new LootFocus(i.Id, i.Name, i.Kind))
         .Concat(new[] { ItemCategory.Weapon, ItemCategory.Armor, ItemCategory.Shield, ItemCategory.Offhand, ItemCategory.Accessory }
             .Select(c => new LootFocus("base/" + c, c.ToString(), "Category", c)))
-        .Concat(Smithing.Runes.Select(r => new LootFocus("rune/" + r.Stat, r.Stat.ToString(), "Rune", Rune: r.Stat))).ToArray();
+        .Concat(Smithing.Runes.Select(r => new LootFocus("rune/" + r.Stat, Smithing.RuneName(r.Stat), "Rune", Rune: r.Stat))).ToArray();
 }
 
 public sealed partial record Contract

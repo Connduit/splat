@@ -1,4 +1,4 @@
-# Equipment in v0.4
+# Equipment in v0.7.2
 
 ## Design
 
@@ -27,14 +27,13 @@ values. Hold Shift before hovering to inspect roll ranges.
   Quivers require a bow profile, including a crossbow. All other two-handed
   profiles exclude offhands. Dual wield contributes 40% of offhand weapon
   rolls to the main attack. A wand uses a one-handed staff profile.
-- Give each affix a distinct saved GearStat, family, kind, category mask,
+- Give each affix a stable GearStat and optional skill ID, family, kind, category mask,
   level, range and weight. Wire its actual effect before allowing generation.
   Attribute and power families are mutually exclusive within an item.
   Set tier weights and scales in Smithing. Keep save names stable.
 - Add named items through Inscription.All with a compatible base and a
   unique ID. Count distinct pieces per collection. Pair and trio effects
-  stack. Check stat removal on unequip. Curses reduce movement by 15%
-  per worn item. Relics occupy normal accessory slots.
+  stack. Check stat removal on unequip. Curses apply their own penalty. The original three reduce movement by 15% each. Relics occupy ordinary gear slots.
 - Equipment effects add to the same gear totals, skill modifiers, resource
   rules and gated reactions used by talents. Block caps at 40%, evasion at
   25%, equipment shots and pierce at +2 each and equipment chains at +3.
@@ -59,3 +58,11 @@ v0.5 uses the same bases, affix eligibility, named rolls, sockets, filters and f
 ## v0.6 attunement
 
 The contract selector enumerates the existing inscriptions and smithing runes plus five equipment categories. Each target keeps its stable content ID or a category or rune key. The rolled base, eligible affixes and item ID still come from ItemGenerator. Rune targets occupy one valid socket. Named and category targets still use normal ownership, filtering and equipment validation. See [endgame rewards](ENDGAME.md).
+
+## Equipment branches and skill effects in v0.7.2
+
+See the [catalog](ITEM_CATALOG.md) for the full base and inscription tables. The 33 ordinary roots have two additional profiles. Level 5 gear requires four points in one attribute. Level 12 gear needs eight. These checks count starting and allocated points. Equipment cannot qualify itself. Remove pieces that rely on allocated points before refunding them. The same check applies to auto-equip.
+
+The 150 affix families include 116 individual skill families. Each damaging skill has a suffix on weapons, offhands and accessories with weight 1, a base roll of 8–14% and an item-level gate of the greater of 5 and one third of its unlock level rounded down. Each applies additively to that skill through normal cast resolution. The other new families modify weapon reach, projectile speed, riposte after blocking, high-resource attack speed, or direct damage against fresh, weakened or afflicted targets or while wounded.
+
+An item can supply one free support to a particular learned skill when its support slot is empty. Manual links take priority. Duplicate copies supply the same behavior once. Other gear bonuses still add normally. Check the skill tooltip for the actual support source. Rune bonuses and curses are rebuilt on equipment changes. Sets count distinct inscription IDs and retain both bonuses at three pieces.

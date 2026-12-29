@@ -291,6 +291,41 @@ public sealed partial class SkillSystem
 
     internal static string CastSummary(SkillDefinition def) => $"Base • {def.Description}";
 
+    internal string Scaling(SkillDefinition def)
+    {
+        var price=PaymentFor(def);
+        var e=Resolve(new SkillInstance(def),price).Effect;
+        var stats=new List<string>();
+        var extras=new List<string>();
+        if (def.Tags.HasFlag(SkillTags.Damage))
+        {
+            stats.Add("Damage");
+            if (e.Type==DamageType.Physical || price.Via is { StrengthPercent: >0 } ||
+                def.Fuel=="Mana" && PowerOf(Power.MuscleMagic)>0) stats.Add("Strength");
+            if (e.Type==DamageType.Physical) stats.Add("Physical damage");
+            else if (e.Type!=DamageType.Poison)
+            {
+                stats.Add("Intelligence");
+                stats.Add("Elemental damage");
+                if (e.Type is DamageType.Shadow or DamageType.Arcane or DamageType.Holy)
+                    stats.Add(e.Type+" damage");
+            }
+            if (def==SkillCatalog.HolyStrike) extras.Add("Weapon minimum");
+            if (def.Tags.HasFlag(SkillTags.Area)) extras.Add("Area damage");
+            if (def.Tags.HasFlag(SkillTags.Melee)) extras.Add("Melee damage");
+            if (e.Kind==EffectKind.Projectile) extras.Add("Projectile damage");
+            if (e.Kind==EffectKind.Summon) extras.Add("Summon damage");
+            if (e.Status is { Power: >0 }) extras.Add("Ailment damage");
+        }
+        else if (e.Kind==EffectKind.Shield) stats.Add("Barrier bonus");
+        else if (e.Kind==EffectKind.Heal) stats.Add("Healing talents and skill rank");
+        if (e.Duration>0 || e.Status!=null) extras.Add("Duration");
+        if (e.Status!=null) extras.Add("Status duration");
+        extras.Add("Cooldown reduction");
+        if (stats.Count==0) return "Scales with "+string.Join(" • ",extras);
+        return "Scales with "+string.Join(" • ",stats)+"\n"+string.Join(" • ",extras);
+    }
+
     internal string Describe(SkillInstance instance)
     {
         var def = instance.Definition;

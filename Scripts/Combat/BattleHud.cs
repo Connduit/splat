@@ -128,6 +128,7 @@ public partial class BattleHud : Control
             SkillSystem.CastSummary(def),
             ..Skills.Describe(skill).Split('\n'),
             $"{price.Summary(def)}    •    {state}",
+            ..Skills.Scaling(def).Split('\n'),
             Skills.Sources(skill)
         ];
         int width = 0;

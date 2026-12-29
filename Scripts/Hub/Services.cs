@@ -236,17 +236,19 @@ public partial class GameShell
             button.IconAlignment = HorizontalAlignment.Center;
             string scope = _mode==null ? "Saved" : "This run";
             button.TooltipText = skill==null ? $"Clear {binding}    •    {scope}" :
-                $"{skill.Name}    •    {binding}    •    {scope}\n{skill.Description}\n{skills.PaymentFor(skill).Summary(skill)}";
+                $"{skill.Name}    •    {binding}    •    {scope}\n{skill.Description}\n{skills.PaymentFor(skill).Summary(skill)}\n{skills.Scaling(skill)}";
         }
         if (count==0) Text(x+18,y+16,"—",18,Ui.Muted);
     }
 
     private bool _supports;
-    private string _query="", _filter="";
+    private string _query="";
+    private readonly HashSet<string> _filters=new();
     private void ResetLibrary(bool supports=false)
     {
         _supports=supports;
-        _query=_filter="";
+        _query="";
+        _filters.Clear();
     }
 
     private void Library(Hero h,SkillSystem preview)
@@ -256,15 +258,26 @@ public partial class GameShell
         var search = new LineEdit { Position=new(370,155),Size=new(300,39),Text=_query,
             PlaceholderText="Search name, tag or resource",ClearButtonEnabled=true };
         _panel.AddChild(search);
-        var filters = new OptionButton { Position=new(370,201),Size=new(300,38) };
+        var filters = new MenuButton { ClipText=true, Position=new(370,201),Size=new(300,38) };
         Art.Dress(filters,false);
         _panel.AddChild(filters);
         string[] choices = _supports ?
             ["All Supports","Compatible","Incompatible","Available","Locked","Resource","Projectile","Area","Duration","Damage","Summon","Healing","Defense","Chain","Orbit","Status"] :
             ["All Skills","Compatible","Available","Locked","Equipped","Unspent Points","Manual","Automatic","Mana","Energy","Rage",
             ..Calling.All.Select(c=>c.Name),..Enum.GetNames<DamageType>(),..Enum.GetNames<SkillTags>(),..SkillCatalog.All.Select(s=>s.Effect.Kind.ToString()).Distinct()];
-        foreach (var name in choices.Distinct()) filters.AddItem(name);
-        for (int i=0;i<filters.ItemCount;i++) if (filters.GetItemText(i)==_filter) filters.Selected=i;
+        var menu=filters.GetPopup();
+        menu.HideOnCheckableItemSelection=false;
+        foreach (var name in choices.Distinct()) menu.AddCheckItem(name);
+        void SyncFilters()
+        {
+            for (int i=0;i<menu.ItemCount;i++)
+                menu.SetItemChecked(i,i==0 ? _filters.Count==0 : _filters.Contains(menu.GetItemText(i)));
+            string title=_filters.Count switch {
+                0=>choices[0], 1=>_filters.First(), _=>$"{_filters.Count} categories" };
+            filters.Text=title+"   ▾";
+            filters.TooltipText=_filters.Count==0 ? choices[0] : "Matches any of "+string.Join(", ",_filters);
+        }
+        SyncFilters();
         var scroll=new ScrollContainer { Position=new(370,249), Size=new(305,303),
             HorizontalScrollMode=ScrollContainer.ScrollMode.Disabled };
         var rows=new VBoxContainer { CustomMinimumSize=new(280,0) };
@@ -301,10 +314,10 @@ public partial class GameShell
                     string tags=rule.Tags==0 ? "Paid skills" : rule.Tags.ToString();
                     if (ResourcePlan.Transfer(rule.Id) is {} conversion) tags+=$", {conversion.From} → {conversion.To}";
                     if (!Match($"{name} {rule.Id} {tags} {rule.Kind} {rule.Description}")) continue;
-                    if (!(_filter switch {
-                        "" or "All Supports"=>true, "Available"=>known && fits, "Locked"=>!known,
+                    if (_filters.Count>0 && !_filters.Any(filter=>filter switch {
+                        "Available"=>known && fits, "Locked"=>!known,
                         "Compatible"=>fits,"Incompatible"=>!fits,"Resource"=>rule.Id==Support.Efficiency || ResourcePlan.Transfer(rule.Id)!=null,
-                        _=>tags.Split(", ").Contains(_filter) })) continue;
+                        _=>tags.Split(", ").Contains(filter) })) continue;
                     string action=selected ? "Remove" : !known ? "Unlock skill first" : !fits ? "Incompatible" : "Attach";
                     Row(name+(selected ? "   ✓" : ""),$"{action}  •  {pick.Name}\n{rule.Description}\nRequires {tags} {rule.Kind}",
                         (10+(int)rule.Id)%60,selected,()=>Change(h.Attach(pick.Id,selected ? Support.None : rule.Id)),
@@ -319,18 +332,26 @@ public partial class GameShell
                 if (skill.Tags.HasFlag(SkillTags.Damage)) tags+=", "+skill.Effect.Type;
                 if (!Match($"{skill.Name} {tags} {skill.Description}")) continue;
                 int points=h.Available(TalentGraph.SkillRoots[skill.Id]);
-                if (!(_filter switch {
+                if (_filters.Count>0 && !_filters.Any(filter=>filter switch {
                     "Unspent Points"=>known && points>0,
-                    "" or "All Skills"=>true,"Available"=>known && Compatible(skill),"Locked"=>!known,
+                    "Available"=>known && Compatible(skill),"Locked"=>!known,
                     "Equipped"=>h.Skills.Contains(skill.Id),"Compatible"=>Compatible(skill),
-                    _=>tags.Split(", ").Contains(_filter) })) continue;
+                    _=>tags.Split(", ").Contains(filter) })) continue;
                 string state=known ? points>0 ? $"   • {points} pt" : "" : $"   Lv {Hero.UnlockAt(skill.Id)}";
-                Row(skill.Name+state,$"{skill.Activation}  •  {payment.Summary(skill)}\n{skill.Description}\n{skill.Tags}",
+                Row(skill.Name+state,$"{skill.Activation}  •  {payment.Summary(skill)}\n{skill.Description}\n{skill.Tags}\n{preview.Scaling(skill)}",
                     Art.Glyph(skill.Id),skill==_preview,()=>{ _preview=skill; Render(); });
             }
             if (rows.GetChildCount()==0) rows.AddChild(new Label { Text="No matches",Modulate=new(Ui.Muted) });
         }
-        filters.ItemSelected+=i=>{ _filter=filters.GetItemText((int)i); RefreshRows(); };
+        menu.IndexPressed+=i=>
+        {
+            string name=menu.GetItemText((int)i);
+            if (i==0) _filters.Clear();
+            else if (!_filters.Add(name)) _filters.Remove(name);
+            SyncFilters();
+            scroll.ScrollVertical=0;
+            RefreshRows();
+        };
         search.TextChanged+=q=>{ _query=q; RefreshRows(); };
         RefreshRows();
     }
@@ -341,6 +362,7 @@ public partial class GameShell
         Ui.Surface(_panel,355,95,332,535);
         Ui.Surface(_panel,708,95,538,535);
         Text(44,111,"Manual",20,Ui.Brass);
+        var preview = _haven!.Hud.Skills;
         Text(44,362,"Automatic",20,Ui.Jade);
         for (int i = 0; i < h.Skills.Length; i++)
         {
@@ -352,10 +374,13 @@ public partial class GameShell
                 $"{key}     {def?.Name ?? "Empty"}{(def!=null && h.Attached(def.Id)!=Support.None ? "  ◆" : "")}{(def != null && h.Favored == def.Id ? "   ★" : "")}",
                 () => { _selected = index; _preview = def ?? _preview; Render(); },selected:i==_selected,
                 glyph:def == null ? -1 : Art.Glyph(def.Id));
-            if (def!=null && SupportRule.All.FirstOrDefault(r=>r.Id==h.Attached(def.Id)) is {} support)
-                slot.TooltipText=$"{def.Name}   •   {support.Id}\n{support.Description}";
+            if (def!=null)
+            {
+                slot.TooltipText=def.Name+"\n"+preview.Scaling(def);
+                if (SupportRule.All.FirstOrDefault(r=>r.Id==h.Attached(def.Id)) is {} support)
+                    slot.TooltipText+=$"\n{support.Id}   •   {support.Description}";
+            }
         }
-        var preview = _haven!.Hud.Skills;
         string Details(SkillDefinition skill)
         {
             var instance = new SkillInstance(skill);
@@ -396,7 +421,7 @@ public partial class GameShell
         }
         var attached=h.Attached(pick.Id);
         Text(731,439,$"Support   {attached}   •   Base {pick.Effect.Type}   •   {pick.Cooldown:0.##}s   •   {pick.Requirement}",14,Ui.Brass);
-        Button(731,464,240,"Browse Supports",()=>{ ResetLibrary(true); _filter="Compatible"; Render(); });
+        Button(731,464,240,"Browse Supports",()=>{ ResetLibrary(true); _filters.Add("Compatible"); Render(); });
         Button(980,464,247,"Skill Talents",()=>OpenTree(pick.Id),known);
         Wrap(731,514,480,SupportRule.All.FirstOrDefault(r=>r.Id==attached)?.Description ??
             "Select a support to attach it. Select it again to remove it.",Ui.Jade,14);

@@ -6,7 +6,9 @@ Level is the permanent fallback unlock for other characters. Range is in world u
 cooldown in seconds. Self with a range denotes a pulse radius or corpse search.
 The table lists baseline values before talents, gear, favorites and run modifiers.
 
-Search by name, description, school, resource or tag. The school filters and Unspent Points filter narrow the 120 entries. The K panel labels the original action as Base. Read the green resolved lines for current shape, cost-independent timing, power and status. Run-only bonuses appear during the run.
+Necromancers use Mana for casting. Essence is a secondary bonus earned from kills, summons, drains and rot. At three or more stacks, the next successful damaging manual cast or automatic summon spends all stacks for 10% extra damage per stack before talent bonuses.
+
+Search by name, description, school, resource or tag. Check one or more categories to include matches from any selected category. Search narrows those results. Choose All Skills or All Supports to clear the checks. Hover a skill to see which stats improve it with its current support. The K panel labels the original action as Base. Read the green resolved lines for current shape, cost-independent timing, power and status. Run-only bonuses appear during the run.
 
 ## Warrior
 

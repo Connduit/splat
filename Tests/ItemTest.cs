@@ -78,6 +78,9 @@ public partial class ItemTest : Node
             money.Reward(EnemyRank.Common,default,1,new(0,1,1));
             WorldLoot.Options=new(Iron:false);
             money.Sweep(default,purse);
+            Check(money.Notice=="+1 gold" && money.Nearest(default)>=0,"nearby iron preserves gold notice");
+            WorldLoot.Options=new(Iron:false,Notices:false);
+            Check(money.Notice=="","hide active pickup text");
             money.Sweep(default,purse);
             Check(purse.Gold==1 && purse.Iron==0 && money.Pickup(default,purse) && purse.Iron==1 &&
                 purse.Gold==1 && money.Drops.Length==0,"split currency without duplication");

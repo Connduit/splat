@@ -14,17 +14,7 @@ public partial class LootView : Node2D
         _delay -= delta;
         if (_delay > 0) return;
         _delay = .08;
-        var loot = Arena.Loot;
-        var gear = Player.Gear;
-        int index = loot.Nearest(Player.Position);
-        var interact = GameShell.Binding("interact");
-        Hint.Text = loot.Notice;
-        if (index>=0)
-        {
-            var drop = loot.Drops[index];
-            Hint.Text = drop.Item!=null && gear.Free<0 ? "Pack full" :
-                $"{interact}   {drop.Item?.Name ?? (drop.Tome ? "Skill Tome" : drop.Gold>0 ? "Gold" : "Iron")}";
-        }
+        Hint.Text = Arena.Loot.Notice;
         Hint.Visible=Hint.Text.Length>0;
         QueueRedraw();
     }
@@ -34,9 +24,18 @@ public partial class LootView : Node2D
         var loot = Arena.Loot;
         var font = ThemeDB.FallbackFont;
         int labels = 0;
-        foreach (var drop in loot.Drops)
+        int nearest = loot.Nearest(Player.Position);
+        for (int i=0;i<loot.Drops.Length;i++)
         {
+            var drop = loot.Drops[i];
             var p = drop.Position;
+            if (i==nearest)
+            {
+                string prompt = drop.Item!=null && Player.Gear.Free<0 ? "Pack full" : GameShell.Binding("interact");
+                var at = p + new Vector2(-80,30);
+                DrawStringOutline(font,at,prompt,HorizontalAlignment.Center,160,15,4,Colors.Black);
+                DrawString(font,at,prompt,HorizontalAlignment.Center,160,15,Colors.White);
+            }
             if (drop.Tome)
             {
                 DrawTextureRect(Art.Icon(20),new Rect2(p-Vector2.One*12,Vector2.One*24),false);
@@ -51,7 +50,7 @@ public partial class LootView : Node2D
             if (!loot.Visible(item)) continue;
             var color = loot.Filter is { Highlight:true } f && f.Matches(item) ? Colors.Gold : Tint(item);
             Art.Stamp(this,7,p,16,color);
-            if (Player.Position.DistanceSquaredTo(p) > 360 * 360 || labels++ >= 8) continue;
+            if (i!=nearest && (Player.Position.DistanceSquaredTo(p) > 360 * 360 || labels++ >= 8)) continue;
             var origin = p + new Vector2(-80, -14);
             DrawRect(new Rect2(origin - new Vector2(0, 16), new Vector2(160, 21)), new Color("101321cf"));
             DrawString(font, origin, item.Name, HorizontalAlignment.Center, 160, 15, color);

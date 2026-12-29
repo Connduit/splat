@@ -128,14 +128,15 @@ public partial class GameShell
             Button(54,98+i*60,280,categories[i],()=>{ _category=tab; Settings(); },selected:i==_category);
         }
         int row = 0;
-        void Cycle(string name, int fallback, params string[] values)
+        void Cycle(string key, int fallback, params string[] values)
         {
-            int current = Option(name,fallback,values.Length-1);
+            string name = key=="Pickup notices" ? "Resource pickup text" : key;
+            int current = Option(key,fallback,values.Length-1);
             var control = Button(397,114 + row++ * 62,786,$"{name}     ‹   {values[current]}   ›",()=>{});
             control.Pressed += () =>
             {
                 current = (current+1)%values.Length;
-                _preferences.SetValue("options",name,current);
+                _preferences.SetValue("options",key,current);
                 ApplyOptions(name is "Resolution" or "Fullscreen");
                 Preferences();
                 control.Text = $"{name}     ‹   {values[current]}   ›";

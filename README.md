@@ -328,4 +328,4 @@ Exported games use Godot’s imported textures.
 
 ## v0.6.1 playtest
 
-[Changes and checks](docs/V061.md) cover the new run cards, portal controls, forging and HUD. In Haven, K opens the searchable libraries. Settings → Auto-Loot controls pickup. Gameplay → Fill empty slots controls equipment independently. Space is the default interaction at a portal. Stand near blue to descend or gold to extract.
+[Changes and checks](docs/V061.md) cover the new run cards, portal controls, forging and HUD. In Haven, K opens the searchable libraries. Settings → Auto-Loot controls pickup. Settings → Interface → Resource pickup text toggles gold and iron notices. Interaction prompts appear beside ground items. Gameplay → Fill empty slots controls equipment independently. Space is the default interaction at a portal. Stand near blue to descend or gold to extract.

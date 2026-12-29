@@ -189,6 +189,12 @@ public partial class SkillTest : Node
         var skills=new SkillSystem(sim,combat,body,slots);
         skills.Configure(profile.Pack);
         Check(SupportRule.All.Select(s=>s.Id).Distinct().Count()==Enum.GetValues<Support>().Length-1,"support ids");
+        Check(skills.Scaling(SkillCatalog.RaiseSkeleton).Contains("Summon damage") &&
+            skills.Scaling(SkillCatalog.RaiseSkeleton).Contains("Intelligence"),"summon scaling");
+        var cleave=SkillCatalog.Cleave;
+        Check(skills.Scaling(cleave).Contains("Strength") && h.Attach(cleave.Id,Support.ElementalInfusion) &&
+            skills.Scaling(cleave).Contains("Intelligence") && !skills.Scaling(cleave).Contains("Strength") &&
+            h.Attach(cleave.Id,Support.None),"scaling follows damage conversion");
         int shapes=0;
         foreach (var rule in SupportRule.All)
         {

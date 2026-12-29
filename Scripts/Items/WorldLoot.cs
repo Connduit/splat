@@ -15,7 +15,8 @@ public sealed class WorldLoot(int seed)
     internal static PickupRules Options = new();
     private string _notice = "";
     private ulong _until;
-    internal string Notice => Time.GetTicksMsec()<_until ? _notice : "";
+    private bool _resourceNotice;
+    internal string Notice => (!_resourceNotice || Options.Notices) && Time.GetTicksMsec()<_until ? _notice : "";
     public event Action? Collected;
     private readonly Random _random = new(seed);
     private readonly ItemGenerator _generator = new(seed ^ 0x41352);
@@ -99,6 +100,7 @@ public sealed class WorldLoot(int seed)
                     if (slot==GearSlot.Main && gear.Worn(GearSlot.Off) is {} off &&
                         !Loadout.Fits(item.Definition.Weapon,off)) continue;
                     if (!gear.Equip(free,slot)) continue;
+                    _resourceNotice = false;
                     _notice = "Equipped  •  "+item.Name;
                     _until = Time.GetTicksMsec()+1800;
                     break;
@@ -113,6 +115,7 @@ public sealed class WorldLoot(int seed)
             gear.Collect(gold,iron);
             if (Options.Notices && Notice=="")
             {
+                _resourceNotice = true;
                 _notice = gold>0 ? $"+{gold} gold" : $"+{iron} iron";
                 if (gold>0 && iron>0) _notice+=$"   +{iron} iron";
                 _until=Time.GetTicksMsec()+800;

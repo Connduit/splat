@@ -145,13 +145,19 @@ public partial class SkillTest : Node
                 Check(skills.Allies.Count>0 && skills.Allies[0].Owner==body.Id,"summon ownership");
                 if (def.Id=="skeleton")
                 {
-                    for(int i=0;i<3;i++) { slots.Tick(4); Check(Cast()==(i<2),"skeleton limit"); }
+                    for (int i=1; i<=3; i++)
+                    {
+                        Check(skills.SkeletonStatus(def)==$"{i}/3","skeleton count");
+                        slots.Tick(4);
+                        Check(Cast()==(i<3),"skeleton limit");
+                    }
                 }
             }
             skills.Step(origin,Vector2.Right,0,10);
             Check(skills.Fields.Count==0 && body.Barrier==0 && (def.Effect.Duration==0 || skills.Allies.Count==0),"expire "+def.Name);
             skills.Clear();
             Check(skills.Allies.Count==0,"summon cleanup");
+            if (def.Id=="skeleton") Check(skills.SkeletonStatus(def)=="0/3","skeleton reset");
         }
         GD.Print("PASS 36 native skill casts, cooldowns, payments, damage, utility and cleanup");
     }

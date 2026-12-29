@@ -260,7 +260,7 @@ public sealed partial class SkillSystem
         string shape = e.Kind switch
         {
             EffectKind.Projectile => $"   •   {e.Count+m.ExtraShots} shots × {e.Pierce} hits   •   speed {e.Speed:0}",
-            EffectKind.Summon => $"   •   cap {Math.Min(6,e.Count+PowerOf(Power.Pack))}",
+            EffectKind.Summon => $"   •   cap {SummonCap(e)}",
             EffectKind.Chain => $"   •   {e.Count+m.ExtraChains} targets   •   jump {e.ChainRange:0}",
             EffectKind.Orbit => $"   •   {e.Count} blades",
             _ => ""

@@ -95,7 +95,7 @@ public partial class SkillView : Node2D
             if (slots[i] is not { } skill) { text.AppendLine("—"); continue; }
             var price = _skills.PaymentFor(skill.Definition);
             string state = _skills.Defeated ? "defeated" : auto && !_skills.Automatic ? "off" :
-                skill.Remaining > .00001f ? $"{skill.Remaining:F1}s" : _skills.Unavailable(skill.Definition,price) ?? (skill.Waiting ? "waiting" : "ready");
+                skill.Remaining > .00001f ? $"{skill.Remaining:F1}s" : _skills.SkeletonStatus(skill.Definition) ?? _skills.Unavailable(skill.Definition,price) ?? (skill.Waiting ? "waiting" : "ready");
             text.AppendLine($"{skill.Definition.Name}{(skill.Modifiers == default ? "" : "+")}   {state}   {price.Label}");
         }
         text.AppendLine(slots[_selected]?.Definition.Description ?? "Empty slot");

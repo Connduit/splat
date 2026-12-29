@@ -61,6 +61,18 @@ public sealed partial class SkillSystem
         }
     }
 
+    private int SummonCount(string id)
+    {
+        int count = 0;
+        foreach (var ally in _allies) if (ally.Skill == id) count++;
+        return count;
+    }
+
+    private int SummonCap(SkillEffect effect) => Math.Min(6, effect.Count + PowerOf(Power.Pack));
+
+    internal string? SkeletonStatus(SkillDefinition def) => def == SkillCatalog.RaiseSkeleton
+        ? $"{SummonCount(def.Id)}/{SummonCap(def.Effect)}" : null;
+
     private bool CastSpecial(SkillDefinition def, SkillEffect e, Vector2 origin, Vector2 aim,
         Enemy target, Damage damage, float radius, float duration, StatusPayload? status)
     {
@@ -69,9 +81,8 @@ public sealed partial class SkillSystem
         switch (e.Kind)
         {
             case EffectKind.Summon:
-                int count = 0;
-                foreach (var ally in _allies) if (ally.Skill == def.Id) count++;
-                int cap = Math.Min(6,e.Count + PowerOf(Power.Pack));
+                int count = SummonCount(def.Id);
+                int cap = SummonCap(e);
                 if (count >= cap || _allies.Count >= 12) return false;
                 int batch = def.Id == "souls" ? Math.Min(cap-count,12-_allies.Count) : 1;
                 for (int i=0; i<batch; i++)

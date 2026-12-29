@@ -101,7 +101,7 @@ public partial class GameShell
             Text(x+18,y+38,skill.Description,14);
             var price = skills.PaymentFor(skill);
             string state = instance.Remaining>0 ? $"{instance.Remaining:F1}s remaining" :
-                skills.Unavailable(skill,price) ?? (instance.Waiting ? "Waiting for target" : "Ready");
+                skills.SkeletonStatus(skill) ?? skills.Unavailable(skill,price) ?? (instance.Waiting ? "Waiting for target" : "Ready");
             Text(x+18,y+58,$"{price.Summary(skill)}   •   {state}",13,Ui.Muted);
             Text(x+18,y+77,skills.Describe(instance),13,Ui.Jade);
         }

@@ -177,6 +177,14 @@ public partial class SkillTest : Node
                 Check(Upgrade.Pool.Any(u=>u.Id=="rank-"+def.Id),"run rank "+def.Id);
             }
         }
+        var summon=SkillCatalog.RaiseSkeleton;
+        bool Matches(int level,params string[] filters) =>
+            GameShell.MatchesSkillFilters(new(filters),level,summon,true,true,true,0,"Mana, Summon");
+        Check(!Matches(summon.UnlockLevel-1,"Available") &&
+            !Matches(summon.UnlockLevel-1,"Available","Mana") &&
+            Matches(summon.UnlockLevel,"Available","Mana") &&
+            !Matches(summon.UnlockLevel,"Available","Melee") &&
+            Matches(1,"Melee","Mana"),"Available enforces level even with other filters");
         var profile=new Profile("Weaver",calling:Calling.Find("mage"));
         profile.Grant(int.MaxValue);
         var h=profile.Hero;

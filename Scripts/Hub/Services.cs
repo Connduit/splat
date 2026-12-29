@@ -251,6 +251,18 @@ public partial class GameShell
         _filters.Clear();
     }
 
+    internal static bool MatchesSkillFilters(HashSet<string> filters, int level, SkillDefinition skill,
+        bool known, bool compatible, bool equipped, int points, string tags)
+    {
+        bool available=filters.Contains("Available");
+        if (available && (skill.UnlockLevel>level || !known || !compatible)) return false;
+        if (filters.Count==(available ? 1 : 0)) return true;
+        return filters.Any(filter=>filter switch {
+            "Available"=>false, "Unspent Points"=>known && points>0,
+            "Locked"=>!known, "Equipped"=>equipped, "Compatible"=>compatible,
+            _=>tags.Split(", ").Contains(filter) });
+    }
+
     private void Library(Hero h,SkillSystem preview)
     {
         Button(370,105,145,"Skills",()=>{ ResetLibrary(); Render(); },selected:!_supports);
@@ -275,7 +287,9 @@ public partial class GameShell
             string title=_filters.Count switch {
                 0=>choices[0], 1=>_filters.First(), _=>$"{_filters.Count} categories" };
             filters.Text=title+"   ▾";
-            filters.TooltipText=_filters.Count==0 ? choices[0] : "Matches any of "+string.Join(", ",_filters);
+            if (!_supports && _filters.Contains("Available") && _filters.Count>1)
+                filters.TooltipText="Available skills matching any of "+string.Join(", ",_filters.Where(f=>f!="Available"));
+            else filters.TooltipText=_filters.Count==0 ? choices[0] : "Matches any of "+string.Join(", ",_filters);
         }
         SyncFilters();
         var scroll=new ScrollContainer { Position=new(370,249), Size=new(305,303),
@@ -332,11 +346,8 @@ public partial class GameShell
                 if (skill.Tags.HasFlag(SkillTags.Damage)) tags+=", "+skill.Effect.Type;
                 if (!Match($"{skill.Name} {tags} {skill.Description}")) continue;
                 int points=h.Available(TalentGraph.SkillRoots[skill.Id]);
-                if (_filters.Count>0 && !_filters.Any(filter=>filter switch {
-                    "Unspent Points"=>known && points>0,
-                    "Available"=>known && Compatible(skill),"Locked"=>!known,
-                    "Equipped"=>h.Skills.Contains(skill.Id),"Compatible"=>Compatible(skill),
-                    _=>tags.Split(", ").Contains(filter) })) continue;
+                if (!MatchesSkillFilters(_filters,h.Level,skill,known,Compatible(skill),
+                    h.Skills.Contains(skill.Id),points,tags)) continue;
                 string state=known ? points>0 ? $"   • {points} pt" : "" : $"   Lv {Hero.UnlockAt(skill.Id)}";
                 Row(skill.Name+state,$"{skill.Activation}  •  {payment.Summary(skill)}\n{skill.Description}\n{skill.Tags}\n{preview.Scaling(skill)}",
                     Art.Glyph(skill.Id),skill==_preview,()=>{ _preview=skill; Render(); });

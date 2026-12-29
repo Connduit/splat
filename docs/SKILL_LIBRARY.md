@@ -8,7 +8,7 @@ The table lists baseline values before talents, gear, favorites and run modifier
 
 Necromancers use Mana for casting. Essence is a secondary bonus earned from kills, summons, drains and rot. At three or more stacks, the next successful damaging manual cast or automatic summon spends all stacks for 10% extra damage per stack before talent bonuses.
 
-Search by name, description, school, resource or tag. Check one or more categories to include matches from any selected category. Search narrows those results. Choose All Skills or All Supports to clear the checks. Hover a skill to see which stats improve it with its current support. The K panel labels the original action as Base. Read the green resolved lines for current shape, cost-independent timing, power and status. Run-only bonuses appear during the run.
+Search by name, description, school, resource or tag. Check one or more categories to include matches from any selected category. With Available checked, only learned, compatible skills at or below your level appear, even when other categories are checked. Search narrows those results. Choose All Skills or All Supports to clear the checks. Hover a skill to see which stats improve it with its current support. The K panel labels the original action as Base. Read the green resolved lines for current shape, cost-independent timing, power and status. Run-only bonuses appear during the run.
 
 ## Warrior
 

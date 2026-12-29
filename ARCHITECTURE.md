@@ -412,7 +412,7 @@ Older versions still require a valid active hero.
 
 ## v0.3 presentation
 
-Art owns shared atlas textures and icon regions. Class order and direction select
+Art owns shared atlas textures and icon regions. Class IDs and direction select
 registered rows. Player rendering samples the current loadout and action state.
 EnemyArena updates reusable HollowView sprites and forwards death positions to
 bounded feedback. SkillView draws visible health bars together before status
@@ -486,3 +486,11 @@ The shared Loadout remains the sole owner of stashed gear. VaultTab describes a 
 Hero holds appearance, outfit IDs, the prepared tonic and a Ledger. Appearance resolves a visual definition against the actual equipped slot and hand restrictions. Only Adventurer.Paint consumes those visuals. Build activation applies an optional outfit reference on the detached candidate. Chronicle stores unlocked titles, skill and support discoveries, foe counters and totals from retired heroes. Gear ownership is queried from the profile, while the existing rarity masks survive disposal.
 
 Combatant and SurvivalRun accumulate actual healing, mitigation, damage and enemy contacts. Profile.Commit merges the sample after validation. Bestiary derives native units and courts from Factions and Pinnacle with region and role IDs. Practice creates a separate local simulation, skill system and CombatMeter without an EnemyArena, SurvivalRun, loot or settlement. Clearing the sample rebuilds the normal Haven pools.
+
+## v0.8.3a • Asset and presentation boundaries
+
+Sheets contains source contracts. Art caches the textures once and resolves icon cells by stable IDs. During local editor launches it decodes source PNGs even when the import cache is cold. Exports use ResourceLoader. Missing sheets retain their declared extent so callers can safely address the original grid. MovementTest audits references, and tools/art/check.py checks source and import metadata separately.
+
+Depth assigns world Z bands. Terrain and baked detail sit at −5. Reserve −4 for separate detail. The mist pass at −3 uses the inverse camera transform. Foot shadows are embedded or drawn before the owning body. At 0, native Y sorting orders masonry, stalls and normal enemies by their feet. Pickups and loot occupy 1–2, portal and bell 3, abilities 4, player projectiles and impacts 5, champions 6 and player 7. This keeps the player readable through tall objects. Gear shares actor transforms, with hand order selected per facing. One SkillView child collects health and status indicators at 8. Ground warnings at 9 and hostile attacks at 10 take priority. HUD uses a separate canvas layer at 22. Reserve foreground art above actors only outside playable silhouettes.
+
+Poses consumes existing presentation events. EffectLook describes friendly damage families, impacts and status stamps. One pooled enemy pass selects frames and mirrors sprites. The optional veil performs edge shading and fog without a framebuffer copy. Use Mist and vignette in video settings. The debug showcase uses the normal standalone Exploration scene and a temporary loadout. No save schema or simulation timing changed.

@@ -1,5 +1,6 @@
 using Godot;
 using System;
+using System.Linq;
 
 public partial class MovementTest : Node
 {
@@ -13,6 +14,14 @@ public partial class MovementTest : Node
             switch (_tick++)
             {
                 case 0:
+                    var issues=Sheets.Audit().ToArray();
+                    Check(issues.Length==0,string.Join(", ",issues));
+                    Check(Art.Icon(-1)==Art.Icon(8) && Art.Glyph("missing/id")==8,"safe icon fallback");
+                    Check(Art.Icon(Art.Glyph("ring")).Atlas.GetSize()==new Vector2(192,24),"insignia atlas");
+                    Check(Poses.Direction(Vector2.Down)==0 && Poses.Direction(Vector2.Right)==1 &&
+                        Poses.Direction(Vector2.Up)==2 && Poses.Direction(Vector2.Left)==3,"sheet orientation");
+                    Check(Depth.Danger>Depth.Indicator && Depth.Indicator>Depth.Player && Depth.Player>Depth.Ability,
+                        "telegraphs above indicators and player");
                     var floor = GetNode<Node2D>("Crypt/Floor");
                     Check(Art.Actors.GetSize() == new Vector2(128, 440), "actor sheet loaded");
                     Check(Art.Tiles.GetSize() == new Vector2(256, 64), "ground sheet loaded");

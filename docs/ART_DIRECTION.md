@@ -107,3 +107,59 @@ arena projections. No new collider is implied by painted detail.
 Reuse the atlas and the existing three-quarter camera. Cool slate, green branching forms and hot ore facets identify the Crypt, Woods and Depths. Regional silhouettes supplement tint with antlers and furnace slits on rulers. Keep hazards legible with a stationary damage boundary and contracting ring. The bell uses a gold objective circle. Ambient wind pitch varies by province and the existing score follows encounters.
 
 These are provisional landmarks and shared actor frames. Dedicated biome tiles, animated faction sheets and bespoke audio remain art work.
+
+## v0.8.3a production standard
+
+Use [the Crypt landing](v083a/crypt.png) and [the pack](v083a/pack.png) as working scale references. Work in logical canvas pixels. One source texel spans two world units on heroes and scenery (0.5 source pixels per unit) and one unit on ordinary enemies. A 24 px item glyph is never a collision proxy. Keep the existing 12-unit foot collider and align both hands to the projected chest. Single-pixel dark contours, grouped midtones and a narrow upper-left highlight keep the silhouette intact. Reserve near-white for metal edges, eyes, spell cores and text. Use 3–5 values per material. Keep masonry contrast below armor contrast.
+
+The 1280 × 720 design canvas uses canvas_items and keep aspect. Larger displays render the canvas at output resolution, with bars when necessary. Use nearest for world sprites and glyphs, linear for soft halos and scaled panel surfaces. Author straight-alpha 8-bit RGBA, lossless, no mipmaps, no downscale, alpha border fix on. Keep transparent margins within cells, clip atlas filtering and never sample neighboring frames in a shader. Use integer frame rectangles and pivots. Keep camera smoothing and floating-point transforms through simulation and targeting. Test scroll increments of 0.125 from 0.75 to 2.0. At fractional scale a moving edge can change apparent width. Avoid independently rounding the body and weapon or snapping physics positions. Recheck at native 1× before changing art.
+
+### Rig and timing
+
+Use stable lowercase IDs and filenames such as `iron_guard_move_down_01.png` for sources. Pack directions down, right, up, left, in that order. Four directions plus continuous weapon rotation preserve analog aim. Eight directions would double registered body and gear rows. Reserve them for a later silhouette comparison. Enemies mirror horizontally and share pooled frame changes. Keep their four-column sheets separate from directional wardrobe sheets.
+
+| Clip key | Timing and fallback |
+| --- | --- |
+| idle, move | 1.75 fps breathing, 7 or 11 fps stride |
+| attack, cast | 16 and 9 fps with independently rotated grip and cast stamp |
+| channel, dodge | 4 fps loop and 12 fps single pass, reserved keys |
+| block, hit, death | 10 and 15 fps reactions, then a held falling pose on death |
+| special | 12 fps reserved action |
+| enemy | 85 ms clock, stagger by ID, 3 fps holding, 6 fps walk, 12 fps runner, frame 3 for windup |
+
+Death takes priority over hit, block, attack, cast and movement in that order. Use the same frame and facing for all wearable layers. Hand anchors are ±18 world units across and 18 up from the feet, plus stride bob. Sword, dagger and staff grips sit at 23% across and 77% down. Use the real weapon behavior to animate the joint. Keep back-facing hands behind the body. The sprite plus procedural joints act as a lightweight rig. No animation event controls combat. The reserved keys use borrowed poses and have no dedicated gameplay transition yet.
+
+### Location palettes
+
+| Place | Ground and walls | Detail, light and hazard language |
+| --- | --- | --- |
+| Haven | #453937 weathered paving, timber and slate | Honey windows, brass signs and banners, safe amber light |
+| Ancient Crypt | #30394b burial stone, deep mortar | Turquoise votives and broken brass inlays, cold grave pulses |
+| Withering Woods | #253f38 damp earth, roots and moss | Thorn silhouettes, low fog, clustered spore blooms |
+| Ashen Depths | #392b31 basalt, iron ribs | Kiln slits and red rivulets, orange steam vents |
+| Frozen Citadel | #496881 pale blocks, ice spires | Silver edges and snowdrifts, straight rime walls |
+| Fallen Kingdom | #514339 sandstone, fractured arches | Torn red pennants, warm dirt, ordered siege volleys |
+| Abyss | #21162f void slabs, split geometry | Displaced violet facets, sparse stars, spiral warnings |
+
+Keep doors at actual open cells. Reuse lit jambs and segmented, labeled portal seals. Closed exits are gray. Destructibles require an actual gameplay definition and distinct broken state. Keep clutter near the perimeter and reserve foreground overlap for nonessential silhouettes. Decorative light and motes never imply collision. Dense encounters use a single low-contrast mist and vignette pass below the actors, with no screen copy. Use the Off setting for the cheapest fallback. Reduce motion before reducing warning contrast.
+
+### Combat shapes and priority
+
+| School | Core hue | Read at small size |
+| --- | --- | --- |
+| Physical | #ffe0ac | Hard arrowhead and edged swing |
+| Fire | #ff7537 | Large tapered flare |
+| Cold | #8ff6ff | Ice diamond |
+| Lightning | #a4cfff | Split sparks and bent links |
+| Poison | #a8dc50 | Compact droplet, lingering impact |
+| Shadow | #ad77db | Broad soft star |
+| Holy | #ffdb71 | Tight gold star and judgment circle |
+| Arcane | #9894ff | Large faceted diamond |
+
+Keep the avatar visible above friendly effects. Elite and boss bodies outrank ordinary spell layers. Health and status marks sit above bodies. Dangerous ground boundaries and hostile attack instructions have the highest world priority. Never depend on hue alone. Several schools still share silhouettes pending v0.8.3d.
+
+### Interface contract
+
+Use Ui.Theme, Art.Dress, Ui.Tooltip, Ui.PanelTitle, Ui.PackSlot and Ui.Inspection. Standard copy is 17, small 15, heading 24 and panel spacing 12 logical pixels. Use 12–14 only for badges or compact HUD labels. Charcoal recesses support warm parchment copy. Use a thin bronze edge, gold focus, dark warm selected fill, pale hover and muted disabled labels. Use shared tab, scroll, search, popup, dialog and progress styles. A pack slot shows one through six brass or rarity-tinted marks from Common to Mythic, with exact quality in inspection text.
+
+Author 24 × 24 glyphs inside a one-pixel safety margin on transparent backgrounds. Test at 18, 24 and 38 px. Keep UI frames separate. Use motion silhouettes for active skills, linked motifs for supports, crests for passives and attributes, isolated profiles for gear, clusters for materials, drops for resources, coins for currency, a single mark for statuses, seals for modifiers, medals for achievements and plain directional shapes for actions. Favor shape over miniature lettering. These are production targets. See [current coverage](ASSETS.md).

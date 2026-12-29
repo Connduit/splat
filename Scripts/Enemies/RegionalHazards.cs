@@ -2,7 +2,8 @@ using Godot;
 
 public partial class EnemyArena
 {
-    private readonly Node2D _field = new() { ZIndex = 3 };
+    private readonly Node2D _field = new() { ZIndex = Depth.Hazard };
+    private readonly Node2D _bell = new() { ZIndex = Depth.Portal };
     private readonly Vector2[] _marks=new Vector2[5];
     private int _count, _pulse;
     private void Aim(Province zone,Vector2 p)
@@ -66,17 +67,21 @@ public partial class EnemyArena
         if (Simulation.Challenge?.Has("arcane")==true || Expedition?.Current?.Template.Trapped==true) _nextPulse*=.75f;
     }
 
-    private void DrawField()
+    private void DrawBell()
     {
         if (Simulation.Siege)
         {
-            _field.DrawCircle(default, 36, new Color("171320"));
-            _field.DrawArc(default, 36, 0, Mathf.Tau, 32, Colors.Gold, 3);
-            _field.DrawCircle(new(0, 13), 5, Colors.Wheat);
-            _field.DrawCircle(new(0, -16), 4, Colors.Gold);
-            _field.DrawColoredPolygon([new(-18, 11), new(-12, 2), new(-10, -10), new(-5, -15), new(5, -15), new(10, -10), new(12, 2), new(18, 11)], new Color("d79542"));
-            _field.DrawLine(new(-18, 11), new(18, 11), Colors.Wheat, 3);
+            _bell.DrawCircle(default, 36, new Color("171320"));
+            _bell.DrawArc(default, 36, 0, Mathf.Tau, 32, Colors.Gold, 3);
+            _bell.DrawCircle(new(0, 13), 5, Colors.Wheat);
+            _bell.DrawCircle(new(0, -16), 4, Colors.Gold);
+            _bell.DrawColoredPolygon([new(-18, 11), new(-12, 2), new(-10, -10), new(-5, -15), new(5, -15), new(10, -10), new(12, 2), new(18, 11)], new Color("d79542"));
+            _bell.DrawLine(new(-18, 11), new(18, 11), Colors.Wheat, 3);
         }
+    }
+
+    private void DrawField()
+    {
         if (_nextPulse > WarningTime) return;
         var tint = new Color(Run!.Definition.Region.Tint);
         for (int i=0;i<_count;i++)

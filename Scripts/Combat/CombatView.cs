@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 public partial class CombatView : Node2D
 {
-    private readonly record struct Effect(Vector2 Point, Color Color, float Radius, string Text, float End, int DeathRow);
+    private readonly record struct Effect(Vector2 Point, Color Color, float Radius, string Text, float End, float Life, int DeathRow);
     private readonly List<Effect> _effects = new();
     private CombatSystem _combat = null!;
     private float _time;
@@ -16,7 +16,7 @@ public partial class CombatView : Node2D
     public void Bind(CombatSystem combat)
     {
         _combat = combat;
-        ZIndex = 5;
+        ZIndex = Depth.Effects;
         combat.Swing += (origin, aim, weapon) =>
         {
             _origin = origin;
@@ -29,32 +29,21 @@ public partial class CombatView : Node2D
             if (warning.Move is Pattern.Mortar or Pattern.Slam)
                 Add(warning.Target, Colors.Tomato, warning.Radius, "");
         };
-        combat.Impact += (point, weapon) => Add(point, Tint(weapon), Mathf.Max(10, weapon.Blast), "");
+        combat.Impact += (point, weapon) =>
+        {
+            var effect=EffectLook.For(weapon.Type);
+            Add(point,effect.Tint,Mathf.Max(10,weapon.Blast),"",life:effect.Duration);
+        };
         combat.HitResolved += (hit, point) =>
         {
             Sound.Play(hit.Target == 0 ? hit.Amount==0 ? Cue.Ward : Cue.Hurt : hit.Killed ? Cue.Death : hit.Critical ? Cue.Critical : Cue.Hit);
             if (hit.Target != 0 && hit.Critical && _time < _swingEnd) _impactHold = .04f;
             Color color = hit.Target == 0 ? Colors.Tomato : hit.Critical ? Colors.Gold : Colors.White;
-            if (hit.Target != 0 && !hit.Critical) color = hit.Type switch
-            {
-                DamageType.Holy => Colors.Gold, DamageType.Shadow => Colors.MediumPurple,
-                DamageType.Poison => Colors.YellowGreen, DamageType.Cold => Colors.Cyan,
-                DamageType.Fire => Colors.Coral, DamageType.Lightning => Colors.LightSkyBlue, _ => color
-            };
+            if (hit.Target!=0 && !hit.Critical) color=EffectLook.For(hit.Type).Tint;
             Add(point, color, hit.Killed ? 24 : 8, $"{(hit.Critical ? "CRIT " : "")}-{hit.Amount}");
 
         };
     }
-
-    private static Color Tint(ShotSpec shot) => shot.Type switch
-    {
-        DamageType.Physical => shot.Speed > 900 ? Colors.White : shot.MaxHits>1 ? Colors.Gold : Colors.Wheat,
-        DamageType.Shadow => Colors.MediumPurple,
-        DamageType.Poison => Colors.YellowGreen,
-        DamageType.Arcane => Colors.DeepSkyBlue,
-        DamageType.Fire => Colors.OrangeRed,
-        _ => Colors.Cyan
-    };
 
     internal void Fall(in Enemy enemy)
     {
@@ -65,10 +54,10 @@ public partial class CombatView : Node2D
 
     public void Ring(Vector2 point, float radius, Color color) => Add(point, color, radius, "");
 
-    private void Add(Vector2 point, Color color, float radius, string text, int deathRow = 0)
+    private void Add(Vector2 point, Color color, float radius, string text, int deathRow = 0,float? life=null)
     {
         if (text.Length == 0 && GameShell.Effects == 0) return;
-        if (_effects.Count < (GameShell.Effects == 0 ? 32 : GameShell.Effects)) _effects.Add(new(point, color, radius, text, _time + Duration, deathRow));
+        if (_effects.Count < (GameShell.Effects == 0 ? 32 : GameShell.Effects)) _effects.Add(new(point, color, radius, text, _time + (life ?? Duration), life ?? Duration, deathRow));
     }
 
     public override void _Process(double delta)
@@ -104,19 +93,20 @@ public partial class CombatView : Node2D
         {
             var shot = _combat.Shots[i];
             if (shot.Hostile) continue;
-            var tint = Tint(shot.Spec);
+            var look=EffectLook.For(shot.Spec.Type);
+            var tint=look.Tint;
             DrawSetTransform(shot.Position,shot.Direction.Angle());
-            Art.Stamp(this,shot.Spec.Type==DamageType.Physical ? 1 : 0,new(-9,0),shot.Spec.Blast>0 ? 36 : 24,tint);
+            Art.Stamp(this,look.Stamp,new(-9,0),look.Size*(shot.Spec.Blast>0 ? 1.4f : 1),tint);
             DrawSetTransform(default);
-            if (shot.Spec.Blast > 0 && GameShell.Lighting && GameShell.Effects > 0 && i < 20)
+            if (shot.Spec.Blast > 0 && GameShell.Lighting && GameShell.Effects >= look.Detail*64 && i < 20)
                 DrawTextureRect(Art.Halo, new(shot.Position - Vector2.One * 35, Vector2.One * 70), false,
-                    new Color(Tint(shot.Spec), GameShell.Opacity));
+                    new Color(tint,GameShell.Opacity*look.Intensity));
             if (shot.Spec.Type!=DamageType.Physical)
                 Art.Stamp(this,3,shot.Position,shot.Spec.Blast>0 ? 16 : 9,Colors.White);
         }
         foreach (var fx in _effects)
         {
-            float progress = 1 - (fx.End - _time) / Duration;
+            float progress = 1 - (fx.End - _time) / fx.Life;
             if (GameShell.Effects > 0) DrawArc(fx.Point, fx.Radius * (.4f + progress), 0, Mathf.Tau, 24, new Color(fx.Color, GameShell.Opacity * (1 - progress)), 3);
             if (GameShell.Effects>0 && progress<.5f)
                 Art.Stamp(this,3,fx.Point,Mathf.Min(52,fx.Radius+18)*(1-progress),new Color(fx.Color,GameShell.Opacity));

@@ -11,19 +11,15 @@ public partial class SkillView : Node2D
     private Vector2 _swing;
     private float _angle, _radius;
     private Color _color;
-    internal static Color Tint(DamageType type) => type switch
-    {
-        DamageType.Lightning => Colors.SkyBlue, DamageType.Shadow => Colors.MediumPurple, DamageType.Poison => Colors.YellowGreen,
-        DamageType.Holy => Colors.Gold, DamageType.Cold => Colors.Cyan,
-        DamageType.Fire => Colors.OrangeRed, DamageType.Arcane => Colors.DeepSkyBlue,
-        _ => Colors.Wheat
-    };
+    internal static Color Tint(DamageType type) => EffectLook.For(type).Tint;
     private int _selected;
     private double _refresh;
 
     public void Bind(SkillSystem skills, CanvasLayer hud)
     {
         _skills = skills;
+        _marks.Draw+=Indicators;
+        AddChild(_marks);
         skills.Sweep += (at,dir,r,type) =>
         {
             _swing = at;
@@ -32,7 +28,7 @@ public partial class SkillView : Node2D
             _color = Tint(type);
             _swingTime = .13f;
         };
-        ZIndex = 4;
+        ZIndex = Depth.Ability;
         skills.Arc += (a, b) => { _arcs.Add((a, b)); _arcTime = .24f; };
         var panel = new PanelContainer { Position = new(842, 194) };
         hud.AddChild(panel);
@@ -75,6 +71,7 @@ public partial class SkillView : Node2D
 
     public override void _Process(double delta)
     {
+        _marks.QueueRedraw();
         _swingTime -= (float)delta;
         _arcTime -= (float)delta;
         if (_arcTime <= 0) _arcs.Clear();
@@ -126,6 +123,32 @@ public partial class SkillView : Node2D
         }
     }
 
+    private readonly Node2D _marks=new() { ZAsRelative=false,ZIndex=Depth.Indicator };
+    private void Indicators()
+    {
+        // Keep bars in one pass to avoid alternating solid and textured draws per sprite.
+        Rect2 visible = (GetCanvasTransform().AffineInverse()*GetViewportRect()).Grow(120);
+        foreach (ref readonly var enemy in _skills.VisibleEnemies)
+        {
+            var body=enemy.Body;
+            if (body.Dead || body.Health>=body.Maximum || !visible.HasPoint(enemy.Position)) continue;
+            float scale=HollowView.SizeOf(HollowView.Row(enemy));
+            var p=enemy.Position-new Vector2(12,39)*scale;
+            _marks.DrawRect(new(p,new Vector2(24,4)*scale),new Color("130f17"));
+            _marks.DrawRect(new(p+Vector2.One*scale,new Vector2(Mathf.Clamp(22f*body.Health/body.Maximum,1,21),2)*scale),new Color("e45656"));
+        }
+        if (_skills.Statuses.Count > 0)
+            foreach (var enemy in _skills.VisibleEnemies)
+            {
+                var s = _skills.Statuses;
+                if (!visible.HasPoint(enemy.Position) || !s.Has(enemy.Id)) continue;
+                var p = enemy.Position + Vector2.Up*34;
+                if (s.Has(enemy.Id,"judgment")) _marks.DrawArc(p,6,0,Mathf.Tau,10,Colors.Gold,2);
+                var status=EffectLook.Status(s,enemy.Id);
+                Art.Stamp(_marks,status.Stamp,p,12,status.Tint);
+            }
+    }
+
     public override void _Draw()
     {
         if (_swingTime > 0) DrawArc(_swing,_radius,_angle-1.1f,_angle+1.1f,24,_color,4);
@@ -136,27 +159,6 @@ public partial class SkillView : Node2D
             if (ally.Skill=="skeleton") Art.Stamp(this,4,at+Vector2.Up*10,30,Colors.White);
             else DrawTextureRect(Art.Icon(Art.Glyph(ally.Skill)),new(at-new Vector2(14,22),Vector2.One*28),false);
         }
-        // Keep bars in one pass to avoid alternating solid and textured draws per sprite.
-        Rect2 visible = (GetCanvasTransform().AffineInverse()*GetViewportRect()).Grow(120);
-        foreach (ref readonly var enemy in _skills.VisibleEnemies)
-        {
-            var body=enemy.Body;
-            if (body.Dead || body.Health>=body.Maximum || !visible.HasPoint(enemy.Position)) continue;
-            float scale=HollowView.SizeOf(HollowView.Row(enemy));
-            var p=enemy.Position-new Vector2(12,39)*scale;
-            DrawRect(new(p,new Vector2(24,4)*scale),new Color("130f17"));
-            DrawRect(new(p+Vector2.One*scale,new Vector2(Mathf.Clamp(22f*body.Health/body.Maximum,1,21),2)*scale),new Color("e45656"));
-        }
-        if (_skills.Statuses.Count > 0)
-            foreach (var enemy in _skills.VisibleEnemies)
-            {
-                var s = _skills.Statuses;
-                if (!visible.HasPoint(enemy.Position) || !s.Has(enemy.Id)) continue;
-                var p = enemy.Position + Vector2.Up*34;
-                if (s.Has(enemy.Id,"judgment")) DrawArc(p,6,0,Mathf.Tau,10,Colors.Gold,2);
-                Art.Stamp(this,7,p,10,s.Has(enemy.Id,"freeze") ? Colors.Cyan : s.Has(enemy.Id,"poison") ?
-                    Colors.YellowGreen : s.Has(enemy.Id,"burn") ? Colors.OrangeRed : Colors.Lavender);
-            }
         if (_skills.Trap is { } trap) DrawArc(trap,110,0,Mathf.Tau,48,Colors.LightBlue,2);
         for (int i = 0; i < _skills.Companions; i++)
         {

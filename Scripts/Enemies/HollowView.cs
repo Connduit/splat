@@ -58,12 +58,12 @@ public partial class HollowView : Sprite2D
             QueueRedraw();
         }
         int stride = tick + (int)(enemy.Id % 4);
-        int pose = enemy.Windup > 0 || (row is 4 or 5 && enemy.Cooldown > .81f) ? 3 :
-            enemy.State == EnemyState.Holding ? stride / 4 % 2 : (stride / (row == 5 ? 1 : 2)) % 3;
+        int pose=Poses.EnemyFrame(row,stride,enemy.Windup>0 || (row is 4 or 5 && enemy.Cooldown>.81f),
+            enemy.State==EnemyState.Holding);
         if (_frame / 4 != row)
         {
             Scale = Vector2.One * SizeOf(row);
-            ZIndex = row >= 9 ? 6 : 0;
+            ZIndex = row >= 9 ? Depth.Champion : Depth.Actor;
         }
         int next = row * 4 + pose;
         if (_frame != next) Frame = _frame = next;

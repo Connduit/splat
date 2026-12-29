@@ -8,7 +8,7 @@ public partial class ThreatView : Node2D
 
     public override void _Ready()
     {
-        ZIndex = 10;
+        ZIndex = Depth.Danger;
         Combat.Windup += () => Sound.Play(Cue.Warning);
         Combat.HitResolved += (hit, _) =>
         {

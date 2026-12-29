@@ -37,6 +37,7 @@ public partial class EnemyArena : Node2D
         _field.QueueRedraw();
         Sound.Climate(Run.Definition.Region);
         Simulation.Siege=Run.Definition.Type==DungeonType.Siege;
+        _bell.QueueRedraw();
         Spawner.AssaultRoutes=Simulation.Siege ? [new(-840,0),new(840,0),new(0,435),new(0,-435)] : [];
         Run.ExperienceCollected += () => Sound.Play(Cue.Experience);
         Run.Leveled += () =>
@@ -69,7 +70,7 @@ public partial class EnemyArena : Node2D
             AddChild(layer);
             layer.AddChild(new DungeonMap { Run = Expedition, Player = _player, Position = new(1144, 98) });
         }
-        AddChild(new PickupView { Drops = Run.Drops, ZIndex = 1 });
+        AddChild(new PickupView { Drops = Run.Drops, ZIndex = Depth.Pickup });
     }
 
     internal Weapon Equipped()
@@ -135,6 +136,8 @@ public partial class EnemyArena : Node2D
         });
         var feedback = new CombatView { Duration = FeedbackSeconds };
         _feedback = feedback;
+        _bell.Draw+=DrawBell;
+        AddChild(_bell);
         _field.Draw+=DrawField;
         AddChild(_field);
         feedback.Bind(Combat);
@@ -183,7 +186,7 @@ public partial class EnemyArena : Node2D
         _bar.AddThemeStyleboxOverride("fill", Art.Frame("b33749", "ffd481"));
         _boss.AddThemeStyleboxOverride("normal", Art.Frame("21152eee"));
         AddChild(new ThreatView { Combat = Combat, Actor = _player });
-        AddChild(new LootView { Arena = this, Player = _player, Hint = hint, ZIndex = 2 });
+        AddChild(new LootView { Arena = this, Player = _player, Hint = hint, ZIndex = Depth.Loot });
         AddChild(new InventoryView { Arena = this, Player = _player });
         Skills.Cast += (_,effect) =>
         {

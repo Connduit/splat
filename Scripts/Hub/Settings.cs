@@ -29,12 +29,14 @@ public partial class GameShell
     public static bool Numbers = true, Flashes = true;
     public static float Shake = 1, Opacity = 1, CameraScale = 1;
     public static int Effects = 64;
+    internal static int Veil;
 
     private int Option(string name, int fallback, int max) =>
         Math.Clamp((int)_preferences.GetValue("options", name, fallback), 0, max);
 
     private void ApplyOptions(bool display)
     {
+        Veil=Option("Mist and vignette",0,2);
         ShowEffects = Option("Active effects",1,1)==1;
         WorldLoot.Options = new(
             Option("Gold",1,1)==1,Option("Materials",1,1)==1,Option("Skill tomes",1,1)==1,
@@ -171,6 +173,7 @@ public partial class GameShell
                 Cycle("Environment glow",2,"Off","Low","Full");
                 Cycle("Particles",1,"Off","Reduced","Full");
                 Cycle("Effect opacity",2,"25%","50%","75%","100%");
+                Cycle("Mist and vignette",0,"Off","Low","Full");
                 break;
             case 2:
                 foreach (string bus in new[]{"Master","Music","Effects","Ambient","UI","Environment"})

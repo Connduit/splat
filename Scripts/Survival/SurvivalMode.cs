@@ -87,6 +87,15 @@ public partial class SurvivalMode : Node
         if (Game==null && OS.IsDebugBuild())
         {
             var args=OS.GetCmdlineUserArgs();
+            if (args.Contains("--showcase"))
+            {
+                _showcase=true;
+                GameShell.Veil=1;
+                Region=Province.Crypt;
+                NewRun(true,DungeonType.Exploration,83);
+                WelcomeParty();
+                return;
+            }
             string? Option(string prefix)=>args.FirstOrDefault(s=>s.StartsWith(prefix,StringComparison.Ordinal))?[prefix.Length..];
             if (Enum.TryParse<DungeonType>(Option("--route="),true,out var route) && Enum.IsDefined(route))
             {
@@ -128,6 +137,7 @@ public partial class SurvivalMode : Node
         var enemies = _crypt.GetNode<EnemyArena>("Enemies");
         Guid? runId = null;
         var player = _crypt.GetNode<Player>("Player");
+        if (_showcase) player.Gear=ShowcaseGear();
         if (Game != null)
         {
             runId = Guid.NewGuid();

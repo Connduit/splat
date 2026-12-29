@@ -523,3 +523,7 @@ Milestones 16.1–16.9 are implemented on dev5. See the [coverage and validation
 ## v0.8.2 • Hub and character customization
 
 [Release candidate and test plan](docs/V082.md). Shared vault tabs, alchemy, appearance and outfit links, the archive, lifetime records and practice are available on dev5. Full manual progression and economy checks remain open. Schedule modular portraits, additional equipment silhouettes, distinct stalls and animation polish for v0.8.3.
+
+## v0.8.3a • Asset pipeline and standards
+
+[Foundation and playable study](docs/V083A.md). Shared pose, layer, effect and sheet contracts are integrated alongside the first icon and environment samples. Keep hardware performance checks and multi-resolution inspection open. For v0.8.3b, prototype a registered modular head and garment set across four directions and test all grips and dye masks before expanding the roster.

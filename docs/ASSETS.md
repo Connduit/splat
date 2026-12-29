@@ -33,3 +33,22 @@ GameShell draws the title arch and steps in code with existing project sprites.
 Equipment, class choices, actions and cards reuse the project's actor and relic art.
 Ui and Art build frames and colours in Godot using the bundled fallback font.
 No external art or fonts were added. The title and portraits use the same class silhouettes as gameplay.
+
+## v0.8.3a manifest additions and audit
+
+All entries below are original project work under the same repository GPL v3 license. No downloaded textures, sample packs or fonts. Runtime art stays under Art. Keep existing flat atlases in place.
+
+| Asset | Source | Status |
+| --- | --- | --- |
+| [UI/insignia.png](../Art/UI/insignia.png) | [insignia.py](../tools/art/insignia.py) | Integrated pilot, 8 cells at 24 px. Ring, staff, sword, shield, fireball, cleave, skeleton, nova |
+| [Environments/threshold.png](../Art/Environments/threshold.png) | [threshold.py](../tools/art/threshold.py) | Integrated Crypt entrance inlay 192 × 144 and 32 × 48 sconce at x=192. Pilot decoration |
+| [Shaders/veil.gdshader](../Art/Shaders/veil.gdshader) | Handwritten canvas shader | Optional screen-aligned fog and edge shading, one terrain pass |
+| [Showcase captures](v083a/) | In-engine screenshots | Review only, excluded from asset import |
+
+Production status of existing assets. Halo and ember, slate projections, current interface and procedural audio are reusable. Procession, vestments, wardrobe and cloister are functional shared art awaiting specific faction, face, garment and station sheets. The royal sheet is shared with pinnacle enemies. Slate is tinted for six regions. Sparks supplies shared shapes and relics supplies shared icons. Many later skills reuse an effect family. Variants inherit the base icon unless explicitly mapped. The previous ring lookup fell through to cell 8. The eight new icons override individual mappings without renumbering any existing relic cell. Do not count shared fallbacks as unique art.
+
+### Folder and ID rules
+
+Keep source files outside runtime folders, under tools/art with .gdignore. Add folders as content lands. Use Art/Characters/{Player,NPCs,Enemies,Bosses}, Art/Equipment/{Weapons,Armor,Accessories}, Art/Environments/<region>, Art/Effects/{Combat,Elemental,Status,Environment}, Art/Animations, Art/UI/{Icons,Frames,Fonts,Themes}, Art/Shaders and Art/Audio/{Music,Ambience,Combat,Enemies,UI}. Short shared sheets can live directly under a category. Use the exact region key (haven, crypt, woods, depths, ice, crown, abyss). Use ASCII lowercase snake_case filenames. Stable gameplay IDs stay unchanged, including hyphens and slash-separated variants. Keep row and cell assignments append-only. Never key a save by localized name, frame index or path.
+
+For new media record the source filename, author, license, permitted distribution, changes, grid, pivot, usage and whether the work is temporary. Keep license text beside external sources. Reject unverified artwork and samples. Preserve the current Sound bus names and loop/cue routing when adding licensed or project-owned audio. Check loop seams, peak level and independent bus mute. No audio assets changed in this phase.

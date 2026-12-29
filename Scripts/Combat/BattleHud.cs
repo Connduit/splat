@@ -10,7 +10,7 @@ public partial class BattleHud : Control
     private readonly List<SkillSystem.EffectIcon> _effects = new();
     private double _refresh;
 
-    public const int HudLayer = 22;
+    public const int HudLayer = Depth.Hud;
 
     public static BattleHud Attach(Node parent, Player actor, SkillSystem skills, EnemyArena? arena = null)
     {

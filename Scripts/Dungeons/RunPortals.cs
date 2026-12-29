@@ -6,7 +6,7 @@ public partial class RunPortals : Node2D
     internal static readonly Vector2 Down = new(-150,96), Exit = new(150,96);
     internal static bool Near(Vector2 point,Vector2 gate) => point.DistanceSquaredTo(gate)<=76*76;
 
-    public override void _Ready() => ZIndex=3;
+    public override void _Ready() => ZIndex=Depth.Portal;
 
     public override void _Process(double delta)
     {
@@ -39,8 +39,19 @@ public partial class RunPortals : Node2D
 
     private void Gate(Vector2 center,string label,Color tint)
     {
-        float phase = Time.GetTicksMsec()*.002f;
+        float phase = Ui.Reduced ? 0 : Time.GetTicksMsec()*.002f;
+        if (GameShell.Lighting && tint!=Colors.Gray)
+            DrawTextureRect(Art.Halo,new(center-new Vector2(61,61),new(122,122)),false,new Color(tint,.6f*Ui.Atmosphere));
         DrawCircle(center,34,new Color("111527ce"));
+        DrawArc(center,37,.25f,Mathf.Pi-.25f,32,new Color(Ui.Brass),2);
+        DrawArc(center,37,Mathf.Pi+.25f,Mathf.Tau-.25f,32,new Color(Ui.Brass),2);
+        if (GameShell.Effects>0 && !Ui.Reduced && tint!=Colors.Gray)
+            for (int i=0;i<8;i++)
+            {
+                float age=(phase*.38f+i*.125f)%1;
+                var point=center+new Vector2(Mathf.Sin(i*7+age)*25,15-age*55);
+                Art.Stamp(this,3,point,7,new Color(tint,Mathf.Sin(age*Mathf.Pi)));
+            }
         DrawCircle(center,34,tint,false,2);
         for (int i=0;i<3;i++)
         {

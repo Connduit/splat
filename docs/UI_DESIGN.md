@@ -111,3 +111,7 @@ The HUD slot popup is live in Haven and during combat. Level-up and result panel
 The character pack, shared stash and inventory share a five-column grid. Each cell keeps its original bag index for clicks and dragging. Item level sits at the upper left, status at the upper right, sockets along the right edge and rarity along the bottom. The inspection line restores the selected item after hover. Full comparison cards still use ItemSlot and InventoryView.Describe.
 
 The merchant separates name, category and price. The blacksmith lists all recipes in one selector, previews the relevant sockets or affix and keeps tempering and salvage below the craft review. The equipment panel keeps the paper doll and pairs defensive and offensive values in aligned columns. Search persists through item actions until inventory closes.
+
+## v0.8.3a components
+
+Ui.Theme builds the shared Godot Theme. Ui.ButtonFrame supplies normal, focus, hover, pressed and disabled frames for theme defaults and Art.Dress overrides. Atlas icons and portraits request nearest sampling inside scaled panels. PackSlot encodes Common through Mythic as one through six bottom marks alongside tint and the explicit inspection label. See [glyph and typography standards](ART_DIRECTION.md) and [the inventory example](v083a/pack.png). Remaining local window styles are candidates for v0.8.3e.

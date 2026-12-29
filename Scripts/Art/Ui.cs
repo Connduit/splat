@@ -6,6 +6,15 @@ public static class Ui
     public const int Gap = 12, Body = 17, Small = 15, Heading = 24;
     public static bool Reduced;
     public static float Scale=1, Atmosphere=1;
+    internal static readonly string[] ButtonStates=["focus","normal","hover","pressed","disabled"];
+    internal static StyleBoxFlat ButtonFrame(string state,bool selected=false)=>state switch
+    {
+        "focus"=>Art.Frame("00000000",Brass),
+        "hover"=>Art.Frame("304048","edba74"),
+        "pressed"=>Art.Frame("49302e","ffd481"),
+        "disabled"=>Art.Frame(selected ? "18332f" : "121925",selected ? "588578" : "35323a"),
+        _=>Art.Frame(selected ? "493723" : Slate,selected ? Brass : "39434c")
+    };
     public static readonly Theme Theme = Create();
 
     private static Theme Create()
@@ -44,6 +53,17 @@ public static class Ui
         {
             t.SetStylebox("tab_selected",type,Art.Frame("463427",Brass));
             t.SetStylebox("tab_unselected",type,Art.Frame(Slate,Edge));
+        }
+        t.SetColor("font_placeholder_color","LineEdit",new(Muted));
+        t.SetColor("caret_color","LineEdit",new(Brass));
+        t.SetColor("selection_color","LineEdit",new("485b70"));
+        t.SetStylebox("panel","PopupMenu",Art.Frame(Ink,Edge));
+        t.SetStylebox("hover","PopupMenu",Art.Frame("304048",Brass));
+        foreach (string type in new[]{"Button","OptionButton"})
+        {
+            t.SetColor("font_color",type,new(Paper));
+            t.SetColor("font_disabled_color",type,new(Muted));
+            foreach (string state in ButtonStates) t.SetStylebox(state,type,ButtonFrame(state));
         }
         return t;
     }
@@ -194,7 +214,10 @@ public static class Ui
             var center=new Vector2(Mathf.Round(w/2),Mathf.Round(h/2)-1);
             art.DrawCircle(center,22,new Color(tint,.07f));
             art.DrawTextureRect(Art.Icon(Art.Glyph(item.Definition.Id)),new(center-new Vector2(19,19),new(38,38)),false);
-            art.DrawLine(new(9,h-3),new(w-9,h-3),tint,2);
+            // One to six engraved marks remain distinguishable in monochrome.
+            int marks=1+(int)item.Quality;
+            for (int i=0;i<marks;i++)
+                art.DrawRect(new(w/2-marks*4+8*i+1,h-6,6,3),tint);
             art.DrawString(ThemeDB.FallbackFont,new(6,16),item.Level.ToString(),fontSize:12,modulate:tint);
             string badge=risk ? "!" : item.Locked ? "L" : item.Favorite ? "★" : item.Mark?.Set!=null ? "S" :
                 item.Kind=="Curse" ? "†" : item.Kind!="" ? "◆" : "";

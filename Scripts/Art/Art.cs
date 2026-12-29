@@ -4,44 +4,38 @@ using System.Collections.Generic;
 
 public static class Art
 {
-    public static readonly Texture2D Halo = LoadSheet("res://Art/halo.png");
-    public static readonly Texture2D Heroes = LoadSheet("res://Art/vestments.png");
-    public static readonly Texture2D Wardrobe = LoadSheet("res://Art/wardrobe.png");
+    public static readonly Texture2D Halo = Sheets.Light.Load();
+    public static readonly Texture2D Heroes = Sheets.Body.Load();
+    public static readonly Texture2D Wardrobe = Sheets.Gear.Load();
     public static Rect2 HeroFrame(Calling? calling,int direction=0,int frame=0) =>
-        new(frame*32,160*(calling==null ? 0 : System.Array.IndexOf(Calling.All,calling))+40*direction,32,40);
-    public static readonly Texture2D Actors = LoadSheet("res://Art/procession.png");
-    private static readonly Texture2D Props = LoadSheet("res://Art/cloister.png");
+        new(frame*32,160*(calling==null ? 0 : Sheets.Classes.GetValueOrDefault(calling.Id))+40*direction,32,40);
+    public static readonly Texture2D Actors = Sheets.Actors.Load();
+    private static readonly Texture2D Props = Sheets.Props.Load();
     public static void Prop(CanvasItem view,int index,Vector2 foot,float size) =>
         view.DrawTextureRectRegion(Props,new(foot-new Vector2(.5f,.86f)*size,Vector2.One*size),new(index*64,0,64,64));
 
-    public static readonly Texture2D Tiles = LoadSheet("res://Art/slate.png");
-    private static readonly Texture2D Atlas = LoadSheet("res://Art/relics.png");
+    public static readonly Texture2D Threshold=Sheets.Threshold.Load();
+    public static readonly Texture2D Tiles = Sheets.Tiles.Load();
+    private static readonly Texture2D Atlas = Sheets.Relics.Load();
     private static readonly ShaderMaterial Flicker = new() { Shader = GD.Load<Shader>("res://Art/ember.gdshader") };
-    private static readonly AtlasTexture?[] Icons = new AtlasTexture[60];
+    private static readonly AtlasTexture?[] Icons = new AtlasTexture[68];
 
-    private static Texture2D LoadSheet(string path)
-    {
-        // A direct launch after dotnet build can have .import metadata but no generated textures.
-        // Exports package the imported resources instead of the source PNG files.
-        if (!OS.HasFeature("editor")) return GD.Load<Texture2D>(path);
-
-        using var image = new Image();
-        var error = image.LoadPngFromBuffer(FileAccess.GetFileAsBytes(path));
-        if (error != Error.Ok)
-            throw new System.InvalidOperationException($"Cannot decode {path} ({error})");
-        return ImageTexture.CreateFromImage(image);
-    }
-
-    private static readonly Texture2D Sparks = LoadSheet("res://Art/sparks.png");
+    private static readonly Texture2D Sparks = Sheets.Sparks.Load();
     public static void Stamp(CanvasItem view,int id,Vector2 center,float size,Color tint) =>
-        view.DrawTextureRectRegion(Sparks,new Rect2(center-Vector2.One*(size/2),Vector2.One*size),new(id*24,0,24,24),tint);
+        view.DrawTextureRectRegion(Sparks,new Rect2(center-Vector2.One*(size/2),Vector2.One*size),new((uint)id<8 ? id*24 : 72,0,24,24),tint);
 
-    public static AtlasTexture Icon(int i) => Icons[i] ??= new AtlasTexture
+    private static readonly Texture2D Insignia=Sheets.Insignia.Load();
+    public static AtlasTexture Icon(int i)
     {
-        Atlas = Atlas,
-        Region = new(i % 8 * 24, i / 8 * 24, 24, 24),
-        FilterClip = true
-    };
+        if ((uint)i>=Icons.Length || i>=60 && Sheets.Insignia.Missing) i=8;
+        int cell=i<60 ? i : i-60;
+        return Icons[i] ??= new AtlasTexture
+        {
+            Atlas=i<60 ? Atlas : Insignia,
+            Region=new(cell%8*24,cell/8*24,24,24),
+            FilterClip=true
+        };
+    }
     private static readonly Dictionary<string,int> SkillGlyphs = SkillCatalog.All.ToDictionary(s=>s.Id,s=>s.Effect.Kind switch
     {
         EffectKind.Trap=>46, EffectKind.Chain=>12, EffectKind.Drain=>48,
@@ -54,7 +48,9 @@ public static class Art
         }
     });
 
-    public static int Glyph(string id) => id.Contains('/') ? Glyph(id.Split('/')[0]) : id switch
+    public static int Glyph(string id) =>
+        Sheets.Icons.TryGetValue(id,out int icon) && !Sheets.Insignia.Missing ? icon :
+        id.Contains('/') ? Glyph(id.Split('/')[0]) : id switch
     {
         "axe" or "greataxe" or "greatsword" or "halberd" => 24,
         "mace" or "hammer" or "maul" => 22,
@@ -123,7 +119,7 @@ public static class Art
             Modulate = new Color(color,color.A*Ui.Atmosphere),
             Scale = Vector2.One * (size / 64),
             Texture = Halo,
-            Material = Flicker,
+            Material = Ui.Reduced ? null : Flicker,
             TextureFilter = CanvasItem.TextureFilterEnum.Linear
         });
     }
@@ -140,14 +136,12 @@ public static class Art
     public static void Dress(Button button, bool selected = false, Texture2D? icon = null)
     {
         button.Icon = icon;
+        if (icon is AtlasTexture) button.TextureFilter=CanvasItem.TextureFilterEnum.Nearest;
         button.MouseDefaultCursorShape = button.Disabled ? Control.CursorShape.Arrow : Control.CursorShape.PointingHand;
         button.AddThemeColorOverride("font_color",new Color(selected ? Ui.Brass : Ui.Paper));
         button.AddThemeColorOverride("font_disabled_color",new Color(selected ? Ui.Jade : "88919f"));
-        button.AddThemeStyleboxOverride("focus",Frame("00000000",Ui.Brass));
-        button.AddThemeStyleboxOverride("normal", Frame(selected ? "493723" : Ui.Slate, selected ? Ui.Brass : "39434c"));
-        button.AddThemeStyleboxOverride("hover", Frame("304048", "edba74"));
-        button.AddThemeStyleboxOverride("pressed", Frame("49302e", "ffd481"));
-        button.AddThemeStyleboxOverride("disabled", Frame(selected ? "18332f" : "121925", selected ? "588578" : "35323a"));
+        foreach (string state in Ui.ButtonStates)
+            button.AddThemeStyleboxOverride(state,Ui.ButtonFrame(state,selected));
         button.AddThemeColorOverride("font_hover_color", new("ffdfaa"));
     }
 }

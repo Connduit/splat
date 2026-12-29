@@ -11,7 +11,7 @@ public partial class Adventurer : Node2D
     public override void _Ready()
     {
         _player = GetParent<Player>();
-        ZIndex = 7;
+        ZIndex = Depth.Player;
     }
 
     public void Bind(CombatSystem combat, SkillSystem skills)
@@ -50,15 +50,21 @@ public partial class Adventurer : Node2D
     {
         var gear = _player.Gear;
         var aim = _player.Facing;
-        int direction = Mathf.Abs(aim.X) > Mathf.Abs(aim.Y) ? (aim.X > 0 ? 1 : 3) : (aim.Y > 0 ? 0 : 2);
-        int frame = _player.Velocity.LengthSquared() < 1 ? ((int)(_stride / 4) % 2)*2 : (int)_stride % 4;
+        int direction=Poses.Direction(aim);
+        bool moving=_player.Velocity.LengthSquared()>=1;
+        var state=_player.Body.Dead ? Motion.Death : _hurt>0 ? Motion.Hit : _guard>0 ? Motion.Block :
+            _attack>0 ? Motion.Attack : _cast>0 ? Motion.Cast : moving ? Motion.Move : Motion.Idle;
+        float elapsed=state switch {
+            Motion.Hit=>.13f-_hurt, Motion.Block=>.19f-_guard, Motion.Attack=>.19f-_attack,
+            Motion.Cast=>.23f-_cast, _=>_stride/7
+        };
+        int frame=Poses.Hero[state].Sample(elapsed);
         float side = aim.X < 0 ? -1 : 1;
-        DrawSetTransform(default, 0, new(1, .42f));
-        DrawCircle(default, 20, new Color("080618ae"));
+        Poses.Shadow(this,default,20);
         var pivot = -aim * (_hurt * 36);
         float angle = side * _fall * 1.5f;
         DrawSetTransform(pivot, angle);
-        var tint = GameShell.Flashes && _hurt > .04f ? new Color(2, 1, 1) : Colors.White;
+        var tint = Poses.Flash(_hurt>.04f,Colors.White,new Color(2,1,1));
         Paint(this,gear,gear.Character?.Style ?? Plain,direction,frame,aim,pivot,angle,tint,1,_attack,_guard,_cast);
         if (_player.Body.Dead) return;
         if (_guard>0 || _player.Body.Barrier>0)
@@ -126,7 +132,7 @@ public partial class Adventurer : Node2D
             float reach = Mathf.Sin(Mathf.Pi*_attack/.19f);
             float sign = main ? side : -side;
             float motion = weapon?.Behavior==AttackBehavior.Arc ? reach : -reach*.18f;
-            var hand = new Vector2(sign*18,-18+bob-_cast*25) + aim*(main ? reach*14 : _guard*50);
+            var hand = Poses.Hand(sign,bob,_cast) + aim*(main ? reach*14 : _guard*50);
             float rotation = angle + sign*motion;
             canvas.DrawSetTransform(pivot+hand.Rotated(angle)*scale,rotation,new(sign*scale,scale));
             float size = weapon?.Category switch { WeaponCategory.Dagger => 26, null => 30, _ => 42 };
@@ -147,7 +153,7 @@ public partial class Adventurer : Node2D
         canvas.DrawTextureRectRegion(Art.Heroes,dest,source,tint*Dyes[style.Palette]);
         Detail(canvas,style,direction,bob,tint);
         Layer(GearSlot.Boots,5);
-        Layer(GearSlot.Chest,style.Resolve(gear,GearSlot.Chest) switch { {} id when id.StartsWith("heavy",System.StringComparison.Ordinal)=>2, {} id when id.StartsWith("medium",System.StringComparison.Ordinal)=>1,_=>0 });
+        Layer(GearSlot.Chest,Poses.Torso(style.Resolve(gear,GearSlot.Chest)));
         Layer(GearSlot.Helmet,3);
         Layer(GearSlot.Gloves,4);
         Layer(GearSlot.Belt,7);
@@ -167,7 +173,7 @@ public partial class Portrait : Control
     private int _frame;
     public override void _Process(double delta)
     {
-        int frame=(int)(Time.GetTicksMsec()/540%2)*2;
+        int frame=Poses.Hero[Motion.Idle].Sample(Time.GetTicksMsec()*.001f);
         if (_frame!=frame) { _frame=frame; QueueRedraw(); }
     }
     public override void _Draw() => Adventurer.Paint(this,Gear,Style,Direction,_frame,

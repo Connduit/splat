@@ -269,3 +269,7 @@ Select a region and format independently. Expeditions have a second court with i
 ## v0.8.2 • Life in Haven
 
 A character can keep a personal style across equipment upgrades, link a named outfit to a saved build and practice against effigies before risking a trip. Appearance discoveries come from permanent gear. The shared stash can prioritize equipment categories and hold crafting stock. Gold stays with its owner. The Archivist shows lifetime progress and title awards with no combat benefits. See the [Haven guide and validation checklist](docs/V082.md).
+
+## v0.8.3a • Visual foundation
+
+The Ancient Crypt landing carries a broken brass halo and spectral votives. Combat warnings stay above player abilities, inventory quality has countable marks and the video menu offers optional mist and vignette. See [the playable study](docs/V083A.md) for controls and current limitations.

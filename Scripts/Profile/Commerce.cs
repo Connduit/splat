@@ -41,7 +41,7 @@ public sealed partial class Loadout
 
     public enum Batch { Sell, Recycle, Stash }
 
-    public (int Count,int Reward) Bulk(Batch action,Loadout stash,bool preview=false)
+    public (int Count,int Reward) Bulk(Batch action,Loadout stash,bool preview=false, Func<Item,int>? destination=null)
     {
         if (_closed || InDungeon || stash==this || stash.InDungeon || stash._closed) return default;
         int count=0, reward=0;
@@ -61,7 +61,7 @@ public sealed partial class Loadout
                     break;
                 case Batch.Stash:
                     if (count>=room) return (count,0);
-                    if (!preview && !Transfer(i,stash,stash.Free)) continue;
+                    if (!preview && !Transfer(i,stash,destination?.Invoke(item) ?? stash.Free)) continue;
                     break;
                 default: throw new ArgumentOutOfRangeException(nameof(action));
             }

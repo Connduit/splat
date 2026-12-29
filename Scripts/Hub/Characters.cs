@@ -15,7 +15,8 @@ public partial class GameShell
         foreach (var h in Account.Characters)
         {
             int y = 132 + row++ * 54;
-            Button(65,y,910,$"{h.Name}     /     {h.Class.Name}     •     {h.Path?.Name ?? "Unspecialized"}     •     Level {h.Level}",
+            Portrait.Add(_panel,Account.GearOf(h),h.Style,88,y+36,.56f);
+            Button(120,y,855,$"{h.Name}   /   {h.Class.Name}   ·   {h.Path?.Name ?? "Unspecialized"}   ·   Lv {h.Level}   ·   {(int)h.Records.Seconds/3600}h {(int)h.Records.Seconds/60%60}m   ·   {h.Records.Activity}",
                 () => { if (Account.Select(h.Id) && Save()) Return(); else MainMenu(); },
                 selected:h == Account.Hero, glyph:h.Class.Icon);
             Button(992,y,208,"Delete…",()=>ConfirmDelete(h));
@@ -50,7 +51,7 @@ public partial class GameShell
         dialog.GetCancelButton().GrabFocus();
     }
 
-    private void Creation(bool first, Calling c, string value)
+    private void Creation(bool first, Calling c, string value, Appearance? style=null)
     {
         Clear();
         _back = first ? MainMenu : Roster;
@@ -62,15 +63,18 @@ public partial class GameShell
         int row = 0;
         foreach (var entry in Calling.All)
             Button(60+row%2*188,177+row++/2*130,176,entry.Name+"\n"+entry.Resource.Name,
-                () => Creation(first,entry,name.Text),selected:entry == c,glyph:entry.Icon).Size = new(176,112);
+                () => Creation(first,entry,name.Text,style),selected:entry == c,glyph:entry.Icon).Size = new(176,112);
 
         var preview = new Profile("Preview",calling:c);
         var gear = preview.Pack;
         var g = gear.Bonuses();
         var r = c.Resource;
-        var portrait = new TextureRect { Position = new(1100,40), Size = new(96,120),
-            Texture = new AtlasTexture { Atlas = Art.Heroes, Region = Art.HeroFrame(c) } };
-        _panel.AddChild(portrait);
+        style ??= new();
+        Portrait.Add(_panel,gear,style,1146,134,1.4f);
+        Button(910,613,300,"Customize Appearance",()=>{
+            string entered=name.Text;
+            Studio(gear,style,next=>Creation(first,c,entered,next),()=>Creation(first,c,entered,style),true);
+        });
         Text(495,48,c.Name,32,"f1cf8f");
         Text(495,105,c.Description,19);
         Text(495,166,$"Health {300+g[GearStat.Health]}     Armor {25+g[GearStat.Armor]}     Innate {c.Innate}",19,"8de6d0");
@@ -89,6 +93,7 @@ public partial class GameShell
             if (string.IsNullOrWhiteSpace(name.Text)) { name.PlaceholderText = "Enter a name first"; name.Clear(); name.GrabFocus(); return; }
             if (first) Account = new Profile(name.Text,calling:c);
             else if (!Account.Create(name.Text,c)) { Roster(); return; }
+            Account.Hero.Style=style;
             if (Save(first)) Return(); else MainMenu();
         });
     }

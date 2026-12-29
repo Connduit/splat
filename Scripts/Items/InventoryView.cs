@@ -187,8 +187,7 @@ public partial class InventoryView : CanvasLayer
         };
         _panel.AddChild(halo);
         Button(218,16,180,$"{GameShell.Binding("character")}   Character",()=>{ _character=true; Reset(); });
-        _panel.AddChild(new TextureRect { Position = new(163,193),Size = new(102,128),
-            Texture = new AtlasTexture { Atlas = Art.Heroes, Region = Art.HeroFrame(Gear.Character?.Class) } });
+        Portrait.Add(_panel,Gear,Gear.Character?.Style ?? new(),214,302,1.55f);
         var hero=Gear.Character;
         var body=Player.Body;
         var stats=body.Stats;

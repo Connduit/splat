@@ -46,10 +46,19 @@ public partial class GameShell
         _back=Render;
         Account.RecordEquipment();
         var seen=Account.Discoveries;
-        var entries=Entries().OrderBy(e=>e.Title,StringComparer.Ordinal).ToArray();
-        Text(46,39,"Equipment Catalog",28,Ui.Brass);
-        Text(372,49,$"{entries.Count(e=>seen.ContainsKey(e.Key))} / {entries.Length} discovered",18,Ui.Jade);
-        Button(1030,36,194,"Back to Stash",Render);
+        var knownKeys=new HashSet<string>(seen.Keys);
+        var owned=new HashSet<string>();
+        foreach (var item in Account.OwnedItems())
+        {
+            owned.Add("base/"+item.Definition.Id);
+            if (item.Mark!=null) owned.Add("mark/"+item.Mark.Id);
+            foreach (var rune in item.Runes) owned.Add("rune/"+rune);
+            if (item.Word!=null) owned.Add("word/"+item.Word.Id);
+        }
+        var entries=Entries().Concat(LibraryEntries(knownKeys)).OrderBy(e=>e.Title,StringComparer.Ordinal).ToArray();
+        Text(46,39,"Collections",28,Ui.Brass);
+        Text(372,49,$"{entries.Count(e=>knownKeys.Contains(e.Key))} / {entries.Length} discovered",18,Ui.Jade);
+        Button(1030,36,194,"Return",Render);
         var search=new LineEdit { Position=new(46,105),Size=new(370,42),
             PlaceholderText="Search by name, source or effect",ClearButtonEnabled=true };
         _panel.AddChild(search);
@@ -61,10 +70,10 @@ public partial class GameShell
             _panel.AddChild(control);
             return control;
         }
-        var group=Filter(438,["All Categories","Base","Unique","Set","Relic","Curse","Rune","Runeword"]);
+        var group=Filter(438,["All Categories","Base","Unique","Set","Relic","Curse","Rune","Runeword","Appearance","Recipe","Skill","Support","Enemy","Boss","Region","Event","Lore"]);
         var rarity=Filter(703,["Any Rarity",..Enum.GetNames<Quality>()]);
         rarity.TooltipText="Filter by rarities you have collected.";
-        var state=Filter(968,["All Entries","Discovered","Undiscovered"]);
+        var state=Filter(968,["All Entries","Discovered","Undiscovered","Owned gear"]);
         var scroll=new ScrollContainer { Position=new(46,169),Size=new(535,436),
             HorizontalScrollMode=ScrollContainer.ScrollMode.Disabled };
         var list=new VBoxContainer { CustomMinimumSize=new(510,0) };
@@ -78,7 +87,7 @@ public partial class GameShell
         _panel.AddChild(icon);
         _panel.AddChild(title);
         _panel.AddChild(info);
-        Text(46,627,"Shared across characters. Extract gear or acquire it in Haven to record it. Rarity tracks collected copies.",15,Ui.Muted);
+        Text(46,627,"Profile library    ·    Rarity and ownership filters apply to gear. Hidden encounters appear after first contact.",15,Ui.Muted);
         void Refresh()
         {
             foreach (var child in list.GetChildren()) { list.RemoveChild(child); child.QueueFree(); }
@@ -89,22 +98,34 @@ public partial class GameShell
             foreach (var e in entries)
             {
                 int mask=seen.GetValueOrDefault(e.Key);
-                bool known=mask!=0;
+                bool known=knownKeys.Contains(e.Key);
+                bool hidden=!known && e.Group is "Event" or "Boss" or "Enemy" or "Lore";
+                string name=hidden ? "Unknown" : e.Title;
+                string source=hidden ? "Explore to reveal" :
+                    !known && e.Key.StartsWith("mark/",StringComparison.Ordinal) && e.Source.Contains("seals") ? "Ruler reward" : e.Source;
+                if (state.Selected==3 && !owned.Contains(e.Key)) continue;
                 if (group.Selected>0 && group.Text!=e.Group && !(group.Text=="Unique" && e.Key=="base/oath") || state.Selected==1 && !known || state.Selected==2 && known ||
                     rarity.Selected>0 && (mask & (1<<(rarity.Selected-1)))==0) continue;
-                string details=known ? e.Detail : "Undiscovered   •   Collect to reveal effects.";
-                if (!$"{e.Title} {e.Source} {details}".Contains(search.Text.Trim(),StringComparison.OrdinalIgnoreCase)) continue;
-                var row=new Button { Text=$"{(known ? "◆" : "◇")}   {e.Title}   /   {e.Group}",
+                string details=known ? e.Detail : e.Group switch {
+                    "Enemy" or "Boss"=>"Strike this foe to reveal its identity. Defeat it to record its tactics.",
+                    "Event" or "Lore"=>"Complete the objective and return safely.",
+                    "Skill"=>"Unlock this skill on a character.",
+                    "Support"=>"Equip this support on a character.",
+                    _=>"Undiscovered   •   Collect to reveal effects."
+                };
+                if (!$"{name} {source} {details}".Contains(search.Text.Trim(),StringComparison.OrdinalIgnoreCase)) continue;
+                var row=new Button { Text=$"{(known ? "◆" : "◇")}   {name}   /   {e.Group}",
                     Alignment=HorizontalAlignment.Left, CustomMinimumSize=new(506,41), ClipText=true };
                 Art.Dress(row);
                 if (!known) row.AddThemeColorOverride("font_color",new(Ui.Muted));
                 void Select()
                 {
                     icon.Texture=Art.Icon(Art.Glyph(e.Icon));
-                    title.Text=e.Title;
+                    title.Text=name;
                     var qualities=Enum.GetValues<Quality>().Where(q=>(mask & (1<<(int)q))!=0);
-                    info.Text=$"{e.Group}   •   {e.Source}\n\n{details}"+
-                        (known ? "\n\nCollected   /   "+string.Join(", ",qualities) : "");
+                    info.Text=$"{e.Group}   •   {source}\n\n{details}"+
+                        (mask!=0 ? "\n\n"+(owned.Contains(e.Key) ? "Owned" : "Previously collected")+"   /   "+string.Join(", ",qualities) :
+                            known ? "\n\n"+(e.Group is "Appearance" or "Recipe" ? "Unlocked" : "Discovered") : "");
                 }
                 row.Pressed+=Select;
                 list.AddChild(row);

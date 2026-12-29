@@ -33,6 +33,7 @@ public partial class EnemyArena : Node2D
             if (_player.Gear.Character == null && slots[i]?.Definition != SkillCatalog.Fireball && slots[i]?.Definition != SkillCatalog.Lightning)
                 slots.Equip(i, null);
         Run = new(seed, _player.Body, slots, Hollow, definition, runId);
+        _player.Body.Records=Run.Tally;
         _field.QueueRedraw();
         Sound.Climate(Run.Definition.Region);
         Simulation.Siege=Run.Definition.Type==DungeonType.Siege;
@@ -159,6 +160,7 @@ public partial class EnemyArena : Node2D
         }
         Combat.HitResolved += (hit, _) =>
         {
+            Run?.Observe(hit,Simulation);
             if (hit.Target == 0 && _player.Gear.Worn(GearSlot.Off)?.Definition.Category == ItemCategory.Shield)
                 feedback.Ring(_player.Position, 30, Colors.PowderBlue);
             if (!hit.Killed || !Simulation.TryGet(hit.Target, out var enemy)) return;
@@ -236,11 +238,12 @@ public partial class EnemyArena : Node2D
             case Key.Q: _player.Gear.Switch(Weapon.Sword); break;
             case Key.E: _player.Gear.Switch(Weapon.Bow); break;
             case Key.R: _player.Gear.Switch(Weapon.Staff); break;
-            case Key.H: _player.Body.Restore(); break;
+            case Key.H: if (Run!=null) Run.Assisted=true; _player.Body.Restore(); break;
             case Key.N when Run == null:
                 GetTree().ChangeSceneToFile("res://Scenes/Survival.tscn");
                 break;
             case Key.C when key.ShiftPressed:
+                if (Run!=null) Run.Assisted=true;
                 Skills.Clear();
                 Combat.Clear(Run == null);
                 Spawner.Continuous = false;
@@ -261,6 +264,7 @@ public partial class EnemyArena : Node2D
                     Key.Key4 => 500, Key.Key5 => 1000, _ => 0
                 };
                 if (amount == 0) return;
+                if (Run!=null) Run.Assisted=true;
                 var unit=Run?.Definition.Pool[EnemyRank.Common] ?? Hollow;
                 if (key.AltPressed && Run!=null)
                     unit=Factions.Modify(Run.Definition.Pool[EnemyRank.Elite] with { Boss=null,AttackRange=75,Preferred=0 },amount%Factions.Rolls);
@@ -312,6 +316,11 @@ public partial class EnemyArena : Node2D
         target = _player.Position;
         Combat.Step(new(target, _player.Facing, _player.Attacking), Equipped(), (float)delta, !Paused);
         Skills.Triggers.Flush((float)delta);
+        if (Run!=null && _player.Gear.TryTonic(_player.Body))
+        {
+            _feedback.Ring(_player.Position,56,Colors.Aquamarine);
+            Sound.Play(Cue.Pickup);
+        }
         Loot.Reveal = Input.IsKeyPressed(Key.Alt);
         Loot.Sweep(target, _player.Gear);
         Expedition?.Step((float)delta);

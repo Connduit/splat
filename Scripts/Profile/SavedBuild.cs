@@ -6,7 +6,7 @@ using System.Text.Json;
 
 public sealed record SavedBuild(string Name, string? Primary, string? Secondary, string?[] Skills,
     Dictionary<string, Support> Supports, string? Favored, Dictionary<string, int> Talents,
-    Dictionary<string, int> Mastery, Dictionary<GearSlot, Guid> Equipment)
+    Dictionary<string, int> Mastery, Dictionary<GearSlot, Guid> Equipment, Guid? OutfitId=null)
 {
     public static SavedBuild Capture(string name, Profile profile)
     {
@@ -25,6 +25,8 @@ public sealed record SavedBuild(string Name, string? Primary, string? Secondary,
         if (profile.Running || !profile.Hero.Builds.Contains(this)) throw new InvalidDataException("Select this character's build in Haven.");
         var data = JsonSerializer.Deserialize<ProfileData>(JsonSerializer.Serialize(profile.Capture()))!;
         var h = data.Characters.Single(hero => hero.Id == data.Active);
+        if (OutfitId is {} outfit)
+            h.Style=h.Outfits.Find(o=>o.Id==outfit)?.Style ?? throw new InvalidDataException("Linked outfit is missing.");
         if (h.PathId != Primary || h.SecondaryId != Secondary)
             throw new InvalidDataException("Choose the saved specializations first. Path resets are handled in the atlas.");
         if (Skills.Length != h.Skills.Length || Talents.Keys.Any(k => !TalentGraph.Nodes.ContainsKey(k)))

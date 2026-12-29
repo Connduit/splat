@@ -46,6 +46,12 @@ public partial class GameShell
             Wrap(402, 230, 804, "Equipment    " + string.Join("   ", selected.Equipment.Select(p =>
                 $"{p.Key}  {Account.Pack.Items().Concat(Account.Stash.Items()).FirstOrDefault(i => i.Id == p.Value)?.Name ?? "MISSING"}")), Ui.Jade);
             Wrap(402, 335, 804, $"Talent ranks   {selected.Talents.Values.Sum()}     Mastery   {selected.Mastery.Values.Sum()}     Supports   " + string.Join(", ", selected.Supports.Select(p => $"{p.Key} / {p.Value}")));
+            var linked=hero.Outfits.Find(o=>o.Id==selected.OutfitId);
+            Button(402,492,490,"Linked outfit    /    "+(linked?.Name ?? "Keep current"),()=>{
+                int index=linked==null ? 0 : hero.Outfits.IndexOf(linked)+1;
+                builds[_buildSlot]=selected with { OutfitId=hero.Outfits.ElementAtOrDefault(index)?.Id };
+                Change(true);
+            },hero.Outfits.Count>0 || selected.OutfitId!=null);
             try
             {
                 var next = selected.Preview(Account, out int fee);
@@ -63,7 +69,7 @@ public partial class GameShell
             catch (InvalidDataException error) { Wrap(402, 430, 790, error.Message, Ui.Brass); }
             Button(670, 548, 245, "Replace", () => Confirm("Replace saved build?", "Save your current configuration over " + selected.Name + ".", () =>
             {
-                builds[_buildSlot] = SavedBuild.Capture(selected.Name, Account);
+                builds[_buildSlot] = SavedBuild.Capture(selected.Name, Account) with { OutfitId=selected.OutfitId };
                 Change(true);
             }));
             Button(936, 548, 250, "Delete", () => Confirm("Delete build?", selected.Name + " will be removed. Equipment is kept.", () =>

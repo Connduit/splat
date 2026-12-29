@@ -5,6 +5,93 @@ using System.Linq;
 
 public partial class ProfileTest : Node
 {
+    private void HavenChecks()
+    {
+        var old=new Profile("Haven",20,Calling.Find("warrior"));
+        Item Gear(string id)=>ItemGenerator.Fixed(ItemCatalog.Items.Single(d=>d.Id==id));
+        var axe=Gear("axe");
+        Check(old.Stash.Add(axe),"old storage");
+        var saved=old.Capture() with {Version=14,Tabs=null,History=null};
+        var p=Profile.Restore(saved);
+        Check(p.Tabs.Count==4 && p.Stash.Capacity==80 && p.Stash.At(0)?.Id==axe.Id,"v14 expansion");
+        p.Tabs[2]=new(){Name="Tools",Ink=2,Affinity=ItemCategory.Weapon};
+        var bow=Gear("bow");
+        Check(p.Pack.Add(bow) && p.Destination(bow,0)==40 && p.Pack.Transfer(0,p.Stash,40),"affinity");
+        p.Stash.Sort(40,20);
+        Check(p.Stash.At(0)?.Id==axe.Id && p.MoveStock(0,4,true) && !p.MoveStock(0,5,false),"bounded stack split");
+        var before=p.Pack.Bonuses();
+        var main=p.Pack.Main;
+        var h=p.Hero;
+        h.Style=new Appearance {Hair=3,Dye=2}.Change(GearSlot.Main,"axe");
+        Check(h.Style.Resolve(p.Pack,GearSlot.Main)=="axe" &&
+            h.Style.Change(GearSlot.Main,"bow").Resolve(p.Pack,GearSlot.Main)==main.Id &&
+            h.Style.Change(GearSlot.Main,"greatsword").Resolve(p.Pack,GearSlot.Main)==main.Id &&
+            p.Pack.Main==main && Enum.GetValues<GearStat>().All(s=>p.Pack.Bonuses()[s]==before[s]),"cosmetics isolated");
+        var outfit=new Outfit(Guid.NewGuid(),"Court",h.Style);
+        h.Outfits.Add(outfit);
+        var build=SavedBuild.Capture("Guard",p) with {OutfitId=outfit.Id};
+        h.Builds.Add(build);
+        h.Style=new();
+        p=build.Preview(p,out _);
+        Check(p.Hero.Style.Hair==3 && p.Tabs[2].Name=="Tools","linked outfit");
+        Check(p.Pack.Brew() && !p.Pack.Brew(),"one tonic");
+        var body=new Combatant(0,new CharacterStats(100,100,1,1));
+        body.Receive(new Damage(1,DamageType.Physical,80,0,1),1);
+        Check(!p.Pack.TryTonic(body),"no tonic use in Haven");
+        var id=Guid.NewGuid();
+        var copy=p.Begin(id);
+        var vault=new SessionVault();
+        vault.Begin(copy,1);
+        Check(copy.TryTonic(body) && body.Health==40 && !copy.TryTonic(body),"single expedition dose");
+        var lost=Gear("staff");
+        Check(copy.Add(lost) && !copy.Transfer(0,p.Stash,1) && !p.MoveStock(0,1,false),"no live deposits");
+        var result=vault.Finish(id,copy,ExitReason.Death)!;
+        Check(p.Commit(result,100,false)>=0 && p.Commit(result,100,false)<0 &&
+            !p.OwnedItems().Any(i=>i.Id==lost.Id) && !p.Discoveries.ContainsKey("base/staff"),"death cannot unlock gear");
+        var first=p.Hero.Id;
+        Check(p.Create("Other",Calling.Find("ranger")) && p.MoveStock(0,4,false) && p.Stash.Transfer(40,p.Pack,0),"shared ownership");
+        var restored=Profile.Restore(System.Text.Json.JsonSerializer.Deserialize<ProfileData>(
+            System.Text.Json.JsonSerializer.Serialize(p.Capture()))!);
+        Check(restored.Pack.At(0)?.Id==bow.Id && restored.Stash.At(40)==null && restored.Stash.Stock(0)==0 &&
+            restored.History.Titles.Contains("host") && restored.Hero.Records.Read("Kills")==0 &&
+            restored.Totals().Read("Kills")==100 && restored.Delete(first) && restored.Totals().Read("Kills")==100,"lifetime records");
+        Check(Bestiary.All.All(e=>Bestiary.Key(e.Region,e.Enemy.Name)==e.Id),"regional enemy keys");
+        var keeper=Bestiary.All.First(e=>e.Region==Province.Crypt && e.Enemy.Rank==EnemyRank.Guardian);
+        var enemies=new EnemySimulation(1,new CryptBounds(10));
+        Check(enemies.TrySpawn(keeper.Enemy,new(100,100),default),"record target");
+        var run=new SurvivalRun(42,body,restored.Hero.CreateSlots(),new("Hollow",1,1));
+        run.Start();
+        run.Observe(new Hit(0,enemies.Active[0].Id,DamageType.Fire,85,false,true),enemies);
+        restored.Begin(run.Id);
+        Check(restored.Commit(new(run.Id,ExitReason.Completed,[],[],[],0,0,0,0),0,false,run)>=0 &&
+            restored.History.Defeats[keeper.Id]==1 && restored.Hero.Records.Read("Best hit")==85,"settled bestiary");
+        var assisted=new SurvivalRun(43,body,restored.Hero.CreateSlots(),new("Hollow",1,1)) { Assisted=true };
+        assisted.Tally.Add("Damage",900);
+        restored.Begin(assisted.Id);
+        restored.Commit(new(assisted.Id,ExitReason.Death,[],[],[],0,0,0,0),0,false,assisted);
+        Check(restored.Hero.Records.Read("Damage")==85,"ignore debug damage");
+        var local=new Profile("Practice",calling:Calling.Find("warrior"));
+        var haven=GD.Load<PackedScene>("res://Scenes/Haven.tscn").Instantiate<Haven>();
+        haven.Actor.Gear=local.Pack;
+        AddChild(haven);
+        foreach (var station in Haven.Stations)
+        {
+            haven.Actor.Position=station.Position;
+            Check(haven.Bounds.Contains(station.Position) && haven.Nearest()==station.Page,"reachable "+station.Name);
+        }
+        string snapshot=System.Text.Json.JsonSerializer.Serialize(local.Capture());
+        for (int defense=0;defense<3;defense++)
+        {
+            haven.Practice(1+2*defense,defense);
+            for (int tick=0;tick<180;tick++) haven._PhysicsProcess(1d/60);
+            Check(haven.SampleDamage>0 && haven.Practicing,"practice connects "+defense);
+            haven.RefreshLoadout();
+            Check(!haven.Practicing && System.Text.Json.JsonSerializer.Serialize(local.Capture())==snapshot,"no practice rewards");
+        }
+        haven.QueueFree();
+        GD.Print("PASS 82 training isolation, stations and automatic attacks");
+        GD.Print("PASS 82 migration, affinity, ownership, death, appearance isolation, outfits, bestiary and lifetime records");
+    }
     private static void Check(bool ok, string name)
     {
         if (!ok) throw new InvalidOperationException(name);
@@ -21,6 +108,7 @@ public partial class ProfileTest : Node
             Classes();
             Smith();
             EndgameChecks();
+            HavenChecks();
             GD.Print("PASS profile, progression, loadouts, economy, settlement, recovery");
             GetTree().Quit();
         }

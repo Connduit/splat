@@ -91,13 +91,14 @@ public sealed partial class Loadout
 
 public sealed record ProfileData(int Version, Guid Id, Guid Active, Hero[] Characters, PackData Pack,
     PackData Stash, ItemData[] Overflow, [property: JsonRequired] int Gold, [property: JsonRequired] int Iron,
-    string[] Unlocks, Guid[]? Committed, Dictionary<Guid, StoredPack>? Others = null, WorldRecord? World=null, Dictionary<string,int>? Discoveries=null);
+    string[] Unlocks, Guid[]? Committed, Dictionary<Guid, StoredPack>? Others = null, WorldRecord? World=null, Dictionary<string,int>? Discoveries=null,
+    List<VaultTab>? Tabs=null, Chronicle? History=null);
 
 public sealed record StoredPack(PackData Pack, int Gold, int Iron);
 
-public sealed class Profile
+public sealed partial class Profile
 {
-    public const int Version = 14;
+    public const int Version = 15;
     public WorldRecord World { get; private set; } = new();
     public Guid Id { get; private init; } = Guid.NewGuid();
     private Loadout? _selected;
@@ -115,9 +116,9 @@ public sealed class Profile
     private readonly Dictionary<Guid, Loadout> _packs = new();
     public IEnumerable<Hero> Characters => _packs.Values.Select(p => p.Character!);
 
-    private Profile(Loadout stash) => Stash = stash;
+    private Profile(Loadout stash) { Stash = stash; PrepareTabs(null); }
 
-    public Profile(string name, int stashSize = 20, Calling? calling = null) : this(new Loadout(stashSize,false))
+    public Profile(string name, int stashSize = 80, Calling? calling = null) : this(new Loadout(stashSize,false))
     {
         _selected = Start(name, calling);
         _packs.Add(Hero.Id, Pack);
@@ -165,6 +166,7 @@ public sealed class Profile
     public bool Delete(Guid id)
     {
         if (_active != null || !_packs.Remove(id,out var removed)) return false;
+        History.Retired.Merge(removed.Character!.Records);
         if (_selected == removed) _selected = _packs.Values.FirstOrDefault();
         return true;
     }
@@ -201,7 +203,11 @@ public sealed class Profile
                 item.PendingRecycle=Hero.Filter.Junk(item) && result.Extracted.Any(r=>r.Id==item.Id);
                 continue;
             }
-            if (Stash.Add(item)) continue;
+            if (Stash.Free>=0)
+            {
+                int free=Stash.Free, target=Destination(item,0);
+                if (Stash.Add(item)) { Stash.Move(free,target); continue; }
+            }
             item.Owner = this;
             Overflow.Add(item);
         }
@@ -226,6 +232,7 @@ public sealed class Profile
                 World.Renown=Math.Min(900,World.Renown+value);
             }
         }
+        Settle(result,run,hard,kills);
         _committed.Add(result.RunId);
         RecordEquipment();
         _active = null;
@@ -246,7 +253,7 @@ public sealed class Profile
     internal Dictionary<string,int> Discoveries { get; } = new();
     internal void RecordEquipment()
     {
-        foreach (var item in _packs.Values.SelectMany(p=>p.Items()).Concat(Stash.Items()).Concat(Overflow))
+        foreach (var item in OwnedItems())
         {
             void Learn(string key) => Discoveries[key]=Discoveries.GetValueOrDefault(key) | (1<<(int)item.Quality);
             Learn("base/"+item.Definition.Id);
@@ -259,11 +266,12 @@ public sealed class Profile
     public ProfileData Capture()
     {
         RecordEquipment();
+        Recognize();
         return new(Version, Id, _selected?.Character?.Id ?? Guid.Empty,
         Characters.ToArray(), _selected?.Capture() ?? new PackData([],new()), Stash.Capture(),
         Overflow.Select(ItemData.Capture).ToArray(), _selected?.Gold ?? 0, _selected?.Iron ?? 0, Unlocks.ToArray(), _committed.ToArray(),
         _packs.Where(pair => pair.Key != Hero.Id).ToDictionary(pair => pair.Key,
-            pair => new StoredPack(pair.Value.Capture(), pair.Value.Gold, pair.Value.Iron)),World,new(Discoveries));
+            pair => new StoredPack(pair.Value.Capture(), pair.Value.Gold, pair.Value.Iron)),World,new(Discoveries),Tabs,History);
     }
 
     public static Profile Restore(ProfileData data)
@@ -295,10 +303,16 @@ public sealed class Profile
             data.Others == null || data.Others.Count != Math.Max(0,data.Characters.Length - 1))
             throw new InvalidDataException("Unsupported or incomplete profile");
         var ids = new HashSet<Guid>();
-        var profile = new Profile(Loadout.Restore(data.Stash,null,ids)) { Id = data.Id };
+        var vault=data.Stash;
+        if (data.Version<15 && vault.Bag.Length==20)
+            vault=vault with { Bag=[..vault.Bag,..new ItemData?[60]] };
+        var profile = new Profile(Loadout.Restore(vault,null,ids)) { Id = data.Id, History=data.History ?? new() };
+        profile.PrepareTabs(data.Tabs);
+        profile.History.Validate();
         foreach (var hero in data.Characters)
         {
             Validate(hero);
+            hero.ValidateStyle();
             if (migratePair) hero.MigrateClassPair();
             hero.LearnByLevel();
             var saved = hero.Id == data.Active ? new StoredPack(data.Pack, data.Gold, data.Iron) : data.Others[hero.Id];
@@ -327,7 +341,18 @@ public sealed class Profile
             profile.World.BestKills.Any(x=>x.Value<0) || profile.World.Victories==null ||
             profile.World.Fragments==null || profile.World.Objectives==null)
             throw new InvalidDataException("Invalid world records");
-        foreach (var savedHero in data.Characters) profile.World.Unlock(savedHero.Level);
+        foreach (var savedHero in data.Characters)
+        {
+            profile.World.Unlock(savedHero.Level);
+            foreach (var style in savedHero.Outfits.Select(o=>o.Style).Append(savedHero.Style))
+                foreach (var (slot,id) in style.Looks)
+                {
+                    if (id=="hidden" && slot is not (GearSlot.Main or GearSlot.Off)) continue;
+                    if (!profile.Discoveries.ContainsKey("base/"+id) ||
+                        !ItemCatalog.Items.Any(d=>d.Id==id && d.Slots.HasFlag(slot)))
+                        throw new InvalidDataException("Undiscovered or invalid appearance");
+                }
+        }
         profile.Unlocks.Clear();
         profile.Unlocks.UnionWith(data.Unlocks);
         profile._committed.UnionWith(data.Committed);

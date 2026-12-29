@@ -516,6 +516,7 @@ public partial class SurvivalMode : Node
         }
         else
         {
+            if (key.Keycode is Key.O or Key.Equal or Key.Bracketright or Key.Backslash or Key.End) Run.Assisted=true;
             switch (key.Keycode)
             {
                 case Key.O: Run.Grant(100); break;

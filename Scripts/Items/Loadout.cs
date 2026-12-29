@@ -53,16 +53,17 @@ public sealed partial class Loadout
         return true;
     }
 
-    public void Sort() => Array.Sort(_bag, (a, b) =>
+    public void Sort(int start=0,int? count=null) => Array.Sort(_bag,start,count ?? Capacity-start, Comparer<Item?>.Create((a, b) =>
         a == b ? 0 : a == null ? 1 : b == null ? -1 :
         a.Quality != b.Quality ? b.Quality.CompareTo(a.Quality) :
-        string.CompareOrdinal(a.Definition.Name, b.Definition.Name));
+        string.CompareOrdinal(a.Definition.Name, b.Definition.Name)));
 
     public bool Salvage(int index, Item expected)
     {
         if (_closed || InDungeon || At(index) is not { Starter: false } item || Owned(item) || item.Locked || item.Favorite || item != expected) return false;
         _bag[index] = null;
         item.Salvaged = true;
+        Character?.Records.Add("Salvaged");
         item.Owner = null;
         int tier=YieldTier(item);
         if (tier>0) _stock[tier]++;

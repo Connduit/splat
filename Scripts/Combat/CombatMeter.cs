@@ -48,6 +48,15 @@ internal sealed class CombatMeter
         _absorbed+=absorbed;
     }
 
+    internal string PracticeReport()
+    {
+        double time=Math.Max(.01,_seconds);
+        return $"{time:0.0}s     DPS {_damage/time:0}     Peak {_peak}     Hits {_hits}     Crit {_crits}\n   "+
+            $"Primary/s +{_recovered/time:0.0} −{_spent/time:0.0}     Triggers {Triggered}     Reactions {Reactions}\n   "+
+            $"Statuses {Applications}     Uptime {_afflicted/time:P0}\n   "+
+            string.Join("\n   ",_skills.OrderByDescending(p=>p.Value).Select(p=>$"{p.Key}    {p.Value:N0}"));
+    }
+
     internal string Report()
     {
         double time=Math.Max(.01,_seconds);

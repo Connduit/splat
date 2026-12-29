@@ -25,6 +25,20 @@ public sealed class SurvivalRun
     public event Action? Leveled;
     public event Action? ExperienceCollected;
     internal CombatMeter? Meter;
+    internal bool Assisted;
+    internal readonly Ledger Tally=new();
+    internal readonly Dictionary<string,int> Encounters=new();
+    internal void Observe(Hit hit,EnemySimulation enemies)
+    {
+        if (State!=RunState.Active || Assisted || hit.Target==0) return;
+        Tally.Add("Damage",hit.Amount);
+        Tally.Best("Best hit",hit.Amount);
+        if (!enemies.TryGet(hit.Target,out var enemy)) return;
+        if (hit.Killed && enemy.Type.Rank==EnemyRank.Elite) Tally.Add("Elites");
+        if (hit.Killed && enemy.Type.Rank==EnemyRank.Guardian) Tally.Add("Bosses");
+        if (Bestiary.Key(Definition.Region,enemy.Type.Name) is {} key)
+            Encounters[key]=Encounters.GetValueOrDefault(key)+(hit.Killed ? 1 : 0);
+    }
     public int Level { get; private set; } = 1;
     public int Experience { get; private set; }
     public int Pending { get; private set; }

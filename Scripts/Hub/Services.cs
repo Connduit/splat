@@ -28,6 +28,13 @@ public partial class GameShell
         Clear(!trade && _page is not (Service.Gate or Service.Skills));
         if (_mode != null) _back = ContinuePlay;
         var h = Account.Hero;
+        if (_mode==null && _haven!=null)
+        {
+            if (_page==Service.Stylist) { Studio(Account.Pack,h.Style,style=>{ h.Style=style; Save(); Resume(); },Resume); return; }
+            if (_page==Service.Archive) { Archive(); return; }
+            if (_page==Service.Alchemist) { Materials(); return; }
+            if (_page==Service.Range) { RangeMenu(); return; }
+        }
         if (_page==Service.Builds && _mode==null) { BuildMenu(h); return; }
         if (_page==Service.Honours) { AtlasTabs(h); Honours(h); return; }
         if (_page is Service.Training or Service.Paths or Service.Talents)
@@ -490,10 +497,10 @@ public partial class GameShell
         Change(pack.Sell(index,item,_buyback),$"Sold for {Commerce.Offer(item)} gold");
     }
 
-    private void Confirm(string title,string details,Action action)
+    private void Confirm(string title,string details,Action action,Action? cancel=null)
     {
         Clear(framed:false);
-        _back = Render;
+        _back = cancel ?? Render;
         Ui.Surface(_panel,310,86,660,549);
         Text(351,126,title,24,Ui.Brass);
         var scroll=new ScrollContainer { Position=new(351,182), Size=new(566,348),
@@ -501,7 +508,7 @@ public partial class GameShell
         scroll.AddChild(new Label { Text=details, AutowrapMode=TextServer.AutowrapMode.WordSmart,
             CustomMinimumSize=new(540,0) });
         _panel.AddChild(scroll);
-        Button(351,550,264,"Cancel",Render);
+        Button(351,550,264,"Cancel",_back);
         Button(636,550,284,"Confirm",action,selected:true);
     }
 
@@ -523,7 +530,7 @@ public partial class GameShell
         string summary = storing ? quantity : $"{quantity}    /    {reward}";
         void Apply()
         {
-            var result = pack.Bulk(action,stash);
+            var result = pack.Bulk(action,stash,destination:item=>Account.Destination(item,_stashPage));
             Change(result.Count>0,storing ? $"Stashed {quantity}" : $"{quantity}    •    Received {reward}");
         }
         Button(32,518,564,label+"    ·    "+summary,()=>
@@ -719,6 +726,7 @@ public partial class GameShell
         static string Space(Loadout bag) => $"{Enumerable.Range(0,bag.Capacity).Count(i=>bag.At(i)!=null)}/{bag.Capacity}";
         Ui.Caption(_panel,32,91,400,Account.Hero.Name+"    ·    "+Account.Hero.Class.Name,16,Ui.Paper);
         Ui.Caption(_panel,440,91,156,Space(pack)+" slots",15,Ui.Muted,HorizontalAlignment.Right);
+        _vaultCells.Clear();
         Grid(pack,false,32,0);
         BulkAction(pack);
         Button(32,464,178,"Sort Pack",()=>{ pack.Sort(); Change(true); });
@@ -726,18 +734,11 @@ public partial class GameShell
             ()=>Change(Account.Claim()),Account.Overflow.Count>0);
         if (_page == Service.Stash)
         {
-            Text(660,91,$"Page {_stashPage+1} of {(Account.Stash.Capacity+19)/20}",16);
-            Ui.Caption(_panel,1060,91,164,Space(Account.Stash)+" slots",15,Ui.Muted,HorizontalAlignment.Right);
-            Grid(Account.Stash, true, 660, _stashPage);
-            Button(660, 464, Account.Stash.Capacity>20 ? 277 : 564, "Sort Stash", () => { Account.Stash.Sort(); Change(true); });
-            if (Account.Stash.Capacity > 20)
-                Button(947, 464, 277, "Next Page", () =>
-                {
-                    _stashPage = (_stashPage + 1) % ((Account.Stash.Capacity + 19) / 20);
-                    Render();
-                });
+            VaultControls();
+            Grid(Account.Stash,true,660,_stashPage);
+            HighlightVault();
             int available = Account.Stash.Bulk(Loadout.Batch.Stash,pack,preview:true).Count;
-            Button(947,518,277,$"Withdraw All   ({available})",() =>
+            Button(947,518,277,$"All Tabs   •   Take ({available})",() =>
             {
                 int moved = Account.Stash.Bulk(Loadout.Batch.Stash,pack).Count;
                 Change(moved>0,moved==1 ? "Withdrew 1 item" : $"Withdrew {moved} items");
@@ -746,10 +747,10 @@ public partial class GameShell
                 _minimum = (Quality)(((int)_minimum+1)%ItemCatalog.Qualities.Count);
                 Render();
             });
-            Text(32,621,"Double-click or drag to transfer in either direction.",15,Ui.Muted);
+            Text(32,621,"Double-click for auto-routing. Drag for exact placement.",15,Ui.Muted);
             Ui.Rule(_panel,660,580,564);
             Button(660,598,277,"Loot Filters   /   "+Account.Hero.Filter.Name,Filters);
-            Button(947,598,277,"Equipment Catalog",EquipmentCatalog);
+            Button(947,598,277,"Collections",EquipmentCatalog);
             return;
         }
         var chosen = pack.At(_selected);
@@ -866,14 +867,14 @@ public partial class GameShell
                     if (_page==Service.Stash)
                     {
                         var destination = stash ? Account.Pack : Account.Stash;
-                        Change(bag.Transfer(index,destination,destination.Free),stash ? "Withdrawn" : "Stashed");
+                        Change(bag.Transfer(index,destination,stash ? destination.Free : Account.Destination(item,_stashPage)),stash ? "Withdrawn" : "Stashed");
                     }
-                    else if (_page==Service.Merchant) SellOne(bag,index,item);
+                    else if (_page==Service.Merchant) Confirm("Sell for "+Commerce.Offer(item)+" gold?",InventoryView.Describe(item),()=>SellOne(bag,index,item));
                     else if (_page==Service.Forge && !item.Locked && !item.Favorite)
                         Confirm($"Recycle {item.Name} for {ItemCatalog.Qualities[(int)item.Quality].Salvage} iron?",
                             InventoryView.Describe(item),()=>Change(bag.Salvage(index,item),"Salvaged"));
                 };
-            if (stash && item != null && item.Quality < _minimum) cell.Modulate = new Color(1,1,1,.38f);
+            if (_page==Service.Stash && item!=null) _vaultCells.Add((cell,item));
         }
     }
 

@@ -1,6 +1,6 @@
 using Godot;
 
-public enum Service { None, Gate, Contracts, Honours, Builds, Stash, Merchant, Forge, Training, Skills, Paths, Talents, Debug }
+public enum Service { None, Stylist, Archive, Range, Alchemist, Gate, Contracts, Honours, Builds, Stash, Merchant, Forge, Training, Skills, Paths, Talents, Debug }
 
 public partial class Haven : Crypt
 {
@@ -8,6 +8,7 @@ public partial class Haven : Crypt
 
     public void RefreshLoadout()
     {
+        EndPractice();
         var actor = Actor;
         actor.Body.ClearWard();
         actor.Body.SetGear(actor.Gear.Bonuses());
@@ -25,10 +26,15 @@ public partial class Haven : Crypt
     public Player Actor => GetNode<Player>("Player");
     public static readonly (string Name, Service Page, Vector2 Position)[] Stations =
     [
-        ("Dungeon Gate", Service.Gate, new(105, 175)),
-        ("Stash", Service.Stash, new(-175, 85)),
-        ("Merchant", Service.Merchant, new(175, 85)),
-        ("Blacksmith", Service.Forge, new(345, 5))
+        ("Stylist  ·  F5", Service.Stylist, new(-350,5)),
+        ("Archivist  ·  F6", Service.Archive, new(-126,-92)),
+        ("Alchemist  ·  F8", Service.Alchemist, new(126,-92)),
+        ("Builds  ·  F9", Service.Builds, new(-100,205)),
+        ("Range  ·  F7", Service.Range, new(0,-212)),
+        ("Gate  ·  G", Service.Gate, new(105, 175)),
+        ("Stash  ·  F2", Service.Stash, new(-175, 85)),
+        ("Merchant  ·  F3", Service.Merchant, new(175, 85)),
+        ("Smith  ·  F4", Service.Forge, new(345, 5))
     ];
 
     public Service Nearest()
@@ -57,26 +63,48 @@ public partial class Haven : Crypt
                 Service.Stash => 21,
                 Service.Merchant => 17,
                 Service.Forge => 22,
+                Service.Alchemist => Art.Glyph("orb"),
+                Service.Stylist => Art.Glyph("helm"),
+                Service.Archive => Art.Glyph("book"),
                 _ => 20
             };
             Art.Glow(this, station.Position, new Color("ff98407a"), 210);
             marker.Draw += () =>
             {
+                marker.DrawSetTransform(default,0,new(1,.47f));
+                marker.DrawArc(default,86,0,Mathf.Tau,64,new Color("dbb97d66"),2);
+                marker.DrawArc(default,79,.2f,2.9f,24,new Color("dbb97d88"),2);
+                marker.DrawSetTransform(default);
                 var color = station.Page == Service.Gate ? Colors.Aquamarine : Colors.Wheat;
-                if (station.Page is Service.Merchant or Service.Forge)
+                if (station.Page is Service.Merchant or Service.Forge or Service.Stylist or Service.Archive or Service.Alchemist)
                 {
                     bool smith = station.Page == Service.Forge;
-                    Art.Prop(marker,smith ? 1 : 0,new Vector2(35,-3),118);
+                    var hue=station.Page switch {
+                        Service.Alchemist=>"a7f4ba", Service.Stylist=>"edbaff", Service.Archive=>"9fbcfa",
+                        Service.Forge=>"ffdbb0", _=>"ffdfa4" };
+                    marker.DrawSetTransform(new(35,-3),0);
+                    marker.DrawRect(new(-36,-91,72,19),new Color(hue).Darkened(.55f));
+                    marker.DrawLine(new(-36,-91),new(36,-91),Colors.Wheat,2);
+                    Art.Prop(marker,smith ? 1 : 0,default,118);
+                    marker.DrawSetTransform(default);
                     marker.DrawCircle(new(0,-6),20,new Color("05091088"));
                     marker.DrawTextureRectRegion(Art.Heroes,new(-32,-66,64,80),
-                        Art.HeroFrame(Calling.Find(smith ? "warrior" : "ranger")),smith ? new Color("ffdbb0") : new Color("abdfda"));
+                        Art.HeroFrame(smith ? Calling.Find("warrior") : station.Page==Service.Merchant ? Calling.Find("ranger") : Calling.All[(int)station.Page%Calling.All.Length]),new Color(hue));
                     marker.DrawTextureRect(Art.Icon(glyph),new(12,-33,30,30),false);
                 }
                 else
                 {
-                    Art.Prop(marker,station.Page==Service.Gate ? 3 : 2,new(0,20),88);
+                    if (station.Page==Service.Range)
+                    {
+                        marker.DrawRect(new(-5,-32,10,42),new Color("9f6038"));
+                        foreach (int r in new[]{25,18,10})
+                            marker.DrawCircle(new(0,-31),r,new Color(r==18 ? "edd2a0" : "9e362b"));
+                    }
+                    else if (station.Page==Service.Builds)
+                        marker.DrawTextureRect(Art.Icon(Art.Glyph("book")),new(-32,-53,64,64),false);
+                    else Art.Prop(marker,station.Page==Service.Gate ? 3 : 2,new(0,20),88);
                 }
-                int top = station.Page is Service.Merchant or Service.Forge ? -126 : -80;
+                int top = station.Page is Service.Merchant or Service.Forge or Service.Stylist or Service.Archive or Service.Alchemist ? -126 : -80;
                 marker.DrawRect(new Rect2(-67, top, 134, 26), new Color("101628ed"));
                 marker.DrawString(ThemeDB.FallbackFont, new(-66, top+19), station.Name,
                     HorizontalAlignment.Center, 132, 15, color);

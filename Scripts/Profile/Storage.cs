@@ -1,0 +1,81 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+public sealed class VaultTab
+{
+    public string Name { get; set; } = "General";
+    public int Ink { get; set; }
+    public ItemCategory? Affinity { get; set; }
+    internal static readonly string[] Colors = ["edcf94","94ddca","9ec5fa","dbaafa","ffab95"];
+}
+
+public sealed partial class Profile
+{
+    public List<VaultTab> Tabs { get; private set; } = new();
+    private void PrepareTabs(List<VaultTab>? tabs)
+    {
+        Tabs=tabs ?? new();
+        while (Tabs.Count*20<Stash.Capacity) Tabs.Add(new(){Name="Vault "+(Tabs.Count+1)});
+        if (Tabs.Count!=(Stash.Capacity+19)/20 || Tabs.Any(t=>t==null || string.IsNullOrWhiteSpace(t.Name) ||
+            t.Name.Length>14 || (uint)t.Ink>=VaultTab.Colors.Length || t.Affinity is {} a && !Enum.IsDefined(a)))
+            throw new System.IO.InvalidDataException("Invalid stash tabs");
+    }
+
+    internal int Destination(Item item,int page)
+    {
+        // Prefer matching tabs, then the selected tab, then other free space.
+        foreach (int i in Enumerable.Range(0,Tabs.Count).OrderBy(i=>
+            Tabs[i].Affinity==item.Definition.Category ? 0 : i==page ? 1 : 2))
+        {
+            int free=Stash.EmptySlot(i);
+            if (free>=0) return free;
+        }
+        return -1;
+    }
+
+    internal bool MoveStock(int tier,int amount,bool deposit)
+    {
+        if (Running || !HasCharacters || amount<=0 || (uint)tier>=Loadout.Materials.Length) return false;
+        return deposit ? Pack.SendStock(Stash,tier,amount) : Stash.SendStock(Pack,tier,amount);
+    }
+}
+
+public sealed partial class Loadout
+{
+    internal int EmptySlot(int tab) => Array.IndexOf(_bag,null,tab*20,Math.Min(20,Capacity-tab*20));
+    // Slot zero of the serialized crafting stock is unused on characters (iron is a separate balance).
+    internal int Stock(int tier) => tier==0 && Character!=null ? Iron : _stock[tier];
+    internal bool SendStock(Loadout to,int tier,int amount)
+    {
+        if (_closed || InDungeon || to.InDungeon || to._closed || to==this || amount<=0 ||
+            Stock(tier)<amount || to.Stock(tier)>100000000-amount) return false;
+        if (tier==0 && Character!=null) Iron-=amount;
+        else _stock[tier]-=amount;
+        if (tier==0 && to.Character!=null) to.Iron+=amount;
+        else to._stock[tier]+=amount;
+        return true;
+    }
+    internal bool Brew()
+    {
+        if (_closed || InDungeon || Gold<20 || Character is not { Tonic:false }) return false;
+        Gold-=20;
+        Character.Tonic=true;
+        return true;
+    }
+    internal bool TryTonic(Combatant body)
+    {
+        if (!InDungeon || _closed || Character is not { Tonic:true } || body.Dead || body.Health>=body.Maximum*.35f) return false;
+        Character.Tonic=false;
+        body.Heal(Math.Max(1,body.Maximum/5));
+        return true;
+    }
+
+    internal bool Refine()
+    {
+        if (_closed || InDungeon || Iron<5 || _stock[1]>=100000000) return false;
+        Iron-=5;
+        _stock[1]++;
+        return true;
+    }
+}

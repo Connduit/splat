@@ -74,9 +74,13 @@ public sealed class Combatant
     }
 
     internal Contract? Challenge { get; set; }
+    internal Ledger? Records;
     public void Heal(int amount)
     {
-        if (!Dead && amount > 0) _health.Recover(Challenge?.Has("attrition")==true ? Math.Max(1,amount*3/4) : amount);
+        if (Dead || amount<=0) return;
+        int before=Health;
+        _health.Recover(Challenge?.Has("attrition")==true ? Math.Max(1,amount*3/4) : amount);
+        if (Health>before) Records?.Add("Healing",Health-before);
     }
 
     public void Restore() => _health.Reset(Maximum);

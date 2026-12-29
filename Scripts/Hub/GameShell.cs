@@ -194,7 +194,21 @@ public partial class GameShell : Node
 
     public bool Save(bool create = false)
     {
+        var prior=Account.History.Titles.ToHashSet();
         _unsaved = !_store.Save(Account, create);
+        if (!_unsaved)
+        {
+            var earned=Feat.All.Where(f=>!prior.Contains(f.Id) && Account.History.Titles.Contains(f.Id)).ToArray();
+            if (earned.Length>0)
+            {
+                var toast=new Label { Text="◆   Title earned    /    "+string.Join("  ·  ",earned.Select(f=>f.Title)),
+                    Position=new(370,80),Size=new(540,40),HorizontalAlignment=HorizontalAlignment.Center,
+                    Modulate=new(Ui.Brass),MouseFilter=Control.MouseFilterEnum.Ignore };
+                toast.AddThemeStyleboxOverride("normal",Art.Frame("111824ed"));
+                _ui.AddChild(toast);
+                GetTree().CreateTimer(3).Timeout+=toast.QueueFree;
+            }
+        }
         if (_unsaved) _message = "Save failed. " + _store.Error;
         return !_unsaved;
     }
@@ -246,6 +260,8 @@ public partial class GameShell : Node
 
     public override void _Process(double delta)
     {
+        if (!GetTree().Paused && (_haven!=null && !_haven.Practicing || _mode?.Run?.State==RunState.Active))
+            Account.Hero.Records.Seconds+=delta;
         if (_haven == null || _panel.Visible) return;
         _hint.Visible = !GetTree().Paused;
         _hint.Scale=Vector2.One*(.9f*Ui.Scale);
@@ -271,7 +287,7 @@ public partial class GameShell : Node
         _hint.DrawLine(new(14,1),new(width-14,1),gold);
         _hint.DrawRect(new(12,12,56,56),new Color("080e17"));
         _hint.DrawRect(new(12,12,56,56),new Color("97784d"),false);
-        _hint.DrawTextureRectRegion(Art.Heroes,new(19,14,42,52),Art.HeroFrame(h.Class));
+        Adventurer.Paint(_hint,Account.Pack,h.Style,0,0,Vector2.Down,new(40,57),0,Colors.White,.62f);
         _hint.DrawString(font,new(81,32),"HAVEN   /   "+h.Class.Name.ToUpperInvariant(),fontSize:13,modulate:gold);
         _hint.DrawString(font,new(81,58),h.Name,fontSize:20,modulate:new(Ui.Paper));
         _hint.DrawString(font,new(width-77,57),$"Lv. {h.Level}",HorizontalAlignment.Right,62,15,new(Ui.Muted));
@@ -316,7 +332,7 @@ public partial class GameShell : Node
         }
         if (_capture != null && input is InputEventKey { Pressed: true, Echo: false } pressed) { Capture(pressed); return; }
         if (input is not InputEventKey { Pressed:true, Echo:false } key) return;
-        if (_panel.Visible && (_page is Service.Builds or Service.Skills) && GetViewport().GuiGetFocusOwner() is LineEdit && key.Keycode!=Key.Escape) return;
+        if (_panel.Visible && GetViewport().GuiGetFocusOwner() is LineEdit && key.Keycode!=Key.Escape) return;
         if (_panel.Visible && !(_mapOpen && Shortcut(key,"dungeon_map")) && IsPanelShortcut(key))
             ContinuePlay();
         if (_panel.Visible)
@@ -352,8 +368,21 @@ public partial class GameShell : Node
         var page = Shortcut(key,"interact") ? _haven.Nearest() :
             Shortcut(key,"skills") ? Service.Skills :
             Shortcut(key,"passives") ? Service.Training :
+            key.Keycode == Key.F2 ? Service.Stash :
+            key.Keycode == Key.F3 ? Service.Merchant :
+            key.Keycode == Key.F4 ? Service.Forge :
+            key.Keycode == Key.F5 ? Service.Stylist :
+            key.Keycode == Key.F6 ? Service.Archive :
+            key.Keycode == Key.F7 ? Service.Range :
+            key.Keycode == Key.F8 ? Service.Alchemist :
+            key.Keycode == Key.F9 ? Service.Builds :
             key.Keycode == Key.G ? Service.Gate :
             OS.IsDebugBuild() && key.CtrlPressed && key.Keycode == Key.P ? Service.Debug : Service.None;
+        if (_haven.Practicing && (key.Keycode==Key.Escape || page!=Service.None))
+        {
+            RefreshActor();
+            if (key.Keycode==Key.Escape) { GetViewport().SetInputAsHandled(); return; }
+        }
         if (key.Keycode == Key.Escape || Shortcut(key,"pause_game")) Pause();
         else if (page != Service.None)
         {
@@ -363,6 +392,7 @@ public partial class GameShell : Node
                 GetViewport().SetInputAsHandled();
                 return;
             }
+            if (page==Service.Stash) { _stashPage=0; _vaultSearch=""; _minimum=Quality.Common; }
             if (page == Service.Merchant)
             {
                 _buyback.Clear();

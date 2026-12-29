@@ -265,3 +265,7 @@ Select a region and format independently. Expeditions have a second court with i
 ## v0.8.1 • Advanced gameplay depth
 
 [Combat and progression guide](docs/V081.md). Primer skills set up weapon conversions or defensive recovery. Shared elemental reactions reward attack order. After a branch event choose a material-oriented trial, accept extra reinforcements for a rarer prize or leave. Repeated ruler clears unlock a choice of exclusive on a future run. Successful extraction remains part of the reward loop.
+
+## v0.8.2 • Life in Haven
+
+A character can keep a personal style across equipment upgrades, link a named outfit to a saved build and practice against effigies before risking a trip. Appearance discoveries come from permanent gear. The shared stash can prioritize equipment categories and hold crafting stock. Gold stays with its owner. The Archivist shows lifetime progress and title awards with no combat benefits. See the [Haven guide and validation checklist](docs/V082.md).

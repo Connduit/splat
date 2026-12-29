@@ -1,5 +1,7 @@
 # Splat
 
+See the [v0.8.2 Haven guide, changelog and test plan](docs/V082.md) for service shortcuts, stash tabs, appearance and practice.
+
 See the [v0.8.1 gameplay guide, changelog and playtest checklist](docs/V081.md).
 
 See the [v0.7.3 world guide and playtest checklist](docs/V073.md) for six regions, encounters and targeted rewards.

@@ -354,6 +354,7 @@ public sealed partial class Loadout
         Gold-=recipe.Gold;
         Iron-=recipe.Iron;
         Dust-=recipe.Dust;
+        Character?.Records.Add("Crafts");
         return true;
     }
 }

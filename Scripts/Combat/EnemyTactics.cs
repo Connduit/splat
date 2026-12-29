@@ -261,6 +261,8 @@ public sealed partial class CombatSystem
             int absorbed=wards-player.Shield-player.Barrier;
             Specialist?.Absorbed(absorbed);
             Meter?.Hurt(hit.Amount,absorbed);
+            player.Records?.Add("Taken",hit.Amount-absorbed);
+            player.Records?.Add("Absorbed",absorbed);
             if (hit.Amount>0 && enemies.TryGet(damage.Source,out var source))
             {
                 switch (source.Type.Tactic)

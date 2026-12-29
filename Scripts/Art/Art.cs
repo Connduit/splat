@@ -7,6 +7,7 @@ public static class Art
     public static readonly Texture2D Halo = Sheets.Light.Load();
     public static readonly Texture2D Heroes = Sheets.Body.Load();
     public static readonly Texture2D Wardrobe = Sheets.Gear.Load();
+    public static readonly Texture2D Armory = Sheets.Armory.Load();
     public static Rect2 HeroFrame(Calling? calling,int direction=0,int frame=0) =>
         new(frame*32,160*(calling==null ? 0 : Sheets.Classes.GetValueOrDefault(calling.Id))+40*direction,32,40);
     public static readonly Texture2D Actors = Sheets.Actors.Load();

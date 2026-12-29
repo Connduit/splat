@@ -126,7 +126,170 @@ for row in range(11):
             line([(17,y+6),(30,y+6)],snow)
             poly([(27,y+3),(31,y+6),(27,y+9)],gold)
         sheet.paste(sprite,(frame*32,row*40))
-sheet.save('Art/procession.png')
+# Twelve silhouettes per province, including the three service roles and two boss ranks.
+host=Image.new('RGBA',(128,40*(11+6*12+6)))
+host.paste(sheet)
+for zone,accent in enumerate([snow,'#b8dc68',rose,'#9af8ff',gold,'#f598ff']):
+    for role,base in enumerate([4,5,6,7,8,9,10,6,8,8,9,10]):
+        for f in range(4):
+            cell()
+            sprite.paste(sheet.crop((32*f,40*base,32*f+32,40*base+40)))
+            boss=role in (6,10,11)
+            rise=[1,0,1,-2][f]
+            y=10+rise
+            for s in (-1,1):
+                x=16+7*s
+                if zone==0:
+                    poly([(x,y),(x+s*4,y-2),(x+s*2,y+6),(x,y+8)],snow)
+                    line([(x,y+2),(x+s,y+3)],iron)
+                if zone==1:
+                    t=x+s*(5+boss)
+                    line([(x,y+5),(t,y-1),(t+s,1+f%2)],brass,2)
+                    line([(t,y-2),(t-4*s,y-4),(t-4*s,y-7)],gold)
+                    poly([(t,y),(t+3*s,y-4),(t+2*s,y+1)],accent)
+                if zone==2:
+                    poly([(x,y+6),(x+6*s,y-4),(x+7*s,y+5),(x+3*s,y+9)],rust)
+                    line([(x+s,y+5),(x+5*s,y),(x+4*s,y+5)],rose)
+                if zone==3:
+                    poly([(x-s,y+8),(x+5*s,y-8),(x+7*s,y+2),(x+s,y+9)],jade)
+                    line([(x,y+6),(x+5*s,y-5),(x+4*s,y+3)],accent)
+                if zone==4:
+                    poly([(x,y+8),(x+6*s,y+4),(x+6*s,y+15),(x+2*s,y+12)],red)
+                    line([(x+s,y+8),(x+5*s,y+6),(x+5*s,y+10)],gold)
+                if zone==5:
+                    tail=[2,0,3,5][f]
+                    pts=[(x,17),(x+s*6,23),(x+s*5,30),(x+s*tail,34),(x+s,30)]
+                    line(pts,ink,5)
+                    line(pts,'#8a539d',3)
+                    line(pts,accent)
+                    orb(x,y-2,3,deep)
+                    gem(x,y-2,2,accent)
+                if role==1:
+                    line([(x,22),(x+6*s,26),(x+4*s,31)],accent,2)
+                if role==5 or boss:
+                    gem(x+4*s,16+rise,3,accent)
+            if role==7:
+                poly([(1,15+rise),(15,15+rise),(14,30),(8,34),(2,30)],iron)
+                line([(3,29),(3,18+rise),(13,18+rise),(13,29)],gold)
+                gem(8,24,5,accent)
+            if role in (8,9):
+                stroke=24 if role==9 else 6
+                line([(stroke,30),(stroke,10+rise)],brass,2)
+                orb(stroke,y,5,ink)
+                if role==8:
+                    box(stroke-1,y-4,stroke+1,y+4,mint)
+                    box(stroke-4,y-1,stroke+4,y+1,mint)
+                else:
+                    orb(stroke,y,4,'#bd6aec')
+                    orb(stroke+1,y-1,3,ink)
+                    gem(stroke,y+1,2,snow)
+            if boss:
+                # Distinct faceplates and animated crests, common foot registration.
+                if zone==0:
+                    poly([(10,y),(22,y),(20,y+8),(16,y+11),(12,y+8)],snow)
+                    for x in (13,19): orb(x,y+3,2,ink)
+                    for x in (14,16,18): box(x,y+6,x,y+8,iron)
+                elif zone==1:
+                    for x in (12,16,20):
+                        line([(16,21),(x,y),(x-3,3+f%3)],'#724636',3)
+                        gem(x,y,3,accent)
+                elif zone==2:
+                    for x in (12,16,20): flame(x,12+rise+(x+f)%3)
+                    box(10,13,22,16,ink)
+                    box(12,14,20,14,gold)
+                elif zone==3:
+                    for x in (11,16,21): gem(x,7+rise+abs(16-x),6,accent)
+                elif zone==4:
+                    poly([(7,2),(13,8),(16,1),(19,8),(25,2),(22,13),(10,13)],brass)
+                    line([(10,11),(22,11)],gold,2)
+                    gem(16,10,4,red)
+                else:
+                    draw.ellipse((5,y-4,27,y+9),ink,accent,2)
+                    orb(16,y+2,5,accent)
+                    box(15,y-2,17,y+6,ink)
+                if role==11:
+                    for s in (-1,1):
+                        poly([(16+s*6,22),(16+s*15,17),(16+s*12,32),(16+s*7,28)],deep)
+                        line([(16+s*7,23),(16+s*13,20),(16+s*11,29)],accent,2)
+                    gem(16,24+rise,6,accent)
+                    # A suspended second mantle travels against the stride.
+                    for sign in (-1,1):
+                        a=16+sign*12
+                        b=6+[0,2,1,-2][f]
+                        gem(a,b,4,accent)
+                        line([(a,b+4),(a+sign*2,b+9)],gold)
+                    if zone==0: line([(11,14),(16,17),(21,14)],red,2)
+                    if zone==1: orb(16,13,5,ink,accent)
+                    if zone==2: gem(16,13,5,gold)
+                    if zone==3: line([(9,17),(16,21),(23,17)],snow,2)
+                    if zone==4: gem(16,16,4,gold)
+                    if zone==5: draw.arc((6,1,26,25),20,310,gold,2)
+            host.paste(sprite,(32*f,40*(11+12*zone+role)))
+# Staff at the five stalls and the expedition gate.
+for job,cloth in enumerate(['#af6089','#526099','#368273','#ae693d','#814044','#266478']):
+    for f in range(4):
+        cell()
+        y=[1,0,1,2][f]
+        poly([(10,15+y),(22,15+y),(27,33),(6,33)],cloth)
+        line([(10,18),(8,31),(23,31)],gold)
+        box(10,23,22,25,deep)
+        orb(16,13+y,7,'#c68460')
+        for x in (13,18): box(x,13+y,x+1,14+y,ink)
+        poly([(7,11+y),(11,5+y),(20,4+y),(25,11+y)],cloth)
+        line([(9,10+y),(22,9+y)],gold)
+        if job==0:
+            for x in (9,22):
+                box(x,10+y,x+2,20+y,rust)
+                box(x,16+y,x+2,17+y,gold)
+            orb(10,5+y,4,rust)
+            gem(10,5+y,2,gold)
+        elif job==1:
+            for x in (13,19): orb(x,13+y,3,jade,brass)
+            line([(14,12+y),(18,12+y)],gold)
+        elif job==2:
+            poly([(6,11+y),(16,1+y),(21,2+y),(18,4+y),(25,11+y)],jade)
+            line([(8,10+y),(19,8+y),(23,10+y)],mint)
+        elif job==3:
+            draw.arc((7,4+y,25,14+y),168,355,gold,3)
+            gem(16,9+y,3,red)
+        elif job==4:
+            box(7,9+y,24,14+y,deep)
+            box(10,11+y,21,11+y,rose)
+            poly([(8,17+y),(13,21+y),(19,21+y),(24,17+y),(23,31),(9,31)],rust)
+            line([(10,23+y),(21,23+y)],brass)
+        else:
+            poly([(8,12+y),(12,5+y),(18,3+y),(23,10+y)],iron)
+            line([(10,10+y),(21,9+y)],steel,2)
+        if job in (1,3,4):
+            poly([(10,15+y),(16,17+y),(22,15+y),(16,24+y)],steel if job==1 else deep)
+        h=[0,-2,-6,2][f]
+        if job==0:
+            for s in (-1,1):
+                line([(24+s*3,15+h),(24-s*3,26+h)],snow)
+                orb(24-s*3,26+h,2,gold)
+        elif job==1:
+            poly([(6,18+y),(15,21+y),(22,18+y),(22,26+y),(15,29+y),(6,26+y)],snow)
+            line([(15,21+y),(15,28+y)],brass)
+        elif job==2:
+            orb(24,22+h,5,jade)
+            box(22,15+h,25,19+h,steel)
+            box(21,22+h,27,24+h,mint)
+            orb(25,12+h,2,mint)
+        elif job==3:
+            orb(22,25+y,6,brass)
+            gem(22,24+y,4,gold)
+            orb(7,19+h,3,gold)
+        elif job==4:
+            line([(24,27+h),(24,16+h)],brass,2)
+            box(18,13+h,30,19+h,ink)
+            box(19,14+h,29,17+h,steel)
+            if f==3: flame(26,31)
+        else:
+            line([(24,7),(24,34)],brass,2)
+            poly([(24,5),(12+h,2),(15,9),(24,12)],sea)
+            gem(19,7,3,gold)
+        host.paste(sprite,(32*f,40*(83+job)))
+host.save('Art/procession.png')
 
 # Inventory glyphs double as held props.
 atlas=Image.new('RGBA',(24*8,24*3))

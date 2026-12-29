@@ -122,12 +122,18 @@ Use stable lowercase IDs and filenames such as `iron_guard_move_down_01.png` for
 | --- | --- |
 | idle, move | 1.75 fps breathing, 7 or 11 fps stride |
 | attack, cast | 16 and 9 fps with independently rotated grip and cast stamp |
-| channel, dodge | 4 fps loop and 12 fps single pass, reserved keys |
+| channel, dodge | 4 fps drain gesture and 12 fps evasion |
 | block, hit, death | 10 and 15 fps reactions, then a held falling pose on death |
-| special | 12 fps reserved action |
+| special | 12 fps summon or cry |
 | enemy | 85 ms clock, stagger by ID, 3 fps holding, 6 fps walk, 12 fps runner, frame 3 for windup |
 
-Death takes priority over hit, block, attack, cast and movement in that order. Use the same frame and facing for all wearable layers. Hand anchors are ±18 world units across and 18 up from the feet, plus stride bob. Sword, dagger and staff grips sit at 23% across and 77% down. Use the real weapon behavior to animate the joint. Keep back-facing hands behind the body. The sprite plus procedural joints act as a lightweight rig. No animation event controls combat. The reserved keys use borrowed poses and have no dedicated gameplay transition yet.
+Death and active evasion take priority over stagger, hit, guard and skill poses. Continue the stride through moving swings and casts. Sprint samples the walk cycle at 11 fps above 200 units/s. Heavy, interact and stagger borrow keys at 13, 10 and 10 fps. Recovery follows the current attack period or resolved skill cooldown. No animation event controls combat.
+
+### v0.8.3b registration
+
+Keep the four directions registered across torso, head, hair, scar and beard. Mask hair under equipped helms. Preserve the original class portrait for untouched styles. Use main and offhand anchors ±18 world units from center at regular build, 18 above the foot, plus bob. Place held grips at (16,26) in 32 × 40 cells, edge up, ranged weapons pointing right. Reverse draw order for the rear view and put the quiver on the back. Match gray values across dye masks. Reserve ink gaps around weapon edges. Inspect at 2× and at list portrait size.
+
+Keep faction anatomy separate from role signs. Use bone spurs, thorn branches, furnace seams, ice shards, torn standards and moving tendrils in province order. Preserve the raised warning pose and unobscured ground warning. Pinnacle variants add suspended gems. See the [roster](v083b/roster.png).
 
 ### Location palettes
 

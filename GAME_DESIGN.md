@@ -273,3 +273,7 @@ A character can keep a personal style across equipment upgrades, link a named ou
 ## v0.8.3a • Visual foundation
 
 The Ancient Crypt landing carries a broken brass halo and spectral votives. Combat warnings stay above player abilities, inventory quality has countable marks and the video menu offers optional mist and vignette. See [the playable study](docs/V083A.md) for controls and current limitations.
+
+## v0.8.3b • Recognizing the procession
+
+Starting mantles identify the six callings. Any compatible equipment can cover them. A visible helmet covers hair and scars. Hide it in the Stylist to reveal the saved head. Spot support enemies by the mint cross or violet crescent, guards by a high shield and pinnacle rulers by suspended gems. Read attack boundaries from floor warnings. [Actor coverage and review](docs/V083B.md).

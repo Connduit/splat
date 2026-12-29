@@ -6,6 +6,7 @@ public sealed partial class SkillSystem
 {
     private readonly List<(Vector2 Point, float Expires)> _corpses = new();
     private float _evading, _time, _guardWindow, _evadeWindow, _cry;
+    internal float EvasionRemaining => _evading;
     private int _cryPower;
     public event Action<Vector2>? Reposition;
 

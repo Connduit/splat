@@ -527,3 +527,7 @@ Milestones 16.1–16.9 are implemented on dev5. See the [coverage and validation
 ## v0.8.3a • Asset pipeline and standards
 
 [Foundation and playable study](docs/V083A.md). Shared pose, layer, effect and sheet contracts are integrated alongside the first icon and environment samples. Keep hardware performance checks and multi-resolution inspection open. For v0.8.3b, prototype a registered modular head and garment set across four directions and test all grips and dye masks before expanding the roster.
+
+## v0.8.3b • Characters, equipment and animations
+
+[Implementation, changelog and open checks](docs/V083B.md). Registered heads, shared weapon grips, role silhouettes, boss crests and animated Haven staff are in game. Keep individual set designs, two-hand follow-through, unique rival silhouettes, boss animation passes and target hardware review open. Preserve the threat overlay when developing later effects.

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 public partial class CombatView : Node2D
 {
-    private readonly record struct Effect(Vector2 Point, Color Color, float Radius, string Text, float End, float Life, int DeathRow);
+    private readonly record struct Effect(Vector2 Point, Color Color, float Radius, string Text, float End, float Life, int DeathRow, int SpriteRow);
     private readonly List<Effect> _effects = new();
     private CombatSystem _combat = null!;
     private float _time;
@@ -49,15 +49,15 @@ public partial class CombatView : Node2D
     {
         int row=HollowView.Row(enemy);
         if (row==10 && _effects.Count>=GameShell.Effects && _effects.Count>0) _effects.RemoveAt(0);
-        Add(enemy.Position,Colors.OrangeRed,30,"",row);
+        Add(enemy.Position,Colors.OrangeRed,30,"",row,spriteRow:HollowView.SheetRow(enemy));
     }
 
     public void Ring(Vector2 point, float radius, Color color) => Add(point, color, radius, "");
 
-    private void Add(Vector2 point, Color color, float radius, string text, int deathRow = 0,float? life=null)
+    private void Add(Vector2 point, Color color, float radius, string text, int deathRow = 0,float? life=null,int spriteRow=0)
     {
         if (text.Length == 0 && GameShell.Effects == 0) return;
-        if (_effects.Count < (GameShell.Effects == 0 ? 32 : GameShell.Effects)) _effects.Add(new(point, color, radius, text, _time + (life ?? Duration), life ?? Duration, deathRow));
+        if (_effects.Count < (GameShell.Effects == 0 ? 32 : GameShell.Effects)) _effects.Add(new(point, color, radius, text, _time + (life ?? Duration), life ?? Duration, deathRow,spriteRow));
     }
 
     public override void _Process(double delta)
@@ -114,7 +114,7 @@ public partial class CombatView : Node2D
             {
                 float scale=HollowView.SizeOf(fx.DeathRow);
                 DrawSetTransform(fx.Point,progress*1.4f,Vector2.One*scale);
-                DrawTextureRectRegion(Art.Actors,new(-16,-34,32,40),new(0,fx.DeathRow*40,32,40),
+                DrawTextureRectRegion(Art.Actors,new(-16,-34,32,40),new(0,fx.SpriteRow*40,32,40),
                     new Color(1,.66f,.48f,(1-progress)*GameShell.Opacity));
                 DrawSetTransform(default);
                 for (int i = 0; i < 5; i++)

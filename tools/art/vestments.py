@@ -9,7 +9,7 @@ steel='#738198'
 shade='#404861'
 palette=[('#812036','#fa5942',gold),('#46388a','#9580ee','#8cf5ff'),('#30263c','#b94260','#ff9369'),
          ('#30553c','#9dc969','#e9ff96'),('#56375e','#b885bb','#74ffc5'),('#9a7755','#fff0be','#ffe79a')]
-layers=Image.new('RGBA',(128,40*4*8))
+layers=Image.new('RGBA',(128,40*4*24))
 sheet=Image.new('RGBA',(128,40*4*len(palette)))
 for k,(cloth,rim,eye) in enumerate(palette):
     for face in range(4):
@@ -62,6 +62,9 @@ for k,(cloth,rim,eye) in enumerate(palette):
             arms(shade)
             slab(dark,10,25,21,26)
             slab(brass,15,25,17,26)
+            # Bare neck variant retains the class mantle and clasp.
+            stone(16,20,eye)
+            layers.paste(im,(frame*32,((8+k)*4+face)*40))
             def helm(c,l):
                 x=16+side
                 shape(c,(x-7,16),(x-6,8),(x-2,5),(x+3,5),(x+7,9),(x+7,17),(x,20))
@@ -107,7 +110,8 @@ for k,(cloth,rim,eye) in enumerate(palette):
             stone(16,20,eye)
             sheet.paste(im,(frame*32,(k*4+face)*40))
             if k==0:
-                for layer in range(8):
+                for layer in range(24):
+                    if 8<=layer<14: continue
                     im=Image.new('RGBA',(32,40))
                     d=ImageDraw.Draw(im)
                     if layer<3: coat(['#345967','#844c37','#727d95'][layer],[ice, gold, ice][layer],6+layer)
@@ -119,6 +123,44 @@ for k,(cloth,rim,eye) in enumerate(palette):
                         slab(ink,9,24,22,27)
                         slab(brass,10,25,21,26)
                         slab(gold,15,24,17,27)
+                    x=16+side*2
+                    a=x+side
+                    if layer==14:
+                        shape('#fff2d9',(x-6,14),(x-5,8),(x-2,6),(x+3,6),(x+6,10),(x+5,16),(a,19),(a-4,17))
+                        line('#cc9a8c',(x-5,10),(x-4,15),(a,17),(x+4,15))
+                        if not back:
+                            for i in (-3,2):
+                                slab(dark,a+i,12,a+i+1,13)
+                                line('#794646',(a+i,11),(a+i+1,11))
+                            slab('#bb7369',a-1,16,a+1,16)
+                            slab(ice,a,14,a,14)
+                    if 15<=layer<=17:
+                        length=[13,17,23][layer-15]
+                        shape('#c0aaca',(x-7,length),(x-7,9),(x-4,5),(x+2,4),(x+6,7),(x+7,length),(x+4,length-2),(a+4,9),(a,11),(a-4,10),(x-4,length-1))
+                        if back: slab('#baa3bb',x-5,8,x+5,length)
+                        line('#fff5e0',(x-5,9),(x-3,6),(x+1,5),(x+4,7))
+                        for i in (-5,5): line('#867891',(x+i,11),(x+i,length-2))
+                        if layer==17: slab(gold,x-6,16,x-4,17)
+                    if not back and 18<=layer<=20:
+                        end=18+(layer-18)*2
+                        shape('#d0bfd5',(a-5,14),(a,16),(a+5,14),(a+3,end-1),(a,end),(a-4,end-1))
+                        line('#ffe7cb',(a-3,15),(a,16),(a+3,15))
+                        if layer==20: slab(gold,a-1,19,a+1,19)
+                    if not back and layer>=21:
+                        z=[9,11,14][layer-21]
+                        line('#9d3d41',(a-2,z),(a-4,z+2))
+                    if layer==0:
+                        shape('#254157',(11,21),(20,21),(22-step,31),(16,29),(10-step,32))
+                        line('#84efe0',(13,23),(16,26),(19,23))
+                        stone(16,22,'#81e9ff')
+                    if layer==1:
+                        for i in range(3):
+                            line(brass,(11,21+i*2),(21,21+i*2))
+                            slab(gold,12+i,21+i*2,12+i,21+i*2)
+                    if layer==2:
+                        for i in (-1,1):
+                            line(ice,(16+i*11,20),(16+i*9,16),(16+i*6,14))
+                            line(shade,(16+i*5,22),(16,25))
                     layers.paste(im,(frame*32,(layer*4+face)*40))
 sheet.save('Art/vestments.png')
 layers.save('Art/wardrobe.png')

@@ -10,7 +10,7 @@ internal static class Depth
     internal const int Hud=22;
 }
 
-internal enum Motion { Idle, Move, Attack, Cast, Channel, Dodge, Block, Hit, Death, Special }
+internal enum Motion { Idle, Move, Attack, Cast, Channel, Dodge, Block, Hit, Death, Sprint, Heavy, Interact, Stagger, Special }
 
 internal readonly record struct Clip(int[] Frames,float Fps,bool Loop=false)
 {
@@ -23,13 +23,14 @@ internal readonly record struct Clip(int[] Frames,float Fps,bool Loop=false)
 
 internal static class Poses
 {
-    // Forward actions use the existing attachments until dedicated keys arrive.
     internal static readonly Dictionary<Motion,Clip> Hero=new()
     {
         [Motion.Idle]=new([0,2],1.75f,true), [Motion.Move]=new([0,1,2,3],7,true),
         [Motion.Attack]=new([1,3,0],16), [Motion.Cast]=new([2,0],9),
         [Motion.Channel]=new([0,2],4,true), [Motion.Dodge]=new([1,2,3],12),
         [Motion.Block]=new([2,0],10), [Motion.Hit]=new([3,0],15),
+        [Motion.Sprint]=new([0,1,2,3],11,true), [Motion.Heavy]=new([1,2,3,0],13),
+        [Motion.Interact]=new([2,1,0],10), [Motion.Stagger]=new([3,2,0],10),
         [Motion.Death]=new([0],1), [Motion.Special]=new([2,3,0],12)
     };
     internal static int Direction(Vector2 aim) => Mathf.Abs(aim.X)>Mathf.Abs(aim.Y)
@@ -68,4 +69,37 @@ internal readonly record struct EffectLook(Color Tint,int Stamp,float Size,float
         For(active.Has(id,"freeze") || active.Has(id,"chill") ? DamageType.Cold :
             active.Has(id,"poison") ? DamageType.Poison : active.Has(id,"burn") ? DamageType.Fire :
             active.Has(id,"judgment") ? DamageType.Holy : DamageType.Shadow);
+}
+
+internal enum Grip { Slash, Sweep, Stab, Chop, Crush, Thrust, Draw, Shoot, Flick, Staff, Guard, Focus, Back, Knot }
+
+internal readonly record struct Relic(int Cell, Grip Grip)
+{
+    private static readonly Dictionary<string,Relic> Held=new()
+    {
+        ["sword"]=new(0,Grip.Slash), ["oath"]=new(0,Grip.Slash), ["greatsword"]=new(1,Grip.Sweep),
+        ["dagger"]=new(2,Grip.Stab), ["rapier"]=new(3,Grip.Stab), ["axe"]=new(4,Grip.Chop),
+        ["greataxe"]=new(5,Grip.Chop), ["mace"]=new(6,Grip.Crush), ["hammer"]=new(7,Grip.Crush),
+        ["maul"]=new(8,Grip.Crush), ["spear"]=new(9,Grip.Thrust), ["polearm"]=new(10,Grip.Thrust),
+        ["halberd"]=new(11,Grip.Sweep), ["pike"]=new(12,Grip.Thrust), ["bow"]=new(13,Grip.Draw),
+        ["crossbow"]=new(14,Grip.Shoot), ["wand"]=new(15,Grip.Flick), ["staff"]=new(16,Grip.Staff),
+        ["scepter"]=new(17,Grip.Crush), ["shield"]=new(18,Grip.Guard), ["tower"]=new(19,Grip.Guard),
+        ["orb"]=new(20,Grip.Focus), ["book"]=new(21,Grip.Focus), ["quiver"]=new(22,Grip.Back),
+        ["guard"]=new(23,Grip.Knot)
+    };
+    internal static Relic For(string id)
+    {
+        int split=id.IndexOf('/');
+        return Held.GetValueOrDefault(split<0 ? id : id[..split],new Relic(-1,Grip.Stab));
+    }
+
+    internal (float Turn,float Reach) Gesture(float power,float lift,float brace) => Grip switch
+    {
+        Grip.Slash => (1.75f*power,10*power), Grip.Sweep => (2.45f*power,14*power),
+        Grip.Chop => (1.95f*power,8*power), Grip.Crush => (1.55f*power,13*power),
+        Grip.Stab => (1.2f*power,19*power), Grip.Thrust => (1.3f*power,27*power),
+        Grip.Draw => (0,10*power), Grip.Shoot => (0,-7*power),
+        Grip.Flick => (.8f*(power+lift),6*power), Grip.Staff => (1.1f*power-.45f*lift,8*power),
+        Grip.Guard => (0,12*brace), _ => (0,0)
+    };
 }

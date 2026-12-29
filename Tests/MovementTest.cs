@@ -23,11 +23,12 @@ public partial class MovementTest : Node
                     Check(Depth.Danger>Depth.Indicator && Depth.Indicator>Depth.Player && Depth.Player>Depth.Ability,
                         "telegraphs above indicators and player");
                     var floor = GetNode<Node2D>("Crypt/Floor");
-                    Check(Art.Actors.GetSize() == new Vector2(128, 440), "actor sheet loaded");
+                    Check(Art.Actors.GetSize() == new Vector2(128, 3560), "actor sheet loaded");
                     Check(Art.Tiles.GetSize() == new Vector2(256, 64), "ground sheet loaded");
                     Check(Art.Icon(0).Atlas.GetSize() == new Vector2(192, 192), "icon sheet loaded");
                     Check(Art.Heroes.GetSize() == new Vector2(128,960), "six class sheets loaded");
-                    Check(Art.Wardrobe.GetSize() == new Vector2(128,1280), "wearable layers loaded");
+                    Check(Art.Wardrobe.GetSize() == new Vector2(128,3840), "wearable layers loaded");
+                    Check(Art.Armory.GetSize() == new Vector2(256,120), "held relics loaded");
                     Check(Ui.Tooltip("  ") == null, "blank hover suppressed");
                     var tip = Ui.Tooltip("Skill\nDescription\nDamage");
                     AddChild(tip);

@@ -344,7 +344,7 @@ public partial class EnemyArena : Node2D
         int count = Simulation.Count;
         while (_views.Count < count)
         {
-            var view = new HollowView { Texture = Art.Actors, Hframes = 4, Vframes = 11, Offset = new(0,-14) };
+            var view = new HollowView { Texture = Art.Actors, Hframes = 4, Vframes = Sheets.Actors.Height/40, Offset = new(0,-14) };
             _views.Add(view);
             AddChild(view);
         }

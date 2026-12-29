@@ -69,6 +69,16 @@ public partial class Haven : Crypt
                 _ => 20
             };
             Art.Glow(this, station.Position, new Color("ff98407a"), 210);
+            int job=station.Page switch {
+                Service.Stylist=>0, Service.Archive=>1, Service.Alchemist=>2,
+                Service.Merchant=>3, Service.Forge=>4, Service.Gate=>5, _=>-1
+            };
+            if (job>=0)
+            {
+                var timer=new Timer { WaitTime=.24,Autostart=true };
+                marker.AddChild(timer);
+                timer.Timeout+=marker.QueueRedraw;
+            }
             marker.Draw += () =>
             {
                 marker.DrawSetTransform(default,0,new(1,.47f));
@@ -88,9 +98,6 @@ public partial class Haven : Crypt
                     Art.Prop(marker,smith ? 1 : 0,default,118);
                     marker.DrawSetTransform(default);
                     marker.DrawCircle(new(0,-6),20,new Color("05091088"));
-                    marker.DrawTextureRectRegion(Art.Heroes,new(-32,-66,64,80),
-                        Art.HeroFrame(smith ? Calling.Find("warrior") : station.Page==Service.Merchant ? Calling.Find("ranger") : Calling.All[(int)station.Page%Calling.All.Length]),new Color(hue));
-                    marker.DrawTextureRect(Art.Icon(glyph),new(12,-33,30,30),false);
                 }
                 else
                 {
@@ -103,6 +110,14 @@ public partial class Haven : Crypt
                     else if (station.Page==Service.Builds)
                         marker.DrawTextureRect(Art.Icon(Art.Glyph("book")),new(-32,-53,64,64),false);
                     else Art.Prop(marker,station.Page==Service.Gate ? 3 : 2,new(0,20),88);
+                }
+                if (job>=0)
+                {
+                    bool near=Actor.Position.DistanceSquaredTo(station.Position)<=8100;
+                    int frame=near ? 3 : (int)(Time.GetTicksMsec()/240+(ulong)job)%8;
+                    if (frame>3) frame%=2;
+                    marker.DrawTextureRectRegion(Art.Actors,new(job==5 ? 24 : -32,-66,64,80),
+                        new(frame*32,(83+job)*40,32,40));
                 }
                 int top = station.Page is Service.Merchant or Service.Forge or Service.Stylist or Service.Archive or Service.Alchemist ? -126 : -80;
                 marker.DrawRect(new Rect2(-67, top, 134, 26), new Color("101628ed"));

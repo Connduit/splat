@@ -37,12 +37,12 @@ internal sealed record Sheet(string File,int Width,int Height,bool Shared=false)
 internal static class Sheets
 {
     internal static readonly Sheet Light=new("halo",64,64), Body=new("vestments",128,960,true),
-        Gear=new("wardrobe",128,1280,true), Actors=new("procession",128,440,true),
+        Gear=new("wardrobe",128,3840,true), Actors=new("procession",128,3560,true),
         Props=new("cloister",512,64,true), Tiles=new("slate",256,64,true),
         Relics=new("relics",192,192,true), Insignia=new("UI/insignia",192,24),
         Threshold=new("Environments/threshold",224,144),
-        Sparks=new("sparks",192,24,true);
-    internal static readonly Sheet[] All=[Light,Body,Gear,Actors,Props,Tiles,Relics,Insignia,Sparks,Threshold];
+        Armory=new("armory",256,120), Sparks=new("sparks",192,24,true);
+    internal static readonly Sheet[] All=[Light,Body,Gear,Actors,Props,Tiles,Relics,Insignia,Sparks,Threshold,Armory];
     internal static readonly Dictionary<string,int> Classes=new()
     {
         ["warrior"]=0, ["mage"]=1, ["rogue"]=2, ["ranger"]=3, ["necromancer"]=4, ["paladin"]=5
@@ -70,6 +70,9 @@ internal static class Sheets
                 yield return "Missing class row "+c.Id;
         foreach (var id in ItemCatalog.Items.Select(d=>d.Id).Concat(SkillCatalog.All.Select(s=>s.Id)))
             if (Art.Glyph(id)==8) yield return "Fallback icon "+id;
+        foreach (var item in ItemCatalog.Items)
+            if ((item.Slots & (GearSlot.Main | GearSlot.Off))!=0 && Relic.For(item.Id).Cell is <0 or >=24)
+                yield return "Missing held art "+item.Id;
         foreach (var (id,index) in Icons)
             if (index<60 || index>=60+Insignia.Width/24 || !ItemCatalog.Items.Any(i=>i.Id==id) &&
                 !SkillCatalog.All.Any(s=>s.Id==id)) yield return "Invalid icon "+id;

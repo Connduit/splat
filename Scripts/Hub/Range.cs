@@ -27,7 +27,6 @@ public partial class GameShell
             _=>"Test your current loadout against stationary, undefended targets."
         },16,Ui.Jade);
         Ui.Rule(_panel,24,242,556);
-        Text(24,265,$"{Binding("interact")}   Setup     ·     Esc   End practice",15,Ui.Muted);
         Ui.Primary(Button(426,256,154,"Begin Practice",()=>{ Resume(); _haven!.Practice(_targets,_resistance); }));
     }
 }
@@ -120,7 +119,7 @@ public partial class Haven
         _refresh-=delta;
         if (_refresh>0) return;
         _refresh=.25;
-        _report!.Text=$"   PRACTICE     /     {GameShell.Binding("interact")}  Setup      Esc  Finish\n   "+meter.PracticeReport();
+        _report!.Text="   PRACTICE\n   "+meter.PracticeReport();
         if (actor.Position.DistanceTo(new(0,-462))>300) RefreshLoadout();
     }
 }

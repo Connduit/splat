@@ -140,7 +140,13 @@ public partial class SkillTest : Node
                     profile.Pack.Equip(0,GearSlot.Off),"equip shield");
             }
             skills.Configure(profile.Pack);
-            if (skills.Rule.Name=="Rage") skills.Resource.SetCurrent(60);
+            if (skills.Rule.Name=="Rage")
+            {
+                Check(skills.Resource.Current==0 && skills.Rule.Maximum(1000)==90,"Rage starts empty with fixed cap");
+                skills.Resource.Recover(1000);
+                Check(skills.Resource.Current==90,"Rage cannot overflow");
+                skills.Resource.SetCurrent(60);
+            }
             var origin = Vector2.Zero;
             skills.Reposition += p => origin=p;
             bool Cast() => skills.TryCast(slot,origin,Vector2.Right);
@@ -294,7 +300,7 @@ public partial class SkillTest : Node
         slots.Equip(1,null);
         Check(skills.Resolve(slots[0]!,skills.PaymentFor(axe)).Effect.Status==null,"pair removal");
         Check(h.Attach(ice.Id,Support.Shrapnel) && h.Assign(1,ice.Id),"transformed loadout");
-        h.SkillUses[ice.Id]=Hero.UsesFor(5);
+        h.SkillXp[ice.Id]=Hero.XpFor(5);
         Check(h.Train("ice-lance.Rhythm.1") && h.Train("ice-lance.Rhythm.2") &&
             h.Train("ice-lance.Rhythm.3"),"Crossfire");
         skills.Configure(profile.Pack);
@@ -370,19 +376,36 @@ public partial class SkillTest : Node
             var vault=new SessionVault();
             vault.Begin(gear,1);
             mage.Hero.MouseSkill="fireball";
-            mage.Hero.SkillUses["fireball"]=19;
+            mage.Hero.SkillXp["fireball"]=19;
             casting.Configure(gear);
             Check(casting.MouseSlot==0 && mage.Hero.SkillLevel("fireball")==1,"starter socket and mouse binding");
             Check(casting.TryCast(0,Vector2.Zero,Vector2.Right) && battle.Shots.Count==3,"supported cast");
             Check(mage.Hero.Attach("fireball",Support.FuryInfusion) &&
                 casting.PaymentFor(SkillCatalog.Fireball).Fuel=="Rage","support payment");
+            Check(mage.Hero.SkillXp["fireball"]==19,"casting does not grant mastery");
+            var mob=new EnemyDefinition("Training enemy",1,10,Experience:5);
+            var expedition=new SurvivalRun(99,caster,casting.Slots,mob,DungeonDefinition.Create(mob,DungeonType.Expedition),runId);
+            expedition.Upgrades.Gear=gear;
+            expedition.Start();
+            expedition.Kill(new Enemy { Id=1,Type=mob });
+            expedition.Grant(1000);
+            Check(expedition.Level==1 && expedition.Pending==0 && mage.Hero.SkillXp["nova"]==5,"no temporary levels and passive skill XP");
             Check(mage.Hero.SkillLevel("fireball")==2 && mage.Hero.Available(TalentGraph.SkillRoots["fireball"])==1 &&
-                !casting.TryCast(0,default,Vector2.Right) && mage.Hero.SkillUses["fireball"]==20,"cast mastery and cooldown");
+                !casting.TryCast(0,default,Vector2.Right) && mage.Hero.SkillXp["fireball"]==24,"monster mastery and cooldown");
             var bash=SkillCatalog.All.Single(s=>s.Id=="shield-bash");
             Check(gear.Equip(0,GearSlot.Main) && casting.MouseSlot<0 &&
                 casting.Unavailable(SkillCatalog.Fireball,casting.PaymentFor(SkillCatalog.Fireball))=="Not socketed","removed socket");
-            Check(mage.Commit(vault.Finish(runId,gear,ExitReason.Extracted)!,0,false)>=0 &&
+            expedition.Kill(new Enemy { Id=2,Type=mob });
+            Check(mage.Hero.SkillXp["fireball"]==24,"unequipped skills earn no XP");
+            Check(mage.Commit(vault.Finish(runId,gear,ExitReason.Extracted)!,2,false,expedition)==102 &&
+                mage.Hero.Level==2 && mage.Hero.AttributePoints==1 &&
                 Profile.Restore(mage.Capture()).Pack.Worn(GearSlot.Main)!.Definition.Id=="sword","persist weapon swap");
+            var hero=mage.Hero;
+            Check(hero.CanEnter(Province.Woods,DungeonType.Expedition,mage.World) &&
+                !hero.CanEnter(Province.Woods,DungeonType.Hunt,mage.World),"route-specific clear");
+            var haven=new SkillSystem(foes,battle,caster,hero.CreateSlots()) { RequireSockets=true };
+            haven.Configure(mage.Pack);
+            Check(!mage.Pack.Socketed("fireball") && !haven.TryCast(0,default,Vector2.Right),"Haven enforces sockets");
             casting.Configure(mage.Pack);
             Check(casting.Unavailable(bash,casting.PaymentFor(bash))=="Need shield","shield requirement");
             GD.Print("PASS support coverage, multishot cast and Rage conversion");

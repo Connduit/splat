@@ -338,6 +338,7 @@ public sealed class Exploration
         if (Side(room) && Fighting && FinishStage(battle)) return true;
         if (room.Template.Kind==RoomKind.Treasure)
         {
+            Cleared.Add(room.Index);
             Complete(Goal.CollectSeal);
             Treasure(room,Quality.Rare);
             return true;
@@ -354,8 +355,8 @@ public sealed class Exploration
         Current.Center.DistanceSquaredTo(_player.Position) <= 76 * 76;
 
     private bool Sealed => Event?.Id=="lock" && !Done.Contains(Goal.CollectSeal);
-    private bool _boxOpened;
-    private bool AtBox => !_boxOpened && Near(RoomKind.Treasure);
+    internal bool Extracting => _channel && Result==null && CanExit;
+    private bool AtBox => !Map.StrongboxOpened && Near(RoomKind.Treasure);
     internal bool CanInteract => AtBox || Choice>=0 || CanExit || CanStrip || AtEvent && !_started && !Sealed;
     internal bool CanExit => (Near(RoomKind.Extraction) && Available) ||
         (Near(RoomKind.Final) && Definition.Exit.Completion && Ready);
@@ -368,20 +369,20 @@ public sealed class Exploration
         Fighting && Side(Current) ? $"{Trial!.Name} {Stage}/2 • {Trial.Objective} • {Remaining} left" :
         Current?.Template.Kind==RoomKind.Final && !Ward && _battles.Any(b=>b.Beacons) ?
             $"Destroy both {Definition.Contract!.Trial!.Beacon}s" :
-        AtEvent && Sealed ? "Sealed • retrieve the seal at S and return" :
+        AtEvent && Sealed ? "Sealed • retrieve the strongbox seal and return" :
         AtEvent && !_started ? $"Interact • {Event!.Name} • {Event.Objective}"+
             (Event.Fight!=null && Event.Prize!=null && Event.Region==null ? $" • {Event.Prize}" : "") :
         Side(Current) && !Resolved && _started ? Event!.Id=="rite" ? $"Hold center • {_ritual:0.0}/5" : Event.Objective :
         Side(Current) && !Resolved && Cleared.Contains(Current!.Index) ? "A glint at the center…" :
-        CanExit ? $"Interact • End run and retain all loot   {Progress:0.0}/{Definition.Exit.Seconds}s" :
+        Extracting ? "Stay inside the circle" : CanExit ? "Interact • End run and retain all loot" :
         CanStrip ? "Interact • Raid for Epic loot (+2 pressure)" :
         Near(RoomKind.Extraction) ? Definition.Type switch {
-            DungeonType.Expedition=>"Collect the seal at S first",
+            DungeonType.Expedition=>"Collect the strongbox seal first",
             DungeonType.Hunt=>"No escape until the ruler falls",
             _=>"Clear a combat room first" } :
         Near(RoomKind.Final) && Ward ? "Ward active • finish the hunt objectives" :
         Near(RoomKind.Final) ? "Complete all objectives, then return here" :
-        Current?.Template.Kind == RoomKind.Treasure && !Done.Contains(Goal.CollectSeal) ? _boxOpened ? "Defeat the strongbox guards" : AtBox ? "Interact • Open strongbox" : "Approach the strongbox" :
+        Current?.Template.Kind == RoomKind.Treasure && !Done.Contains(Goal.CollectSeal) ? Map.StrongboxOpened ? "Defeat the strongbox guards" : AtBox ? "Interact • Open strongbox" : "Approach the strongbox" :
         _notice > 0 ? Notice : $"Gate {(Available ? "open" : "locked")}   •   Mapped {Seen.Count}/{Map.Rooms.Count}";
 
     public void Request()
@@ -389,7 +390,7 @@ public sealed class Exploration
         if (_run.State!=RunState.Active || Result!=null || _player.Body.Dead) return;
         if (AtBox)
         {
-            _boxOpened=true;
+            Map.OpenStrongbox();
             _battles.Add(new(Current!,new Encounter(5,2,EnemyRank.Common,0,false)));
             Notify("Strongbox opened • defeat the guards");
             return;

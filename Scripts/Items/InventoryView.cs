@@ -209,7 +209,7 @@ public partial class InventoryView : CanvasLayer
         var stats=body.Stats;
         var weapon=Arena?.Equipped() ?? Gear.Main;
         var resource=hero?.Resource ?? Arena?.Skills.Rule;
-        int capacity=Arena?.Skills.Resource.Maximum ?? (resource?.Capacity ?? SkillSystem.BaseMana)+body.Gear[GearStat.Mana];
+        int capacity=Arena?.Skills.Resource.Maximum ?? resource?.Maximum(body.Gear[GearStat.Mana]) ?? SkillSystem.BaseMana+body.Gear[GearStat.Mana];
         Ui.Rule(_panel,26,406,376,Ui.Edge);
         Ui.Caption(_panel,32,416,288,hero?.Name ?? "Training",19,Ui.Brass);
         if (hero!=null)
@@ -402,7 +402,7 @@ public partial class InventoryView : CanvasLayer
         var g = body.Gear;
         var w = Arena?.Equipped() ?? Gear.Main;
         var rule = Gear.Character?.Resource ?? Arena?.Skills.Rule;
-        int mana = Arena?.Skills.Resource.Maximum ?? (rule?.Capacity ?? SkillSystem.BaseMana) + g[GearStat.Mana];
+        int mana = Arena?.Skills.Resource.Maximum ?? rule?.Maximum(g[GearStat.Mana]) ?? SkillSystem.BaseMana+g[GearStat.Mana];
         var hero = Gear.Character;
         Text(40,25, hero == null ? "Training character" : $"{hero.Name}   /   {hero.Archetype}    •    Level {hero.Level}",25,Colors.Wheat);
         Text(40,82,$"{hero?.AttributePoints ?? 0} attribute points    •    {hero?.PassivePoints ?? 0} passive points    •    {hero?.Mastery.Free ?? 0} mastery points",17);

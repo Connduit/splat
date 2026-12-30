@@ -178,15 +178,18 @@ public partial class ProfileTest : Node
     private void InspectGear()
     {
         var item=new ItemGenerator(42).Generate(14,quality:Quality.Rare)!;
-        var slot=new ItemSlot { Item=item,Size=new(50,50),TooltipText="Equipment" };
+        var slot=new ItemSlot { Item=item,Gear=new Profile("Compare",calling:Calling.Find("mage")).Pack,
+            Size=new(50,50),TooltipText="Equipment" };
         AddChild(slot);
+        Check(slot.TooltipText=="" && slot._GetTooltip(default)=="","no native gear tooltip");
         var pos=slot.GetGlobalRect().GetCenter();
         GetViewport().PushInput(new InputEventMouseMotion { Position=pos,GlobalPosition=pos },true);
         foreach (bool down in new[]{true,false})
         {
             GetViewport().PushInput(new InputEventKey { Keycode=Key.Tab,Pressed=down },true);
             var layer=slot.GetChildren().OfType<CanvasLayer>().Single();
-            var cards=layer.GetChildren().OfType<HBoxContainer>().Last();
+            var cards=layer.GetChildren().OfType<HBoxContainer>().Single(c=>c.Visible);
+            Check(!down || cards.GetChildCount()==1,"Tab replaces comparison cards");
             var lines=cards.FindChildren("*","Label",true,false).Cast<Label>().Select(l=>l.Text).ToArray();
             Check(lines.Any(l=>l.Contains("Best possible tier"))==down &&
                 lines.Any(l=>l.Contains(item.Rolls[0].Definition.Kind.ToString()))==down &&
@@ -388,7 +391,12 @@ public partial class ProfileTest : Node
         Craft(Method.Preserve);
         Check(pack.At(0)!.Rolls[0]==kept,"locked roll");
         Craft(Method.Reforge);
-        Craft(Method.Replace,1);
+        var beforeAlteration=pack.At(0)!;
+        Check(Smithing.Prepare(beforeAlteration,Method.Replace,-1,-1,new Random(81),out var randomRoll)==null &&
+            Smithing.Prepare(beforeAlteration,Method.Replace,0,1,new Random(81),out var withTarget)==null &&
+            randomRoll.Rolls.SequenceEqual(withTarget.Rolls) && randomRoll.Rolls.Length==beforeAlteration.Rolls.Count,
+            "Alteration replaces all explicit modifiers independent of target and group");
+        Craft(Method.Replace);
         Craft(Method.Remove);
         Craft(Method.Add);
         Craft(Method.Drill);
@@ -547,7 +555,7 @@ public partial class ProfileTest : Node
             var profile=new Profile("Route",calling:c);
             var h=profile.Hero;
             profile.Grant(int.MaxValue);
-            if (first.Kind==TreeKind.Skill) h.SkillUses[first.Tree]=Hero.UsesFor(Hero.SkillCap);
+            if (first.Kind==TreeKind.Skill) h.SkillXp[first.Tree]=Hero.XpFor(Hero.SkillCap);
             if (first.Kind==TreeKind.Path)
             {
                 Check(h.ChoosePath(first.Tree),"choose "+first.Tree);
@@ -725,7 +733,7 @@ public partial class ProfileTest : Node
             for (int i=1;i<=6;i++)
                 Check(h.Train($"berserker.{branch}.{i}") == !(branch=="Rampage" && i==6),"keystone exclusion");
         Check(h.Points==2,"compatible keystones");
-        h.SkillUses["fireball"]=Hero.UsesFor(5);
+        h.SkillXp["fireball"]=Hero.XpFor(5);
         for (int i=1;i<=3;i++) Check(h.Train("fireball.Burning."+i),"mastery");
         Check(h.Train("spark") && h.Train("arcane-initiation") && h.Assign(1,"fireball"),"equip");
         var bounds=new CryptBounds(10);

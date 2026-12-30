@@ -4,9 +4,11 @@ Use K to choose a compatible slot in Haven or inspect a running build. N opens t
 
 Weapons have two skill sockets and other worn items have one each. These are separate from rune sockets. Choose a specific item in K or use automatic placement. Removing the item disables its skills until you re-equip it or move the skills in Haven. Shield Bash also needs an equipped shield.
 
-Click the attack tile on the HUD to bind a manual skill to LMB. It shares the skill’s normal slot and cooldown. Choose × to restore the basic attack. Basic attacks deal 40% of their former damage and still generate resources on hit. Warriors start at zero Rage with a base cap of 90.
+In Haven and dungeons, the HUD picker lists only skills socketed in worn gear. Click the attack tile to bind a socketed manual skill to LMB. It shares the skill’s normal slot and cooldown. Choose × to restore the basic attack. Basic attacks deal 40% of their former damage and still generate resources on hit. Warriors start at zero Rage with a fixed cap of 90.
 
-Successful dungeon casts earn progress for that skill. The first level takes 20 casts and each subsequent level costs 20 more, up to skill level 11. Each level grants one mastery point for that skill and adds 5% damage to damaging skills. Practice in Haven grants no progress. Search for a skill in Skill Mastery, then search within its tree by name, branch or effect. Enter jumps to the next match.
+Each monster kill grants its XP to every skill socketed in worn gear, including automatic skills. The first skill level takes 20 XP and each subsequent level costs 20 more, up to skill level 11. Each level grants one mastery point for that skill and adds 5% damage to damaging skills. Casting and practice in Haven grant no progress.
+
+Expeditions skip temporary level upgrades. Successful extraction or completion awards permanent character XP, and each character level grants one attribute point. To enter a higher region, clear the preceding region on the same dungeon type with that character and meet the regional unlock requirements. Search for a skill in Skill Mastery, then search within its tree by name, branch or effect. Enter jumps to the next match.
 The school is a recommendation. The first two rows of each school are the starting pair.
 Level is the permanent fallback unlock for other characters. Range is in world units,
 cooldown in seconds. Self with a range denotes a pulse radius or corpse search.

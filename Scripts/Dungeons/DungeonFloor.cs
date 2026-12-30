@@ -11,8 +11,30 @@ public partial class DungeonFloor : StaticBody2D
             DrawTextureRectRegion(Art.Threshold,new(p-new Vector2(32,42),new(64,96)),new(192,0,32,48));
     }
 
+    private void Strongbox(Vector2 center)
+    {
+        bool open=Layout.StrongboxOpened;
+        var brass=new Color("e5b75e");
+        var wood=new Color("87472a");
+        void Panel(int y,int height,Color fill)
+        {
+            var rect=new Rect2(center+new Vector2(-26,y),new Vector2(52,height));
+            DrawRect(rect,fill);
+            DrawRect(rect,brass,false,2);
+        }
+        Panel(open ? -34 : -19,open ? 24 : 14,open ? new Color("482b20") : wood);
+        Panel(-5,24,wood);
+        foreach (int x in new[]{-17,17})
+            DrawLine(center+new Vector2(x,-5),center+new Vector2(x,18),brass,4);
+        if (open) Panel(-10,13,new Color("180f10"));
+        else DrawRect(new(center+new Vector2(-5,-10),new Vector2(10,12)),Colors.Gold);
+    }
+
+    public override void _ExitTree() => Layout.StrongboxChanged-=QueueRedraw;
+
     public override void _Ready()
     {
+        Layout.StrongboxChanged+=QueueRedraw;
         foreach (var room in Layout.Rooms)
         {
             var tint = room.Template.Kind switch
@@ -101,11 +123,12 @@ public partial class DungeonFloor : StaticBody2D
                 DrawArc(room.Center, 76, i * Mathf.Pi / 2 + .12f, (i + 1) * Mathf.Pi / 2 - .12f, 18, color, 2);
             if (room.Template.Kind==RoomKind.Extraction)
                 Art.Prop(this,3,room.Center+new Vector2(0,24),84);
-            else if (room.Template.Kind is RoomKind.Treasure or RoomKind.Final)
-                DrawTextureRect(Art.Icon(room.Template.Kind == RoomKind.Treasure ? 21 : 23),
+            else if (room.Template.Kind==RoomKind.Treasure) Strongbox(room.Center);
+            else if (room.Template.Kind==RoomKind.Final)
+                DrawTextureRect(Art.Icon(23),
                     new(room.Center - new Vector2(24, 24), new Vector2(48, 48)), false, color);
             DrawString(ThemeDB.FallbackFont, room.Center - new Vector2(120, 86),
-                room.Template.Tag, HorizontalAlignment.Center, 240, 19, color);
+                room.Template.Kind==RoomKind.Treasure ? Layout.StrongboxOpened ? "Opened strongbox" : "Strongbox" : room.Template.Tag, HorizontalAlignment.Center, 240, 19, color);
         }
     }
 }

@@ -101,9 +101,9 @@ public partial class GameShell
     {
         Ui.Window(_panel,890,720,.87f,left:true);
         var world=Account.World;
-        bool Open(Province p)=>world.Open(p,Account.Hero.Level);
+        bool Open(Province p)=>Account.Hero.CanEnter(p,_route.Type,world);
         Text(28,20,"Dungeon Gate    /    World Routes",26,Ui.Brass);
-        Button(515,18,185,"Endgame",ConfigureGate);
+        Button(515,18,185,"Endgame",ConfigureGate,Open(_region));
         foreach (var place in Province.All)
         {
             Button(26+place.Index%3*284,70+place.Index/3*48,270,place.Name+(Open(place) ? $"   •   Lv {place.Level}" : $"   /   Lv {place.Level} locked"),()=>{
@@ -134,7 +134,9 @@ public partial class GameShell
         string key=_region.Id+"/"+_route.Type;
         Text(330,350,$"Kills   {world.BestKills.GetValueOrDefault(key)}   •   Rulers   {world.Bosses.GetValueOrDefault(_region.Id)}   •   Depth   {world.Depth}   •   Region mastery   {world.Mastered(_region)}/12",15);
         bool available=Open(_region);
-        if (!available)
+        if (!available && _region.Index>0 && !Account.Hero.Clears.Contains(Province.All[_region.Index-1].Id+"/"+_route.Type))
+            Wrap(330,392,506,$"Clear {Province.All[_region.Index-1].Name} on {_route.Name} with this character first.",Ui.Brass);
+        else if (!available)
             Wrap(330,392,506,_region==Province.Woods ? "Reach level 6 or return successfully from a run." :
                 _region==Province.Depths ? "Reach level 13 or defeat a Woods ruler." : $"Reach level {_region.Level} to unlock {_region.Name}.",Ui.Brass);
         else if (_route.Type==DungeonType.Survival)
@@ -165,7 +167,7 @@ public partial class GameShell
 
     private void Enter(DungeonType format, bool shortSurvival = false,Contract? challenge=null,string? exclusive=null)
     {
-        if (!Account.World.Open(_region,Account.Hero.Level)) return;
+        if (!Account.Hero.CanEnter(_region,format,Account.World)) return;
         var journey=Account.Hero.Journey;
         if (challenge!=null)
         {
@@ -223,9 +225,9 @@ public partial class GameShell
         Text(674,156,"Training",26,Ui.Brass);
         Text(674,206,$"{h.PassivePoints} general points    •    {h.Points} specialization points");
         Text(674,261,$"Health   {body.Maximum}     •     Armor   {body.Stats.Armor.Value}",18);
-        Text(674,303,$"{h.Resource.Name}   {h.Resource.Capacity+g[GearStat.Mana]}     •     Recovery   {h.Resource.Regen+g[GearStat.ManaRegen]}/s",18);
+        Text(674,303,$"{h.Resource.Name}   {h.Resource.Maximum(g[GearStat.Mana])}     •     Recovery   {h.Resource.Regen+g[GearStat.ManaRegen]}/s",18);
         Text(674,345,$"{h.Points} specialization points",18,Ui.Jade);
-        Text(674,403,$"Primary at level {h.Class.PrimaryLevel}    •    Secondary at level {h.Class.SecondaryLevel}\nEarn skill mastery by casting in dungeons.");
+        Text(674,403,$"Primary at level {h.Class.PrimaryLevel}    •    Secondary at level {h.Class.SecondaryLevel}\nSocketed skills earn mastery from monster XP.");
         Text(674,481,$"Refunds cost {h.Price} gold per point. Free before level {Hero.PaidLevel}.",16,Ui.Jade);
         if (h.PreviousPaths.Length > 0)
             Wrap(674,522,535,"Prior build   "+Short(string.Join("  ",h.PreviousPaths)),Ui.Muted,13);
@@ -245,8 +247,7 @@ public partial class GameShell
         var gear=_mode?.Actor.Gear ?? Account.Pack;
         string binding = mouse ? Binding("attack") : manual ? Binding($"skill_{index+1}") : $"Auto {index-slots.ManualCount+1}";
         var choices = SkillCatalog.All.Where(s => manual == (s.Activation==Activation.Manual) &&
-            h.Unlocked.Contains(s.Id) && (_mode==null || gear.Host(s.Id)!=null) &&
-            (!mouse || _mode==null || slots.Contains(s.Id))).ToArray();
+            gear.Socketed(s.Id) && (!mouse || slots.Contains(s.Id))).ToArray();
         Clear(framed:false,pause:false);
         _back = ContinuePlay;
         if (_haven != null) _hint.Show();
@@ -254,7 +255,7 @@ public partial class GameShell
         bool occupied = mouse ? h.MouseSkill!=null : slots[index]!=null;
         int count = choices.Length + (occupied ? 1 : 0);
         int columns = Math.Clamp(count,1,10);
-        int width = columns*48+12;
+        int width = count==0 ? 204 : columns*48+12;
         int height = 12+48*Math.Max(1,(count+columns-1)/columns);
         int x = Math.Clamp(center-width/2,8,1272-width);
         int y = Mathf.RoundToInt(705-101*Ui.Scale)-height;
@@ -265,14 +266,9 @@ public partial class GameShell
         void Assign(SkillDefinition? choice)
         {
             if (PickingSlot!=index || GetTree().Paused) return;
+            if (choice!=null && !gear.Socketed(choice.Id)) return;
             if (mouse)
             {
-                if (choice!=null && gear.Host(choice.Id)==null)
-                {
-                    int free=Array.IndexOf(h.Skills,choice.Id);
-                    if (free<0) free=Array.FindIndex(h.Skills,0,h.Manual,s=>s==null);
-                    if (_mode!=null || free<0 || !gear.BindSkill(free,choice.Id)) return;
-                }
                 h.MouseSkill=choice?.Id;
                 if (_mode==null) { RefreshActor(); Save(); }
             }
@@ -298,18 +294,11 @@ public partial class GameShell
                 glyph:skill==null ? -1 : Art.Glyph(skill.Id));
             button.IconAlignment = HorizontalAlignment.Center;
             string scope = _mode==null ? "Saved" : "This run";
-            if (skill!=null && _mode==null)
-            {
-                bool extra=mouse && !slots.Contains(skill.Id);
-                string? old=mouse || h.Skills.Contains(skill.Id) ? null : h.Skills[index];
-                button.Disabled=extra && !h.Skills.Take(h.Manual).Contains(null) ||
-                    !gear.Hosts.Any(host=>gear.CanSocket(host,skill.Id,old));
-            }
             button.SkillTip=true;
-            button.TooltipText = button.Disabled ? "Needs a free bar slot and gear socket" : mouse && skill==null ? "Restore basic attack" : skill==null ? $"Clear {binding}    •    {scope}" :
+            button.TooltipText = mouse && skill==null ? "Restore basic attack" : skill==null ? $"Clear {binding}    •    {scope}" :
                 $"{skill.Name}    •    {binding}    •    {scope}\n{skill.Description}\n{skills.PaymentFor(skill).Summary(skill)}\n{skills.Scaling(skill,compact:true)}";
         }
-        if (count==0) Text(x+18,y+16,"—",18,Ui.Muted);
+        if (count==0) Text(x+14,y+16,_mode==null ? Binding("skills")+"  ·  Assign sockets" : "No socketed skills",15,Ui.Muted);
     }
 
     private bool _supports;
@@ -479,7 +468,7 @@ public partial class GameShell
         Wrap(731,142,488,SkillSystem.CastSummary(pick),Ui.Paper,14);
         var plan = new ResourcePlan(Account.Pack);
         var payment = plan.Resolve(pick);
-        int max = h.Resource.Name==payment.Fuel ? h.Resource.Capacity+Account.Pack.Bonuses()[GearStat.Mana] :
+        int max = h.Resource.Name==payment.Fuel ? h.Resource.Maximum(Account.Pack.Bonuses()[GearStat.Mana]) :
             plan.Extras.Find(r=>r.Name==payment.Fuel)?.Capacity ?? 0;
         string stateText = !known ? "Locked" : pick.RequiredStack != null && pick.RequiredStack != ChargeRule.For(h)?.Name ? "Requires "+pick.RequiredStack : max==0 && payment.Amount>0 ? $"No {payment.Fuel} pool" :
             max<payment.Amount+payment.Reserve ? "Capacity too low" : "Available";
@@ -748,7 +737,7 @@ public partial class GameShell
         if (item!=null && r.Action!=Method.Create)
         {
             Button(660,400,580,item.Name+"    ·    "+item.Quality,()=>{},item:item);
-            if (item.Rolls.Count>0 && r.Action is Method.Replace or Method.Roll or Method.Preserve or Method.Raise or Method.Polish or Method.Study or Method.Ward or Method.Infuse)
+            if (item.Rolls.Count>0 && r.Action is Method.Roll or Method.Preserve or Method.Raise or Method.Polish or Method.Study or Method.Ward or Method.Infuse)
             {
                 var roll=item.Rolls[_target];
                 Button(660,452,580,$"Target   T{roll.Tier} {roll.Definition.Name}   {roll.Value} [{roll.Minimum}–{roll.Maximum}]",
@@ -769,7 +758,7 @@ public partial class GameShell
             {
                 Method.Bind=>Smithing.Words.Select(w=>w.Name+"   /   "+w.Recipe).ToArray(),
                 Method.Inlay or Method.Recut=>Smithing.Runes.Select(b=>Smithing.RuneName(b.Stat)+"   "+b).ToArray(),
-                Method.Add or Method.Replace=>["Prefix","Suffix"],
+                Method.Add=>["Prefix","Suffix"],
                 _=>[]
             };
             if (choices.Length>3)
@@ -824,7 +813,7 @@ public partial class GameShell
             }
             string effect=r.Action switch
             {
-                Method.Replace => $"Lose {Target()} and roll a random {(AffixKind)(choice+1)}.",
+                Method.Replace => "Randomly replace all explicit modifiers. The implicit stays unchanged.",
                 Method.Add => $"Roll one random {(AffixKind)(choice+1)}.",
                 Method.Roll => $"Reroll {Target()} in [{item!.Rolls[target].Minimum}–{item.Rolls[target].Maximum}].",
                 Method.Raise => TierPreview(),
@@ -862,7 +851,7 @@ public partial class GameShell
                     $"T{crafted!.Rolls[target].Tier} {crafted.Rolls[target].Definition.Name} {crafted.Rolls[target].Value}",
                 Method.Enchant=>"Enchanted   •   "+crafted!.Enchant,
                 Method.Remove=>"Removed   •   "+item!.Rolls.Except(crafted!.Rolls).Single().Definition.Name,
-                Method.Add or Method.Replace=>"Rolled   •   "+crafted!.Rolls[^1].Definition.Name+" "+crafted.Rolls[^1].Value,
+                Method.Add=>"Rolled   •   "+crafted!.Rolls[^1].Definition.Name+" "+crafted.Rolls[^1].Value,
                 _=>"Crafted   •   "+r.Name
             };
             Save();
@@ -990,7 +979,7 @@ public partial class GameShell
             slot.EnableOrb(_panel,pack,orb.Tier+2,OrbApplied);
         }
         Ui.Caption(_panel,32,650,564,"Right-click an orb, then left-click gear to roll immediately.",15);
-        Ui.Caption(_panel,32,675,564,"Right-click or Esc cancels. Use the bench to choose an affix.",14,Ui.Muted);
+        Ui.Caption(_panel,32,675,564,"Right-click or Esc cancels. Alteration rerolls all explicit modifiers.",14,Ui.Muted);
         Ui.Rule(_panel,660,640,580);
         if (chosen is not { Starter: false })
         {

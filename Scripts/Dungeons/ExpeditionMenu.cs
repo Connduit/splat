@@ -32,11 +32,7 @@ public partial class SurvivalMode
 
     private void ExpeditionHud(Exploration trip)
     {
-        string pending = string.Join("  •  ", trip.Definition.Goals.Where(g => !trip.Done.Contains(g)).Select(g => g switch
-        {
-            Goal.ClearCombat => "Fight C", Goal.ReachGate => "Gate X", Goal.CollectSeal => "Seal S",
-            Goal.DefeatElite => "Elite E", _ => "Final F"
-        }));
+        int complete=trip.Definition.Goals.Count(trip.Done.Contains);
         _clock.Text = Clock(trip.Elapsed);
         string details=trip.Definition.Type switch
         {
@@ -45,7 +41,7 @@ public partial class SurvivalMode
             _=>$"Pressure {trip.Pressure}"
         };
         _hud.Text = $"{trip.Definition.Name}   •   {details}   •   {GameShell.Binding("dungeon_map")} Map\n{trip.Prompt}\n" +
-            (trip.Ready ? "Return to F to finish" : pending.Replace("  •  ","  ·  "));
+            (trip.Ready ? "Return to the final room" : $"Objectives   {complete}/{trip.Definition.Goals.Count}");
     }
 
     private void Results(Exploration trip)
@@ -56,7 +52,8 @@ public partial class SurvivalMode
             ExitReason.Extracted => "Extraction successful", ExitReason.Completed => "Dungeon complete",
             ExitReason.Death => "Defeated", _ => "Run abandoned"
         }, 32);
-        Text($"{Clock(trip.Elapsed)}   •   {Run.Kills} kills   •   {trip.Seen.Count} rooms   •   Level {trip.FinalLevel}   •   Seed {Run.Seed}", 17);
+        string level=trip.Definition.Type==DungeonType.Expedition ? $"Zone level {Region.Level}" : $"Level {trip.FinalLevel}";
+        Text($"{Clock(trip.Elapsed)}   •   {Run.Kills} kills   •   {trip.Seen.Count} rooms   •   {level}   •   Seed {Run.Seed}", 17);
         Text($"{Region.Name} / {trip.Definition.Name}   •   {trip.Definition.Goals.Count(trip.Done.Contains)}/{trip.Definition.Goals.Count} goals   •   Pressure {trip.Pressure}   •   {trip.Caches} caches",16);
         if (trip.Resolved) Text((result.Reason is ExitReason.Extracted or ExitReason.Completed ? "Recovered" : "Lost")+" fragment   /   "+trip.Event!.Name,15);
         if (trip.Conquered) Text($"{trip.Trial!.Name} trial • "+(result.Reason is ExitReason.Completed or ExitReason.Extracted ?

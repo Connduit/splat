@@ -59,28 +59,33 @@ public sealed partial class Hero
     [JsonRequired] public int Manual { get; init; } = 4;
     [JsonRequired] public string?[] Skills { get; init; } = ["fireball", null, null, null, "lightning", null, null, null];
 
-    public Dictionary<string,int> SkillUses { get; set; } = new();
+    internal bool CanEnter(Province region,DungeonType type,WorldRecord world) =>
+        world.Open(region,Level) && (region.Index==0 || Clears.Contains(Province.All[region.Index-1].Id+"/"+type));
+
+    [JsonPropertyName("SkillUses")] // Preserve existing mastery progress.
+    public Dictionary<string,int> SkillXp { get; set; } = new();
     public Dictionary<string,Guid> SkillHosts { get; set; } = new();
     public string? MouseSkill { get; set; }
     public HashSet<string> Clears { get; set; } = new();
     public bool UsesSkillProgression { get; set; }
     public const int SkillCap=11;
-    public static int UsesFor(int level) => 10*level*(level-1);
+    public static int XpFor(int level) => 10*level*(level-1);
     public int SkillLevel(string id)
     {
         int level=1;
-        while (level<SkillCap && SkillUses.GetValueOrDefault(id)>=UsesFor(level+1)) level++;
+        while (level<SkillCap && SkillXp.GetValueOrDefault(id)>=XpFor(level+1)) level++;
         return level;
     }
     public string SkillProgress(string id)
     {
         int level=SkillLevel(id);
         return $"Lv {level}   ·   "+(level==SkillCap ? "Max" :
-            $"{SkillUses.GetValueOrDefault(id)-UsesFor(level)}/{20*level} casts");
+            $"{SkillXp.GetValueOrDefault(id)-XpFor(level)}/{20*level} XP");
     }
-    internal void PracticeSkill(string id)
+    internal void GrantSkillXp(string id,int xp)
     {
-        if (Unlocked.Contains(id)) SkillUses[id]=Math.Min(UsesFor(SkillCap),SkillUses.GetValueOrDefault(id)+1);
+        if (xp>0 && Unlocked.Contains(id))
+            SkillXp[id]=Math.Min(XpFor(SkillCap),SkillXp.GetValueOrDefault(id)+xp);
     }
 
     public void Grant(int amount)

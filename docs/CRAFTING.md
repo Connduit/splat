@@ -6,7 +6,7 @@ Recipes unlock by character level. Higher-level characters keep access automatic
 
 In Haven, right-click an orb in your pack, the stash currency tab or the Blacksmith window. Left-click unlocked, unequipped gear in the pack or an open stash gear tab to spend one orb immediately. Right-click again or press Escape to cancel. An invalid target leaves the orb selected and spends nothing.
 
-Direct use picks a random eligible affix and prefix or suffix group when needed. Use the bench for manual targeting and a preview. The Blacksmith’s Character Pack shows all five orb balances, including stored orbs. Payments always use the pack first.
+Direct use picks a random eligible affix and prefix or suffix group when needed. The bench offers targeting for some recipes. Alteration always rerolls every explicit modifier and has no target or prefix/suffix selector. The Blacksmith’s Inventory shows all five orb balances, including stored orbs. Payments always use the pack first.
 
 ## Using the bench
 
@@ -34,7 +34,7 @@ Use Make 1 to spend iron or dust from your pack first, then your stash. The new 
 | 3 | Erase | 1 Severance Orb | Remove one uniformly random explicit affix |
 | 3 | Inlay | 5 iron, 1 dust | Insert a chosen rune |
 | 3 | Extract | 8 gold | Destroy the last rune |
-| 4 | Replace | 1 Alteration Orb | Replace one selected roll with a random prefix or suffix |
+| 4 | Replace | 1 Alteration Orb | Randomly replace all explicit modifiers, keeping their count and the implicit |
 | 5 | Enchant | 3 dust | Equal odds among enchantments other than the current one |
 | 5 | Cleanse | 12 gold | Remove enchantment |
 | 5 | Reverse | 2 dust | Swap the order of two runes |

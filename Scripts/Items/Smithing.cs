@@ -38,7 +38,7 @@ public static class Smithing
     public static readonly PatternRecipe[] Recipes = [
         new(Method.Add,"Add Random Affix",0,0),
         new(Method.Remove,"Erase Random Affix",0,0,0,3),
-        new(Method.Replace,"Replace with Random Prefix / Suffix",0,0,0,4),
+        new(Method.Replace,"Randomize All Explicit Modifiers",0,0,0,4),
         new(Method.Roll,"Reroll Selected Value",0,0),
         new(Method.Reforge,"Reforge All Affixes",0,0,0,2),
         new(Method.Preserve,"Reforge Others • Keep Selected",0,0,4,7),
@@ -182,7 +182,7 @@ public static class Smithing
         int best = Best(item.Level,item.Quality);
         bool selected = (uint)target<rolls.Count;
         int budget = ItemCatalog.Qualities[(int)item.Quality].Count;
-        if (action is Method.Replace or Method.Roll or Method.Preserve or Method.Raise or Method.Polish or Method.Study or Method.Ward or Method.Infuse && !selected)
+        if (action is Method.Roll or Method.Preserve or Method.Raise or Method.Polish or Method.Study or Method.Ward or Method.Infuse && !selected)
             return "Choose an existing affix.";
         switch (action)
         {
@@ -191,16 +191,10 @@ public static class Smithing
             case Method.Reforge:
             case Method.Preserve:
                 int count = rolls.Count;
-                GearStat? excluded = null;
                 if (action==Method.Add)
                 {
                     if (count>=budget) return "No empty affix slot. Erase a roll first.";
                     count++;
-                }
-                else if (action==Method.Replace)
-                {
-                    excluded=rolls[target].Definition.Stat;
-                    rolls.RemoveAt(target);
                 }
                 else
                 {
@@ -209,9 +203,9 @@ public static class Smithing
                 }
                 while (rolls.Count<count)
                 {
-                    var pool=ItemCatalog.Affixes.Where(a=>a.Level<=item.Level && a.Stat!=excluded &&
+                    var pool=ItemCatalog.Affixes.Where(a=>a.Level<=item.Level &&
                         (a.Categories & item.Definition.Category)!=0 && (a.Kind & item.Definition.Allowed)!=0 &&
-                        (action is Method.Reforge or Method.Preserve || (int)a.Kind==choice+1) &&
+                        (action is Method.Replace or Method.Reforge or Method.Preserve || (int)a.Kind==choice+1) &&
                         !rolls.Any(r=>r.Definition.Family==a.Family)).ToArray();
                     if (pool.Length==0) return "No eligible affix in this group.";
                     int pick=random?.Next(pool.Sum(entry=>entry.Weight)) ?? 0;
@@ -430,8 +424,8 @@ public sealed partial class Loadout
         if (!Smithing.Orbs.Contains(orb) || !ForgeAvailable || ForgeStash==null ||
             (bag!=this && bag!=ForgeStash)) return "Use orbs on pack or stash gear in Haven.";
         var recipe=Smithing.Recipes.Single(r=>r.Action==orb.Action);
-        int targets=orb.Action is Method.Roll or Method.Replace ? Math.Max(1,item.Rolls.Count) : 1;
-        int groups=orb.Action is Method.Add or Method.Replace ? 2 : 1;
+        int targets=orb.Action==Method.Roll ? Math.Max(1,item.Rolls.Count) : 1;
+        int groups=orb.Action==Method.Add ? 2 : 1;
         var options=new List<(int Target,int Group)>();
         string? issue=null;
         for (int i=0;i<targets;i++)

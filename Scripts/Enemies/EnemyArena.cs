@@ -153,7 +153,7 @@ public partial class EnemyArena : Node2D
         {
             _player.Body.SetGear(gear);
             Skills.RefreshPools();
-            Skills.Resource.Resize(Skills.Rule.Capacity + gear[GearStat.Mana]);
+            Skills.Resource.Resize(Skills.Rule.Maximum(gear[GearStat.Mana]));
         }
         _player.Gear.Changed += UpdateGear;
         if (_player.Gear.Character != null)

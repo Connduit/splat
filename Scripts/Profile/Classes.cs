@@ -8,6 +8,7 @@ public sealed record ResourceRule(string Name, string Short, string Color, int C
     int Regen, int OnWeapon = 0, int OnHurt = 0, int OnKill = 0, int OnHeal = 0,
     int IdleDecay = 0, int IdleRecovery = 0, float DecayDelay = 4, float GainInterval = .15f)
 {
+    public int Maximum(int manaBonus) => Name=="Rage" ? Capacity : Capacity+manaBonus;
     public string Sources => $"{Regen}/s base" +
         (OnWeapon > 0 ? $"   +{OnWeapon} weapon hit" : "") +
         (OnHurt > 0 ? $"   +{OnHurt} hurt" : "") +

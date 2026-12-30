@@ -79,12 +79,16 @@ public partial class ItemSlot : Button
     private Control? _cards;
     private double _hoverDelay;
     private bool _expanded;
+    private string _heading="";
 
     public override void _Ready()
     {
         SetProcess(false);
         SetProcessInput(false);
         if (Item==null) return;
+        // Keep the native tooltip timer off for gear. Only the live hover layer draws it.
+        _heading=TooltipText;
+        TooltipText="";
         MouseEntered+=()=>{
             _hoverDelay=.28;
             SetProcess(true);
@@ -101,6 +105,7 @@ public partial class ItemSlot : Button
     {
         SetProcess(false);
         SetProcessInput(false);
+        _hoverLayer?.Hide();
         _hoverLayer?.QueueFree();
         _hoverLayer=null;
         _cards=null;
@@ -144,12 +149,12 @@ public partial class ItemSlot : Button
         }
         _cards?.Hide();
         _cards?.QueueFree();
-        _cards=GearCards(Item,TooltipText,expanded);
+        _cards=GearCards(Item,_heading,expanded);
         _hoverLayer.AddChild(_cards);
     }
 
     public override Control _MakeCustomTooltip(string text) =>
-        Item==null ? Ui.Tooltip(text,compact:SkillTip) : GearCards(Item,text,false);
+        Ui.Tooltip(text,compact:SkillTip);
 
     internal bool SkillTip { get; set; }
 
@@ -208,7 +213,7 @@ public partial class ItemSlot : Button
         if (orb==null || pack.InDungeon) return;
         string effect=orb.Action switch {
             Method.Roll=>"Reroll a random variable value",
-            Method.Replace=>"Replace a random affix",
+            Method.Replace=>"Randomly replace all explicit modifiers",
             Method.Add=>"Add a random affix",
             Method.Remove=>"Remove a random affix",
             _=>"Reroll every affix"

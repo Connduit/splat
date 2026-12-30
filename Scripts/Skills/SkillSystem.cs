@@ -508,7 +508,6 @@ public sealed partial class SkillSystem
         Prime(def);
         _combat.Meter?.Cast(def.Id);
         LastCast = def.Name;
-        if (_equipment is { InDungeon:true, Character:{} learner }) learner.PracticeSkill(def.Id);
         Cast?.Invoke(def,effect);
         Triggers.Publish(new(TriggerKind.Activated, _player.Id, target.Id, def.Id));
         return true;

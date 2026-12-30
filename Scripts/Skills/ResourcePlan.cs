@@ -103,7 +103,7 @@ public sealed partial class SkillSystem
 
     public string? Unavailable(SkillDefinition def, Payment price)
     {
-        if (_equipment?.Character!=null && (RequireSockets || _equipment.InDungeon) && _equipment.Host(def.Id)==null) return "Not socketed";
+        if (_equipment?.Character!=null && (RequireSockets || _equipment.InDungeon) && !_equipment.Socketed(def.Id)) return "Not socketed";
         if (def.Id=="shield-bash" && _equipment?.Worn(GearSlot.Off)?.Definition.Category!=ItemCategory.Shield) return "Need shield";
         if (def.Cost<0 || def.Reserve<0 || def.SpendStacks<0) return "Invalid cost";
         if (def.RequiredStack != null && (Stacks?.Rule.Name != def.RequiredStack || Stacks.Count < def.SpendStacks))

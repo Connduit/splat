@@ -220,6 +220,16 @@ public partial class BattleHud : Control
         var skills = Skills;
         var slots = skills.Slots;
         var run = Arena?.Run;
+        if (Arena?.Expedition is { Extracting:true } trip && !GetTree().Paused)
+        {
+            float seconds=trip.Definition.Exit.Seconds;
+            float fraction=Mathf.Clamp(trip.Progress/seconds,0,1);
+            DrawRect(new(450,-137,348,54),Ink);
+            DrawRect(new(450,-137,348,54),Gold,false,2);
+            Caption(450,-113,348,$"Extracting   {Mathf.Max(0,seconds-trip.Progress):0.0}s",Colors.White,19);
+            DrawRect(new(464,-103,320,10),Bronze);
+            DrawRect(new(464,-103,320*fraction,10),Colors.Aquamarine);
+        }
         var hero = Arena == null ? Actor.Gear.Character : null;
         int xp = run?.Experience ?? hero?.Experience ?? 0;
         bool capped = hero?.Level >= Hero.Rules.Cap;

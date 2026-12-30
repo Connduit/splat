@@ -150,6 +150,9 @@ public sealed class SurvivalRun
     {
         if (State != RunState.Active) return;
         Kills++;
+        if (enemy.Type.Experience>0 && Upgrades.Gear is { InDungeon:true, Character:{} hero } gear)
+            foreach (var id in hero.Skills)
+                if (id!=null && gear.Socketed(id)) hero.GrantSkillXp(id,enemy.Type.Experience);
         if (enemy.Type.Rank==EnemyRank.Guardian) RulersSlain++;
         Director.Killed(enemy.Id);
         if (Definition.Type!=DungeonType.Expedition) Drops.Add(enemy.Position, enemy.Type.Experience);

@@ -77,7 +77,7 @@ public sealed record SavedBuild(string Name, string? Primary, string? Secondary,
         {
             var skill = SkillCatalog.All.Single(s => s.Id == id);
             var price = resources.Resolve(skill);
-            int max = price.Fuel == h.Resource.Name ? h.Resource.Capacity + next.Pack.Bonuses()[GearStat.Mana] :
+            int max = price.Fuel == h.Resource.Name ? h.Resource.Maximum(next.Pack.Bonuses()[GearStat.Mana]) :
                 resources.Extras.Find(r => r.Name == price.Fuel)?.Capacity ?? 0;
             if (max < price.Amount + price.Reserve || skill.RequiredStack != null && skill.RequiredStack != ChargeRule.For(h)?.Name)
                 throw new InvalidDataException($"Missing resource for {skill.Name}.");

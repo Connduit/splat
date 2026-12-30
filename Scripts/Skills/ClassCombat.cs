@@ -43,7 +43,7 @@ public sealed partial class SkillSystem
         RefreshSkeletonCap();
         _souls = new float[3+PowerOf(Power.Pack)];
         RegenPerSecond = Rule.Regen;
-        Resource.Reset(Rule.Capacity + _player.Gear[GearStat.Mana]);
+        Resource.Reset(Rule.Maximum(_player.Gear[GearStat.Mana]));
         Resource.SetCurrent(Rule.Start == Rule.Capacity ? Resource.Maximum : Rule.Start);
         _combat.Specialist = this;
         if (PathId == "juggernaut") _player.AddWard(30);

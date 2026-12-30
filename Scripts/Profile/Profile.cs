@@ -337,8 +337,8 @@ public sealed partial class Profile
         profile.History.Validate();
         foreach (var hero in data.Characters)
         {
-            if (hero.SkillUses==null || hero.SkillHosts==null || hero.Clears==null ||
-                hero.SkillUses.Any(p=>!hero.Unlocked.Contains(p.Key) || p.Value<0 || p.Value>Hero.UsesFor(Hero.SkillCap)))
+            if (hero.SkillXp==null || hero.SkillHosts==null || hero.Clears==null ||
+                hero.SkillXp.Any(p=>!hero.Unlocked.Contains(p.Key) || p.Value<0 || p.Value>Hero.XpFor(Hero.SkillCap)))
                 throw new InvalidDataException("Invalid skill progress");
             if (!hero.UsesSkillProgression)
             {

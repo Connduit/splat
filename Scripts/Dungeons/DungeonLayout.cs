@@ -111,6 +111,13 @@ public sealed record Room(int Index, Vector2I Cell, RoomTemplate Template, int P
 
 public sealed class DungeonLayout
 {
+    internal bool StrongboxOpened { get; private set; }
+    internal event Action? StrongboxChanged;
+    internal void OpenStrongbox()
+    {
+        StrongboxOpened=true;
+        StrongboxChanged?.Invoke();
+    }
     public const int Tile = 48;
     private static readonly Vector2I[] Steps = [Vector2I.Right, Vector2I.Down, Vector2I.Left, Vector2I.Up];
     public static readonly IReadOnlyList<Vector2I> Directions = Array.AsReadOnly(Steps);

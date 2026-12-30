@@ -91,6 +91,8 @@ public sealed partial class Loadout
     internal IEnumerable<Item> Hosts => _worn.OrderBy(p=>p.Key).Select(p=>p.Value);
     internal Item? Host(string id) => Character!=null && Character.SkillHosts.TryGetValue(id,out var host)
         ? _worn.Values.FirstOrDefault(i=>i.Id==host) : null;
+    internal bool Socketed(string id) => Character is {} h && h.Unlocked.Contains(id) &&
+        h.Skills.Contains(id) && Host(id)!=null;
     internal bool CanSocket(Item item,string id,string? replacing=null) =>
         Character!=null && _worn.ContainsValue(item) &&
         Character.SkillHosts.Count(p=>p.Value==item.Id && p.Key!=id && p.Key!=replacing)<SkillCapacity(item);

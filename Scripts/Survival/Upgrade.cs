@@ -130,7 +130,7 @@ public sealed class RunUpgrades
 
     private bool Usable(SkillDefinition def)
     {
-        if (Gear is {InDungeon:true,Character:not null} && Gear.Host(def.Id)==null) return false;
+        if (Gear is {InDungeon:true,Character:not null} && !Gear.Socketed(def.Id)) return false;
         if (def.Id=="shield-bash" && Gear?.Worn(GearSlot.Off)?.Definition.Category!=ItemCategory.Shield) return false;
         if (def.Id == "echo" && !_slots.Contains("step") && (Gear?.Character?.PowerTotal(Power.Evade) ?? 0) == 0) return false;
         if (def.Id == "retaliation" && !_slots.Contains("step") && !_slots.Contains("divine-shield") &&
@@ -141,7 +141,7 @@ public sealed class RunUpgrades
         var plan = new ResourcePlan(Gear);
         var payment = plan.Resolve(def,Stacks("infuse")>0);
         if (payment.Amount == 0) return true;
-        int capacity = payment.Fuel == hero.Resource.Name ? hero.Resource.Capacity + _body.Gear[GearStat.Mana] :
+        int capacity = payment.Fuel == hero.Resource.Name ? hero.Resource.Maximum(_body.Gear[GearStat.Mana]) :
             plan.Extras.Find(r=>r.Name==payment.Fuel)?.Capacity ?? 0;
         return capacity >= Math.Max(1,payment.Amount-Stacks("economy")) + payment.Reserve;
     }
@@ -189,7 +189,7 @@ public sealed class RunUpgrades
             var price=plan.Resolve(def,true);
             return price!=plan.Resolve(def) && price.Fuel=="Rage" &&
                 price.Amount+price.Reserve<=(Gear.Character.Resource.Name=="Rage" ?
-                    Gear.Character.Resource.Capacity+_body.Gear[GearStat.Mana] : ResourcePlan.Fury.Capacity);
+                    Gear.Character.Resource.Maximum(_body.Gear[GearStat.Mana]) : ResourcePlan.Fury.Capacity);
         }
         if (item.Id=="economy")
         {

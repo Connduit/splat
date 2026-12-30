@@ -369,7 +369,13 @@ public partial class DungeonTest : Node
         foreach (var room in trip.Map.Rooms)
         {
             Move(room);
-            if (room.Template.Kind==RoomKind.Treasure) { trip.Request(); trip.Step(.1f); }
+            if (room.Template.Kind==RoomKind.Treasure)
+            {
+                Check(!trip.Map.StrongboxOpened && !trip.Done.Contains(Goal.CollectSeal),"approach leaves box closed");
+                trip.Request();
+                trip.Step(.1f);
+                Check(trip.Map.StrongboxOpened && trip.Remaining>0,"open chest and spawn guards");
+            }
             for (int wave = 0; wave < 3; wave++)
             {
                 foreach (var enemy in arena.Simulation.Active)
@@ -378,13 +384,13 @@ public partial class DungeonTest : Node
                 trip.Step(6);
             }
         }
-        Check(trip.Ready && trip.Pressure > 0 && trip.Cleared.Count == 5, "real kills and all goals");
+        Check(trip.Ready && trip.Pressure > 0 && trip.Cleared.Count == 6, "real kills and all goals");
         Move(trip.Map.Rooms[2]);
         trip.Request();
         trip.Step(.6f);
-        Check(trip.Progress > 0, "channel");
+        Check(trip.Extracting && trip.Progress > 0, "channel");
         Move(trip.Map.Rooms[0]);
-        Check(trip.Progress == 0 && trip.Result == null, "cancel");
+        Check(!trip.Extracting && trip.Progress == 0 && trip.Result == null, "cancel");
         Move(trip.Map.Rooms.Single(r => r.Template.Kind == RoomKind.Final));
         Check(arena.Loot.Pickup(player.Position, player.Gear), "boss reward");
         Check(mode.Run.Upgrades.Apply(Upgrade.Pool.Single(u => u.Id == "life")) && player.Body.Maximum > 300,

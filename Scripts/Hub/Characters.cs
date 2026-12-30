@@ -79,7 +79,7 @@ public partial class GameShell
         Text(495,105,c.Description,19);
         Text(495,166,$"Health {300+g[GearStat.Health]}     Armor {25+g[GearStat.Armor]}     Innate {c.Innate}",19,"8de6d0");
         Text(495,212,string.Join("     ",Hero.Primary.Select(a => $"{a.ToString()[..3]} {g[a]}")),18);
-        int capacity = r.Capacity + g[GearStat.Mana];
+        int capacity = r.Maximum(g[GearStat.Mana]);
         string extra = ChargeRule.For(preview.Hero) is { } rule ? $"    •    {rule.Name} from {rule.Gain}" : "";
         Text(495,256,$"{r.Name}   {(r.Start == r.Capacity ? capacity : r.Start)}/{capacity}     •     {r.Sources}\n+{g[GearStat.ManaRegen]}/s from stats{extra}",16);
         Text(495,327,$"{gear.Worn(GearSlot.Main)?.Name}    {gear.Worn(GearSlot.Off)?.Name}\nManual   {SkillCatalog.All.Single(s=>s.Id==c.ManualSkill).Name}     •     Auto   {SkillCatalog.All.Single(s=>s.Id==c.AutoSkill).Name}",18);

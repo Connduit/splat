@@ -1,5 +1,25 @@
 # Splat
 
+## Build and run on Linux
+
+Install the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) and [Godot 4.5.1 .NET](https://godotengine.org/download/archive/4.5.1-stable/). Splat uses C#, so it requires the .NET edition of Godot.
+
+From the repository root, where `project.godot` and `Splat.csproj` live, build and launch the game.
+
+```sh
+dotnet build && godot-mono --path .
+```
+
+The first build restores dependencies automatically. To open the editor instead, run the following command and press **F5** to play.
+
+```sh
+godot-mono --editor --path .
+```
+
+These examples assume Godot is installed as `godot-mono` (for example, `/usr/bin/godot-mono`). If your executable has a different name, use its full path wherever this README uses `godot-mono`.
+
+## Guides and changelogs
+
 See the [v0.8.3c–f changelog, screenshots, audio review and manual checklist](docs/V083CF.md).
 
 See the [v0.8.3a playable Crypt study, asset pipeline and validation guide](docs/V083A.md).
@@ -14,24 +34,22 @@ See the [v0.7.2 equipment guide](docs/ITEMIZATION.md), [catalog](docs/ITEM_CATAL
 
 See the [120-skill library](docs/SKILL_LIBRARY.md) for class starters, mastery, resource costs and synergies.
 
-Open this folder in VS Code with .NET SDK 8 and Godot 4.5.1 **.NET**.
-On Arch Linux, point the editor integration and the command below at the
-.NET executable. The standard Godot binary cannot run C#.
+## Run headless tests
+
+After building, run these commands from the project root.
 
 ```sh
-dotnet build
-godot --headless --fixed-fps 60 Tests/MovementTest.tscn
-godot --headless --fixed-fps 60 Tests/CombatTest.tscn
-godot --headless --fixed-fps 60 Tests/SurvivalTest.tscn
-godot --headless --fixed-fps 60 Tests/ItemTest.tscn
-godot --headless --fixed-fps 60 Tests/DungeonTest.tscn
-godot --headless --fixed-fps 60 Tests/ProfileTest.tscn
-godot --headless --fixed-fps 60 Tests/SkillTest.tscn
-godot
+godot-mono --headless --fixed-fps 60 Tests/MovementTest.tscn
+godot-mono --headless --fixed-fps 60 Tests/CombatTest.tscn
+godot-mono --headless --fixed-fps 60 Tests/SurvivalTest.tscn
+godot-mono --headless --fixed-fps 60 Tests/ItemTest.tscn
+godot-mono --headless --fixed-fps 60 Tests/DungeonTest.tscn
+godot-mono --headless --fixed-fps 60 Tests/ProfileTest.tscn
+godot-mono --headless --fixed-fps 60 Tests/SkillTest.tscn
 ```
 
 In this cloud workspace, first run `source /workspace/sdk/activate` and
-substitute `"$GODOT"` for `godot`. The local SDK uses the engine's bundled
+substitute `"$GODOT"` for `godot-mono`. The local SDK uses the engine's bundled
 NuGet packages. These tools live outside the checkout.
 
 ## Characters
@@ -199,7 +217,7 @@ update including AI. Heap measures managed memory only.
 Run the additional engine check with the same .NET executable as above.
 
 ```sh
-godot --headless --fixed-fps 60 Tests/CrowdTest.tscn
+godot-mono --headless --fixed-fps 60 Tests/CrowdTest.tscn
 ```
 
 See [design](GAME_DESIGN.md), [architecture](ARCHITECTURE.md),
@@ -252,7 +270,7 @@ P still freezes enemy decisions and movement. Skills continue to resolve.
 Run the skill checks with the same Godot .NET binary as above.
 
 ```sh
-godot --headless --fixed-fps 60 Tests/SkillTest.tscn
+godot-mono --headless --fixed-fps 60 Tests/SkillTest.tscn
 ```
 
 ## Equipment and loot
@@ -319,7 +337,7 @@ Run these from the repository root with the Godot .NET executable.
 
 ```sh
 godot --resolution 960x540 Tests/CrowdTest.tscn -- --mixed
-godot --headless --fixed-fps 60 Tests/DungeonTest.tscn -- --endurance
+godot-mono --headless --fixed-fps 60 Tests/DungeonTest.tscn -- --endurance
 ```
 
 Mixed combat uses 200, 500 and 1,000 durable targets in succession. It

@@ -18,7 +18,7 @@ public partial class SurvivalMode
             var item = offer[i];
             var edge = ItemCatalog.Qualities[(int)item.Rarity].Color;
             var color = new Color(edge);
-            var button = new Button { CustomMinimumSize = new(378, 272), FocusMode = Control.FocusModeEnum.None };
+            var button = new ItemSlot { CustomMinimumSize = new(378, 272), FocusMode = Control.FocusModeEnum.None };
             Art.Dress(button);
             button.AddThemeStyleboxOverride("normal", Art.Frame("151e2c", edge));
             button.AddThemeStyleboxOverride("hover", Art.Frame("304048", edge));
@@ -30,7 +30,7 @@ public partial class SurvivalMode
                 var label = new Label
                 {
                     AutowrapMode = TextServer.AutowrapMode.WordSmart,
-                    Text = text, Position = new(x, y), Size = new(360-x, 0), MouseFilter = Control.MouseFilterEnum.Ignore
+                    MaxLinesVisible = y==84 ? 2 : 1, TextOverrunBehavior=TextServer.OverrunBehavior.TrimEllipsis, Text = text, Position = new(x, y), Size = new(360-x, 0), MouseFilter = Control.MouseFilterEnum.Ignore
                 };
                 label.AddThemeFontSizeOverride("font_size", size);
                 label.AddThemeColorOverride("font_color", tint);
@@ -66,6 +66,17 @@ public partial class SurvivalMode
             };
             Line(Run.Upgrades.Describe(item), 84, 15, Colors.White);
             int stacks = Run.Upgrades.Stacks(item);
+            var stats=Actor.Body.BaseStats;
+            string delta=item.Id switch
+            {
+                "life" or "reserve"=>$"Base HP  {stats.MaxHealth.Value:0} → {stats.MaxHealth.Value+item.Value:0}",
+                "ward"=>$"Shield  {Actor.Body.MaxShield} → {Actor.Body.MaxShield+(int)item.Value}",
+                "bastion"=>$"Base armor  {stats.Armor.Value:0} → {stats.Armor.Value+item.Value:0}",
+                "crit"=>$"Base critical  {stats.CritChance.Value:P1} → {stats.CritChance.Value+item.Value:P1}",
+                _=>""
+            };
+            if (delta!="" && item.Excludes==null && item.Prerequisite==null) Line(delta,154,13,new Color(Ui.Jade));
+            button.TooltipText=$"{item.Name}  •  {item.Rarity}\n{Run.Upgrades.Describe(item)}\n";
             var tags = item.Requires;
             if (item.Id is "inscribe" or "shelter") Line("Once per 2.5s",134,14,Colors.LightSteelBlue);
             else Line($"{stacks} → {stacks+1} / {item.Limit}" + (tags == 0 ? "" : $"    {tags}"), 134, 14, Colors.LightSteelBlue);
@@ -78,9 +89,10 @@ public partial class SurvivalMode
             }
             int y = 193;
             string targets=Run.Upgrades.Targets(item);
+            if (delta!="") button.TooltipText+=delta+"\n";
             if (targets!="")
             {
-                button.TooltipText=targets+"\n";
+                button.TooltipText+=targets+"\n";
                 Line(targets.Length>36 ? targets[..33]+"…" : targets,y,14,Colors.Wheat);
                 y+=24;
             }

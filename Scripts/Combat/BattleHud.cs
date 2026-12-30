@@ -209,6 +209,8 @@ public partial class BattleHud : Control
         string level = run != null ? $"RUN LEVEL {run.Level}" : hero != null ? $"LEVEL {hero.Level}" : "Training";
         string progress = capped ? $"{level}   MAX" : $"{level}   {xp} / {required} XP";
 
+        if (Actor.Gear.Character is {} owner && owner.PassivePoints>0)
+            progress+=$"     ◆  {owner.PassivePoints} passive";
         int picking = (GetTree().CurrentScene as GameShell)?.PickingSlot ?? -1;
         if (picking<0 && GetTree().Paused && (hero != null || run != null))
         {
@@ -265,7 +267,11 @@ public partial class BattleHud : Control
             {
                 float fraction = blocked || body.Dead ? 1 : Mathf.Clamp(left / Mathf.Max(.001f,period),0,1);
                 DrawRect(new(rect.Position,new Vector2(36,36*fraction)),new Color("040913dc"));
-                if (left > 0) Caption(x,45,78,$"{left:F1}",Colors.White,16);
+                if (left > 0)
+                {
+                    DrawLine(new(x+21,59),new(x+21+36*(1-fraction),59),Gold,2);
+                    Caption(x,45,78,left>=10 ? $"{Mathf.CeilToInt(left)}" : $"{Mathf.Ceil(left*10)/10:F1}",Colors.White,16);
+                }
             }
             Caption(x,76,78,body.Dead ? "Down" : detail,blocked ? Colors.Salmon : Colors.LightSteelBlue,13);
         }

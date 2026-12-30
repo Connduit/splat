@@ -23,20 +23,32 @@ public static class Art
     public static readonly Texture2D Tiles = Sheets.Tiles.Load();
     private static readonly Texture2D Atlas = Sheets.Relics.Load();
     private static readonly ShaderMaterial Flicker = new() { Shader = GD.Load<Shader>("res://Art/ember.gdshader") };
-    private static readonly AtlasTexture?[] Icons = new AtlasTexture[68];
+    private static readonly AtlasTexture?[] Icons = new AtlasTexture[76];
 
     private static readonly Texture2D Sparks = Sheets.Sparks.Load();
     public static void Stamp(CanvasItem view,int id,Vector2 center,float size,Color tint) =>
         view.DrawTextureRectRegion(Sparks,new Rect2(center-Vector2.One*(size/2),Vector2.One*size),new((uint)id<8 ? id*24 : 72,0,24,24),tint);
 
     private static readonly Texture2D Insignia=Sheets.Insignia.Load();
+    private static readonly Texture2D Links=Sheets.Links.Load();
+    internal static int SupportGlyph(SupportRule rule)
+    {
+        if (ResourcePlan.Transfer(rule.Id)!=null || rule.Id==Support.Efficiency) return 74;
+        if (rule.Tags.HasFlag(SkillTags.Summon)) return 72;
+        if (rule.Tags.HasFlag(SkillTags.Healing)) return 73;
+        if (rule.Tags.HasFlag(SkillTags.Defense)) return 71;
+        if (rule.Tags.HasFlag(SkillTags.Chain)) return 69;
+        if (rule.Tags.HasFlag(SkillTags.Projectile)) return 68;
+        if (rule.Tags.HasFlag(SkillTags.Duration)) return 70;
+        return 75;
+    }
     public static AtlasTexture Icon(int i)
     {
-        if ((uint)i>=Icons.Length || i>=60 && Sheets.Insignia.Missing) i=8;
-        int cell=i<60 ? i : i-60;
+        if ((uint)i>=Icons.Length || i>=68 && Sheets.Links.Missing || i is >=60 and <68 && Sheets.Insignia.Missing) i=8;
+        int cell=i<60 ? i : i>=68 ? i-68 : i-60;
         return Icons[i] ??= new AtlasTexture
         {
-            Atlas=i<60 ? Atlas : Insignia,
+            Atlas=i<60 ? Atlas : i>=68 ? Links : Insignia,
             Region=new(cell%8*24,cell/8*24,24,24),
             FilterClip=true
         };

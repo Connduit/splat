@@ -9,7 +9,7 @@ for z,(base,edge,shadow,light) in enumerate([
     ("#303345","#45495e","#1b1f32","#84f5ec"),
     ("#223737","#38504a","#142527","#bcdf68"),
     ("#392932","#523a3d","#211822","#ff8242"),
-    ("#304157","#4b6381","#202c43","#97ebff"),
+    ("#304157","#3d526b","#202c43","#97ebff"),
     ("#393039","#51424a","#231a26","#f9bc69"),
     ("#29213f","#443461","#17142c","#d891ff"),
     ("#443738","#5a4841","#2d2530","#ffb652")]):
@@ -37,9 +37,9 @@ for z,(base,edge,shadow,light) in enumerate([
                 if z==2:
                     d.regular_polygon((x,v,7),6,rotation=30,fill=base,outline=shadow)
                     line([(x-5,v-4),(x,v-6),(x+5,v-4)],edge)
-                if z==3:
+                if z==3 and j<=k:
                     d.polygon([(x,v),(x+6,v-13),(x-7,v+4)],edge)
-                    line([(x-7,v+4),(x+2,v-7)],"#627995")
+                    line([(x-7,v+4),(x+2,v-7)],"#4f6681")
                 if z==5:
                     d.polygon([(x,v-7),(x+10,v),(x,v+7),(x-10,v)],outline=shadow)
         for i in range(17):

@@ -41,8 +41,8 @@ internal static class Sheets
         Props=new("cloister",512,64,true), Tiles=new("slate",256,64,true),
         Relics=new("relics",192,192,true), Insignia=new("UI/insignia",192,24),
         Provinces=new("Environments/provinces",512,448), Threshold=new("Environments/threshold",224,144),
-        Sigils=new("sigils",192,96), Armory=new("armory",256,120), Sparks=new("sparks",192,24,true);
-    internal static readonly Sheet[] All=[Light,Body,Gear,Actors,Props,Tiles,Relics,Insignia,Sparks,Threshold,Armory,Provinces,Sigils];
+        Links=new("UI/links",192,24), Sigils=new("sigils",192,96), Armory=new("armory",256,120), Sparks=new("sparks",192,24,true);
+    internal static readonly Sheet[] All=[Light,Body,Gear,Actors,Props,Tiles,Relics,Insignia,Sparks,Threshold,Armory,Provinces,Sigils,Links];
     internal static readonly Dictionary<string,int> Classes=new()
     {
         ["warrior"]=0, ["mage"]=1, ["rogue"]=2, ["ranger"]=3, ["necromancer"]=4, ["paladin"]=5

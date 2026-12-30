@@ -33,11 +33,11 @@ public partial class SurvivalMode : Node
     private EnemyArena _arena = null!;
     public SurvivalRun Run { get; private set; } = null!;
     private readonly Label _hud = new();
-    private readonly Label _clock = new() { Position = new(276,16), Size = new(136,24), HorizontalAlignment = HorizontalAlignment.Center };
+    private readonly Label _clock = new() { Position = new(270,18), Size = new(136,24), HorizontalAlignment = HorizontalAlignment.Center };
     private readonly ColorRect _shade = new() { Color = new Color("090b1855") };
     private readonly VBoxContainer _menu = new();
     private readonly RichTextLabel _inspect = new() { BbcodeEnabled=true, CustomMinimumSize=new(680,430) };
-    private readonly Label _zone = new() { Position=new(18,12) };
+    private readonly Label _zone = new() { Position=new(29,17) };
     private RunState? _shown;
     private ulong _unlock;
     private double _refresh;
@@ -50,15 +50,21 @@ public partial class SurvivalMode : Node
         _unlockNotice.AddThemeStyleboxOverride("normal",Art.Frame(Ui.Ink,Ui.Brass));
         _unlockNotice.AddThemeColorOverride("font_color",new(Ui.Jade));
         ui.AddChild(_unlockNotice);
-        var bar = new PanelContainer { Position = new(16, 42), CustomMinimumSize = new(392, 52) };
-        _zone.AddThemeFontSizeOverride("font_size",21);
+        var bar = new PanelContainer { Position = new(16, 48), CustomMinimumSize = new(392, 52) };
+        var header=new Panel { Position=new(16,12),Size=new(392,36),MouseFilter=Control.MouseFilterEnum.Ignore };
+        header.AddThemeStyleboxOverride("panel",Art.Frame("111720f2",Ui.Edge));
+        ui.AddChild(header);
+        _zone.VisibilityChanged+=()=>header.Visible=_zone.Visible;
+        _zone.AddThemeFontSizeOverride("font_size",18);
         _zone.AddThemeColorOverride("font_color",new(Ui.Brass));
         _zone.AddThemeColorOverride("font_outline_color",Colors.Black);
         _zone.AddThemeConstantOverride("outline_size",4);
         ui.AddChild(_zone);
-        bar.AddThemeStyleboxOverride("panel",Art.Frame("11131ac0","73593477"));
+        var journal=Art.Frame("10141de3",Ui.Edge);
+        journal.SetContentMarginAll(10);
+        bar.AddThemeStyleboxOverride("panel",journal);
         ui.AddChild(bar);
-        _clock.AddThemeStyleboxOverride("normal",Art.Frame(Ui.Ink));
+        _clock.AddThemeStyleboxOverride("normal",new StyleBoxEmpty());
         _clock.AddThemeColorOverride("font_color",new(Ui.Brass));
         _clock.AddThemeFontSizeOverride("font_size",13);
         ui.AddChild(_clock);
@@ -66,8 +72,11 @@ public partial class SurvivalMode : Node
         bar.AddChild(_hud);
         _hud.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _hud.AddThemeFontSizeOverride("font_size",15);
-        var details = new PanelContainer { Position = new(285, 150), CustomMinimumSize = new(710, 44), Visible = false };
-        details.AddThemeStyleboxOverride("panel", Art.Frame("101827ee"));
+        var details = new PanelContainer { Position = new(285, 112), CustomMinimumSize = new(710, 44), Visible = false };
+        var ledger=Art.Frame("101720fa",Ui.Brass);
+        ledger.SetContentMarginAll(14);
+        details.AddThemeStyleboxOverride("panel",ledger);
+        _inspect.Theme=Ui.Theme;
         ui.AddChild(details);
         details.AddChild(_inspect);
         _inspect.AddThemeFontSizeOverride("normal_font_size", 16);
@@ -233,8 +242,8 @@ public partial class SurvivalMode : Node
         if (_inspect.GetParent<Control>().Visible)
         {
             var upgrades=Run.Upgrades;
-            string Heading(string title) => $"\n[color=#e2bd80]{title}[/color]\n";
-            string report=$"Run Level {Run.Level}    •    {Region.Name}    •    Seed {Run.Seed}    •    Tab to Close\n";
+            string Heading(string title) => $"\n[color=#e2bd80]◆   {title}[/color]\n";
+            string report=$"Run Level {Run.Level}    •    {Region.Name}    •    Seed {Run.Seed}    •    Tab to close\n";
             foreach (var group in upgrades.History.Distinct().GroupBy(item=>item.Category))
             {
                 report+=Heading(group.Key==UpgradeCategory.Stat ? "Character" : group.Key==UpgradeCategory.Skill ? "Skills" : "Weapon");
@@ -247,6 +256,8 @@ public partial class SurvivalMode : Node
             report+=Heading("Skill Synergies")+string.Join("\n\n",upgrades.Links.OrderByDescending(link=>upgrades.Progress(link)/(float)link.Needed).Select(upgrades.Explain));
             if (_inspect.Text!=report) _inspect.Text=report;
         }
+        bool live=Run.State==RunState.Active && !GetTree().Paused;
+        if (_zone.Visible!=live) _zone.Visible=_clock.Visible=_hud.GetParent<Control>().Visible=live;
         if (_shown == Run.State) return;
         _shown = Run.State;
         if (Run.State!=RunState.Active) Game?.ClosePicker();
@@ -282,7 +293,7 @@ public partial class SurvivalMode : Node
         }
         else if (Run.State == RunState.UpgradeSelection)
         {
-            Text($"LEVEL {Run.Level}    /    CHOOSE ONE", 30);
+            Text($"Level {Run.Level}    /    Choose an upgrade", 26);
             Text($"{Run.Pending} {(Run.Pending == 1 ? "choice" : "choices")} remaining    •    Click or press a number", 17);
             Cards();
         }

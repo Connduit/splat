@@ -45,7 +45,7 @@ public partial class DungeonFloor : StaticBody2D
         {
             var p = (Vector2)cell * tile;
             int hash = Mathf.Abs(cell.X * 131 + cell.Y * 47 + cell.X * cell.Y + salt);
-            int variant = hash % 11 == 0 ? 2 : hash % 5 == 0 ? 1 : 0;
+            int variant = (int)(((uint)hash * 397u ^ (uint)hash >> 3) % 3);
             DrawTextureRectRegion(Art.Provinces, new(p - half, half * 2),new(variant*24,zone*64,24,24));
         }
         if (Layout.Rooms[^1].Parent==2)

@@ -110,9 +110,12 @@ public partial class GameShell
             y+=54;
         }
         Ui.Surface(_panel,310,174,554,344);
+        var crest=new Control { Position=new(824,204),MouseFilter=Control.MouseFilterEnum.Ignore };
+        crest.Draw+=()=>Art.ProvinceProp(crest,_region.Index,new Vector2(0,28),62);
+        _panel.AddChild(crest);
         bool rival=_route.Type==DungeonType.Expedition;
         string boss=rival ? _region.Rival : _region.Sovereign;
-        Text(330,184,_region.Faction+"    /    "+boss,20,_region.Tint);
+        Ui.Caption(_panel,330,184,456,_region.Faction+"    /    "+boss,19,_region.Tint);
         Text(330,218,$"{_region.Hazard}   •   {_region.Element}   /   {_region.Focus}   •   {Loadout.Materials[6+_region.Index]}",15);
         Wrap(330,249,506,_route.Aim,Ui.Brass,16);
         Wrap(330,297,506,_route.Exit,Ui.Jade,15);
@@ -334,7 +337,7 @@ public partial class GameShell
         _panel.AddChild(scroll);
         void Row(string name,string tip,int glyph,bool selected,Action action,bool enabled=true)
         {
-            var button=new Button { Text=name, TooltipText=tip, ClipText=true, Disabled=!enabled,
+            var button=new ItemSlot { Text=name, TooltipText=tip, ClipText=true, Disabled=!enabled,
                 CustomMinimumSize=new(277,44), Alignment=HorizontalAlignment.Left };
             Art.Dress(button,selected,Art.Icon(glyph));
             button.AddThemeFontSizeOverride("font_size",15);
@@ -369,7 +372,7 @@ public partial class GameShell
                         _=>tags.Split(", ").Contains(filter) })) continue;
                     string action=selected ? "Remove" : !known ? "Unlock skill first" : !fits ? "Incompatible" : "Attach";
                     Row(name+(selected ? "   ✓" : ""),$"{action}  •  {pick.Name}\n{rule.Description}\nRequires {tags} {rule.Kind}",
-                        (10+(int)rule.Id)%60,selected,()=>Change(h.Attach(pick.Id,selected ? Support.None : rule.Id)),
+                        Art.SupportGlyph(rule),selected,()=>Change(h.Attach(pick.Id,selected ? Support.None : rule.Id)),
                         selected || fits && h.CanSupport(pick.Id,rule.Id));
                 }
             }
@@ -383,8 +386,8 @@ public partial class GameShell
                 int points=h.Available(TalentGraph.SkillRoots[skill.Id]);
                 if (!MatchesSkillFilters(_filters,h.Level,skill,known,Compatible(skill),
                     h.Skills.Contains(skill.Id),points,tags)) continue;
-                string state=known ? points>0 ? $"   • {points} pt" : "" : $"   Lv {Hero.UnlockAt(skill.Id)}";
-                Row(skill.Name+state,$"{skill.Activation}  •  {payment.Summary(skill)}\n{skill.Description}\n{skill.Tags}\n{preview.Scaling(skill)}",
+                string state=h.Skills.Contains(skill.Id) ? "   ✓" : known ? points>0 ? $"   • {points} pt" : "" : $"   Lv {Hero.UnlockAt(skill.Id)}";
+                Row(skill.Name+state,$"{skill.Name}  •  {skill.Activation}  •  {payment.Summary(skill)}\n{skill.Description}\n{skill.Tags}\n{preview.Scaling(skill)}",
                     Art.Glyph(skill.Id),skill==_preview,()=>{ _preview=skill; Render(); });
             }
             if (rows.GetChildCount()==0) rows.AddChild(new Label { Text="No matches",Modulate=new(Ui.Muted) });
@@ -398,7 +401,7 @@ public partial class GameShell
             scroll.ScrollVertical=0;
             RefreshRows();
         };
-        search.TextChanged+=q=>{ _query=q; RefreshRows(); };
+        search.TextChanged+=q=>{ _query=q; scroll.ScrollVertical=0; RefreshRows(); };
         RefreshRows();
     }
 

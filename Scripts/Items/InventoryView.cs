@@ -233,8 +233,10 @@ public partial class InventoryView : CanvasLayer
                 Reset(ok ? "Loadout updated" : "Check slot, level, attributes, hands and space.");
                 if (ok) Changed();
             }, item, match,
-                slot switch { GearSlot.Main => 0, GearSlot.Off => 4, GearSlot.Chest => 5, GearSlot.Helmet => 6,
-                    GearSlot.Amulet => 56, GearSlot.Belt => 55, GearSlot.Gloves => 18, GearSlot.Boots => 7, _ => 8 });
+                slot switch { GearSlot.Main => Art.Glyph("sword"), GearSlot.Off => Art.Glyph(Gear.Main.Category==WeaponCategory.Bow ? "quiver" : "shield"), GearSlot.Chest => 5, GearSlot.Helmet => 6,
+                    GearSlot.Amulet => Art.Glyph("amulet"), GearSlot.Ring1 or GearSlot.Ring2 => Art.Glyph("ring"), GearSlot.Belt => 55, GearSlot.Gloves => 18, GearSlot.Boots => 7, _ => 8 });
+            if (item==null) rackCell.TooltipText=match ? "Equip selected item" :
+                selected==null ? $"Empty  •  {slot}" : "Unavailable  •  Check slot, level, attributes and weapon requirements";
             rackCell.IconAlignment=HorizontalAlignment.Center;
             rackCell.TextureFilter=CanvasItem.TextureFilterEnum.Nearest;
             rackCell.EnableDrag(Gear,Dropped,worn:slot);

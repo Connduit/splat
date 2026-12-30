@@ -23,6 +23,12 @@ public static class Ui
         t.SetColor("font_color","Label",new(Paper));
         t.SetColor("font_color","TooltipLabel",new(Paper));
         t.SetFontSize("font_size","TooltipLabel",Small);
+        t.SetColor("font_color","LineEdit",new(Paper));
+        t.SetColor("font_placeholder_color","LineEdit",new(Muted));
+        t.SetColor("selection_color","LineEdit",new("34586a"));
+        t.SetColor("caret_color","LineEdit",new(Brass));
+        t.SetConstant("line_separation","RichTextLabel",4);
+        t.SetConstant("h_separation","Button",8);
         var tip = Art.Frame("101721",Brass);
         tip.SetContentMarginAll(Gap);
         t.SetStylebox("panel","TooltipPanel",tip);
@@ -54,12 +60,9 @@ public static class Ui
             t.SetStylebox("tab_selected",type,Art.Frame("463427",Brass));
             t.SetStylebox("tab_unselected",type,Art.Frame(Slate,Edge));
         }
-        t.SetColor("font_placeholder_color","LineEdit",new(Muted));
-        t.SetColor("caret_color","LineEdit",new(Brass));
-        t.SetColor("selection_color","LineEdit",new("485b70"));
         t.SetStylebox("panel","PopupMenu",Art.Frame(Ink,Edge));
         t.SetStylebox("hover","PopupMenu",Art.Frame("304048",Brass));
-        foreach (string type in new[]{"Button","OptionButton"})
+        foreach (string type in new[]{"Button","OptionButton","MenuButton","CheckButton"})
         {
             t.SetColor("font_color",type,new(Paper));
             t.SetColor("font_disabled_color",type,new(Muted));
@@ -76,7 +79,7 @@ public static class Ui
         for (int i=0;i<parts.Length;i++)
         {
             string part = parts[i];
-            bool warning = part.StartsWith("Need") || part.StartsWith("Locked") ||
+            bool warning = part.StartsWith("Need") || part.StartsWith("Locked") || part.StartsWith("Incompatible") || part.StartsWith("Unavailable") || part.StartsWith("Unlock skill") ||
                 talent && i==parts.Length-1 && part!="Available";
             string tint = warning ? "ff9381" : i==0 ? Brass : talent || i==2 ? Jade : i==1 ? Paper : Muted;
             var line = new Label { Text=part, Modulate=new Color(tint) };
@@ -121,6 +124,17 @@ public static class Ui
         frame.AddThemeStyleboxOverride("panel",style);
         root.AddChild(frame);
         root.MoveChild(frame,0);
+        frame.Draw+=()=>
+        {
+            frame.DrawRect(new(5,5,width-10,height-10),new Color("f0ca8520"),false);
+            foreach (int dx in new[]{1,-1})
+                foreach (int dy in new[]{1,-1})
+                {
+                    var p=new Vector2(dx==1 ? 5 : width-5,dy==1 ? 5 : height-5);
+                    frame.DrawLine(p,p+new Vector2(dx*32,0),new Color(Brass),2);
+                    frame.DrawLine(p,p+new Vector2(0,dy*16),new Color(Brass),2);
+                }
+        };
     }
 
     // The right column keeps its local spacing as the two halves move to opposite edges.

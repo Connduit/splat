@@ -34,8 +34,8 @@ public partial class SurvivalMode
     {
         string pending = string.Join("  •  ", trip.Definition.Goals.Where(g => !trip.Done.Contains(g)).Select(g => g switch
         {
-            Goal.ClearCombat => "Clear C", Goal.ReachGate => "Find X", Goal.CollectSeal => "Take seal at S",
-            Goal.DefeatElite => "Kill captain at E", _ => "Clear F"
+            Goal.ClearCombat => "Fight C", Goal.ReachGate => "Gate X", Goal.CollectSeal => "Seal S",
+            Goal.DefeatElite => "Elite E", _ => "Final F"
         }));
         _clock.Text = Clock(trip.Elapsed);
         string details=trip.Definition.Type switch
@@ -53,8 +53,8 @@ public partial class SurvivalMode
         var result = trip.Result!;
         Text(result.Reason switch
         {
-            ExitReason.Extracted => "EXTRACTED", ExitReason.Completed => "COMPLETE",
-            ExitReason.Death => "DEATH", _ => "ABANDONED"
+            ExitReason.Extracted => "Extraction successful", ExitReason.Completed => "Dungeon complete",
+            ExitReason.Death => "Defeated", _ => "Run abandoned"
         }, 32);
         Text($"{Clock(trip.Elapsed)}   •   {Run.Kills} kills   •   {trip.Seen.Count} rooms   •   Level {trip.FinalLevel}   •   Seed {Run.Seed}", 17);
         Text($"{Region.Name} / {trip.Definition.Name}   •   {trip.Definition.Goals.Count(trip.Done.Contains)}/{trip.Definition.Goals.Count} goals   •   Pressure {trip.Pressure}   •   {trip.Caches} caches",16);

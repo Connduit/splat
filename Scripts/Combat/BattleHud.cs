@@ -124,7 +124,8 @@ public partial class BattleHud : Control
             Jewel(point,i%3 == 0 ? 6 : 2,Gold);
             if (i%3 == 0) Jewel(point,3,Ink);
         }
-        int offset=stacks==null ? 0 : 13;
+        bool showCounter=stacks!=null && stacks.Rule.Name!="Essence";
+        int offset=showCounter ? 13 : 0;
         Caption(x-55,39-offset,110,name,Colors.Wheat,14);
         Caption(x-55,57-offset,110,$"{value} / {maximum}",Colors.White,15);
         if (stacks==null) return;
@@ -140,6 +141,7 @@ public partial class BattleHud : Control
             Jewel(pos,7,i<stacks.Count ? lit : Bronze);
             Jewel(pos,5,i<stacks.Count ? lit.Lightened(.45f) : new Color("191a23"));
         }
+        if (!showCounter) return;
         DrawLine(new(x-39,51),new(x+39,51),new Color("ffffff55"));
         Caption(x-53,66,106,stacks.Rule.Name,stacks.Ready ? Gold : Colors.White,12);
         Caption(x-38,82,76,$"{stacks.Count} / {cap}",lit,14);
@@ -213,7 +215,7 @@ public partial class BattleHud : Control
             DrawStyleBox(_panel,new(0,90,1248,30));
             Caption(0,111,176,$"Health  {body.Health}/{body.Maximum}",Colors.Salmon);
             Caption(176,111,180,$"{skills.Rule.Name}  {skills.Resource.Current}/{skills.Resource.Maximum}",Colors.LightSkyBlue);
-            if (skills.Stacks is {} charges)
+            if (skills.Stacks is { Rule.Name: not "Essence" } charges)
                 Caption(356,111,190,$"{charges.Rule.Name}  {charges.Count}/{charges.Rule.Maximum}",Gold,14);
             DrawTextureRect(Art.Icon(Art.Glyph(Actor.Gear.Main.Id)),new(558,93,24,24),false);
             for (int i=0; i<slots.Count; i++)
@@ -241,11 +243,6 @@ public partial class BattleHud : Control
             extraX+=164;
         }
         if (body.Barrier>0) Caption(550,-48,180,$"Barrier  {body.Barrier}",Colors.Gold);
-        if (body.MaxShield > 0)
-        {
-            DrawStyleBox(_panel,new(52,-55,128,25));
-            Caption(52,-37,128,$"Shield {body.Shield}/{body.MaxShield}",new Color("9ee5ff"),13);
-        }
         if (run != null || hero != null)
         {
             DrawRect(new(198,89,852,18),Ink);

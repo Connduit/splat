@@ -38,9 +38,11 @@ internal static class Arts
                 Sweep=>Targeting.Direction, Pulse when !auto=>Targeting.Self,
                 EffectKind.Projectile when !auto=>Targeting.Direction, _=>Targeting.Nearest
             };
+            if (id=="blizzard") target=Targeting.Cursor;
             float range=e.Kind switch { Sweep or Pulse=>e.Radius, EffectKind.Orbit=>190, EffectKind.Projectile=>630, _=>410 };
             string action=e.Kind switch
             {
+                Ground when target==Targeting.Cursor=>"Call a storm at the cursor",
                 Sweep=>"Cut a forward arc", Pulse=>"Pulse around yourself", Ground=>"Strike the nearest foe's location",
                 Trap=>"Arm a proximity trap", EffectKind.Summon=>$"Call an ally at {e.Reach:0} reach",
                 EffectKind.Drain=>$"Steal half the damage as life (max {e.Count})",

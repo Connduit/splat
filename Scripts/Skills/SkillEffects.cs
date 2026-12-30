@@ -94,6 +94,11 @@ public sealed partial class SkillSystem
         Enemy target, Damage damage, float radius, float duration, StatusPayload? status)
     {
         var point = def.Id is "retaliation" or "consecration" ? origin : target.Position;
+        if (def.Target==Targeting.Cursor)
+        {
+            point=origin+aim.LimitLength(def.Range);
+            if (!_combat.Visible(origin,point)) return false;
+        }
         if (def.Id == "retaliation" && _guardWindow <= 0 || def.Id == "echo" && _evadeWindow <= 0) return false;
         switch (e.Kind)
         {

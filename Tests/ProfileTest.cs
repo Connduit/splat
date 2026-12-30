@@ -712,7 +712,15 @@ public partial class ProfileTest : Node
                 int index = pack.Free;
                 Check(pack.Add(ItemGenerator.Fixed(ItemCatalog.Items.Single(d=>d.Id==id))) && pack.Equip(index,slot),id);
             }
+            var blizzard=SkillCatalog.All.Single(s=>s.Id=="blizzard");
+            slots.Equip(3,blizzard);
+            Check(skills.Pool("Mana")==null && !Cast(3) && skills.Resource.Current==50,"Rage alone cannot pay for Blizzard");
             Wear("amulet",GearSlot.Amulet);
+            Tick(6);
+            var cursor=new Vector2(-160,80);
+            skills.Step(origin,Vector2.Right,1<<3,0,cursor);
+            Check(skills.Fields.Any(f=>f.Anchor==cursor) && skills.Pool("Mana")!.Current==0,
+                "Blizzard spends 24 Sun Stone Mana at the cursor instead of the nearby enemy");
             Tick(4);
             Check(Cast(1) && skills.Pool("Mana")!.Current==0,"item mana");
             slots.Tick(1);
@@ -730,6 +738,7 @@ public partial class ProfileTest : Node
             Check(!Cast(1) && h.Unlocked.Contains("fireball"),"disable only");
             Check(h.Train("edge") && h.Train("open-fury") && h.Train("fury-infusion"),"conversion talent");
             skills.RefreshPools();
+            Check(!Cast(3) && skills.PaymentFor(blizzard).Fuel=="Mana","Fury Infusion excludes Blizzard");
             Check(skills.Cost(SkillCatalog.Fireball)==15,"infusion rounding");
             skills.Build = new RunUpgrades(1,body,slots,new ExperienceDrops()) { Gear=pack };
             Check(skills.Build.Apply(Upgrade.Pool.Single(u=>u.Id=="infuse")) && skills.Cost(SkillCatalog.Fireball)==14,"support");

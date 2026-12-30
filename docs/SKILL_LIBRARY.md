@@ -55,7 +55,7 @@ Search by name, description, school, resource or tag. Check one or more categori
 | Arcane Familiar | Automatic | 20 Mana | 2.5 | Nearest 420 | Arcane | Damage, Summon | 19 | Bind one ranged orb while equipped. |
 | Ice Lance | Manual | 12 Mana | 0.65 | Direction 630 | Cold | Damage, Projectile, Status | 4 | Fire piercing shots • Cold • chill |
 | Lightning Orb | Automatic | 15 Mana | 3 | Nearest 190 | Lightning | Damage, Area, Duration, Orbit | 7 | Circle yourself with blades • Lightning |
-| Blizzard | Manual | 24 Mana | 4 | Nearest 410 | Cold | Damage, Area, Duration, Status | 10 | Strike the nearest foe's location • Cold • chill |
+| Blizzard | Manual | 24 Mana | 4 | Cursor 410 | Cold | Damage, Area, Duration, Status | 10 | Call a storm at the cursor • Cold • chill |
 | Ember Relay | Automatic | 14 Mana | 2 | Nearest 410 | Fire | Damage, Chain, Status | 13 | Arc between distinct foes • Fire • burn |
 | Arcane Barrage | Manual | 20 Mana | 0.85 | Direction 630 | Arcane | Damage, Projectile | 16 | Fire piercing shots • Arcane |
 | Gravity Well | Automatic | 18 Mana | 4 | Nearest 410 | Arcane | Damage, Area, Duration, Status | 19 | Strike the nearest foe's location • Arcane • smoke |

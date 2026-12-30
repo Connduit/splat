@@ -132,12 +132,6 @@ public partial class InventoryView : CanvasLayer
             if (d.Requirement is {} req) text+=$"\nRequires {req.Value} base {req.Stat} (incl. allocated)";
             if (d.Weapon == null) text += $"\n{item.Base}";
             text += $"\nImplicit   {d.Implicit}";
-            if (gear?.Character is {} owner)
-            {
-                var gems=owner.SkillHosts.Where(p=>p.Value==item.Id)
-                    .Select(p=>SkillCatalog.All.Single(s=>s.Id==p.Key).Name).ToArray();
-                text+=$"\nSkill sockets {gems.Length}/{Loadout.SkillCapacity(item)}   {string.Join(" · ",gems)}";
-            }
             if (expanded)
             {
                 var quality=ItemCatalog.Qualities[(int)item.Quality];
@@ -368,19 +362,6 @@ public partial class InventoryView : CanvasLayer
                 Button(751, 359, 182, $"Release  {safe.Definition.Name}", () =>
                     Reset(Gear.Release(_safeIndex) ? "Returned to pack at risk" : "Pack full"), safe);
                 if (Gear.Secure.Count > 1) Button(938, 359, 61, "Next", () => _safeIndex++);
-            }
-        }
-        if (hero!=null)
-        {
-            Ui.Rule(_panel,751,441,490);
-            Ui.Caption(_panel,751,452,490,"SKILL SOCKETS    ·    "+GameShell.Binding("skills")+" to assign in Haven",14,Ui.Brass);
-            for (int i=0;i<hero.Skills.Length;i++)
-            {
-                if (hero.Skills[i] is not {} id) continue;
-                var host=Gear.Host(id);
-                var skill=SkillCatalog.All.Single(s=>s.Id==id);
-                Ui.Caption(_panel,751,482+i*26,240,$"{skill.Name}   ·   Lv {hero.SkillLevel(id)}",14,Ui.Paper);
-                Ui.Caption(_panel,997,482+i*26,244,host?.Name ?? "Needs socket",14,host==null ? "ffaf95" : Ui.Jade);
             }
         }
         if (Arena != null && Arena.Run == null) { Ui.Window(_panel); Training(); }

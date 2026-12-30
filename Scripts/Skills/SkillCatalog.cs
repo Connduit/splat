@@ -1,7 +1,7 @@
 using System;
 
 public enum Activation { Manual, Automatic }
-public enum Targeting { Direction, Self, Nearest }
+public enum Targeting { Direction, Self, Nearest, Cursor }
 public enum EffectKind { Projectile, Pulse, Chain, Orbit, Heal, Sweep, Ground, Trap, Summon, Drain, Corpse, Shield, Cry, Step, Mark }
 [Flags]
 public enum SkillTags { Damage = 1, Area = 2, Projectile = 4, Chain = 8, Duration = 16, Healing = 32, Orbit = 64, Status = 128, Melee = 256, Summon = 512, Trap = 1024, Defense = 2048 }

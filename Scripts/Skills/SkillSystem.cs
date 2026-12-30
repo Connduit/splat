@@ -124,7 +124,7 @@ public sealed partial class SkillSystem
         LastCast = "—";
     }
 
-    public void Step(Vector2 origin, Vector2 aim, int manualMask, float delta)
+    public void Step(Vector2 origin, Vector2 aim, int manualMask, float delta, Vector2? cursor=null)
     {
         Slots.Tick(delta);
         Statuses.Step(delta);
@@ -147,7 +147,8 @@ public sealed partial class SkillSystem
             if (!UpdateField(_fields[i], origin, delta)) _fields.RemoveAt(i);
 
         for (int i = 0; i < Slots.ManualCount; i++)
-            if ((manualMask & (1 << i)) != 0) TryCast(i, origin, aim);
+            if ((manualMask & (1 << i)) != 0)
+                TryCast(i,origin,Slots[i]?.Definition.Target==Targeting.Cursor && cursor is {} point ? point-origin : aim);
 
         _scan -= delta;
         if (!Automatic || _scan > .00001f) return;
@@ -197,7 +198,8 @@ public sealed partial class SkillSystem
         int mouse=MouseSlot;
         bool held=actor.Attacking;
         bool cast=held && mouse>=0 && Slots[mouse] is {} skill && Unavailable(skill.Definition,PaymentFor(skill.Definition))==null;
-        Step(actor.Position,actor.Facing,actor.SkillRequests | (cast ? 1<<mouse : 0),delta);
+        var cursor=actor.GetParent<Node2D>().ToLocal(actor.GetGlobalMousePosition());
+        Step(actor.Position,actor.Facing,actor.SkillRequests | (cast ? 1<<mouse : 0),delta,cursor);
         return held && !cast;
     }
 

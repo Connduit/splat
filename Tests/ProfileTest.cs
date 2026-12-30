@@ -162,6 +162,7 @@ public partial class ProfileTest : Node
             Classes();
             Smith();
             OrbClicks();
+            InspectGear();
             EndgameChecks();
             HavenChecks();
             GD.Print("PASS profile, progression, loadouts, economy, settlement, recovery");
@@ -172,6 +173,26 @@ public partial class ProfileTest : Node
             GD.PushError(e.ToString());
             GetTree().Quit(1);
         }
+    }
+
+    private void InspectGear()
+    {
+        var item=new ItemGenerator(42).Generate(14,quality:Quality.Rare)!;
+        var slot=new ItemSlot { Item=item,Size=new(50,50),TooltipText="Equipment" };
+        AddChild(slot);
+        var pos=slot.GetGlobalRect().GetCenter();
+        GetViewport().PushInput(new InputEventMouseMotion { Position=pos,GlobalPosition=pos },true);
+        foreach (bool down in new[]{true,false})
+        {
+            GetViewport().PushInput(new InputEventKey { Keycode=Key.Tab,Pressed=down },true);
+            var layer=slot.GetChildren().OfType<CanvasLayer>().Single();
+            var cards=layer.GetChildren().OfType<HBoxContainer>().Last();
+            var lines=cards.FindChildren("*","Label",true,false).Cast<Label>().Select(l=>l.Text).ToArray();
+            Check(lines.Any(l=>l.Contains("Best possible tier"))==down &&
+                lines.Any(l=>l.Contains(item.Rolls[0].Definition.Kind.ToString()))==down &&
+                lines.Any(l=>l.Contains("Hold Tab"))!=down,"live Tab gear details");
+        }
+        slot.QueueFree();
     }
 
     private void OrbClicks()

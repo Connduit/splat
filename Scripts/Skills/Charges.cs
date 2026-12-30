@@ -66,8 +66,6 @@ public sealed partial class SkillSystem
             list.Add(new(3,"Combo",$"+{_momentum*PowerOf(Power.Combo)}% attack speed",_chainTime,_momentum));
         if (_riposteTime>0 && PowerOf(Power.Return)>0)
             list.Add(new(0,"Riposte",$"+{PowerOf(Power.Return)}% attack damage",_riposteTime));
-        if (Stacks is { Count:>0 } stacks)
-            list.Add(new(16,stacks.Rule.Name,stacks.Rule.Gain,stacks.Remaining,stacks.Count));
         if (_player.SpeedFactor<1) list.Add(new(14,"Slowed",$"Movement reduced by {1-_player.SpeedFactor:P0}",Harmful:true));
     }
 

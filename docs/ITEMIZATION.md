@@ -18,7 +18,7 @@ a build better than a Legendary with four unrelated stats.
 T4 opens at level 1, T3 at 5, T2 at 9 and T1 at 13. Their relative weights
 are 40, 30, 20 and 10 among eligible tiers. Multiply each affix range by
 1, 2, 3 or 4 respectively and roll inclusively. All numbers here are tuning
-values. Hold Shift before hovering to inspect roll ranges.
+values. Hold Tab while hovering to inspect modifier types, roll ranges and tier limits.
 
 ## Authoring
 

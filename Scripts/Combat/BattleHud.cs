@@ -124,10 +124,8 @@ public partial class BattleHud : Control
             Jewel(point,i%3 == 0 ? 6 : 2,Gold);
             if (i%3 == 0) Jewel(point,3,Ink);
         }
-        bool showCounter=stacks!=null && stacks.Rule.Name!="Essence";
-        int offset=showCounter ? 13 : 0;
-        Caption(x-55,39-offset,110,name,Colors.Wheat,14);
-        Caption(x-55,57-offset,110,$"{value} / {maximum}",Colors.White,15);
+        Caption(x-55,39,110,name,Colors.Wheat,14);
+        Caption(x-55,57,110,$"{value} / {maximum}",Colors.White,15);
         if (stacks==null) return;
 
         // Set the charge stones directly into the upper half of the bezel.
@@ -141,10 +139,6 @@ public partial class BattleHud : Control
             Jewel(pos,7,i<stacks.Count ? lit : Bronze);
             Jewel(pos,5,i<stacks.Count ? lit.Lightened(.45f) : new Color("191a23"));
         }
-        if (!showCounter) return;
-        DrawLine(new(x-39,51),new(x+39,51),new Color("ffffff55"));
-        Caption(x-53,66,106,stacks.Rule.Name,stacks.Ready ? Gold : Colors.White,12);
-        Caption(x-38,82,76,$"{stacks.Count} / {cap}",lit,14);
     }
 
     private static int SlotX(int slot,int manual) => slot < manual ? 329+82*slot : 685+82*(slot-manual);
@@ -175,24 +169,46 @@ public partial class BattleHud : Control
         var price = Skills.PaymentFor(def);
         string state = skill.Remaining > 0 ? $"{skill.Remaining:F1}s remaining" :
             Skills.SkeletonStatus(def) ?? Skills.Unavailable(def,price) ?? (skill.Waiting ? "Waiting for target" : "Ready");
-        string[] lines = [
-            $"{def.Name}    •    {def.Activation}    •    Rank {skill.Rank}",
-            SkillSystem.CastSummary(def),
-            ..Skills.Describe(skill).Split('\n'),
-            $"{price.Summary(def)}    •    {state}",
-            ..Skills.Scaling(def).Split('\n'),
-            Skills.Sources(skill)
-        ];
-        int width = 0;
-        foreach (string line in lines)
-            width = Mathf.Max(width,Mathf.CeilToInt(ThemeDB.FallbackFont.GetStringSize(line,fontSize:Ui.Body).X));
-        int x = Mathf.Clamp(center-width/2,16,1232-width);
-        int y = top-24-lines.Length*25;
-        DrawStyleBox(_tooltip,new(x-14,y-10,width+28,lines.Length*25+20));
-        for (int i=0;i<lines.Length;i++)
-            DrawString(ThemeDB.FallbackFont,new(x,y+18+i*25),lines[i],fontSize:Ui.Body,
-                modulate:new Color(i==0 ? Ui.Brass : i==1 ? Ui.Paper : i==3 ? Ui.Jade : i==4 ?
-                    (Skills.Unavailable(def,price)!=null ? "ff9381" : "96ceff") : Ui.Muted));
+        bool expanded=Input.IsKeyPressed(Key.Shift);
+        var font=ThemeDB.FallbackFont;
+        var lines=new List<(string Text,string Tint,int Size)>();
+        int width=0;
+        void Add(string value,string tint,int size=14)
+        {
+            foreach (var paragraph in value.Split('\n'))
+            {
+                string line="";
+                foreach (var word in paragraph.Split(' ',System.StringSplitOptions.RemoveEmptyEntries))
+                {
+                    string next=line.Length==0 ? word : line+" "+word;
+                    if (font.GetStringSize(next,fontSize:size).X>360 && line.Length>0)
+                    {
+                        lines.Add((line,tint,size));
+                        line=word;
+                    }
+                    else line=next;
+                }
+                if (line.Length>0) lines.Add((line,tint,size));
+            }
+        }
+        Add($"{def.Name} • {def.Activation} • Rank {skill.Rank}",Ui.Brass,16);
+        bool blocked=Skills.Unavailable(def,price)!=null;
+        Add(def.RequiredStack==null ? $"{price.Summary(def)} • {state}" : blocked ? "Unavailable" : state,
+            blocked ? "ff9381" : Ui.Jade);
+        if (expanded && def.RequiredStack==null) Add(def.Description,Ui.Paper);
+        Add(Skills.Describe(skill),Ui.Paper);
+        Add(Skills.Scaling(def,compact:!expanded),"a2c8ed");
+        Add(expanded ? Skills.Sources(skill) : "Shift • Details",Ui.Muted,13);
+        foreach (var line in lines)
+            width=Mathf.Max(width,Mathf.CeilToInt(font.GetStringSize(line.Text,fontSize:line.Size).X));
+        int x=Mathf.Clamp(center-width/2,16,1232-width);
+        int y=top-14-lines.Count*19;
+        DrawStyleBox(_tooltip,new(x-10,y-8,width+20,lines.Count*19+16));
+        foreach (var line in lines)
+        {
+            DrawString(font,new(x,y+15),line.Text,fontSize:line.Size,modulate:new Color(line.Tint));
+            y+=19;
+        }
     }
 
     public override void _Draw()
@@ -217,8 +233,6 @@ public partial class BattleHud : Control
             DrawStyleBox(_panel,new(0,90,1248,30));
             Caption(0,111,176,$"Health  {body.Health}/{body.Maximum}",Colors.Salmon);
             Caption(176,111,180,$"{skills.Rule.Name}  {skills.Resource.Current}/{skills.Resource.Maximum}",Colors.LightSkyBlue);
-            if (skills.Stacks is { Rule.Name: not "Essence" } charges)
-                Caption(356,111,190,$"{charges.Rule.Name}  {charges.Count}/{charges.Rule.Maximum}",Gold,14);
             DrawTextureRect(Art.Icon(Art.Glyph(Actor.Gear.Main.Id)),new(558,93,24,24),false);
             for (int i=0; i<slots.Count; i++)
             {
@@ -239,9 +253,8 @@ public partial class BattleHud : Control
         int extraX = 210;
         foreach (var (name,pool) in skills.ExtraPools)
         {
-            DrawStyleBox(_panel,new(extraX,-68,159,28));
-            DrawRect(new(extraX,-43,159f*pool.Current/pool.Maximum,3),new Color(name=="Mana"?"408aff":name=="Energy"?"efbb36":"ee6136"));
-            Caption(extraX,-48,159,$"{name}  {pool.Current}/{pool.Maximum}",Colors.White,14);
+            DrawStyleBox(_panel,new(extraX,-54,159,10));
+            DrawRect(new(extraX+2,-52,155f*pool.Current/pool.Maximum,6),new Color(name=="Mana"?"408aff":name=="Energy"?"efbb36":"ee6136"));
             extraX+=164;
         }
         if (body.Barrier>0) Caption(550,-48,180,$"Barrier  {body.Barrier}",Colors.Gold);
@@ -289,9 +302,10 @@ public partial class BattleHud : Control
             var price = skills.PaymentFor(def);
             var reason = skills.Unavailable(def,price);
             bool low = reason != null;
-            if (reason!=null && reason.Length>10)
+            if (low && def.RequiredStack!=null) reason="Locked";
+            else if (reason!=null && reason.Length>10)
                 reason = price.Reserve>0 && skills.Pool(price.Fuel)?.Current>=price.Amount ?
-                    $"Keep {price.Reserve}" : def.RequiredStack!=null ? $"Need {def.SpendStacks}" : price.Label;
+                    $"Keep {price.Reserve}" : price.Label;
             bool off = auto && !skills.Automatic;
             string detail = off ? "Off" : skills.SkeletonStatus(def) ?? (low ? reason! : skill.Waiting ? "Waiting" :
                 price.Amount > 0 ? price.Label : skill.Remaining > 0 ? "Recast" : "Ready");

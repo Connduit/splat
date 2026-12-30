@@ -71,10 +71,12 @@ public static class Ui
         return t;
     }
 
-    public static Control Tooltip(string text, bool talent=false)
+    public static Control Tooltip(string text, bool talent=false,bool compact=false)
     {
         if (string.IsNullOrWhiteSpace(text)) return null!;
         var tip = new VBoxContainer { Theme=Theme };
+        int width=compact ? 320 : 460;
+        if (compact) tip.AddThemeConstantOverride("separation",1);
         var parts = text.Split('\n',System.StringSplitOptions.RemoveEmptyEntries);
         for (int i=0;i<parts.Length;i++)
         {
@@ -83,11 +85,11 @@ public static class Ui
                 talent && i==parts.Length-1 && part!="Available";
             string tint = warning ? "ff9381" : i==0 ? Brass : talent || i==2 ? Jade : i==1 ? Paper : Muted;
             var line = new Label { Text=part, Modulate=new Color(tint) };
-            int size = i==0 ? 18 : Small;
+            int size = compact ? (i==0 ? 16 : 14) : i==0 ? 18 : Small;
             line.AddThemeFontSizeOverride("font_size",size);
-            if (ThemeDB.FallbackFont.GetStringSize(part,fontSize:size).X>460)
+            if (ThemeDB.FallbackFont.GetStringSize(part,fontSize:size).X>width)
             {
-                line.CustomMinimumSize=new(460,0);
+                line.CustomMinimumSize=new(width,0);
                 line.AutowrapMode=TextServer.AutowrapMode.WordSmart;
             }
             tip.AddChild(line);

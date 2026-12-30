@@ -121,7 +121,7 @@ public partial class InventoryView : CanvasLayer
         return slot != GearSlot.Off || Loadout.Fits(gear.Worn(GearSlot.Main)?.Definition.Weapon,item);
     }
 
-    public static string Describe(Item item, Loadout? gear = null)
+    public static string Describe(Item item, Loadout? gear = null,bool expanded=false)
     {
         var d = item.Definition;
         string text = $"{item.Name}\n{item.Quality} {item.Kind}   {d.Category}   •   Lv {item.Level}\n{d.Description}";
@@ -132,9 +132,20 @@ public partial class InventoryView : CanvasLayer
             if (d.Requirement is {} req) text+=$"\nRequires {req.Value} base {req.Stat} (incl. allocated)";
             if (d.Weapon == null) text += $"\n{item.Base}";
             text += $"\nImplicit   {d.Implicit}";
+            if (expanded)
+            {
+                var quality=ItemCatalog.Qualities[(int)item.Quality];
+                text+=$"\n  Affixes {item.Rolls.Count}/{quality.Count}   •   Best possible tier T{Smithing.Best(item.Level,item.Quality)}";
+            }
             foreach (var roll in item.Rolls)
-                text += $"\nT{roll.Tier} {roll.Definition.Name}   {new Bonus(roll.Definition.Stat,roll.Value)}" +
-                    (Input.IsKeyPressed(Key.Shift) ? $"   {roll.Definition.Kind} [{roll.Minimum}–{roll.Maximum}]" : "");
+            {
+                text += $"\nT{roll.Tier} {roll.Definition.Name}   {new Bonus(roll.Definition.Stat,roll.Value)}";
+                if (!expanded) continue;
+                string range=roll.Minimum==roll.Maximum ? "Fixed" : $"Range {roll.Minimum}–{roll.Maximum}";
+                text+=$"\n  {roll.Definition.Kind}   •   {range}   •   Item level {roll.Definition.Level}+";
+            }
+            if (expanded)
+                text+=$"\n  Temper {item.Upgrade}/{Commerce.Temper.Limit}   •   Salvage {ItemCatalog.Qualities[(int)item.Quality].Salvage} iron"+(item.Quality>=Quality.Rare ? " + 1 dust" : "");
             if (item.Mark is { } mark)
             {
                 text += $"\nBase   {d.Name}";

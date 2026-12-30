@@ -78,7 +78,7 @@ Attunement rolls first. An eligible pinnacle prize follows. If neither wins, a n
 
 Stash → Equipment Catalog opens the profile collection. Search names or sources, filter by category, recorded rarity and discovery status. Unseen effects stay hidden. A run item must reach permanent storage through successful settlement or protection. Haven purchases and crafts count on save. Selling, salvaging or deleting a character preserves recorded entries. Existing inventories are scanned when loading older saves. Lost historical copies cannot be inferred.
 
-The filter classification field now includes Boss, Rune and Runeword. SkillDamage matches any individual skill suffix. Use Shift while hovering for roll ranges.
+The filter classification field now includes Boss, Rune and Runeword. SkillDamage matches any individual skill suffix. Hold Tab while hovering for modifier types and roll ranges.
 
 ### Stash currency
 

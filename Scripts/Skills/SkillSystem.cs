@@ -319,7 +319,7 @@ public sealed partial class SkillSystem
 
     internal static string CastSummary(SkillDefinition def) => $"Base • {def.Description}";
 
-    internal string Scaling(SkillDefinition def)
+    internal string Scaling(SkillDefinition def,bool compact=false)
     {
         var price=PaymentFor(def);
         var e=Resolve(new SkillInstance(def),price).Effect;
@@ -354,11 +354,16 @@ public sealed partial class SkillSystem
                 DamageType.Lightning=>"Consumes chill for 3 arcs",
                 DamageType.Holy=>"Consumes rot for 20 barrier",
                 _=>null };
-            if (interaction!=null) extras.Add(interaction+" (shared 0.6s)");
+            if (!compact && interaction!=null) extras.Add(interaction+" (shared 0.6s)");
         }
         if (e.Duration>0 || e.Status!=null) extras.Add("Duration");
         if (e.Status!=null) extras.Add("Status duration");
         extras.Add("Cooldown reduction");
+        if (compact)
+        {
+            stats.AddRange(extras);
+            return "Scales with "+string.Join(", ",stats).Replace(" damage"," dmg").Replace("Cooldown reduction","CDR");
+        }
         if (stats.Count==0) return "Scales with "+string.Join(" • ",extras);
         return "Scales with "+string.Join(" • ",stats)+"\n"+string.Join(" • ",extras);
     }

@@ -279,8 +279,9 @@ public partial class GameShell
                 glyph:skill==null ? -1 : Art.Glyph(skill.Id));
             button.IconAlignment = HorizontalAlignment.Center;
             string scope = _mode==null ? "Saved" : "This run";
+            button.SkillTip=true;
             button.TooltipText = skill==null ? $"Clear {binding}    •    {scope}" :
-                $"{skill.Name}    •    {binding}    •    {scope}\n{skill.Description}\n{skills.PaymentFor(skill).Summary(skill)}\n{skills.Scaling(skill)}";
+                $"{skill.Name}    •    {binding}    •    {scope}\n{skill.Description}\n{skills.PaymentFor(skill).Summary(skill)}\n{skills.Scaling(skill,compact:true)}";
         }
         if (count==0) Text(x+18,y+16,"—",18,Ui.Muted);
     }
@@ -343,7 +344,7 @@ public partial class GameShell
         _panel.AddChild(scroll);
         void Row(string name,string tip,int glyph,bool selected,Action action,bool enabled=true)
         {
-            var button=new ItemSlot { Text=name, TooltipText=tip, ClipText=true, Disabled=!enabled,
+            var button=new ItemSlot { SkillTip=true, Text=name, TooltipText=tip, ClipText=true, Disabled=!enabled,
                 CustomMinimumSize=new(277,44), Alignment=HorizontalAlignment.Left };
             Art.Dress(button,selected,Art.Icon(glyph));
             button.AddThemeFontSizeOverride("font_size",15);
@@ -393,7 +394,7 @@ public partial class GameShell
                 if (!MatchesSkillFilters(_filters,h.Level,skill,known,Compatible(skill),
                     h.Skills.Contains(skill.Id),points,tags)) continue;
                 string state=h.Skills.Contains(skill.Id) ? "   ✓" : known ? points>0 ? $"   • {points} pt" : "" : $"   Lv {Hero.UnlockAt(skill.Id)}";
-                Row(skill.Name+state,$"{skill.Name}  •  {skill.Activation}  •  {payment.Summary(skill)}\n{skill.Description}\n{skill.Tags}\n{preview.Scaling(skill)}",
+                Row(skill.Name+state,$"{skill.Name}  •  {skill.Activation}  •  {payment.Summary(skill)}\n{skill.Description}\n{preview.Scaling(skill,compact:true)}",
                     Art.Glyph(skill.Id),skill==_preview,()=>{ _preview=skill; Render(); });
             }
             if (rows.GetChildCount()==0) rows.AddChild(new Label { Text="No matches",Modulate=new(Ui.Muted) });
@@ -431,7 +432,8 @@ public partial class GameShell
                 glyph:def == null ? -1 : Art.Glyph(def.Id));
             if (def!=null)
             {
-                slot.TooltipText=def.Name+"\n"+preview.Scaling(def);
+                slot.SkillTip=true;
+                slot.TooltipText=def.Name+"\n"+preview.Scaling(def,compact:true);
                 if (SupportRule.All.FirstOrDefault(r=>r.Id==h.Attached(def.Id)) is {} support)
                     slot.TooltipText+=$"\n{support.Id}   •   {support.Description}";
             }

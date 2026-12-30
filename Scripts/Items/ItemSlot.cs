@@ -75,23 +75,100 @@ public partial class ItemSlot : Button
         if (Drop(data,false)) _changed?.Invoke();
     }
 
-    public override Control _MakeCustomTooltip(string text)
+    private CanvasLayer? _hoverLayer;
+    private Control? _cards;
+    private double _hoverDelay;
+    private bool _expanded;
+
+    public override void _Ready()
     {
-        if (Item is not { } current) return Ui.Tooltip(text);
+        SetProcess(false);
+        SetProcessInput(false);
+        if (Item==null) return;
+        MouseEntered+=()=>{
+            _hoverDelay=.28;
+            SetProcess(true);
+            SetProcessInput(true);
+        };
+        MouseExited+=EndInspect;
+        VisibilityChanged+=()=>{ if (!IsVisibleInTree()) EndInspect(); };
+    }
+
+    // Gear comparisons need to resize while the pointer is stationary.
+    public override string _GetTooltip(Vector2 atPosition) => Item==null ? TooltipText : "";
+
+    private void EndInspect()
+    {
+        SetProcess(false);
+        SetProcessInput(false);
+        _hoverLayer?.QueueFree();
+        _hoverLayer=null;
+        _cards=null;
+    }
+
+    public override void _Input(InputEvent input)
+    {
+        if (input is not InputEventKey { Keycode:Key.Tab } key || GetViewport().GuiGetHoveredControl()!=this) return;
+        GetViewport().SetInputAsHandled();
+        _hoverDelay=0;
+        if (!key.Echo) ShowCards(key.Pressed);
+    }
+
+    public override void _Process(double delta)
+    {
+        if (GetViewport().GuiIsDragging()) { EndInspect(); return; }
+        bool expanded=Input.IsKeyPressed(Key.Tab) || Input.IsKeyPressed(Key.Shift);
+        _hoverDelay-=delta;
+        if (_hoverDelay>0 && !expanded) return;
+        if (_cards==null || expanded!=_expanded) ShowCards(expanded);
+        if (_cards==null) return;
+        var bounds=GetViewportRect().Size-Vector2.One*16;
+        var size=_cards.GetCombinedMinimumSize().Max(Vector2.One);
+        _cards.Size=size;
+        float scale=Mathf.Min(1,Mathf.Min(bounds.X/size.X,bounds.Y/size.Y));
+        _cards.Scale=Vector2.One*scale;
+        var cursor=GetViewport().GetMousePosition();
+        var pos=cursor+new Vector2(16,18);
+        if (pos.X+size.X*scale>bounds.X) pos.X=cursor.X-size.X*scale-16;
+        _cards.Position=pos.Clamp(Vector2.One*8,bounds-size*scale+Vector2.One*8);
+    }
+
+    private void ShowCards(bool expanded)
+    {
+        if (Item==null) return;
+        _expanded=expanded;
+        if (_hoverLayer==null)
+        {
+            _hoverLayer=new CanvasLayer { Layer=60 };
+            AddChild(_hoverLayer);
+        }
+        _cards?.QueueFree();
+        _cards=GearCards(Item,TooltipText,expanded);
+        _hoverLayer.AddChild(_cards);
+    }
+
+    public override Control _MakeCustomTooltip(string text) =>
+        Item==null ? Ui.Tooltip(text,compact:SkillTip) : GearCards(Item,text,false);
+
+    internal bool SkillTip { get; set; }
+
+    private Control GearCards(Item current,string text,bool expanded)
+    {
         var row = new HBoxContainer { Theme = Ui.Theme, MouseFilter = MouseFilterEnum.Ignore };
         row.AddThemeConstantOverride("separation",Ui.Gap);
         void Card(Item item,string heading)
         {
-            var panel = new PanelContainer();
+            var panel = new PanelContainer { MouseFilter=MouseFilterEnum.Ignore };
             var frame = Art.Frame(Ui.Ink,LootView.Tint(item).ToHtml(false));
             frame.SetContentMarginAll(Ui.Gap);
             panel.AddThemeStyleboxOverride("panel",frame);
             row.AddChild(panel);
-            var lines = new VBoxContainer();
+            var lines = new VBoxContainer { MouseFilter=MouseFilterEnum.Ignore };
+            lines.AddThemeConstantOverride("separation",1);
             panel.AddChild(lines);
             void Line(string value,Color tint,int size)
             {
-                var label = new Label { Text = value, Modulate = tint };
+                var label = new Label { Text = value, Modulate = tint, MouseFilter=MouseFilterEnum.Ignore };
                 if (ThemeDB.FallbackFont.GetStringSize(value,fontSize:size).X>340)
                 {
                     label.CustomMinimumSize=new(340,0);
@@ -101,7 +178,7 @@ public partial class ItemSlot : Button
                 lines.AddChild(label);
             }
             Line(heading,new Color(Ui.Muted),13);
-            string[] details = InventoryView.Describe(item,Gear).Split('\n');
+            string[] details = InventoryView.Describe(item,Gear,expanded).Split('\n');
             for (int i = 0; i < details.Length; i++)
             {
                 var value = details[i];
@@ -111,8 +188,10 @@ public partial class ItemSlot : Button
                     value.StartsWith("Curse") ||
                     value.StartsWith("At risk") || value.Contains('−') ? Colors.Salmon :
                     value.StartsWith("Protected") || value.StartsWith("Implicit") || value.Contains('+') ? Colors.Aquamarine : Colors.White;
-                Line(value,tint,i == 0 ? 19 : 14);
+                bool detail=value.StartsWith("  ");
+                Line(value,detail ? new Color(Ui.Brass) : tint,detail ? 13 : i == 0 ? 18 : 14);
             }
+            if (item==current && !expanded) Line("Hold Tab for details",new Color(Ui.Muted),13);
         }
         Card(current,text);
         if (Gear != null)

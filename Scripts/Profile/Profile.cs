@@ -125,7 +125,7 @@ public sealed partial class Profile
         _packs.Add(Hero.Id, Pack);
     }
 
-    private static Loadout Start(string name, Calling? calling)
+    private Loadout Start(string name, Calling? calling)
     {
         name = name.Trim();
         if (name.Length is < 1 or > 24) throw new InvalidDataException("Choose a name of 1 to 24 characters");
@@ -133,6 +133,7 @@ public sealed partial class Profile
             Archetype = calling?.Name ?? "Wayfarer" };
         var pack = new Loadout(starters: calling == null) { Character = hero };
         if (calling == null) pack = Loadout.Restore(pack.Capture(), hero, new());
+        pack.ForgeProfile=this;
         pack.Collect(80, 6);
         if (calling == null) return pack;
         hero.Unlocked.Clear();
@@ -327,6 +328,7 @@ public sealed partial class Profile
             var saved = hero.Id == data.Active ? new StoredPack(data.Pack, data.Gold, data.Iron) : data.Others[hero.Id];
             if (saved.Gold < 0 || saved.Iron < 0) throw new InvalidDataException("Invalid balance");
             var gear = Loadout.Restore(saved.Pack, hero, ids);
+            gear.ForgeProfile=profile;
             gear.Collect(saved.Gold, saved.Iron);
             profile.BankExcess(gear);
             profile._packs.Add(hero.Id, gear);

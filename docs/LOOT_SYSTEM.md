@@ -64,7 +64,7 @@ The filter classification field now includes Boss, Rune and Runeword. SkillDamag
 
 In Haven, switch between Items and Currency at the top of the shared stash. Currency shows the shared balances on the left and the active character on the right. Select a stack on either side, enter a quantity and deposit or withdraw. The max buttons immediately transfer as much as the destination can hold. Each carried currency type uses one ordinary pack slot. Drag stacks to rearrange them. Matching pickups merge even in a full pack. Uncollected stacks remain on the ground. Deposit the entire stack to free a slot. The shared currency grid uses no equipment space. Transfers allow up to 100,000,000 units per stack. Unplaced balances from older saves or guaranteed rewards go to shared storage when possible. If that storage is capped, the balance stays on the character until space opens.
 
-Gold, dust and all thirteen crafting materials use the same balances as the pack and Alchemist. Purchases and recipes still spend from the character. Existing saves default missing stash gold to zero. Transfers are unavailable during expeditions.
+Gold, dust and all thirteen crafting materials use the same balances as the pack and Alchemist. Blacksmith recipes and tempering use the pack first and the shared stash second. Merchant purchases and Alchemist recipes still use the character pack. Existing saves default missing stash gold to zero. Transfers are unavailable during expeditions.
 
 ### Bulk actions in Haven
 

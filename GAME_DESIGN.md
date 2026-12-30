@@ -178,8 +178,8 @@ rarity above Common and two per temper rank. The forge increases an item's
 rolled base by two per rank for 15 gold, three iron and any tier materials, up to three times.
 Affixes and item identity survive tempering. The [Blacksmith recipes](docs/CRAFTING.md)
 unlock through character level 10. Rolls spend the displayed materials even when
-a value drops or a tier stays the same. Withdraw shared resources into the
-character pack before crafting. The pack has 20 slots and the shared stash
+a value drops or a tier stays the same. The Blacksmith spends each resource from the
+character pack first, then covers the shortfall from the shared stash. The pack has 20 slots and the shared stash
 defaults to four equipment tabs plus currency storage. Starting weapons are ordinary equipment. Empty hands use the unarmed attack.
 
 ## Threats and counterplay

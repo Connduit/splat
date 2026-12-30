@@ -173,8 +173,48 @@ public partial class ProfileTest : Node
         }
     }
 
+    private static void ForgePayments()
+    {
+        var profile=new Profile("Forge",calling:Calling.All[0]);
+        var bag=profile.Pack;
+        var sword=ItemGenerator.Fixed(ItemCatalog.Items.Single(d=>d.Id=="sword"));
+        Check(bag.Add(sword) && profile.MoveCurrency(0,75,true) && profile.MoveStock(0,5,true),"split funding");
+        Check(bag.Funded(sword) && bag.UpgradeItem(0,sword) && bag.Gold==0 && bag.Iron==0 &&
+            profile.Stash.Gold==65 && profile.Stash.Stock(0)==3,"temper spends carried balances first");
+        var drill=Smithing.Recipes.Single(r=>r.Action==Method.Drill);
+        Check(bag.CraftIssue(0,sword,drill,0,0)==null && profile.Stash.Stock(0)==3 &&
+            bag.Craft(0,sword,drill,0,0) && profile.Stash.Stock(0)==0,"stash-only iron and free preview");
+        while (profile.Hero.Level<10) profile.Grant(Hero.Rules.Required(profile.Hero.Level));
+        var rare=new ItemGenerator(42).Generate(14,quality:Quality.Rare)!;
+        Check(bag.Add(rare),"forge test gear");
+        var snapshot=profile.Capture();
+        var carried=new int[Loadout.Materials.Length];
+        var stored=new int[Loadout.Materials.Length];
+        carried[2]=1;
+        var enchant=Smithing.Recipes.Single(r=>r.Action==Method.Enchant);
+        int cost=bag.Cost(rare,enchant.Action).Count;
+        stored[2]=cost-2;
+        Profile Reload()=>Profile.Restore(snapshot with {
+            Pack=snapshot.Pack with {Stock=carried,Dust=1},
+            Stash=snapshot.Stash with {Stock=stored,Dust=4}
+        });
+        var restored=Reload();
+        var pack=restored.Pack;
+        Check(!pack.Craft(1,pack.At(1),enchant,0,0) && pack.Dust==1 && restored.Stash.Dust==4 &&
+            pack.Stock(2)==1 && restored.Stash.Stock(2)==cost-2,"no partial forge charge");
+        stored[2]=cost;
+        restored=Reload();
+        pack=restored.Pack;
+        Check(pack.Craft(1,pack.At(1),enchant,0,0) && pack.Dust==0 && restored.Stash.Dust==2 &&
+            pack.Stock(2)==0 && restored.Stash.Stock(2)==1,"split dust and alloy after reload");
+        var final=Profile.Restore(restored.Capture());
+        Check(final.Stash.Dust==2 && final.Stash.Stock(2)==1 && final.Pack.At(1)!.Enchant!=null,
+            "persist both sides of forge payment");
+    }
+
     private static void Smith()
     {
+        ForgePayments();
         var store=new ProfileStore(Path.Combine(Path.GetTempPath(), $"smith-{Guid.NewGuid()}"));
         var legacy=new Profile("Seventh",calling:Calling.All[0]);
         var oldStore=new ProfileStore(Path.Combine(Path.GetTempPath(),$"old-{Guid.NewGuid()}"));

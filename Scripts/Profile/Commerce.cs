@@ -131,13 +131,10 @@ public sealed partial class Loadout
     {
         var recipe = Commerce.Temper;
         if (_closed || InDungeon || item.Starter || item.Locked || At(index) != item || item.Upgrade >= recipe.Limit ||
-            Iron < recipe.Iron || Gold < recipe.Gold || !Funded(item)) return false;
-        var (tier,count)=Cost(item);
-        _stock[tier]-=count;
+            !Funded(item)) return false;
+        PayForge(item);
         item.Base = item.Base with { Value = item.Base.Value + recipe.Increase };
         item.Upgrade++;
-        Gold -= recipe.Gold;
-        Iron -= recipe.Iron;
         return true;
     }
 }

@@ -324,23 +324,73 @@ public sealed partial class Loadout
         if (tier==0) return default;
         int count=1+(item.Level>=13 ? 1 : 0)+(item.Definition.Weapon?.TwoHanded==true ? 1 : 0)
             +(method is Method.Raise or Method.Preserve ? 1 : 0);
+        if (method==null && essence>0 && _stock[tier]<count && ForgeStash?.Stock(essence)>0)
+            return (essence,1);
         return (tier,count);
     }
+    // Only the active Haven pack may charge the shared stash. Run copies have no profile link.
+    internal Profile? ForgeProfile { private get; set; }
+    private Loadout? ForgeStash => ForgeProfile is { Running:false, HasCharacters:true } p && p.Pack==this ? p.Stash : null;
+    private bool ForgeAvailable => !_closed && !InDungeon && (ForgeProfile==null || ForgeStash!=null);
+    private int Carried(int slot) => slot==2 ? Iron : Currency(slot);
+    private long Available(int slot) => (long)Carried(slot)+(ForgeStash?.Currency(slot) ?? 0);
+
+    private IEnumerable<(int Slot,int Amount)> ForgeCosts(Item? item,PatternRecipe? recipe,int target)
+    {
+        int gold=recipe?.Gold ?? Commerce.Temper.Gold;
+        int iron=recipe?.Iron ?? Commerce.Temper.Iron;
+        if (gold>0) yield return (0,gold);
+        if (iron>0) yield return (2,iron);
+        if (recipe is { Dust:>0 }) yield return (1,recipe.Dust);
+        if (recipe is { Catalyst:>0 }) yield return (recipe.Catalyst+2,1);
+        var (tier,count)=Cost(item,recipe?.Action,target);
+        if (count>0) yield return (tier+2,count);
+    }
+
+    private static string ForgeCurrency(int slot) => slot switch { 0=>"Gold", 1=>"Dust", _=>Materials[slot-2] };
+
+    internal string ForgePayment(Item? item,PatternRecipe? recipe=null,int target=0)
+    {
+        var lines=new List<string>();
+        foreach (var (slot,amount) in ForgeCosts(item,recipe,target))
+        {
+            int pack=Math.Min(amount,Carried(slot));
+            lines.Add($"{ForgeCurrency(slot)}    Pack {pack}    Stash {amount-pack}");
+        }
+        return string.Join("\n",lines);
+    }
+
+    private void Debit(int slot,int amount)
+    {
+        if (slot==0) Gold-=amount;
+        else if (slot==1) Dust-=amount;
+        else if (slot==2 && Character!=null) Iron-=amount;
+        else _stock[slot-2]-=amount;
+    }
+
+    private void PayForge(Item? item,PatternRecipe? recipe=null,int target=0)
+    {
+        foreach (var (slot,amount) in ForgeCosts(item,recipe,target))
+        {
+            int pack=Math.Min(amount,Carried(slot));
+            if (slot==2) Iron-=pack;
+            else Debit(slot,pack);
+            if (amount>pack) ForgeStash!.Debit(slot,amount-pack);
+        }
+    }
+
     internal string Reagent(Item? item,Method? method=null,int target=0)
     {
         var (tier,count)=Cost(item,method,target);
-        return count==0 ? "" : $"   {Materials[tier]}  {_stock[tier]}/{count}";
+        return count==0 ? "" : $"   {Materials[tier]}  {Available(tier+2)}/{count}";
     }
-    internal bool Funded(Item? item,Method? method=null,int target=0)
-    {
-        var (tier,count)=Cost(item,method,target);
-        return _stock[tier]>=count;
-    }
+    internal bool Funded(Item item) => ForgeAvailable &&
+        ForgeCosts(item,null,0).All(c=>Available(c.Slot)>=c.Amount);
 
     public int Dust { get; private set; }
     public string? CraftIssue(int index,Item? item,PatternRecipe recipe,int target,int choice)
     {
-        if (_closed || InDungeon || !Smithing.Recipes.Contains(recipe)) return "Forge unavailable.";
+        if (!ForgeAvailable || !Smithing.Recipes.Contains(recipe)) return "Forge unavailable.";
         if (Level<recipe.Level) return $"Unlocks at character level {recipe.Level}.";
         if (recipe.Action==Method.Create)
         {
@@ -353,10 +403,12 @@ public sealed partial class Loadout
             var issue=Smithing.Prepare(item,recipe.Action,target,choice,null,out _);
             if (issue!=null) return issue;
         }
-        if (recipe.Catalyst>0 && _stock[recipe.Catalyst]<1)
+        if (recipe.Catalyst>0 && Available(recipe.Catalyst+2)<1)
             return $"Salvage boss gear from {Province.All[recipe.Catalyst-6].Name} for {Materials[recipe.Catalyst]}.";
-        if (!Funded(item,recipe.Action,target)) return "Salvage gear for"+Reagent(item,recipe.Action,target);
-        return Gold<recipe.Gold || Iron<recipe.Iron || Dust<recipe.Dust ? "Insufficient materials." : null;
+        foreach (var (slot,amount) in ForgeCosts(item,recipe,target))
+            if (Available(slot)<amount)
+                return $"Insufficient {ForgeCurrency(slot)} in pack and stash ({Available(slot)}/{amount}).";
+        return null;
     }
 
     public bool Craft(int index,Item? item,PatternRecipe recipe,int target,int choice)
@@ -376,12 +428,7 @@ public sealed partial class Loadout
             item!.Salvaged=true;
             item.Owner=null;
         }
-        var (tier,count)=Cost(item,recipe.Action,target);
-        _stock[tier]-=count;
-        if (recipe.Catalyst>0) _stock[recipe.Catalyst]--;
-        Gold-=recipe.Gold;
-        Iron-=recipe.Iron;
-        Dust-=recipe.Dust;
+        PayForge(item,recipe,target);
         Character?.Records.Add("Crafts");
         return true;
     }

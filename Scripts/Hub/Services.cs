@@ -615,7 +615,7 @@ public partial class GameShell
     {
         int index=_selected;
         var r=Smithing.Recipes[_recipe];
-        Ui.Caption(_panel,660,93,554,"RECIPE",14,Ui.Brass);
+        Ui.Caption(_panel,660,93,554,"RECIPE    ·    Pack first, then shared stash",14,Ui.Brass);
         var recipes=new OptionButton { Position=new(660,118),Size=new(580,42),FitToLongestItem=false,ClipText=true };
         Art.Dress(recipes);
         foreach (var recipe in Smithing.Recipes)
@@ -745,7 +745,7 @@ public partial class GameShell
                 var word=preview.Restore(new()).Word;
                 effect+=$"\nRuneword   {item!.Word?.Name ?? "none"} → {word?.Name ?? "none"} {word?.Effect}";
             }
-            Confirm(r.Name,$"{details}\n{r.Cost}{pack.Reagent(item,r.Action,target)}\n\n{effect}",()=>
+            Confirm(r.Name,$"{details}\n{r.Cost}{pack.Reagent(item,r.Action,target)}\n{pack.ForgePayment(item,r,target)}\n\n{effect}",()=>
             {
                 if (!pack.Craft(index,item,r,target,choice)) { Change(false); return; }
                 var crafted=pack.At(index);
@@ -885,8 +885,8 @@ public partial class GameShell
             $"{chosen.Base}   →   {chosen.Base with { Value = chosen.Base.Value + recipe.Increase }}";
         Text(660,532,$"Rank {chosen.Upgrade}/{recipe.Limit}   •   {preview}{pack.Reagent(chosen)}",14,Ui.Jade);
         Button(660,568,580,"Temper Selected Item",()=>Confirm("Confirm tempering",description+"\n"+preview+
-            $"\nCost    {recipe.Gold} gold   {recipe.Iron} iron{pack.Reagent(chosen)}",()=>Change(pack.UpgradeItem(_selected,chosen))),
-            !chosen.Locked && chosen.Upgrade < recipe.Limit && pack.Gold >= recipe.Gold && pack.Iron >= recipe.Iron && pack.Funded(chosen));
+            $"\nCost    {recipe.Gold} gold   {recipe.Iron} iron{pack.Reagent(chosen)}\n{pack.ForgePayment(chosen)}",()=>Change(pack.UpgradeItem(_selected,chosen))),
+            !chosen.Locked && chosen.Upgrade < recipe.Limit && pack.Funded(chosen));
         string salvage = $"Salvage    /    +{ItemCatalog.Qualities[(int)chosen.Quality].Salvage} iron"+(chosen.Quality>=Quality.Rare ? "   +1 dust" : "");
         if (Loadout.EssenceTier(chosen)>0) salvage+=" +1 "+Loadout.Materials[Loadout.EssenceTier(chosen)];
         if (Loadout.YieldTier(chosen)>0) salvage+=" +1 "+Loadout.Materials[Loadout.YieldTier(chosen)];

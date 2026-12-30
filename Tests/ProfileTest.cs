@@ -22,6 +22,16 @@ public partial class ProfileTest : Node
         Check(wallet.MoveCurrency(0,20,false) && wallet.MoveCurrency(1,5,false) &&
             wallet.Pack.Gold==otherGold+20 && wallet.Pack.Dust==5 &&
             wallet.Stash.Gold==0 && wallet.Stash.Dust==0,"shared currency withdrawal");
+        var bulk=Profile.Restore(initial with {Pack=initial.Pack with {Dust=7},StashGold=99999999});
+        int iron=bulk.Pack.Iron;
+        Check(bulk.MoveAllCurrency(true,true)==1 && bulk.Stash.Stock(0)==iron &&
+            bulk.Pack.Gold==starting && bulk.Pack.Dust==7,"material-only deposit");
+        Check(bulk.MoveAllCurrency(true,preview:true)==2 && bulk.Stash.Dust==0 &&
+            bulk.MoveAllCurrency(true)==2 && bulk.Stash.Gold==100000000 &&
+            bulk.Pack.Gold==starting-1 && bulk.Stash.Dust==7,"bulk preview and stack cap");
+        Check(bulk.MoveAllCurrency(false,true)==1 && bulk.Pack.Iron==iron &&
+            bulk.MoveAllCurrency(false)==2 && bulk.Pack.Dust==7 && bulk.Pack.Gold==100000000 &&
+            bulk.Stash.Gold==starting-1 && bulk.MoveAllCurrency(false)==0,"bulk withdrawal preserves excess");
         Item Gear(string id)=>ItemGenerator.Fixed(ItemCatalog.Items.Single(d=>d.Id==id));
         var axe=Gear("axe");
         Check(old.Stash.Add(axe),"old storage");
@@ -54,7 +64,7 @@ public partial class ProfileTest : Node
         Check(!p.Pack.TryTonic(body),"no tonic use in Haven");
         var id=Guid.NewGuid();
         var copy=p.Begin(id);
-        Check(!p.MoveCurrency(0,1,true),"no gold deposits during runs");
+        Check(p.MoveAllCurrency(true)==0 && !p.MoveCurrency(0,1,true),"no gold deposits during runs");
         var vault=new SessionVault();
         vault.Begin(copy,1);
         Check(copy.TryTonic(body) && body.Health==40 && !copy.TryTonic(body),"single expedition dose");

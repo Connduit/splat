@@ -34,6 +34,20 @@ public sealed partial class Profile
         return -1;
     }
 
+    internal int MoveAllCurrency(bool deposit,bool materialsOnly=false,bool preview=false)
+    {
+        if (Running || !HasCharacters) return 0;
+        var source=deposit ? Pack : Stash;
+        var target=deposit ? Stash : Pack;
+        int stacks=0;
+        for (int slot=materialsOnly ? 2 : 0;slot<Loadout.Materials.Length+2;slot++)
+        {
+            int amount=Math.Min(source.Currency(slot),100000000-target.Currency(slot));
+            if (amount>0 && (preview || MoveCurrency(slot,amount,deposit))) stacks++;
+        }
+        return stacks;
+    }
+
     internal bool MoveCurrency(int slot,int amount,bool deposit)
     {
         if (slot>=2) return MoveStock(slot-2,amount,deposit);

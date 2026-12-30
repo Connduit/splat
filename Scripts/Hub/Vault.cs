@@ -13,6 +13,30 @@ public partial class GameShell
     private static readonly string[] CurrencyNames=["Gold","Dust",..Loadout.Materials];
     private static readonly int[] CurrencyIcons=[17,14,9,22,32,12,13,36,30,26,10,15,54,29,28];
 
+    private void TransferAllButtons(int x,int y,int width,bool materialsOnly)
+    {
+        void Add(bool deposit,int left,string label)
+        {
+            int count=Account.MoveAllCurrency(deposit,materialsOnly,preview:true);
+            var button=Button(left,y,width,label,()=>{
+                int moved=Account.MoveAllCurrency(deposit,materialsOnly);
+                if (moved==0) return;
+                Sound.Play(Cue.Trade);
+                Save();
+                if (materialsOnly) Materials();
+                else
+                {
+                    _message=$"{(deposit ? "Deposited" : "Withdrew")} {moved} stack{(moved==1 ? "" : "s")}";
+                    Render();
+                }
+            },count>0);
+            button.TooltipText=$"{count} eligible stacks. "+(materialsOnly ? "Excludes gold and dust." : "Includes gold, dust and crafting materials.");
+            if (count>0) Ui.Primary(button);
+        }
+        Add(true,x,"Deposit All");
+        Add(false,x+width+10,"Withdraw All");
+    }
+
     private void CurrencyTab()
     {
         _vaultCells.Clear();
@@ -46,12 +70,13 @@ public partial class GameShell
         string name=CurrencyNames[_currencySlot];
         Ui.Rule(_panel,32,560,564);
         Ui.Rule(_panel,660,560,564);
-        Text(32,578,name,22,Ui.Brass);
-        Text(32,616,"Select a stack on either side to transfer it.",17,Ui.Muted);
-        Text(660,578,"Quantity",17,Ui.Muted);
+        Text(32,573,"All currency and crafting materials",17,Ui.Brass);
+        TransferAllButtons(32,607,277,false);
+        Text(660,578,name,18,Ui.Brass);
+        Text(929,578,"Quantity",17,Ui.Muted);
         int depositLimit=Math.Max(0,Math.Min(held,100000000-stored));
         int withdrawLimit=Math.Max(0,Math.Min(stored,100000000-held));
-        var quantity=new SpinBox { Position=new(760,570),Size=new(198,42),MinValue=1,
+        var quantity=new SpinBox { Position=new(1026,570),Size=new(198,42),MinValue=1,
             MaxValue=Math.Max(1,Math.Max(depositLimit,withdrawLimit)),Value=1 };
         _panel.AddChild(quantity);
         void Move(bool deposit,int? all=null)
@@ -157,7 +182,8 @@ public partial class GameShell
         var stash=Account.Stash;
         Ui.Window(_panel,766,544,.94f);
         Ui.PanelTitle(_panel,24,718,"Alchemist",Art.Glyph("orb"));
-        Ui.Caption(_panel,308,29,300,$"{pack.Gold:N0} gold",17,Ui.Brass,HorizontalAlignment.Right);
+        TransferAllButtons(210,19,125,true);
+        Ui.Caption(_panel,472,29,140,$"{pack.Gold:N0} gold",17,Ui.Brass,HorizontalAlignment.Right);
         Button(626,19,116,"Return",_back);
 
         Text(36,89,"MATERIAL",14,Ui.Muted);

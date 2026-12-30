@@ -531,7 +531,7 @@ public partial class GameShell
         };
         var stash = Account.Stash;
         var quote = pack.Bulk(action,stash,preview:true);
-        string label = action+" All";
+        string label = action==Loadout.Batch.Stash ? "Deposit All" : action+" All";
         string reward = quote.Reward+(action==Loadout.Batch.Sell ? " gold" : " iron");
         bool storing = action==Loadout.Batch.Stash;
         string quantity = quote.Count==1 ? "1 item" : $"{quote.Count} items";
@@ -541,12 +541,13 @@ public partial class GameShell
             var result = pack.Bulk(action,stash,destination:item=>Account.Destination(item,_stashPage));
             Change(result.Count>0,storing ? $"Stashed {quantity}" : $"{quantity}    •    Received {reward}");
         }
-        Button(32,518,564,label+"    ·    "+summary,()=>
+        var bulk=Button(32,518,564,label+"    ·    "+summary,()=>
         {
             if (storing) Apply();
             else Confirm($"{action} {quantity}?",
-                $"You will receive {reward}.\n\nAll eligible items in your pack will be permanently removed,\nincluding rare and upgraded gear. Equipped items and\nlocked items stay with you.",Apply);
+                $"You will receive {reward}.\n\nAll eligible items in your pack will be permanently removed,\nincluding rare and upgraded gear. Equipped, starter, locked and\nfavorite items stay with you.",Apply);
         },quote.Count>0);
+        if (quote.Count>0) Ui.Primary(bulk);
         Ui.Rule(_panel,32,580,564);
         Text(32,596,"Bulk actions leave equipped gear in place.",15,Ui.Muted);
     }
@@ -751,15 +752,20 @@ public partial class GameShell
         Grid(pack,false,32,0);
         BulkAction(pack);
         Button(32,464,178,"Sort Pack",()=>{ pack.Sort(); Change(true); });
-        Button(220,464,376,$"Claim Rewards   ({Account.Overflow.Count})",
-            ()=>Change(Account.Claim()),Account.Overflow.Count>0);
+        bool canClaim=Account.Overflow.Count>0 && pack.Free>=0;
+        Button(220,464,183,$"Claim One ({Account.Overflow.Count})",()=>Change(Account.Claim()),canClaim);
+        Button(413,464,183,"Claim All",()=>{
+            int claimed=0;
+            while (Account.Claim()) claimed++;
+            Change(claimed>0,$"Claimed {claimed}   ·   {Account.Overflow.Count} pending");
+        },canClaim).TooltipText="Claim pending rewards until the pack is full.";
         if (_page == Service.Stash)
         {
             VaultControls();
             Grid(Account.Stash,true,660,_stashPage);
             HighlightVault();
             int available = Account.Stash.Bulk(Loadout.Batch.Stash,pack,preview:true).Count;
-            Button(947,518,277,$"All Tabs   •   Take ({available})",() =>
+            Button(947,518,277,$"Withdraw All   ·   {available}",() =>
             {
                 int moved = Account.Stash.Bulk(Loadout.Batch.Stash,pack).Count;
                 Change(moved>0,moved==1 ? "Withdrew 1 item" : $"Withdrew {moved} items");

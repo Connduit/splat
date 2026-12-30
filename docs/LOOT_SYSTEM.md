@@ -65,3 +65,10 @@ The filter classification field now includes Boss, Rune and Runeword. SkillDamag
 In Haven, switch between Items and Currency at the top of the shared stash. Currency shows the shared balances on the left and the active character on the right. Select a stack on either side, enter a quantity and deposit or withdraw. The max buttons immediately transfer as much as the destination can hold. Each stack accepts up to 100,000,000 units, independent of equipment slots.
 
 Gold, dust and all thirteen crafting materials use the same balances as the pack and Alchemist. Purchases and recipes still spend from the character. Existing saves default missing stash gold to zero. Transfers are unavailable during expeditions.
+
+### Bulk actions in Haven
+
+- Stash Items uses Deposit All and Withdraw All across equipment tabs. Highlights do not restrict transfers. Items that do not fit stay in place.
+- Stash Currency moves all eligible balances, including gold and dust. Alchemist moves crafting materials only. Excess stays at the source when a stack reaches its limit.
+- Merchant Sell All and Blacksmith Recycle All require confirmation. Equipped, starter, locked and favorite gear is excluded. Other rare and upgraded gear is eligible.
+- Claim All fills available pack slots from pending rewards in order. Claim One takes only the next reward.

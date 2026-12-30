@@ -83,7 +83,7 @@ public partial class GameShell
             case Service.Debug: Development(); break;
         }
         Wrap(42, 658, 560, Short(_message), "f4cd91");
-        if (trade) Ui.Pair(_panel,628,scale:.84f);
+        if (trade) Ui.Pair(_panel,628,scale:.84f,swapSides:true);
         if (_page==Service.Skills) Ui.Pair(_panel,698);
     }
 

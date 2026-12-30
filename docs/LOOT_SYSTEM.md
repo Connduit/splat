@@ -62,6 +62,6 @@ The filter classification field now includes Boss, Rune and Runeword. SkillDamag
 
 ### Stash currency
 
-In Haven, switch between Items and Currency at the top of the shared stash. Currency shows the active character on the left and the shared balances on the right. Select a stack on either side, enter a quantity and deposit or withdraw. The max buttons immediately transfer as much as the destination can hold. Each stack accepts up to 100,000,000 units, independent of equipment slots.
+In Haven, switch between Items and Currency at the top of the shared stash. Currency shows the shared balances on the left and the active character on the right. Select a stack on either side, enter a quantity and deposit or withdraw. The max buttons immediately transfer as much as the destination can hold. Each stack accepts up to 100,000,000 units, independent of equipment slots.
 
 Gold, dust and all thirteen crafting materials use the same balances as the pack and Alchemist. Purchases and recipes still spend from the character. Existing saves default missing stash gold to zero. Transfers are unavailable during expeditions.

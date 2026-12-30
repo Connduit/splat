@@ -138,7 +138,7 @@ public static class Ui
     }
 
     // The right column keeps its local spacing as the two halves move to opposite edges.
-    public static void Pair(ColorRect root,int split,int height=720,float scale=.8f,int rightStart=0)
+    public static void Pair(ColorRect root,int split,int height=720,float scale=.8f,int rightStart=0,bool swapSides=false)
     {
         if (rightStart==0) rightStart=split;
         scale=Mathf.Min(.96f,scale*Scale);
@@ -148,10 +148,13 @@ public static class Ui
         root.Position = new(16,(720-height*scale)/2);
         root.Scale = Vector2.One*scale;
         root.Size = new(width,height);
+        // Move each pane as a unit, keeping grid order and input coordinates intact.
+        int leftOrigin=swapSides ? width-split : 0;
+        int rightOrigin=swapSides ? 0 : width-1280+rightStart;
         foreach (Control child in root.GetChildren())
-            if (child.Position.X >= rightStart) child.Position += new Vector2(width-1280,0);
-        Frame(root,0,split,height);
-        Frame(root,width-1280+rightStart,1280-rightStart,height);
+            child.Position += new Vector2(child.Position.X >= rightStart ? rightOrigin-rightStart : leftOrigin,0);
+        Frame(root,leftOrigin,split,height);
+        Frame(root,rightOrigin,1280-rightStart,height);
     }
 
     public static void Reveal(CanvasItem view)

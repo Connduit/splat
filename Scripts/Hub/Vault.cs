@@ -163,8 +163,8 @@ public partial class GameShell
         Text(36,89,"MATERIAL",14,Ui.Muted);
         void Number(Control parent,int x,int y,string value,string tint) =>
             Ui.Caption(parent,x,y,96,value,15,tint,HorizontalAlignment.Right);
-        Number(_panel,183,88,"PACK",Ui.Muted);
-        Number(_panel,285,88,"VAULT",Ui.Muted);
+        Number(_panel,285,88,"PACK",Ui.Muted);
+        Number(_panel,183,88,"VAULT",Ui.Muted);
         for (int i=0;i<Loadout.Materials.Length;i++)
         {
             int index=i;
@@ -174,8 +174,8 @@ public partial class GameShell
             if (!selected)
                 row.AddThemeStyleboxOverride("normal",Art.Frame(i%2==0 ? "161f2c" : "101822","101822"));
             Ui.Caption(row,12,3,168,Loadout.Materials[i],16,selected ? Ui.Brass : Ui.Paper);
-            Number(row,159,4,$"{pack.Stock(i):N0}",pack.Stock(i)>0 ? Ui.Paper : "83909e");
-            Number(row,261,4,$"{stash.Stock(i):N0}",stash.Stock(i)>0 ? Ui.Jade : "83909e");
+            Number(row,261,4,$"{pack.Stock(i):N0}",pack.Stock(i)>0 ? Ui.Paper : "83909e");
+            Number(row,159,4,$"{stash.Stock(i):N0}",stash.Stock(i)>0 ? Ui.Jade : "83909e");
         }
 
         Ui.Surface(_panel,410,94,332,154);

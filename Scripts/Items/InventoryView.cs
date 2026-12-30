@@ -281,7 +281,15 @@ public partial class InventoryView : CanvasLayer
                 }, item, _selected == index, height:45);
             cells.Add(cell);
             int stack=Gear.StackAt(index);
-            if (stack>=0) Ui.StackSlot(cell,stack,Gear.Currency(stack));
+            if (stack>=0)
+            {
+                Ui.StackSlot(cell,stack,Gear.Currency(stack));
+                if (Hub!=null) cell.EnableOrb(_panel,Gear,stack,message=>{
+                    Reset(message);
+                    if (!Hub.Save()) _message="Save failed. Retry in Haven.";
+                    Render();
+                });
+            }
             else Ui.PackSlot(cell,_selected==index,Gear.InDungeon && item!=null && !Gear.Owned(item));
             Ui.Track(cell,inspect,selected,hint);
             cell.EnableDrag(Gear,Dropped,index);

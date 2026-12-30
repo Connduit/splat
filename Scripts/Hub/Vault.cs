@@ -50,6 +50,7 @@ public partial class GameShell
             });
             cell.Size=new(44,44);
             Ui.StackSlot(cell,slot,stash.Currency(slot),slot==_currencySlot);
+            if (stash.Currency(slot)>0) cell.EnableOrb(_panel,pack,slot,OrbApplied);
         }
         int held=pack.Currency(_currencySlot), stored=stash.Currency(_currencySlot);
         string name=Ui.CurrencyNames[_currencySlot];

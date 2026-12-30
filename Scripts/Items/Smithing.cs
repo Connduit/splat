@@ -424,7 +424,31 @@ public sealed partial class Loadout
         ForgeCosts(item,null,0).All(c=>Available(c.Slot)>=c.Amount);
 
     public int Dust { get; private set; }
-    public string? CraftIssue(int index,Item? item,PatternRecipe recipe,int target,int choice)
+    // Direct use chooses among legal targets. The bench exposes the same choices manually.
+    internal string? ApplyOrb(ForgeOrb orb,Loadout bag,int index,Item item)
+    {
+        if (!Smithing.Orbs.Contains(orb) || !ForgeAvailable || ForgeStash==null ||
+            (bag!=this && bag!=ForgeStash)) return "Use orbs on pack or stash gear in Haven.";
+        var recipe=Smithing.Recipes.Single(r=>r.Action==orb.Action);
+        int targets=orb.Action is Method.Roll or Method.Replace ? Math.Max(1,item.Rolls.Count) : 1;
+        int groups=orb.Action is Method.Add or Method.Replace ? 2 : 1;
+        var options=new List<(int Target,int Group)>();
+        string? issue=null;
+        for (int i=0;i<targets;i++)
+            for (int group=0;group<groups;group++)
+            {
+                issue=CheckCraft(bag,index,item,recipe,i,group);
+                if (issue==null) options.Add((i,group));
+            }
+        if (options.Count==0) return issue;
+        var pick=options[Random.Shared.Next(options.Count)];
+        return CompleteCraft(bag,index,item,recipe,pick.Target,pick.Group) ? null : "Unable to roll this item.";
+    }
+
+    public string? CraftIssue(int index,Item? item,PatternRecipe recipe,int target,int choice) =>
+        CheckCraft(this,index,item,recipe,target,choice);
+
+    private string? CheckCraft(Loadout bag,int index,Item? item,PatternRecipe recipe,int target,int choice)
     {
         if (!ForgeAvailable || !Smithing.Recipes.Contains(recipe)) return "Forge unavailable.";
         if (Level<recipe.Level) return $"Unlocks at character level {recipe.Level}.";
@@ -434,8 +458,8 @@ public sealed partial class Loadout
         }
         else
         {
-            if (item==null || At(index)!=item || item.Owner!=this || item.Starter || item.Locked || item.Salvaged)
-                return "Select unlocked gear in your pack.";
+            if (item==null || bag.At(index)!=item || item.Owner!=bag || item.Starter || item.Locked || item.Salvaged)
+                return "Select unlocked gear.";
             var issue=Smithing.Prepare(item,recipe.Action,target,choice,null,out _);
             if (issue!=null) return issue;
         }
@@ -449,7 +473,11 @@ public sealed partial class Loadout
 
     public bool Craft(int index,Item? item,PatternRecipe recipe,int target,int choice)
     {
-        if (CraftIssue(index,item,recipe,target,choice)!=null) return false;
+        return CraftIssue(index,item,recipe,target,choice)==null && CompleteCraft(this,index,item,recipe,target,choice);
+    }
+
+    private bool CompleteCraft(Loadout bag,int index,Item? item,PatternRecipe recipe,int target,int choice)
+    {
         if (recipe.Action==Method.Create)
         {
             var created=new ItemGenerator(Random.Shared.Next()).Generate(Level,quality:Quality.Uncommon);
@@ -459,8 +487,8 @@ public sealed partial class Loadout
         {
             if (Smithing.Prepare(item!,recipe.Action,target,choice,Random.Shared,out var result)!=null) return false;
             var updated=result.Restore(new());
-            updated.Owner=this;
-            _bag[index]=updated;
+            updated.Owner=bag;
+            bag._bag[index]=updated;
             item!.Salvaged=true;
             item.Owner=null;
         }

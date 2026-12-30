@@ -2,6 +2,12 @@
 
 Recipes unlock by character level. Higher-level characters keep access automatically. Select a recipe, choose unequipped pack gear, then review the cost and risks. Confirming rolls once. Reopening the preview never rerolls gear. A valid roll spends materials even when its result is equal or worse. Locked items, incompatible bases, missing materials, stale selections and attempts during a run spend nothing.
 
+## Applying orbs directly
+
+In Haven, right-click an orb in your pack, the stash currency tab or the Blacksmith window. Left-click unlocked, unequipped gear in the pack or an open stash gear tab to spend one orb immediately. Right-click again or press Escape to cancel. An invalid target leaves the orb selected and spends nothing.
+
+Direct use picks a random eligible affix and prefix or suffix group when needed. Use the bench for manual targeting and a preview. The Blacksmith’s Character Pack shows all five orb balances, including stored orbs. Payments always use the pack first.
+
 ## Using the bench
 
 Search within Currency, Workbench or Sockets & Runes. Select an orb row or click an orb stack in your pack at the Blacksmith. Each currency roll costs exactly one orb regardless of item level, quality or weapon size. The count includes your shared stash.

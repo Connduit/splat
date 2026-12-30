@@ -85,7 +85,8 @@ public partial class GameShell
         bool currency=_page==Service.Stash && _currencyTab;
         if (currency) Ui.Caption(_panel,32,340,564,Short(_message),15,Ui.Brass);
         else Wrap(42, trade ? 482 : 658, 560, Short(_message), "f4cd91");
-        if (trade) Ui.Pair(_panel,628,height:currency ? 384 : _page==Service.Stash ? 544 : 720,scale:.84f,swapSides:true,leftHeight:currency ? 384 : 544);
+        if (_page==Service.Forge) Ui.Pair(_panel,640,scale:.84f,swapSides:true);
+        else if (trade) Ui.Pair(_panel,628,height:currency ? 384 : _page==Service.Stash ? 544 : 720,scale:.84f,swapSides:true,leftHeight:currency ? 384 : 544);
         if (_page==Service.Skills) Ui.Pair(_panel,698);
     }
 
@@ -551,7 +552,9 @@ public partial class GameShell
         },quote.Count>0);
         if (quote.Count>0) Ui.Primary(bulk);
         Ui.Rule(_panel,32,404,564);
-        Text(32,420,"Bulk actions leave equipped gear in place.",15,Ui.Muted);
+        if (_page==Service.Forge && pack.At(_selected) is {} gear)
+            Ui.Caption(_panel,32,420,564,$"{gear.Base}    ·    {gear.Rolls.Count} affixes    ·    {gear.Sockets} sockets",15,Ui.Jade);
+        else Text(32,420,"Bulk actions leave equipped gear in place.",15,Ui.Muted);
     }
 
     private void Filters()
@@ -656,6 +659,7 @@ public partial class GameShell
             Ui.Caption(row,orb==null ? 64 : 91,7,orb==null ? 292 : 265,recipe.Name,15,selected ? Ui.Brass : locked ? Ui.Muted : Ui.Paper);
             Ui.Caption(row,357,8,194,price,14,orb!=null && pack.OrbCount(orb)==0 ? Ui.Muted : Ui.Jade,HorizontalAlignment.Right);
             row.TooltipText=$"{recipe.Name}   ·   {recipe.Cost}";
+            if (orb!=null) row.EnableOrb(_panel,pack,orb.Tier+2,OrbApplied);
             rows.Add((row,recipe.Name+" "+recipe.Cost));
         }
         var empty=Ui.Caption(list,0,0,550,"No matching crafts in this tab.",15);
@@ -934,6 +938,20 @@ public partial class GameShell
         Text(32,445,"Double-click an item to review recycling.",15,Ui.Muted);
         var recipe = Commerce.Temper;
         Forge(pack,chosen);
+        Ui.Rule(_panel,32,526,564);
+        Ui.Caption(_panel,32,538,564,"CRAFTING ORBS    ·    Pack + stash",14,Ui.Brass);
+        for (int i=0;i<Smithing.Orbs.Length;i++)
+        {
+            var orb=Smithing.Orbs[i];
+            var recipeRow=Smithing.Recipes.Single(r=>r.Action==orb.Action);
+            var slot=Button(32+i*114,572,108,"",()=>SelectCraft(recipeRow,true));
+            slot.Size=new(108,66);
+            Ui.StackSlot(slot,orb.Tier+2,(int)pack.OrbCount(orb));
+            Ui.Caption(slot,0,26,108,orb.Name.Replace(" Orb",""),13,Ui.Paper,HorizontalAlignment.Center);
+            slot.EnableOrb(_panel,pack,orb.Tier+2,OrbApplied);
+        }
+        Ui.Caption(_panel,32,650,564,"Right-click an orb, then left-click gear to roll immediately.",15);
+        Ui.Caption(_panel,32,675,564,"Right-click or Esc cancels. Use the bench to choose an affix.",14,Ui.Muted);
         Ui.Rule(_panel,660,640,580);
         if (chosen is not { Starter: false })
         {
@@ -952,6 +970,12 @@ public partial class GameShell
         if (Loadout.EssenceTier(chosen)>0) salvage+=" +1 "+Loadout.Materials[Loadout.EssenceTier(chosen)];
         if (Loadout.YieldTier(chosen)>0) salvage+=" +1 "+Loadout.Materials[Loadout.YieldTier(chosen)];
         Button(954,651,286,pack.FitsSalvage(chosen) ? "Salvage Selected" : "Free space for salvage",()=>Confirm(salvage,description,()=>Change(pack.Salvage(_selected,chosen),"Salvaged")),!chosen.Locked && !chosen.Favorite && pack.FitsSalvage(chosen)).TooltipText=salvage;
+    }
+
+    private void OrbApplied(string message)
+    {
+        _message=Save() ? message : "Save failed. Retry in Haven.";
+        Render();
     }
 
     private void Grid(Loadout bag, bool stash, int x, int page)
@@ -979,6 +1003,7 @@ public partial class GameShell
                 });
                 coin.Size=new(Ui.PackSize,Ui.PackSize);
                 Ui.StackSlot(coin,stack,bag.Currency(stack),_page==Service.Stash && _currencyTab && _currencySlot==stack);
+                coin.EnableOrb(_panel,Account.Pack,stack,OrbApplied);
                 coin.EnableDrag(bag,()=>Callable.From(()=>Change(true)).CallDeferred(),index);
                 if (_page==Service.Stash) coin.QuickAction=()=>Change(Account.MoveCurrency(stack,bag.Currency(stack),true),"Stack deposited");
                 continue;

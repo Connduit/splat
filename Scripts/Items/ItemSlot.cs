@@ -121,4 +121,79 @@ public partial class ItemSlot : Button
                     Card(worn,"Equipped   •   "+slot);
         return row;
     }
+
+    internal void EnableOrb(Control panel,Loadout pack,int stack,Action<string> applied)
+    {
+        var orb=Array.Find(Smithing.Orbs,o=>o.Tier+2==stack);
+        if (orb==null || pack.InDungeon) return;
+        string effect=orb.Action switch {
+            Method.Roll=>"Reroll a random variable value",
+            Method.Replace=>"Replace a random affix",
+            Method.Add=>"Add a random affix",
+            Method.Remove=>"Remove a random affix",
+            _=>"Reroll every affix"
+        };
+        TooltipText+=$"\n{effect}\nRight-click, then left-click gear to apply immediately.";
+        GuiInput+=input=>{
+            if (input is not InputEventMouseButton { Pressed:true, ButtonIndex:MouseButton.Right }) return;
+            AcceptEvent();
+            if (pack.OrbCount(orb)==0) return;
+            var cursor=new OrbCursor { MouseFilter=MouseFilterEnum.Ignore, ZIndex=50 };
+            panel.AddChild(cursor);
+            cursor.Start(pack,orb,effect,applied);
+        };
+    }
+
+    private partial class OrbCursor : Control
+    {
+        private Loadout _pack=null!;
+        private ForgeOrb _orb=null!;
+        private Action<string> _applied=null!;
+        private Label _hint=null!;
+
+        internal void Start(Loadout pack,ForgeOrb orb,string effect,Action<string> applied)
+        {
+            _pack=pack;
+            _orb=orb;
+            _applied=applied;
+            AddChild(new TextureRect { Texture=Ui.CurrencyIcon(orb.Tier+2),MouseFilter=MouseFilterEnum.Ignore });
+            var border=Art.Frame(Ui.Ink,Ui.Brass);
+            _hint=Ui.Caption(this,28,0,420,orb.Name+"   ·   "+effect,14,Ui.Paper);
+            _hint.AddThemeStyleboxOverride("normal",border);
+            Follow();
+        }
+
+        private void Follow()
+        {
+            var parent=(Control)GetParent();
+            Position=parent.GetLocalMousePosition()+new Vector2(14,12);
+            _hint.Position=new(Position.X+460>parent.Size.X ? -455 : 28,0);
+        }
+
+        public override void _Input(InputEvent input)
+        {
+            if (!IsVisibleInTree() || IsQueuedForDeletion()) return;
+            if (input is InputEventMouseMotion) { Follow(); return; }
+            if (input is InputEventKey { Pressed:true,Keycode:Key.Escape } ||
+                input is InputEventMouseButton { Pressed:true,ButtonIndex:MouseButton.Right })
+            {
+                GetViewport().SetInputAsHandled();
+                QueueFree();
+                return;
+            }
+            if (input is not InputEventMouseButton { Pressed:true,ButtonIndex:MouseButton.Left }) return;
+            GetViewport().SetInputAsHandled();
+            if (GetViewport().GuiGetHoveredControl() is not ItemSlot { _bag:{} bag, _index:>=0, Item:{} item } cell ||
+                cell.GetParent()!=GetParent())
+            {
+                _hint.Text="Choose unequipped gear. Right-click to cancel.";
+                return;
+            }
+            var issue=_pack.ApplyOrb(_orb,bag,cell._index,item);
+            if (issue!=null) { _hint.Text=issue; return; }
+            Sound.Play(Cue.Forge);
+            QueueFree();
+            _applied(_orb.Name+" applied to "+item.Name);
+        }
+    }
 }

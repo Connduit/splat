@@ -161,6 +161,7 @@ public partial class ProfileTest : Node
             BranchChecks();
             Classes();
             Smith();
+            OrbClicks();
             EndgameChecks();
             HavenChecks();
             GD.Print("PASS profile, progression, loadouts, economy, settlement, recovery");
@@ -171,6 +172,54 @@ public partial class ProfileTest : Node
             GD.PushError(e.ToString());
             GetTree().Quit(1);
         }
+    }
+
+    private void OrbClicks()
+    {
+        var profile=new Profile("Orbs",calling:Calling.All[0]);
+        while (profile.Hero.Level<5) profile.Grant(Hero.Rules.Required(profile.Hero.Level));
+        var pack=profile.Pack;
+        var flux=Smithing.Orb(Method.Reforge)!;
+        var gear=new ItemGenerator(123).Generate(4,quality:Quality.Rare)!;
+        Check(pack.Add(gear) && pack.Mint(flux),"direct orb setup");
+        var panel=new Control { Size=new(500,150),ProcessMode=ProcessModeEnum.Always };
+        AddChild(panel);
+        var source=new ItemSlot { Size=new(50,50) };
+        var target=new ItemSlot { Position=new(80,0),Size=new(50,50),Item=gear };
+        panel.AddChild(source);
+        panel.AddChild(target);
+        int applied=0;
+        source.EnableOrb(panel,pack,flux.Tier+2,_=>applied++);
+        target.EnableDrag(pack,()=>{},0);
+        void Click(ItemSlot cell,MouseButton button)
+        {
+            var pos=cell.GetGlobalRect().GetCenter();
+            GetViewport().PushInput(new InputEventMouseMotion { Position=pos,GlobalPosition=pos },true);
+            foreach (bool down in new[]{true,false})
+                GetViewport().PushInput(new InputEventMouseButton {
+                    ButtonIndex=button,Pressed=down,Position=pos,GlobalPosition=pos
+                },true);
+        }
+        Click(source,MouseButton.Right);
+        Click(source,MouseButton.Right);
+        Click(target,MouseButton.Left);
+        Check(pack.OrbCount(flux)==1 && applied==0,"cancel without spending");
+        Click(source,MouseButton.Right);
+        gear.Locked=true;
+        Click(target,MouseButton.Left);
+        Check(pack.OrbCount(flux)==1 && applied==0,"locked target preserves orb");
+        gear.Locked=false;
+        Click(target,MouseButton.Left);
+        Check(applied==1 && pack.OrbCount(flux)==0 && pack.At(0)!=gear && pack.At(0)!.Id==gear.Id,
+            "right-click orb then left-click gear");
+        panel.QueueFree();
+        pack.Collect(0,12);
+        Check(pack.Mint(flux) && pack.Mint(flux) && profile.MoveStock(flux.Tier,1,false) &&
+            pack.Transfer(0,profile.Stash,0),"stash gear and carried orb");
+        var stored=profile.Stash.At(0)!;
+        Check(pack.ApplyOrb(flux,profile.Stash,0,stored)==null && pack.Stock(flux.Tier)==0 &&
+            pack.ApplyOrb(flux,profile.Stash,0,stored)!=null && pack.OrbCount(flux)==1 &&
+            Profile.Restore(profile.Capture()).Stash.At(0)!.Id==gear.Id,"stash roll, stale target and persistence");
     }
 
     private static void ForgePayments()

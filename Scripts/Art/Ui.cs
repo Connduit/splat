@@ -138,7 +138,7 @@ public static class Ui
     }
 
     // The right column keeps its local spacing as the two halves move to opposite edges.
-    public static void Pair(ColorRect root,int split,int height=720,float scale=.8f,int rightStart=0,bool swapSides=false)
+    public static void Pair(ColorRect root,int split,int height=720,float scale=.8f,int rightStart=0,bool swapSides=false,int leftHeight=0,int rightHeight=0)
     {
         if (rightStart==0) rightStart=split;
         scale=Mathf.Min(.96f,scale*Scale);
@@ -153,8 +153,8 @@ public static class Ui
         int rightOrigin=swapSides ? 0 : width-1280+rightStart;
         foreach (Control child in root.GetChildren())
             child.Position += new Vector2(child.Position.X >= rightStart ? rightOrigin-rightStart : leftOrigin,0);
-        Frame(root,leftOrigin,split,height);
-        Frame(root,rightOrigin,1280-rightStart,height);
+        Frame(root,leftOrigin,split,leftHeight==0 ? height : leftHeight);
+        Frame(root,rightOrigin,1280-rightStart,rightHeight==0 ? height : rightHeight);
     }
 
     public static void Reveal(CanvasItem view)
@@ -207,6 +207,7 @@ public static class Ui
         button.AddThemeColorOverride("font_color",new(Jade));
     }
 
+    internal const int PackColumns=10, PackSize=52, PackPitch=57;
     internal static readonly string[] CurrencyNames=["Gold","Dust",..Loadout.Materials];
     internal static readonly int[] CurrencyIcons=[17,14,9,22,32,12,13,36,30,26,10,15,54,29,28];
 
@@ -215,10 +216,16 @@ public static class Ui
         PackSlot(cell,selected);
         int width=(int)cell.Size.X;
         cell.TooltipText=$"{CurrencyNames[slot]}   ·   {count:N0}";
-        cell.AddChild(new TextureRect { Position=new((width-32)/2,5), Size=new(32,32),
+        cell.AddChild(new TextureRect { Position=new((width-24)/2,3), Size=new(24,24),
             Texture=Art.Icon(CurrencyIcons[slot]), TextureFilter=CanvasItem.TextureFilterEnum.Nearest,
             MouseFilter=Control.MouseFilterEnum.Ignore,Modulate=new Color(1,1,1,count>0 ? 1 : .38f) });
-        Caption(cell,1,36,width-2,$"{count:N0}",count>=10000000 ? 13 : 16,
+        string amount=count switch {
+            >=10000000 => $"{count/1000000}M",
+            >=1000000 => $"{count/100000/10m:0.#}M",
+            >=10000 => $"{count/1000}k",
+            _ => count.ToString()
+        };
+        Caption(cell,1,(int)cell.Size.Y-22,width-2,amount,14,
             count==0 ? Muted : slot==0 ? Brass : Jade,HorizontalAlignment.Center);
     }
 
@@ -244,21 +251,21 @@ public static class Ui
         {
             float w=art.Size.X, h=art.Size.Y;
             var center=new Vector2(Mathf.Round(w/2),Mathf.Round(h/2)-1);
-            art.DrawCircle(center,22,new Color(tint,.07f));
-            art.DrawTextureRect(Art.Icon(Art.Glyph(item.Definition.Id)),new(center-new Vector2(19,19),new(38,38)),false);
+            art.DrawCircle(center,17,new Color(tint,.07f));
+            art.DrawTextureRect(Art.Icon(Art.Glyph(item.Definition.Id)),new(center-new Vector2(13,13),new(26,26)),false);
             // One to six engraved marks remain distinguishable in monochrome.
             int marks=1+(int)item.Quality;
             for (int i=0;i<marks;i++)
-                art.DrawRect(new(w/2-marks*4+8*i+1,h-6,6,3),tint);
-            art.DrawString(ThemeDB.FallbackFont,new(6,16),item.Level.ToString(),fontSize:12,modulate:tint);
+                art.DrawRect(new(w/2-marks*3+6*i+1,h-5,4,2),tint);
+            art.DrawString(ThemeDB.FallbackFont,new(3,13),item.Level.ToString(),fontSize:11,modulate:tint);
             string badge=risk ? "!" : item.Locked ? "L" : item.Favorite ? "★" : item.Mark?.Set!=null ? "S" :
                 item.Kind=="Curse" ? "†" : item.Kind!="" ? "◆" : "";
-            art.DrawString(ThemeDB.FallbackFont,new(w-21,17),badge,HorizontalAlignment.Center,18,14,
+            art.DrawString(ThemeDB.FallbackFont,new(w-15,13),badge,HorizontalAlignment.Center,14,12,
                 risk || item.Kind=="Curse" ? Colors.Salmon : new(Brass));
             for (int i=0;i<item.Sockets;i++)
             {
-                var p=new Vector2(w-10,h-12-i*10);
-                art.DrawCircle(p,4,new(Edge));
+                var p=new Vector2(w-6,h-11-i*9);
+                art.DrawCircle(p,3.5f,new(Edge));
                 art.DrawCircle(p,3,i<item.Runes.Length ? new(Jade) : new(Ink));
             }
         };

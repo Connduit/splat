@@ -83,9 +83,9 @@ public partial class GameShell
             case Service.Debug: Development(); break;
         }
         bool currency=_page==Service.Stash && _currencyTab;
-        if (currency) Ui.Caption(_panel,32,509,564,Short(_message),15,Ui.Brass);
-        else Wrap(42, 658, 560, Short(_message), "f4cd91");
-        if (trade) Ui.Pair(_panel,628,height:currency ? 548 : 720,scale:.84f,swapSides:true);
+        if (currency) Ui.Caption(_panel,32,340,564,Short(_message),15,Ui.Brass);
+        else Wrap(42, trade ? 482 : 658, 560, Short(_message), "f4cd91");
+        if (trade) Ui.Pair(_panel,628,height:currency ? 384 : _page==Service.Stash ? 544 : 720,scale:.84f,swapSides:true,leftHeight:currency ? 384 : 544);
         if (_page==Service.Skills) Ui.Pair(_panel,698);
     }
 
@@ -543,15 +543,15 @@ public partial class GameShell
             var result = pack.Bulk(action,stash,destination:item=>Account.Destination(item,_stashPage));
             Change(result.Count>0,storing ? $"Stashed {quantity}" : $"{quantity}    •    Received {reward}");
         }
-        var bulk=Button(32,518,564,label+"    ·    "+summary,()=>
+        var bulk=Button(32,342,564,label+"    ·    "+summary,()=>
         {
             if (storing) Apply();
             else Confirm($"{action} {quantity}?",
                 $"You will receive {reward}.\n\nAll eligible items in your pack will be permanently removed,\nincluding rare and upgraded gear. Equipped, starter, locked and\nfavorite items stay with you.",Apply);
         },quote.Count>0);
         if (quote.Count>0) Ui.Primary(bulk);
-        Ui.Rule(_panel,32,580,564);
-        Text(32,596,"Bulk actions leave equipped gear in place.",15,Ui.Muted);
+        Ui.Rule(_panel,32,404,564);
+        Text(32,420,"Bulk actions leave equipped gear in place.",15,Ui.Muted);
     }
 
     private void Filters()
@@ -786,10 +786,10 @@ public partial class GameShell
         Grid(pack,false,32,0);
         if (_page==Service.Stash && _currencyTab) { CurrencyTab(); return; }
         BulkAction(pack);
-        Button(32,464,178,"Sort Pack",()=>{ pack.Sort(); Change(true); });
+        Button(32,288,178,"Sort Pack",()=>{ pack.Sort(); Change(true); });
         bool canClaim=Account.Overflow.Count>0 && pack.Free>=0;
-        Button(220,464,183,$"Claim One ({Account.Overflow.Count})",()=>Change(Account.Claim()),canClaim);
-        Button(413,464,183,"Claim All",()=>{
+        Button(220,288,183,$"Claim One ({Account.Overflow.Count})",()=>Change(Account.Claim()),canClaim);
+        Button(413,288,183,"Claim All",()=>{
             int claimed=0;
             while (Account.Claim()) claimed++;
             Change(claimed>0,$"Claimed {claimed}   ·   {Account.Overflow.Count} pending");
@@ -800,25 +800,25 @@ public partial class GameShell
             Grid(Account.Stash,true,660,_stashPage);
             HighlightVault();
             int available = Account.Stash.Bulk(Loadout.Batch.Stash,pack,preview:true).Count;
-            Button(947,518,277,$"Withdraw All   ·   {available}",() =>
+            Button(947,342,277,$"Withdraw All   ·   {available}",() =>
             {
                 int moved = Account.Stash.Bulk(Loadout.Batch.Stash,pack).Count;
                 Change(moved>0,moved==1 ? "Withdrew 1 item" : $"Withdrew {moved} items");
             },available>0);
-            Button(660,518,277,$"Highlight ≥ {_minimum}",()=>{
+            Button(660,342,277,$"Highlight ≥ {_minimum}",()=>{
                 _minimum = (Quality)(((int)_minimum+1)%ItemCatalog.Qualities.Count);
                 Render();
             });
-            Text(32,621,"Double-click for auto-routing. Drag for exact placement.",15,Ui.Muted);
-            Ui.Rule(_panel,660,580,564);
-            Button(660,598,277,"Loot Filters   /   "+Account.Hero.Filter.Name,Filters);
-            Button(947,598,277,"Collections",EquipmentCatalog);
+            Text(32,445,"Double-click for auto-routing. Drag for exact placement.",15,Ui.Muted);
+            Ui.Rule(_panel,660,404,564);
+            Button(660,422,277,"Loot Filters   /   "+Account.Hero.Filter.Name,Filters);
+            Button(947,422,277,"Collections",EquipmentCatalog);
             return;
         }
         var chosen = pack.At(_selected);
         if (_page == Service.Merchant)
         {
-            Text(32,621,"Double-click to buy or sell. Buyback lasts until you leave.",15,Ui.Muted);
+            Text(32,445,"Double-click to buy or sell. Buyback lasts until you leave.",15,Ui.Muted);
             if (_buyback.TryPeek(out var last))
             {
                 // The first click restores one item. Ignore the second click if it lands on the next sale.
@@ -869,7 +869,7 @@ public partial class GameShell
             else Ui.Caption(_panel,660,299,580,"Select gear from your pack to see its sale price.",18,Ui.Muted,HorizontalAlignment.Center);
             return;
         }
-        Text(32,621,"Double-click an item to review recycling.",15,Ui.Muted);
+        Text(32,445,"Double-click an item to review recycling.",15,Ui.Muted);
         var recipe = Commerce.Temper;
         Forge(pack,chosen);
         Ui.Rule(_panel,660,482,580);
@@ -897,7 +897,7 @@ public partial class GameShell
     {
         var selected=_fromStash==stash ? bag.At(_selected) : null;
         const string hint="Hover to inspect gear and compare equipped items.";
-        var caption=Ui.Inspection(_panel,x,417,564,selected,hint);
+        var caption=Ui.Inspection(_panel,x,241,564,selected,hint);
         for (int i = 0; i < 20; i++)
         {
             int index = i + page * 20;
@@ -906,7 +906,7 @@ public partial class GameShell
             int stack=bag.StackAt(index);
             if (stack>=0)
             {
-                var coin=Button(x+i%5*114,126+i/5*72,106,"",()=>{
+                var coin=Button(x+i%Ui.PackColumns*Ui.PackPitch,126+i/Ui.PackColumns*Ui.PackPitch,Ui.PackSize,"",()=>{
                     if (_page!=Service.Stash) return;
                     _selected=-1;
                     _currencyTab=true;
@@ -914,13 +914,13 @@ public partial class GameShell
                     _message="";
                     Render();
                 });
-                coin.Size=new(106,64);
+                coin.Size=new(Ui.PackSize,Ui.PackSize);
                 Ui.StackSlot(coin,stack,bag.Currency(stack),_page==Service.Stash && _currencyTab && _currencySlot==stack);
                 coin.EnableDrag(bag,()=>Callable.From(()=>Change(true)).CallDeferred(),index);
                 if (_page==Service.Stash) coin.QuickAction=()=>Change(Account.MoveCurrency(stack,bag.Currency(stack),true),"Stack deposited");
                 continue;
             }
-            var cell = Button(x + i % 5 * 114, 126 + i / 5 * 72, 106, "", () =>
+            var cell = Button(x+i%Ui.PackColumns*Ui.PackPitch,126+i/Ui.PackColumns*Ui.PackPitch,Ui.PackSize, "", () =>
             {
                 if (_page==Service.Stash && _currencyTab) return;
                 if (_page == Service.Stash && _selected >= 0)
@@ -936,7 +936,7 @@ public partial class GameShell
                     Render();
                 }
             }, item: item, selected: _fromStash == stash && _selected == index);
-            cell.Size=new(106,64);
+            cell.Size=new(Ui.PackSize,Ui.PackSize);
             Ui.PackSlot(cell,_fromStash==stash && _selected==index);
             Ui.Track(cell,caption,selected,hint);
             cell.EnableDrag(bag,()=>Callable.From(()=>Change(true)).CallDeferred(),index);

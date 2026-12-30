@@ -43,25 +43,26 @@ public partial class GameShell
         for (int i=0;i<Ui.CurrencyNames.Length;i++)
         {
             int slot=i;
-            var cell=Button(660+i%5*114,126+i/5*72,106,"",()=>{
+            var cell=Button(660+i%5*Ui.PackPitch,126+i/5*Ui.PackPitch,Ui.PackSize,"",()=>{
                 _currencySlot=slot;
                 _message="";
                 Render();
             });
-            cell.Size=new(106,64);
+            cell.Size=new(Ui.PackSize,Ui.PackSize);
             Ui.StackSlot(cell,slot,stash.Currency(slot),slot==_currencySlot);
         }
         int held=pack.Currency(_currencySlot), stored=stash.Currency(_currencySlot);
         string name=Ui.CurrencyNames[_currencySlot];
-        Ui.Rule(_panel,660,349,564);
-        Text(660,361,name,19,Ui.Brass);
-        Text(660,390,$"Vault {stored:N0}    ·    Pack {held:N0}",15,Ui.Muted);
-        TransferAllButtons(32,459,277,false);
-        Text(923,372,"Quantity",16,Ui.Muted);
+
+        Text(962,126,name,19,Ui.Brass);
+        Text(962,155,$"Vault   {stored:N0}",15,Ui.Jade);
+        Text(962,179,$"Pack   {held:N0}",15,Ui.Muted);
+        TransferAllButtons(32,287,277,false);
+        Text(962,220,"Quantity",16,Ui.Muted);
         int depositLimit=Math.Max(0,Math.Min(held,100000000-stored));
         int withdrawLimit=pack.FitsStack(_currencySlot) ? Math.Max(0,Math.Min(stored,100000000-held)) : 0;
-        if (!pack.FitsStack(_currencySlot) && stored>0) Text(660,483,"Free a pack slot to withdraw this stack.",15,"ffaf95");
-        var quantity=new SpinBox { Position=new(1026,364),Size=new(198,42),MinValue=1,
+        if (!pack.FitsStack(_currencySlot) && stored>0) Text(962,261,"Free a pack slot first.",15,"ffaf95");
+        var quantity=new SpinBox { Position=new(1050,210),Size=new(174,42),MinValue=1,
             MaxValue=Math.Max(1,Math.Max(depositLimit,withdrawLimit)),Value=1 };
         _panel.AddChild(quantity);
         void Move(bool deposit,int? all=null)
@@ -74,10 +75,10 @@ public partial class GameShell
             Save();
             Render();
         }
-        var put=Button(660,426,119,"Deposit",()=>Move(true),depositLimit>0);
-        Button(785,426,153,"Deposit max",()=>Move(true,depositLimit),depositLimit>0).TooltipText="Deposit maximum";
-        var take=Button(950,426,120,"Withdraw",()=>Move(false),withdrawLimit>0);
-        Button(1076,426,148,"Withdraw max",()=>Move(false,withdrawLimit),withdrawLimit>0).TooltipText="Withdraw maximum";
+        var put=Button(660,309,119,"Deposit",()=>Move(true),depositLimit>0);
+        Button(785,309,153,"Deposit max",()=>Move(true,depositLimit),depositLimit>0).TooltipText="Deposit maximum";
+        var take=Button(950,309,120,"Withdraw",()=>Move(false),withdrawLimit>0);
+        Button(1076,309,148,"Withdraw max",()=>Move(false,withdrawLimit),withdrawLimit>0).TooltipText="Withdraw maximum";
         quantity.ValueChanged+=n=>{ put.Disabled=n>depositLimit; take.Disabled=n>withdrawLimit; };
     }
 
@@ -112,7 +113,7 @@ public partial class GameShell
         pick.ItemSelected+=n=>{ _stashPage=(int)n; Render(); };
         _panel.AddChild(pick);
         Button(1088,79,136,"Edit Tab",EditVault);
-        var search=new LineEdit { Position=new(660,464),Size=new(370,42),Text=_vaultSearch,
+        var search=new LineEdit { Position=new(660,288),Size=new(370,42),Text=_vaultSearch,
             PlaceholderText="Highlight pack & tab by name, affix, type",ClearButtonEnabled=true };
         void Counts()
         {
@@ -127,8 +128,8 @@ public partial class GameShell
         Counts();
         search.TextChanged+=value=>{ _vaultSearch=value; HighlightVault(); Counts(); };
         _panel.AddChild(search);
-        Button(1040,464,184,"Sort Tab",()=>{ stash.Sort(start,count); Change(true); });
-        Text(660,657,$"{stash.Items().Count()} / {stash.Capacity} total    ·    Priority   {tab.Affinity?.ToString() ?? "None"}    ·    Bulk moves ignore highlights",14,Ui.Muted);
+        Button(1040,288,184,"Sort Tab",()=>{ stash.Sort(start,count); Change(true); });
+        Text(660,481,$"{stash.Items().Count()} / {stash.Capacity} total    ·    Priority   {tab.Affinity?.ToString() ?? "None"}    ·    Bulk moves ignore highlights",14,Ui.Muted);
     }
 
     private void EditVault()

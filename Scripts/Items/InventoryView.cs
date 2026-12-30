@@ -228,7 +228,7 @@ public partial class InventoryView : CanvasLayer
             bool match = selected != null && Fits(selected,slot,Gear) && selected.Definition.Meets(Gear.Character) && selected.Definition.RequiredLevel <= Gear.Level;
             Ui.Caption(_panel,x,y-22,104,slot == GearSlot.Off && Gear.Main.Category==WeaponCategory.Bow ? "Quiver" : slot==GearSlot.Off && Gear.Main.TwoHanded ? "Two hands" : slot switch { GearSlot.Ring1=>"Ring I", GearSlot.Ring2=>"Ring II", _=>slot.ToString() },14,
                 match ? Ui.Jade : Ui.Muted,HorizontalAlignment.Center);
-            var rackCell=Button(x,y,104,"", () =>
+            var rackCell=Button(x+31,y,42,"", () =>
             {
                 bool ok = selected == null ? Gear.Unequip(slot) : Gear.Equip(_selected, slot);
                 Reset(ok ? "Loadout updated" : "Check slot, level, attributes, hands and space.");
@@ -253,19 +253,19 @@ public partial class InventoryView : CanvasLayer
         }
         if (!Gear.InDungeon)
         {
-            var search=new LineEdit { Position=new(751,475),Size=new(490,40),ClearButtonEnabled=true,
+            var search=new LineEdit { Position=new(751,293),Size=new(490,40),ClearButtonEnabled=true,
                 Text=_query,PlaceholderText="Search by name, type or affix" };
             _panel.AddChild(search);
             search.TextChanged+=Filter;
         }
         const string hint="Double-click to equip or drag to a matching slot.";
-        var inspect=Ui.Inspection(_panel,751,376,490,selected,hint);
+        var inspect=Ui.Inspection(_panel,751,194,490,selected,hint);
         for (int n = 0; n < PageSize; n++)
         {
             int index = n + _page * PageSize;
             if (index >= Gear.Capacity) break;
             var item = Gear.At(index);
-            var cell = Button(751 + n % 5 * 100, 92 + n / 5 * 70, 90, "", () =>
+            var cell = Button(753+n%Ui.PackColumns*49,92+n/Ui.PackColumns*49,45, "", () =>
                 {
                     if (selected != null)
                     {
@@ -278,7 +278,7 @@ public partial class InventoryView : CanvasLayer
                         Reset();
                         if (item != null) _selected = index;
                     }
-                }, item, _selected == index, height:62);
+                }, item, _selected == index, height:45);
             cells.Add(cell);
             int stack=Gear.StackAt(index);
             if (stack>=0) Ui.StackSlot(cell,stack,Gear.Currency(stack));
@@ -297,53 +297,53 @@ public partial class InventoryView : CanvasLayer
         }
         if (!Gear.InDungeon && selected is { Starter:false })
         {
-            Button(Arena==null ? 841 : 1002,411,116,selected.Favorite ? "Unfavorite" : "Favorite",()=>{ selected.Favorite=!selected.Favorite; Changed(); });
-            Button(Arena==null ? 965 : 1124,411,110,selected.Locked ? "Unlock" : "Lock",()=>{ selected.Locked=!selected.Locked; Changed(); });
+            Button(Arena==null ? 841 : 1002,229,116,selected.Favorite ? "Unfavorite" : "Favorite",()=>{ selected.Favorite=!selected.Favorite; Changed(); });
+            Button(Arena==null ? 965 : 1124,229,110,selected.Locked ? "Unlock" : "Lock",()=>{ selected.Locked=!selected.Locked; Changed(); });
         }
-        Button(751, 411, 72, "Sort", () => { Gear.Sort(); Reset(); Changed(); });
-        if (Arena != null) Button(831, 411, 164, $"Ground ≥ {Arena.Loot.Minimum}", () =>
+        Button(751, 229, 72, "Sort", () => { Gear.Sort(); Reset(); Changed(); });
+        if (Arena != null) Button(831, 229, 164, $"Ground ≥ {Arena.Loot.Minimum}", () =>
         {
             Arena.Loot.Minimum = (Quality)(((int)Arena.Loot.Minimum + 1) % ItemCatalog.Qualities.Count);
             Reset();
         });
         if (Gear.Capacity > PageSize)
-            Button(1138, 411, 100, "Next Page", () => _page = (_page + 1) % ((Gear.Capacity + PageSize - 1) / PageSize));
+            Button(1138, 229, 100, "Next Page", () => _page = (_page + 1) % ((Gear.Capacity + PageSize - 1) / PageSize));
         if (!Gear.InDungeon)
         {
             Filter(_query);
-            Button(1042,515,197,(_regional ? "Base" : "Regional") + $"  •  Star Ash {Gear.MaterialCount(12)}",()=>_regional=!_regional,height:32);
+            Button(1042,333,197,(_regional ? "Base" : "Regional") + $"  •  Star Ash {Gear.MaterialCount(12)}",()=>_regional=!_regional,height:32);
             for (int cell=0;cell<6;cell++)
             {
                 int n=cell+(_regional ? 6 : 0);
-                int x=751+cell%3*167,y=553+cell/3*25;
+                int x=751+cell%3*167,y=371+cell/3*25;
                 Ui.Caption(_panel,x,y,118,n==0 ? "Dust" : Loadout.Materials[n],13);
                 Ui.Caption(_panel,x+115,y,41,(n==0 ? Gear.Dust : Gear.MaterialCount(n)).ToString(),
                     14,Ui.Paper,HorizontalAlignment.Right);
             }
         }
-        Ui.Rule(_panel,751,465,490);
-        Ui.Caption(_panel,751,Gear.InDungeon ? 469 : 523,490,$"{Gear.Gold} gold       {Gear.Iron} iron"+(Gear.InDungeon ? $"       {Gear.Dust} dust" : ""),15,Ui.Brass);
+        Ui.Rule(_panel,751,283,490);
+        Ui.Caption(_panel,751,Gear.InDungeon ? 287 : 341,490,$"{Gear.Gold} gold       {Gear.Iron} iron"+(Gear.InDungeon ? $"       {Gear.Dust} dust" : ""),15,Ui.Brass);
         Ui.Caption(_panel,26,583,376,_message,13,Ui.Brass).TooltipText=_message;
         if (Gear.InDungeon)
         {
-            Text(751, 502, $"!   At risk {Gear.RiskCount} + gold and iron    •    Secure {Gear.Secure.Count}/{Gear.SecureCapacity}", 15);
+            Text(751, 320, $"!   At risk {Gear.RiskCount} + gold and iron    •    Secure {Gear.Secure.Count}/{Gear.SecureCapacity}", 15);
             if (selected != null && !Gear.Owned(selected))
-                Button(1006, 541, 235, "Protect Selected Item", () =>
+                Button(1006, 359, 235, "Protect Selected Item", () =>
                     Reset(Gear.Protect(_selected) ? "Protected" : "Secure space full"));
             if (selected is { Starter: false } && Gear.Owned(selected) && Arena?.Expedition is { Stored: > 0 } trip)
-                Button(1006, 541, 235, $"Swap with next stored item ({trip.Stored})", () =>
+                Button(1006, 359, 235, $"Swap with next stored item ({trip.Stored})", () =>
                     Reset(trip.Rotate(_selected) ? "Vault swap complete" : "Cannot swap"));
             if (Gear.Secure.Count > 0)
             {
                 _safeIndex %= Gear.Secure.Count;
                 var safe = Gear.Secure[_safeIndex];
-                Button(751, 541, 182, $"Release  {safe.Definition.Name}", () =>
+                Button(751, 359, 182, $"Release  {safe.Definition.Name}", () =>
                     Reset(Gear.Release(_safeIndex) ? "Returned to pack at risk" : "Pack full"), safe);
-                if (Gear.Secure.Count > 1) Button(938, 541, 61, "Next", () => _safeIndex++);
+                if (Gear.Secure.Count > 1) Button(938, 359, 61, "Next", () => _safeIndex++);
             }
         }
         if (Arena != null && Arena.Run == null) { Ui.Window(_panel); Training(); }
-        else Ui.Pair(_panel,429,620,.91f,rightStart:712);
+        else Ui.Pair(_panel,429,620,.91f,rightStart:712,rightHeight:438);
     }
 
     private void Stats()

@@ -1,66 +1,42 @@
-# The blacksmith
+# The Blacksmith
 
-Visit the smith in Haven. Use the arrows to select a recipe, select pack gear,
-cycle the target or material, review the cost and confirm. Equipped items must
-be unequipped first. Ordinary right-panel tempering and recycling remain
-available. Iron comes from drops and recycling. Rare or better salvage also
-yields one dust. These numbers are provisional.
+Recipes unlock by character level. Higher-level characters keep access automatically. Select a recipe, choose unequipped pack gear, then review the cost and risks. Confirming rolls once. Reopening the preview never rerolls gear. A valid roll spends materials even when its result is equal or worse. Locked items, incompatible bases, missing materials, stale selections and attempts during a run spend nothing.
 
-| Operation | Gold | Iron | Dust | Outcome |
-| --- | ---: | ---: | ---: | --- |
-| Temper | 15 | 3 | 0 | +2 base per rank, up to three |
-| Erase / add | 8 / 12 | 1 / 3 | 0 | Vacate a slot / random prefix or suffix within budget |
-| Replace | 16 | 3 | 0 | New eligible stat in selected group |
-| Roll | 6 | 1 | 0 | Random value, same stat and tier |
-| Reforge | 15 | 4 | 0 | Replace all rolls |
-| Preserve | 24 | 5 | 1 | Reforge all except chosen roll |
-| Improve | 30 | 6 | 2 | One tier stronger, random value in new range |
-| Open socket | 15 | 3 | 0 | One on accessories, two elsewhere at most |
-| Inlay / extract | 10 / 4 | 3 / 1 | 0 | Forge rune in place / destroy last rune |
-| Enchant / cleanse | 20 / 5 | 4 / 1 | 1 / 0 | Replace single enchantment / erase |
-| Create | 12 | 4 | 0 | Random Uncommon at character level in a free slot |
+## Recipes and base costs
 
-All eligible equipment can take any of six runes once per stat. Choose
-physical damage, elemental damage, armor, recovery, speed or summon damage.
-Runes are forged in place. Replacement requires removal. Enchants
-grant efficiency, status duration or life on kill. Dust pays for targeted
-crafting. There is no separate rune bag or runeword system.
+| Level | Craft | Base payment | Outcome |
+| ---: | --- | --- | --- |
+| 1 | Add | 4 iron | Random compatible prefix or suffix in an empty slot |
+| 1 | Reroll | 1 dust | New value within the selected tier |
+| 1 | Open socket | 3 iron | One additional socket, up to one on accessories or two elsewhere |
+| 2 | Reforge | 6 iron | Roll every affix again, preserving count |
+| 2 | Create | 8 iron | Random Uncommon base and roll in a free slot |
+| 3 | Erase | 1 dust | Remove one uniformly random explicit affix |
+| 3 | Inlay | 5 iron, 1 dust | Insert a chosen rune |
+| 3 | Extract | 8 gold | Destroy the last rune |
+| 4 | Replace | 2 dust | Replace one selected roll with a random prefix or suffix |
+| 5 | Enchant | 3 dust | Equal odds among enchantments other than the current one |
+| 5 | Cleanse | 12 gold | Remove enchantment |
+| 5 | Reverse | 2 dust | Swap the order of two runes |
+| 6 | Recut | 4 iron, 2 dust | Replace the last rune |
+| 6 | Defense | 2 dust, 1 Briar Sap | Roll a compatible defensive affix |
+| 7 | Preserve | 4 dust | Keep one affix and reforge the rest |
+| 7 | Damage type | 3 dust, 1 Kiln Glass | Roll a compatible damage affix |
+| 8 | Skill damage | 3 dust, 1 Grave Salt | Roll a compatible skill bonus |
+| 8 | Tier upgrade | 3 dust | 35% to improve by one tier, 65% to stay. Both reroll the value |
+| 9 | Lucky roll | 4 dust | Keep the better of two new rolls. Requires Lv 9+ Rare gear or better and a non-maximal roll |
+| 10 | Inscribe | 68 gold, 5 dust | Insert a matching [runeword](ITEM_CATALOG.md#runewords) into two empty sockets on Lv 9+ Rare gear or better |
 
-Smithing.Prepare previews eligibility without rolling. Craft checks the
-recipe, owner, pack position, item reference, lock, resources and capacity.
-A transformed item is restored and validated before replacing its previous
-object with the same GUID. Stale item references cannot spend twice. Creation
-requires a new GUID. Only then are materials deducted. The hub saves the
-result. If disk access fails the unsaved session must be retried.
+Defense, damage type and skill damage replace the selected affix at its existing tier on Rare+ gear of item level 5 or higher. The confirmation lists weighted odds and ranges after filtering by item level, base, affix type and existing families. Repeated attempts may yield different stats. Tempering remains a separate fixed upgrade costing 15 gold and 3 iron plus applicable stock.
 
-## Gate costs
+## Additional reagents
 
-Dungeon preparation uses existing gold and iron. See [modifier operations](DUNGEON_MODIFIERS.md). The gate edits the next contract only. Permanent equipment changes, rune crafting and salvage remain blacksmith services.
+The forge shows owned and required stock. Common equipment normally needs no extra reagent. Higher qualities use Tempered Iron, Enchanted Alloy, Rune Steel, Ancient Core and Primordial Shard respectively. Pay one plus one each for item level 13+, two-handed weapons and Preserve or Tier Upgrade. The highest applicable requirement wins.
 
-## Additional costs in v0.6.1
+- Enchanting requires at least Alloy. Tier upgrades, lucky rolls and the three specialized affix rolls require at least Alloy, Steel, Core or Shard when targeting tiers 4, 3, 2 or 1 respectively.
+- Inscribing and the second inlay on word-eligible gear require at least Steel. Recut requires at least Tempered Iron.
+- Second and third temper require at least Tempered Iron and Alloy. A matching regional reagent can substitute for tiered tempering stock on exclusive gear.
 
-The table lists base costs. For operations on existing gear, use the item's quality as the minimum reagent tier. Common needs no extra stock. In ascending order the others require Tempered Iron, Enchanted Alloy, Rune Steel, Ancient Core and Primordial Shard. Enchanting requires at least Alloy. Raising a tier 4, 3 or 2 affix requires at least Alloy, Steel or Core respectively. The second and third temper require at least Tempered Iron and Alloy. Pay one piece plus one each for item level 13+, two-handed bases and Preserve or Raise. The forge displays owned/required. Create stays a random Uncommon base.
+Salvage grants iron and, from Rare gear upward, dust. Tiered salvage caps at Steel below item level 9 and Core below 13. Mythic gear of level 13+ yields Shards. The Alchemist refines five Iron into one Tempered Iron. Salvage exclusive boss gear from the Crypt for Grave Salt, Woods for Briar Sap and Depths for Kiln Glass. Withdraw stored materials before crafting.
 
-Salvage grants one reagent of the item's tier alongside the original iron and dust. Below item level 9, the yield caps at Steel. Levels 9–12 cap at Core. Shards require Mythic items of level 13 or above. High-level contracts and deep floors help reach these thresholds. No upward conversion exists. Stock is part of each character's v11 pack. Old saves start with empty extra stock.
-
-## Specialized recipes in v0.7.2
-
-Use the recipe arrows, select unlocked pack gear, then choose a target and review the result. The preview shows the required stock and the effect of changing a rune pair. Accessory sockets remain limited to one. Other categories support two.
-
-| New operation | Gold | Iron | Dust | Result |
-|---|---:|---:|---:|---|
-| Inscribe Runeword | 68 | 10 | 3 | Fills two empty sockets in the listed order on matching Rare+ level 9+ equipment |
-| Reverse Rune Order | 8 | 2 | 0 | Swaps two installed runes |
-| Replace Last Rune | 16 | 4 | 1 | Destroys the final rune and installs a different one |
-| Maximize Selected Roll | 58 | 9 | 3 | Raises an existing roll to its current maximum on Rare+ level 9+ gear |
-| Imprint Skill Damage | 42 | 8 | 2 | Replaces a roll with a selected skill suffix |
-| Imprint Defense | 30 | 6 | 1 | Replaces a roll with a defensive affix |
-| Imprint Damage Type | 36 | 7 | 2 | Replaces a roll with a compatible damage bonus |
-
-Imprinting requires Rare+ gear, item level 5 or higher, and the selected affix's level, type, category and family checks. The tier stays fixed and the new value is random. Imprinting and maximizing require at least Alloy, Steel, Core or Shard for tiers 4, 3, 2 or 1 respectively. The usual quality floor and quantity surcharges still apply. Direct inscription and the second inlay on word-eligible gear require at least Rune Steel. Replacing a rune costs at least Tempered Iron.
-
-Every [runeword](ITEM_CATALOG.md#runewords) requires a specific category, two distinct runes in the exact order, Rare+ quality and level 9+. Only one word can apply per item. Reversing, replacing or destroying a rune immediately changes eligibility. The runes retain their individual bonuses. There is no upward material exchange.
-
-## v0.7.3 • Boss salvage
-
-Salvaging exclusive equipment at Haven adds one [regional reagent](V073.md) or Star Ash for pinnacle exclusives. When upgrading matching exclusive equipment, one available reagent automatically replaces the normal tiered stock cost. Gold, iron, limits and equipment requirements still apply. The pack material switch shows the regional counts.
+See [gate costs](DUNGEON_MODIFIERS.md) for contract changes.

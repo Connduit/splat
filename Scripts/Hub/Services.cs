@@ -616,7 +616,8 @@ public partial class GameShell
         Ui.Caption(_panel,660,93,554,"RECIPE",14,Ui.Brass);
         var recipes=new OptionButton { Position=new(660,118),Size=new(580,42),FitToLongestItem=false,ClipText=true };
         Art.Dress(recipes);
-        foreach (var recipe in Smithing.Recipes) recipes.AddItem(recipe.Name);
+        foreach (var recipe in Smithing.Recipes)
+            recipes.AddItem(pack.Level<recipe.Level ? $"Locked · Lv {recipe.Level}    {recipe.Name}" : recipe.Name);
         recipes.Selected=_recipe;
         recipes.ItemSelected+=i=>{
             _recipe=(int)i;
@@ -640,7 +641,7 @@ public partial class GameShell
         if (item!=null && r.Action!=Method.Create)
         {
             Button(660,222,580,item.Name+"    ·    "+item.Quality,()=>{},item:item);
-            if (item.Rolls.Count>0 && r.Action is Method.Remove or Method.Replace or Method.Roll or Method.Preserve or Method.Raise or Method.Polish or Method.Study or Method.Ward or Method.Infuse)
+            if (item.Rolls.Count>0 && r.Action is Method.Replace or Method.Roll or Method.Preserve or Method.Raise or Method.Polish or Method.Study or Method.Ward or Method.Infuse)
             {
                 var roll=item.Rolls[_target];
                 Button(660,274,580,$"Target   T{roll.Tier} {roll.Definition.Name}   {roll.Value} [{roll.Minimum}–{roll.Maximum}]",
@@ -660,9 +661,7 @@ public partial class GameShell
             string[] choices=r.Action switch
             {
                 Method.Bind=>Smithing.Words.Select(w=>w.Name+"   /   "+w.Recipe).ToArray(),
-                Method.Study or Method.Ward or Method.Infuse=>Smithing.Imprints(r.Action).Select(a=>$"{a.Name}   /   {a.Kind}   Lv {Math.Max(5,a.Level)}+").ToArray(),
                 Method.Inlay or Method.Recut=>Smithing.Runes.Select(b=>Smithing.RuneName(b.Stat)+"   "+b).ToArray(),
-                Method.Enchant=>Smithing.Enchants.Select(b=>b.ToString()).ToArray(),
                 Method.Add or Method.Replace=>["Prefix","Suffix"],
                 _=>[]
             };
@@ -679,30 +678,54 @@ public partial class GameShell
         }
         int target=_target, choice=_choice;
         var issue=pack.CraftIssue(index,item,r,target,choice);
-        if (item!=null || r.Action==Method.Create)
+        string risk=r.Action switch {
+            Method.Raise=>$"{Smithing.RaiseChance}% tier upgrade. Both outcomes reroll the value.",
+            Method.Polish=>"Keep the higher of two new rolls. The old value can be lost.",
+            Method.Remove=>"Any explicit affix can be lost, including the strongest.",
+            Method.Study or Method.Ward or Method.Infuse=>"Random compatible affix and value. Review the odds before rolling.",
+            Method.Enchant=>"Random enchantment. The current enchantment is excluded.",
+            Method.Roll=>"The new value can be lower, equal or higher.",
+            _=>""
+        };
+        if (item!=null && r.Action!=Method.Create && risk!="")
+            Ui.Caption(_panel,660,335,580,risk,15,Ui.Brass);
+        if (item!=null || r.Action==Method.Create || pack.Level<r.Level)
             Text(660,380,issue ?? "Ready to craft",15,issue==null ? Ui.Jade : "ffaf95");
-        Ui.Primary(Button(660,414,580,"Review Craft",()=>
+        var review=Button(660,414,580,"Review Craft",()=>
         {
             var details=r.Action==Method.Create ? "One random Uncommon item" : item!.Name;
             string Target() => item!.Rolls[target].Definition.Name;
             string ImprintPreview()
             {
-                var affix=Smithing.Imprints(r.Action)[choice];
-                var old=item!.Rolls[target];
-                var (min,max)=Smithing.Range(affix,old.Tier);
-                return $"Replace {Target()} with {affix.Name} ({affix.Kind}).\nRandom T{old.Tier} {affix.Stat} roll in [{min}–{max}].";
+                var pool=Smithing.ImprintPool(item!,r.Action,target);
+                int total=pool.Sum(a=>a.Weight);
+                int tier=item!.Rolls[target].Tier;
+                var lines=pool.Select(a=>{
+                    var (min,max)=Smithing.Range(a,tier);
+                    return $"{100.0*a.Weight/total:0.#}%   {a.Name}    [{min}–{max}]";
+                });
+                return $"Replace {Target()} with a random T{tier} affix.\n"+string.Join("\n",lines);
+            }
+            string TierPreview()
+            {
+                var roll=item!.Rolls[target];
+                var (min,max)=Smithing.Range(roll.Definition,roll.Tier-1);
+                return $"{Target()}   •   T{roll.Tier}   {roll.Value}\n"+
+                    $"{Smithing.RaiseChance}%   T{roll.Tier-1}   [{min}–{max}]\n"+
+                    $"{100-Smithing.RaiseChance}%   T{roll.Tier}   [{roll.Minimum}–{roll.Maximum}]\n"+
+                    "Both outcomes spend the full cost and replace the current value.";
             }
             string effect=r.Action switch
             {
                 Method.Replace => $"Lose {Target()} and roll a random {(AffixKind)(choice+1)}.",
                 Method.Add => $"Roll one random {(AffixKind)(choice+1)}.",
                 Method.Roll => $"Reroll {Target()} in [{item!.Rolls[target].Minimum}–{item.Rolls[target].Maximum}].",
-                Method.Raise => $"{Target()} becomes T{item!.Rolls[target].Tier-1}. The value rolls again.",
+                Method.Raise => TierPreview(),
                 Method.Reforge => "Lose every explicit roll. Generate the same number of new affixes.",
                 Method.Preserve => $"Keep {Target()}. Replace the other affixes randomly.",
-                Method.Remove => $"Remove {Target()} and leave an empty affix slot.",
+                Method.Remove => $"Remove one random affix. Each has a 1 in {item!.Rolls.Count} chance.\n"+string.Join("\n",item.Rolls.Select(x=>x.Definition.Name)),
                 Method.Drill => $"Socket count   {item!.Sockets} → {item.Sockets+1}",
-                Method.Polish => $"{Target()} increases to {item!.Rolls[target].Maximum}.",
+                Method.Polish => $"{Target()}   [{item!.Rolls[target].Minimum}–{item.Rolls[target].Maximum}]\n{risk}",
                 Method.Study or Method.Ward or Method.Infuse =>
                     ImprintPreview(),
                 Method.Bind => $"Fill both sockets   •   {Smithing.Words[choice].Recipe}",
@@ -710,7 +733,7 @@ public partial class GameShell
                 Method.Reverse => "Swap installed runes. Ordered bonuses may change.",
                 Method.Inlay => $"Add rune   {Smithing.Runes[choice]}",
                 Method.Extract => $"Destroy rune   {item!.Runes[^1]}",
-                Method.Enchant => $"Replace {item!.Enchant?.ToString() ?? "empty enchantment"} with {Smithing.Enchants[choice]}",
+                Method.Enchant => "Roll one with equal odds:\n"+string.Join("\n",Smithing.Enchants.Where(e=>e.Stat!=item!.Enchant)),
                 Method.Cleanse => $"Remove {item!.Enchant}",
                 _ => "The base and affix are random."
             };
@@ -723,11 +746,21 @@ public partial class GameShell
             Confirm(r.Name,$"{details}\n{r.Cost}{pack.Reagent(item,r.Action,target)}\n\n{effect}",()=>
             {
                 if (!pack.Craft(index,item,r,target,choice)) { Change(false); return; }
-                _message="Crafted   •   "+r.Name;
+                var crafted=pack.At(index);
+                _message=r.Action switch {
+                    Method.Roll or Method.Polish or Method.Raise or Method.Study or Method.Ward or Method.Infuse =>
+                        $"T{item!.Rolls[target].Tier} {item.Rolls[target].Definition.Name} {item.Rolls[target].Value} → "+
+                        $"T{crafted!.Rolls[target].Tier} {crafted.Rolls[target].Definition.Name} {crafted.Rolls[target].Value}",
+                    Method.Enchant=>"Enchanted   •   "+crafted!.Enchant,
+                    Method.Remove=>"Removed   •   "+item!.Rolls.Except(crafted!.Rolls).Single().Definition.Name,
+                    Method.Add or Method.Replace=>"Rolled   •   "+crafted!.Rolls[^1].Definition.Name+" "+crafted.Rolls[^1].Value,
+                    _=>"Crafted   •   "+r.Name
+                };
                 Save();
                 Render();
             });
-        },issue==null));
+        },issue==null);
+        if (issue==null) Ui.Primary(review);
     }
 
     private void Items(Loadout pack)

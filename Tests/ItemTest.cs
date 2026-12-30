@@ -165,6 +165,7 @@ public partial class ItemTest : Node
             (p.Discoveries.GetValueOrDefault(key)&32)==0,"no discovery for lost items");
         var blade=new Item(Fixed("sword").Definition,12,Quality.Rare,new(GearStat.WeaponDamage,4),[]){ Sockets=2 };
         var pack2=p.Pack;
+        while (p.Hero.Level<10) p.Grant(Hero.Rules.Required(p.Hero.Level));
         pack2.Collect(500,500);
         var recipe=Smithing.Recipes.Single(r=>r.Action==Method.Bind);
         Check(pack2.Add(blade) && !pack2.Craft(0,blade,recipe,0,0),"iron cannot bind");
@@ -187,11 +188,48 @@ public partial class ItemTest : Node
             var crafted=revised.Restore(new());
             Check(crafted.Id==testBlade.Id && (method switch {
                 Method.Recut or Method.Reverse=>crafted.Word==null,
-                Method.Polish=>crafted.Rolls[0].Value==16,
+                Method.Polish=>crafted.Rolls[0].Value is >=8 and <=16,
                 Method.Study=>new GearBonuses([crafted]).SkillBonus(crafted.Rolls[0].Definition.SkillId!)>0,
-                _=>crafted.Rolls[0].Definition==Smithing.Imprints(method)[choice] && crafted.Rolls[0].Tier==3
+                _=>Smithing.ImprintPool(testBlade,method,0).Contains(crafted.Rolls[0].Definition) && crafted.Rolls[0].Tier==3
             }),"special outcome "+method);
         }
+        var upgrade=Smithing.Recipes.Single(r=>r.Action==Method.Raise);
+        var study=Smithing.Recipes.Single(r=>r.Action==Method.Study);
+        var forgeStock=new int[Loadout.Materials.Length];
+        forgeStock[3]=10;
+        var blankStock=new PackData([ItemData.Capture(testBlade),null],new(),10,forgeStock);
+        var smith=Loadout.Restore(blankStock,null,new());
+        var input=smith.At(0)!;
+        Check(!smith.Craft(0,input,study,0,0) && smith.Dust==10,"recipe locked by level");
+        smith.Level=10;
+        Check(!smith.Craft(0,input,study,0,0) && smith.Stock(3)==10,"missing regional catalyst");
+        forgeStock[study.Catalyst]=1;
+        smith=Loadout.Restore(blankStock,null,new());
+        input=smith.At(0)!;
+        Check(smith.CraftIssue(0,input,study,0,0)!.Contains("level"),"funded recipe still locked");
+        smith.Level=10;
+        Check(smith.Craft(0,input,study,0,0) && smith.Stock(study.Catalyst)==0 &&
+            smith.Stock(3)==8 && smith.Dust==7 && smith.At(0)!.Rolls[0].Definition.SkillId!=null,
+            "skill roll spends catalyst, dust and steel without gold or iron");
+        var attempt=new Item(blade.Definition,14,Quality.Rare,blade.Base,
+            [new GearRoll(baseRoll,4,4,8,4)]);
+        var fixedRoll=new Item(blade.Definition,14,Quality.Rare,blade.Base,[new GearRoll(baseRoll,4,4,4,4)]);
+        Check(Smithing.Prepare(fixedRoll,Method.Roll,0,0,null,out _)!=null,"reject fixed value reroll");
+        var outcomes=new HashSet<int>();
+        var lucky=new HashSet<int>();
+        var enchants=new HashSet<GearStat?>();
+        for (int seed=0;seed<100;seed++)
+        {
+            var rng=new Random(seed);
+            Check(Smithing.Prepare(attempt,upgrade.Action,0,0,rng,out var tier)==null,"tier attempt");
+            outcomes.Add(tier.Rolls[0].Tier);
+            Smithing.Prepare(testBlade,Method.Polish,0,0,rng,out var polish);
+            lucky.Add(polish.Rolls[0].Value);
+            Smithing.Prepare(testBlade,Method.Enchant,0,0,rng,out var enchant);
+            enchants.Add(enchant.Enchant);
+        }
+        Check(outcomes.SetEquals([3,4]) && lucky.Count>1 && enchants.Count==Smithing.Enchants.Length,
+            "seeded rolls include tier misses, varying lucky rolls and every enchantment");
         var warrior=new Profile("Learner",calling:Calling.Find("warrior"));
         warrior.Grant(25000);
         var restricted=Fixed("staff/solstice");

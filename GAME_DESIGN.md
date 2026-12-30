@@ -176,8 +176,11 @@ The merchant sells unlimited fixed common gear for 20 gold plus its base
 value. Sale value is one third of list price rounded down plus three per
 rarity above Common and two per temper rank. The forge increases an item's
 rolled base by two per rank for 15 gold, three iron and any tier materials, up to three times.
-Affixes and item identity survive tempering. The pack and stash default
-to 20 slots each. Gold, iron and dust belong to the character. Starting weapons are ordinary equipment. Empty hands use the unarmed attack.
+Affixes and item identity survive tempering. The [Blacksmith recipes](docs/CRAFTING.md)
+unlock through character level 10. Rolls spend the displayed materials even when
+a value drops or a tier stays the same. Withdraw shared resources into the
+character pack before crafting. The pack has 20 slots and the shared stash
+defaults to four equipment tabs plus currency storage. Starting weapons are ordinary equipment. Empty hands use the unarmed attack.
 
 ## Threats and counterplay
 

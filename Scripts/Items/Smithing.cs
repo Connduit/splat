@@ -10,32 +10,38 @@ public sealed record Runeword(string Id,string Name,GearStat First,GearStat Seco
 }
 
 public enum Method { Add, Remove, Replace, Roll, Reforge, Preserve, Raise, Drill, Inlay, Extract, Enchant, Cleanse, Create, Bind, Reverse, Recut, Polish, Study, Ward, Infuse }
-public sealed record PatternRecipe(Method Action,string Name,int Gold,int Iron,int Dust=0)
+public sealed record PatternRecipe(Method Action,string Name,int Gold,int Iron,int Dust=0,int Level=1,int Catalyst=0)
 {
-    public string Cost => $"{Gold} gold   {Iron} iron   {Dust} dust";
+    public string Cost => string.Join("   ·   ",new[]{
+        Gold>0 ? $"{Gold} gold" : null, Iron>0 ? $"{Iron} iron" : null, Dust>0 ? $"{Dust} dust" : null,
+        Catalyst>0 ? "1 "+Loadout.Materials[Catalyst] : null
+    }.Where(c=>c!=null));
 }
 
 public static class Smithing
 {
+    public const int RaiseChance=35;
     public static readonly PatternRecipe[] Recipes = [
-        new(Method.Add,"Add Random Affix",12,3), new(Method.Remove,"Erase Selected Affix",8,1),
-        new(Method.Replace,"Replace with Random Prefix / Suffix",16,3),
-        new(Method.Roll,"Reroll Selected Value in Range",6,1),
-        new(Method.Reforge,"Replace All Affixes Randomly",15,4),
-        new(Method.Preserve,"Reforge Others • Keep Selected",24,5,1),
-        new(Method.Raise,"Improve Tier • Random New Value",30,6,2),
-        new(Method.Drill,"Open Socket",15,3), new(Method.Inlay,"Forge and Insert Rune",10,3),
-        new(Method.Extract,"Destroy Last Rune",4,1),
-        new(Method.Enchant,"Apply or Replace Enchantment",20,4,1),
-        new(Method.Cleanse,"Erase Enchantment",5,1),
-        new(Method.Create,"Forge Uncommon Gear • Random Base and Roll",12,4),
-        new(Method.Bind,"Inscribe Runeword",68,10,3),
-        new(Method.Reverse,"Reverse Rune Order",8,2),
-        new(Method.Recut,"Replace Last Rune",16,4,1),
-        new(Method.Polish,"Maximize Selected Roll",58,9,3),
-        new(Method.Study,"Imprint Skill Damage",42,8,2),
-        new(Method.Ward,"Imprint Defense",30,6,1),
-        new(Method.Infuse,"Imprint Damage Type",36,7,2)
+        new(Method.Add,"Add Random Affix",0,4),
+        new(Method.Remove,"Erase Random Affix",0,0,1,3),
+        new(Method.Replace,"Replace with Random Prefix / Suffix",0,0,2,4),
+        new(Method.Roll,"Reroll Selected Value",0,0,1),
+        new(Method.Reforge,"Reforge All Affixes",0,6,0,2),
+        new(Method.Preserve,"Reforge Others • Keep Selected",0,0,4,7),
+        new(Method.Raise,"Attempt Tier Upgrade",0,0,3,8),
+        new(Method.Drill,"Open Socket",0,3),
+        new(Method.Inlay,"Forge and Insert Rune",0,5,1,3),
+        new(Method.Extract,"Destroy Last Rune",8,0,0,3),
+        new(Method.Enchant,"Roll Random Enchantment",0,0,3,5),
+        new(Method.Cleanse,"Erase Enchantment",12,0,0,5),
+        new(Method.Create,"Forge Random Uncommon Gear",0,8,0,2),
+        new(Method.Bind,"Inscribe Runeword",68,0,5,10),
+        new(Method.Reverse,"Reverse Rune Order",0,0,2,5),
+        new(Method.Recut,"Replace Last Rune",0,4,2,6),
+        new(Method.Polish,"Lucky Roll • Best of Two",0,0,4,9),
+        new(Method.Study,"Roll Skill Damage",0,0,3,8,6),
+        new(Method.Ward,"Roll Defense",0,0,2,6,7),
+        new(Method.Infuse,"Roll Damage Type",0,0,3,7,8)
     ];
     public static readonly Bonus[] Runes = [
         new(GearStat.PhysicalDamage,8),
@@ -149,6 +155,11 @@ public static class Smithing
         Method.Infuse=>a.Stat is GearStat.PhysicalDamage or GearStat.ElementalDamage or GearStat.HolyDamage or GearStat.ArcaneDamage or GearStat.ShadowDamage,
         _=>false }).OrderBy(a=>a.Name,StringComparer.Ordinal).ToArray();
 
+    internal static Affix[] ImprintPool(Item item,Method action,int target) =>
+        Imprints(action).Where(a=>a.Level<=item.Level && (a.Categories & item.Definition.Category)!=0 &&
+            (a.Kind & item.Definition.Allowed)!=0 && a!=item.Rolls[target].Definition &&
+            !item.Rolls.Where((_,i)=>i!=target).Any(r=>r.Definition.Family==a.Family)).ToArray();
+
     internal static string? Prepare(Item item,Method action,int target,int choice,Random? random,out ItemData result)
     {
         var data = ItemData.Capture(item);
@@ -157,7 +168,7 @@ public static class Smithing
         int best = Best(item.Level,item.Quality);
         bool selected = (uint)target<rolls.Count;
         int budget = ItemCatalog.Qualities[(int)item.Quality].Count;
-        if (action is Method.Remove or Method.Replace or Method.Roll or Method.Preserve or Method.Raise or Method.Polish or Method.Study or Method.Ward or Method.Infuse && !selected)
+        if (action is Method.Replace or Method.Roll or Method.Preserve or Method.Raise or Method.Polish or Method.Study or Method.Ward or Method.Infuse && !selected)
             return "Choose an existing affix.";
         switch (action)
         {
@@ -194,33 +205,46 @@ public static class Smithing
                     rolls.Add(random==null ? new(a,4,0,0,0) : Roll(a,PickTier(best,random),random));
                 }
                 break;
-            case Method.Remove: rolls.RemoveAt(target); break;
+            case Method.Remove:
+                if (rolls.Count==0) return "No affixes to remove.";
+                if (random!=null) rolls.RemoveAt(random.Next(rolls.Count));
+                break;
             case Method.Roll:
             case Method.Raise:
                 var old=rolls[target];
-                int tier=old.Tier-(action==Method.Raise ? 1 : 0);
-                if (tier<best) return "At the item level or rarity tier limit.";
-                if (random!=null) rolls[target]=Roll(old.Definition,tier,random);
+                if (action==Method.Roll && old.Minimum==old.Maximum) return "This affix has a fixed value at its current tier.";
+                int tier=old.Tier;
+                if (action==Method.Raise && tier<=best) return "At the item level or rarity tier limit.";
+                if (random!=null)
+                {
+                    if (action==Method.Raise && random.Next(100)<RaiseChance) tier--;
+                    rolls[target]=tier==old.Tier
+                        ? old with {Value=random.Next(old.Minimum,old.Maximum+1)}
+                        : Roll(old.Definition,tier,random);
+                }
                 break;
             case Method.Study:
             case Method.Ward:
             case Method.Infuse:
-                var options=Imprints(action);
-                if ((uint)choice>=options.Length) return "Choose a valid imprint.";
-                var imprint=options[choice];
-                if (item.Quality<Quality.Rare || item.Level<Math.Max(5,imprint.Level))
-                    return $"Requires Rare+ gear of level {Math.Max(5,imprint.Level)}+.";
-                if ((imprint.Categories & item.Definition.Category)==0 || (imprint.Kind & item.Definition.Allowed)==0)
-                    return "Incompatible base or affix type.";
-                if (rolls[target].Definition==imprint || rolls.Where((_,i)=>i!=target).Any(r=>r.Definition.Family==imprint.Family))
-                    return "Choose another affix family.";
-                if (random!=null) rolls[target]=Roll(imprint,rolls[target].Tier,random);
+                if (item.Quality<Quality.Rare || item.Level<5) return "Requires Rare+ gear of level 5+.";
+                var options=ImprintPool(item,action,target);
+                if (options.Length==0) return "No compatible replacement for this affix.";
+                if (random!=null)
+                {
+                    int ticket=random.Next(options.Sum(a=>a.Weight));
+                    var imprint=options.First(a=>(ticket-=a.Weight)<0);
+                    rolls[target]=Roll(imprint,rolls[target].Tier,random);
+                }
                 break;
             case Method.Polish:
                 var jewel=rolls[target];
                 if (item.Level<9 || item.Quality<Quality.Rare || jewel.Value>=jewel.Maximum)
                     return "Requires a non-maximal roll on Lv 9+ Rare gear or better.";
-                rolls[target]=jewel with { Value=jewel.Maximum };
+                if (random!=null)
+                {
+                    int Draw()=>random.Next(jewel.Minimum,jewel.Maximum+1);
+                    rolls[target]=jewel with {Value=Math.Max(Draw(),Draw())};
+                }
                 break;
             case Method.Bind:
                 if ((uint)choice>=Words.Length || !Words[choice].Fits(item) || item.Runes.Length!=0)
@@ -250,8 +274,8 @@ public static class Smithing
                 result=data with { Runes=item.Runes[..^1] };
                 return null;
             case Method.Enchant:
-                if ((uint)choice>=Enchants.Length || item.Enchant==Enchants[choice].Stat) return "Choose another enchantment.";
-                result=data with { Enchant=Enchants[choice].Stat };
+                var poolEnchants=Enchants.Where(e=>e.Stat!=item.Enchant).ToArray();
+                if (random!=null) result=data with { Enchant=poolEnchants[random.Next(poolEnchants.Length)].Stat };
                 return null;
             case Method.Cleanse:
                 if (item.Enchant==null) return "No enchantment.";
@@ -317,6 +341,7 @@ public sealed partial class Loadout
     public string? CraftIssue(int index,Item? item,PatternRecipe recipe,int target,int choice)
     {
         if (_closed || InDungeon || !Smithing.Recipes.Contains(recipe)) return "Forge unavailable.";
+        if (Level<recipe.Level) return $"Unlocks at character level {recipe.Level}.";
         if (recipe.Action==Method.Create)
         {
             if (Free<0) return "Pack full.";
@@ -328,6 +353,8 @@ public sealed partial class Loadout
             var issue=Smithing.Prepare(item,recipe.Action,target,choice,null,out _);
             if (issue!=null) return issue;
         }
+        if (recipe.Catalyst>0 && _stock[recipe.Catalyst]<1)
+            return $"Salvage boss gear from {Province.All[recipe.Catalyst-6].Name} for {Materials[recipe.Catalyst]}.";
         if (!Funded(item,recipe.Action,target)) return "Salvage gear for"+Reagent(item,recipe.Action,target);
         return Gold<recipe.Gold || Iron<recipe.Iron || Dust<recipe.Dust ? "Insufficient materials." : null;
     }
@@ -351,6 +378,7 @@ public sealed partial class Loadout
         }
         var (tier,count)=Cost(item,recipe.Action,target);
         _stock[tier]-=count;
+        if (recipe.Catalyst>0) _stock[recipe.Catalyst]--;
         Gold-=recipe.Gold;
         Iron-=recipe.Iron;
         Dust-=recipe.Dust;

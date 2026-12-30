@@ -64,8 +64,8 @@ public partial class GameShell
         }
         foreach (var r in Smithing.Recipes)
         {
-            known.Add("recipe/"+r.Action);
-            yield return new("recipe/"+r.Action,r.Name,"Recipe","hammer","Blacksmith",r.Cost+" plus applicable reagents. Inspect the item at the forge for the exact cost.");
+            if (Account.Hero.Level>=r.Level) known.Add("recipe/"+r.Action);
+            yield return new("recipe/"+r.Action,r.Name,"Recipe","hammer",$"Blacksmith  ·  Lv {r.Level}",r.Cost+" plus applicable reagents. Inspect the item at the forge for the exact cost.");
         }
         foreach (var s in SkillCatalog.All)
             yield return new("skill/"+s.Id,s.Name,"Skill",s.Id,s.Activation+"  ·  "+s.Requirement,s.Description+"\n"+s.Tags);

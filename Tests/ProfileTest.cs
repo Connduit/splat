@@ -193,6 +193,7 @@ public partial class ProfileTest : Node
             savedShop.Buy(savedShop.Vendor[0]),"stock saved and stale offer rejected");
         Check(!new Loadout(2,false).RefreshVendor(),"no free reroll");
         var account=new Profile("Smith",calling:Calling.All[0]);
+        while (account.Hero.Level<10) account.Grant(Hero.Rules.Required(account.Hero.Level));
         var pack=account.Pack;
         var gen=new ItemGenerator(34);
         pack.Collect(2000,500);
@@ -213,7 +214,8 @@ public partial class ProfileTest : Node
             var dust=gen.Generate(1,quality:Quality.Rare)!;
             Check(pack.Add(dust) && pack.Salvage(0,dust),"rare salvage");
         }
-        var item=gen.Generate(1,quality:Quality.Rare)!;
+        var item=Enumerable.Range(0,100).Select(_=>gen.Generate(1,quality:Quality.Rare)!)
+            .First(x=>x.Rolls[0].Minimum<x.Rolls[0].Maximum);
         Check(pack.Add(item),"forge input");
         void Craft(Method method,int choice=0)
         {
@@ -245,7 +247,8 @@ public partial class ProfileTest : Node
         Check(!pack.Sell(0,before) && !pack.Salvage(0,before) && !pack.UpgradeItem(0,before),"locked");
         var rare=Enumerable.Range(0,100).Select(_=>gen.Generate(15,quality:Quality.Rare)!).First(i=>i.Rolls[0].Tier==4);
         Check(pack.Add(rare) && pack.Craft(1,rare,Smithing.Recipes.Single(r=>r.Action==Method.Raise),0,0)
-            && pack.At(1)!.Rolls[0].Tier==3,"tier improvement");
+            && pack.At(1)!.Rolls[0].Tier is 3 or 4,"tier roll");
+        int remainingDust=pack.Dust;
         Check(pack.Craft(-1,null,Smithing.Recipes.Single(r=>r.Action==Method.Create),0,0),"create");
         var hero=account.Hero;
         Check(hero.Attach("cleave",Support.FocusedImpact) && !hero.Attach("cleave",Support.Multishot),"support eligibility");
@@ -254,8 +257,8 @@ public partial class ProfileTest : Node
         Check(store.Save(account,true),store.Error);
         account=store.Read()!;
         pack=account.Pack;
-        Check(pack.At(0) is { Locked:true, Enchant:GearStat.KillHealFlat } saved &&
-            saved.Runes.SequenceEqual(before.Runes) && saved.Id==before.Id && pack.Dust==35 &&
+        Check(pack.At(0) is { Locked:true, Enchant:not null } saved &&
+            saved.Runes.SequenceEqual(before.Runes) && saved.Id==before.Id && pack.Dust==remainingDust && saved.Enchant==before.Enchant &&
             account.Hero.Attached("cleave")==Support.FocusedImpact && account.Hero.Filter.Recycle,"craft save");
         var id=Guid.NewGuid();
         var run=account.Begin(id);

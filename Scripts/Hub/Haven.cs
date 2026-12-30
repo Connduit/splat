@@ -31,7 +31,7 @@ public partial class Haven : Crypt
         ("Alchemist", Service.Alchemist, new(126,-92)),
         ("Builds", Service.Builds, new(-100,205)),
         ("Training Range", Service.Range, new(0,-212)),
-        ("Gate  ·  G", Service.Gate, new(105, 175)),
+        ("Gate", Service.Gate, new(105, 175)),
         ("Stash", Service.Stash, new(-175, 85)),
         ("Merchant", Service.Merchant, new(175, 85)),
         ("Blacksmith", Service.Forge, new(345, 5))

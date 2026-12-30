@@ -43,6 +43,7 @@ public partial class RunPortals : Node2D
         if (GameShell.Lighting && tint!=Colors.Gray)
             DrawTextureRect(Art.Halo,new(center-new Vector2(61,61),new(122,122)),false,new Color(tint,.6f*Ui.Atmosphere));
         DrawCircle(center,34,new Color("111527ce"));
+        if (tint==Colors.Gray) Art.Stamp(this,1,center,36,tint);
         DrawArc(center,37,.25f,Mathf.Pi-.25f,32,new Color(Ui.Brass),2);
         DrawArc(center,37,Mathf.Pi+.25f,Mathf.Tau-.25f,32,new Color(Ui.Brass),2);
         if (GameShell.Effects>0 && !Ui.Reduced && tint!=Colors.Gray)

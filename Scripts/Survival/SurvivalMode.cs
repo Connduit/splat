@@ -91,7 +91,7 @@ public partial class SurvivalMode : Node
             {
                 _showcase=true;
                 GameShell.Veil=1;
-                Region=Province.Crypt;
+                Region=Province.All.FirstOrDefault(p=>p.Id==Option("--region=")) ?? Province.Crypt;
                 NewRun(true,DungeonType.Exploration,83);
                 WelcomeParty();
                 return;
@@ -134,6 +134,7 @@ public partial class SurvivalMode : Node
         _crypt.Region=Region;
         _crypt.Siege=type==DungeonType.Siege;
         int actualSeed = seed ?? (FixedSeed == 0 ? Random.Shared.Next() : FixedSeed);
+        _crypt.DecorSeed=actualSeed;
         var enemies = _crypt.GetNode<EnemyArena>("Enemies");
         Guid? runId = null;
         var player = _crypt.GetNode<Player>("Player");

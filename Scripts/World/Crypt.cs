@@ -2,6 +2,8 @@ using Godot;
 
 public partial class Crypt : Node2D
 {
+    internal int DecorSeed;
+    internal int Zone => this is Haven ? 6 : Region.Index;
     public Province Region { get; set; } = Province.Crypt;
     public bool Siege { get; set; }
     private const int Radius = 10;
@@ -77,7 +79,7 @@ public partial class Crypt : Node2D
 
     private void DrawFloor(Node2D floor)
     {
-        var random = new RandomNumberGenerator { Seed = 42 };
+        var random = new RandomNumberGenerator { Seed = (uint)DecorSeed+42UL };
         for (int x = -Radius; x <= Radius; x++)
         for (int y = -Radius; y <= Radius; y++)
         {
@@ -86,15 +88,15 @@ public partial class Crypt : Node2D
             int variant = random.RandiRange(0, 2);
             if ((x + y) % 4 == 0 && (x - y) % 4 == 0) variant = 3;
             bool path = this is Haven && (Mathf.Abs(center.Y-64)<48 || (x==y && y>=0));
-            floor.DrawTextureRectRegion(Art.Tiles, new(-64,-32,128,64), new(64*variant,0,64,32),
-                path ? new Color(1.42f,1.12f,.88f) : this is Haven ? new Color("ffdfc2") : new Color(Region.Tint));
+            floor.DrawTextureRectRegion(Art.Provinces, new(-64,-32,128,64), new(96+64*(variant%3),64*Zone,64,32),
+                path ? new Color(1.42f,1.12f,.88f) : Colors.White);
             if (path)
             {
                 floor.DrawLine(new(-54,0),new(0,26),new Color("88654a"),2);
                 floor.DrawLine(new(0,26),new(54,0),new Color("88654a"),2);
             }
             else if (this is not Haven && random.RandiRange(0,14)==0)
-                Art.Prop(floor,6,new(0,11),42);
+                Art.ProvinceProp(floor,Zone,new(0,11),32,variant%2);
         }
     }
 }

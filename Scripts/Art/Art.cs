@@ -15,6 +15,9 @@ public static class Art
     public static void Prop(CanvasItem view,int index,Vector2 foot,float size) =>
         view.DrawTextureRectRegion(Props,new(foot-new Vector2(.5f,.86f)*size,Vector2.One*size),new(index*64,0,64,64));
 
+    internal static readonly Texture2D Provinces=Sheets.Provinces.Load();
+    internal static void ProvinceProp(CanvasItem view,int zone,Vector2 foot,float size,int variant=0) =>
+        view.DrawTextureRectRegion(Provinces,new(foot-new Vector2(.5f,.86f)*size,Vector2.One*size),new(352+64*variant,zone*64,64,64));
     public static readonly Texture2D Threshold=Sheets.Threshold.Load();
     public static readonly Texture2D Tiles = Sheets.Tiles.Load();
     private static readonly Texture2D Atlas = Sheets.Relics.Load();

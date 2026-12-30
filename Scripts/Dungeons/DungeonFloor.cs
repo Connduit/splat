@@ -24,7 +24,7 @@ public partial class DungeonFloor : StaticBody2D
             };
             Art.Glow(this, room.Center, new Color(new Color(tint), .38f), 320);
             foreach (var obstacle in room.Template.Obstacles)
-                Art.Glow(this, room.Center + (Vector2)obstacle * DungeonLayout.Tile, new Color("ff914778"), 156);
+                Art.Glow(this, room.Center + (Vector2)obstacle * DungeonLayout.Tile, new Color(new Color(GetParent<Crypt>().Region.Tint),.48f), 156);
         }
         if (GetParent<Crypt>().Region==Province.Crypt)
             foreach (var p in Sconces) Art.Glow(this,p+Vector2.Up*10,new Color("54fbe9a0"),156);
@@ -35,15 +35,18 @@ public partial class DungeonFloor : StaticBody2D
 
     public override void _Draw()
     {
-        var region=GetParent<Crypt>().Region;
+        var world=GetParent<Crypt>();
+        var region=world.Region;
+        int zone=world.Zone;
+        int salt=world.DecorSeed%997;
         const int tile = DungeonLayout.Tile;
         var half = Vector2.One * (tile / 2);
         foreach (var cell in Layout.Floor)
         {
             var p = (Vector2)cell * tile;
-            int hash = Mathf.Abs(cell.X * 131 + cell.Y * 47 + cell.X * cell.Y);
+            int hash = Mathf.Abs(cell.X * 131 + cell.Y * 47 + cell.X * cell.Y + salt);
             int variant = hash % 11 == 0 ? 2 : hash % 5 == 0 ? 1 : 0;
-            DrawTextureRectRegion(Art.Tiles, new(p - half, half * 2), Sheets.VaultTile(variant),new Color(region.Tint));
+            DrawTextureRectRegion(Art.Provinces, new(p - half, half * 2),new(variant*24,zone*64,24,24));
         }
         if (Layout.Rooms[^1].Parent==2)
         {
@@ -59,14 +62,9 @@ public partial class DungeonFloor : StaticBody2D
         foreach (var wall in Layout.Walls)
         {
             var p = (Vector2)wall * tile;
-            DrawTextureRectRegion(Art.Tiles, new(p - half, half * 2), Sheets.VaultTile(3),new Color(region.Tint));
-            if ((wall.X + wall.Y * 3) % 7 == 0)
-            {
-                if (region!=Province.Crypt) { Crypt.Landmark(this,p,region); continue; }
-                DrawRect(new(p - new Vector2(10, 15), new Vector2(20, 29)), new Color("181a2c"));
-                DrawRect(new(p - new Vector2(2, 11), new Vector2(4, 18)), Colors.SlateGray);
-                DrawRect(new(p - new Vector2(7, 6), new Vector2(14, 4)), Colors.SlateGray);
-            }
+            DrawTextureRectRegion(Art.Provinces, new(p - half, half * 2),new(72,zone*64,24,24));
+            if ((wall.X * 13 + wall.Y * 17 + salt) % 7 == 0)
+                Art.ProvinceProp(this,zone,p+Vector2.Down*19,64,(wall.X+wall.Y)&1);
         }
         if (region==Province.Crypt) Threshold();
         foreach (var room in Layout.Rooms)
@@ -82,7 +80,7 @@ public partial class DungeonFloor : StaticBody2D
             {
                 var p = room.Center + (Vector2)block * tile;
                 Poses.Shadow(this,p+new Vector2(0,17),26);
-                Art.Prop(this,4+Mathf.Abs(block.X+block.Y)%2,p+new Vector2(0,22),58);
+                Art.ProvinceProp(this,zone,p+new Vector2(0,22),64,(block.X+salt)&1);
             }
             foreach (var dir in room.Template.Doors)
             {
@@ -96,8 +94,7 @@ public partial class DungeonFloor : StaticBody2D
                 foreach (int sign in new[] { -1, 1 })
                 {
                     var candle = center + sign * across;
-                    DrawRect(new(candle - new Vector2(3, 12), new Vector2(6, 14)), Colors.Wheat);
-                    DrawTextureRect(Art.Icon(19), new(candle - new Vector2(13, 32), new Vector2(26, 26)), false);
+                    DrawTextureRectRegion(Art.Provinces,new(candle-new Vector2(16,35),new(32,48)),new(480,zone*64,32,48));
                 }
             }
             for (int i = 0; i < 4; i++)

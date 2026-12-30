@@ -688,6 +688,14 @@ public partial class ProfileTest : Node
             slots.Equip(1,SkillCatalog.Fireball);
             skills.Resource.SetCurrent(50);
             Check(!Cast(1) && slots[1]!.Remaining==0 && skills.Resource.Current==50,"no implicit conversion");
+            foreach (var spell in new[]{SkillCatalog.Nova,SkillCatalog.PlagueAura,SkillCatalog.Consecration,SkillCatalog.MarkOfJudgment})
+            {
+                Check(slots.Equip(4,spell) && skills.PaymentFor(spell).Fuel=="Mana" &&
+                    !Cast(4) && slots[4]!.Remaining==0 && skills.Resource.Current==50,"no Rage fallback for "+spell.Name);
+            }
+            Check(h.Attach("fireball",Support.FuryInfusion) && !Cast(1) &&
+                new ResourcePlan(pack).Resolve(SkillCatalog.Fireball,true).Fuel=="Mana" &&
+                h.Attach("fireball",Support.None),"support alone cannot unlock Mana spells");
             void Wear(string id,GearSlot slot)
             {
                 int index = pack.Free;
@@ -701,7 +709,10 @@ public partial class ProfileTest : Node
             Check(h.Train("spark") && h.Train("arcane-initiation"),"mana unlock");
             skills.RefreshPools();
             Tick(4);
-            Check(Cast(1),"talent mana");
+            Check(Cast(1) && skills.Pool("Mana")!.Current==0,"talent mana");
+            slots.Equip(4,SkillCatalog.Nova);
+            skills.Pool("Mana")!.SetCurrent(26);
+            Check(Cast(4) && skills.Pool("Mana")!.Current==12,"Frost Nova uses unlocked Mana");
             slots.Tick(1);
             Check(h.RefundTalents(pack,["arcane-initiation"]),"refund mana");
             skills.RefreshPools();

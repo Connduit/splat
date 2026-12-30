@@ -55,6 +55,11 @@ public partial class SkillTest : Node
             ("necromancer","plague"), ("ranger","hunt"), ("mage","inferno") })
         {
             var hero = new Profile("Pair",calling:Calling.Find(pair.Item1));
+            if (pair.Item2 is "rupture" or "divine-volley")
+            {
+                var amulet=ItemGenerator.Fixed(ItemCatalog.Items.Single(d=>d.Id=="amulet"));
+                Check(hero.Pack.Add(amulet) && hero.Pack.Equip(0,GearSlot.Amulet),"cross-class Mana source");
+            }
             var slots = hero.Hero.CreateSlots();
             for (int i=0; i<slots.Count; i++) slots.Equip(i,null);
             var link = Array.Find(Synergy.All,l=>l.Id==pair.Item2)!;
@@ -79,11 +84,15 @@ public partial class SkillTest : Node
             Check(run.Progress(link)==link.Needed,"pair "+link.Name);
             if (link.Id=="rupture")
             {
-                skills.Resource.SetCurrent(25);
-                Check(!Cast(4) && skills.Resource.Current==25,"Nova holds 12 in reserve");
+                var mana=skills.Pool("Mana")!;
+                mana.SetCurrent(25);
+                Check(!Cast(4) && mana.Current==25,"Nova holds 12 Mana in reserve");
+                mana.SetCurrent(26);
                 skills.Resource.SetCurrent(35);
             }
             Check(Cast(4),"automatic "+link.Name);
+            if (link.Id=="rupture")
+                Check(skills.Pool("Mana")!.Current==12 && skills.Resource.Current==35,"Nova preserves Rage");
             if (link.Id=="inferno")
             {
                 Check(skills.Statuses.Has(enemy.Id,"burn"),"burning blades");

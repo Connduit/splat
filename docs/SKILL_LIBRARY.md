@@ -48,7 +48,7 @@ Search by name, description, school, resource or tag. Check one or more categori
 | Skill | Cast | Native cost | CD | Target | Damage | Tags | Level | Effect |
 |---|---|---|---|---|---|---|---|---|
 | Fireball | Manual | 16 Mana | 0.32 | Direction 660 | Fire | Projectile, Area, Damage, Duration, Status | 2 | Launch an explosive burning orb. |
-| Frost Nova | Automatic | 14 primary | 2 | Nearest 155 | Cold | Area, Damage, Duration, Status | 4 | Chill nearby enemies. |
+| Frost Nova | Automatic | 14 Mana | 2 | Nearest 155 | Cold | Area, Damage, Duration, Status | 4 | Chill nearby enemies. |
 | Arcane Lance | Manual | 17 Mana | 0.55 | Direction 760 | Arcane | Damage, Projectile | 17 | Skewer eight targets in a line. |
 | Meteor | Manual | 36 Mana | 6 | Nearest 500 | Fire | Damage, Area, Duration, Status | 18 | Call a delayed burning impact on the nearest foe. |
 | Chain Lightning | Automatic | 12 Mana | 1.1 | Nearest 380 | Lightning | Chain, Damage | 2 | Jump between distinct visible targets. |
@@ -126,7 +126,7 @@ Search by name, description, school, resource or tag. Check one or more categori
 | Raise Skeleton | Automatic | 12 Mana | 1.5 | Nearest 400 | Shadow | Damage, Summon | 12 | Maintain up to three melee skeletons. |
 | Corpse Burst | Manual | 10 Mana | 0.55 | Self 380 | Shadow | Damage, Area | 28 | Detonate the latest visible corpse. |
 | Siphon Life | Manual | 18 Mana | 1.8 | Nearest 300 | Shadow | Damage | 29 | Drain half the damage dealt, up to 18 HP. |
-| Plague Aura | Automatic | 18 primary | 4 | Nearest 119 | Poison | Damage, Area, Duration, Status | 30 | Pulse poison around you. |
+| Plague Aura | Automatic | 18 Mana | 4 | Nearest 119 | Poison | Damage, Area, Duration, Status | 30 | Pulse poison around you. |
 | Wandering Souls | Automatic | 20 Mana | 5 | Nearest 400 | Shadow | Damage, Summon, Duration | 31 | Release three seeking spirits for five seconds. |
 | Bone Spear | Manual | 11 Mana | 0.6 | Direction 630 | Physical | Damage, Projectile, Status | 4 | Fire piercing shots • Physical • rot |
 | Bone Prison | Automatic | 18 Mana | 4 | Nearest 410 | Physical | Damage, Area, Duration, Status | 7 | Strike the nearest foe's location • Physical • stagger |
@@ -151,8 +151,8 @@ Search by name, description, school, resource or tag. Check one or more categori
 | Healing Aura | Automatic | 10 Mana | 1.8 | Self 0 | Utility | Healing | 5 | Restore lost health. |
 | Divine Judgment | Manual | 22 Mana | 3 | Nearest 400 | Holy | Damage, Area | 32 | Smite the nearest group with holy light. |
 | Divine Shield | Manual | 24 Mana | 8 | Self 0 | Utility | Defense, Duration | 33 | Absorb damage for a limited time. |
-| Consecration | Automatic | 20 primary | 5 | Nearest 128 | Holy | Damage, Area, Duration | 34 | Sanctify the ground beneath you. |
-| Mark of Judgment | Automatic | 8 primary | 1.5 | Nearest 430 | Utility | Defense, Status | 35 | Mark a foe for 20% more direct damage. |
+| Consecration | Automatic | 20 Mana | 5 | Nearest 128 | Holy | Damage, Area, Duration | 34 | Sanctify the ground beneath you. |
+| Mark of Judgment | Automatic | 8 Mana | 1.5 | Nearest 430 | Utility | Defense, Status | 35 | Mark a foe for 20% more direct damage. |
 | Blessed Hammer | Manual | 13 Mana | 1 | Direction 630 | Holy | Damage, Projectile, Status | 4 | Fire piercing shots • Holy • stagger |
 | Radiant Burst | Automatic | 16 Mana | 3 | Nearest 147 | Holy | Damage, Area, Status | 7 | Pulse around yourself • Holy • smoke |
 | Sacred Ground | Manual | 21 Mana | 3 | Nearest 410 | Holy | Damage, Area, Duration, Status | 10 | Strike the nearest foe's location • Holy • chill |

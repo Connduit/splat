@@ -60,7 +60,7 @@ public static class SkillCatalog
         Activation.Automatic, Targeting.Nearest, 2f, 14, 155,
         SkillTags.Area | SkillTags.Damage | SkillTags.Duration | SkillTags.Status,
         new(EffectKind.Pulse, 6, DamageType.Cold, Radius: 155, Status: StatusDefinition.Chill),
-        Fuel: "Primary", Reserve: 12, School: "Mage", UnlockLevel: 4);
+        Fuel: "Mana", Reserve: 12, School: "Mage", UnlockLevel: 4);
 
     public static readonly SkillDefinition Aura = new("aura", "Healing Aura", "Restore lost health.",
         Activation.Automatic, Targeting.Self, 1.8f, 10, 0, SkillTags.Healing, new(EffectKind.Heal, 22), Reserve: 16,
@@ -214,7 +214,7 @@ public static class SkillCatalog
         Activation.Automatic, Targeting.Nearest, 4f, 18, 119,
         SkillTags.Damage | SkillTags.Area | SkillTags.Duration | SkillTags.Status,
         new(EffectKind.Pulse, 7, DamageType.Poison, Radius: 119, Duration: 4, Interval: .8f, Status: StatusDefinition.Poison),
-        Fuel: "Primary", Reserve: 12, School: "Necromancer", UnlockLevel: 30);
+        Fuel: "Mana", Reserve: 12, School: "Necromancer", UnlockLevel: 30);
 
     public static readonly SkillDefinition WanderingSouls = new("souls", "Wandering Souls", "Release three seeking spirits for five seconds.",
         Activation.Automatic, Targeting.Nearest, 5f, 20, 400,
@@ -238,13 +238,13 @@ public static class SkillCatalog
         Activation.Automatic, Targeting.Nearest, 5f, 20, 128,
         SkillTags.Damage | SkillTags.Area | SkillTags.Duration,
         new(EffectKind.Ground, 15, DamageType.Holy, Radius: 128, Duration: 5, Interval: .7f),
-        Fuel: "Primary", Reserve: 12, School: "Paladin", UnlockLevel: 34);
+        Fuel: "Mana", Reserve: 12, School: "Paladin", UnlockLevel: 34);
 
     public static readonly SkillDefinition MarkOfJudgment = new("mark", "Mark of Judgment", "Mark a foe for 20% more direct damage.",
         Activation.Automatic, Targeting.Nearest, 1.5f, 8, 430,
         SkillTags.Defense | SkillTags.Status,
         new(EffectKind.Mark, 0, DamageType.Holy, Status: StatusDefinition.Judgment),
-        Fuel: "Primary", Reserve: 12, School: "Paladin", UnlockLevel: 35);
+        Fuel: "Mana", Reserve: 12, School: "Paladin", UnlockLevel: 35);
 
     public static readonly System.Collections.Generic.IReadOnlyList<SkillDefinition> All =
         Array.AsReadOnly<SkillDefinition>([ Fireball, Whirlwind, Lightning, Orbit, Nova, Aura,

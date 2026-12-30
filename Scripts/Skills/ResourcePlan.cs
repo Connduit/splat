@@ -31,6 +31,7 @@ public sealed class ResourcePlan
     private readonly List<Conversion> _rules = new();
     private readonly Loadout _pack;
     private readonly int _discount;
+    private readonly bool _requiresManaUnlock;
 
     public ResourcePlan(Loadout pack)
     {
@@ -48,7 +49,9 @@ public sealed class ResourcePlan
             Extras.Add(Magic);
         if (h.Resource.Name!="Rage" && (bonuses[GearStat.FuryAccess]>0 || bonuses[GearStat.ForgeAccess]>0 || h.PowerTotal(Power.FuryPool)>0 || h.PathId=="battlemage")) Extras.Add(Fury);
         if (h.Resource.Name!="Energy" && (bonuses[GearStat.WildAccess]>0 || h.PowerTotal(Power.EnergyPool)>0)) Extras.Add(Agility);
-        if (h.PowerTotal(Power.Infuse)>0)
+        bool infused=h.PowerTotal(Power.Infuse)>0;
+        _requiresManaUnlock=h.Class.Id=="warrior" && h.Resource.Name!="Mana" && !Extras.Contains(Magic) && !infused;
+        if (infused)
             _rules.Add(new("Fury Infusion","Mana","Rage",90,30,SkillTags.Projectile));
         if (h.ClassId!="rogue" && h.PowerTotal(Power.EnergyPool)>0)
             _rules.Add(new("Quick Blood","Rage","Energy",110,20,SkillTags.Area,"whirlwind"));
@@ -82,6 +85,8 @@ public sealed class ResourcePlan
         if (best!=null && !best.Fits(skill,_pack)) best=null;
         foreach (var rule in _rules)
             if (rule.Fits(skill,_pack) && (best == null || rule.Priority > best.Priority)) best = rule;
+        // A support, run upgrade or weapon cannot grant a Warrior access on its own.
+        if (_requiresManaUnlock && skill.Fuel=="Mana") best=null;
         int cost = Math.Max(1,skill.Cost-_discount-(attached==global::Support.Efficiency ? 2 : 0));
         string fuel=skill.Fuel=="Primary" ? _pack.Character?.Resource.Name ?? "Mana" : skill.Fuel;
         return new(best?.To ?? fuel,Math.Max(1,(cost*(best?.Percent ?? 100)+99)/100),

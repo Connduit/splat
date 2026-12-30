@@ -531,3 +531,19 @@ Milestones 16.1–16.9 are implemented on dev5. See the [coverage and validation
 ## v0.8.3b • Characters, equipment and animations
 
 [Implementation, changelog and open checks](docs/V083B.md). Registered heads, shared weapon grips, role silhouettes, boss crests and animated Haven staff are in game. Keep individual set designs, two-hand follow-through, unique rival silhouettes, boss animation passes and target hardware review open. Preserve the threat overlay when developing later effects.
+
+## v0.8.3c • Environments, lighting and atmosphere
+
+Integrated seeded ground, walls, threshold lighting, regional landmarks and mist. Review foreground density and special chamber dressing. [Review](docs/V083CF.md).
+
+## v0.8.3d • Combat effects and feedback
+
+Integrated elemental masks, ward signals, quality limits and warning refinements. Check overlapping boss patterns and the reduced-effects profile on hardware.
+
+## v0.8.3e • Interface polish
+
+Integrated shared controls, equipment and support glyphs, objective journal and upgrade previews. Continue full menu, transaction and aspect-ratio checks.
+
+## v0.8.3f • Audio and music
+
+Integrated independent buses, synthesized cues, original regional music and ambience, crossfades and priority limits. Physical device listening and extended performance validation remain open.

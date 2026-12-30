@@ -1,5 +1,7 @@
 # Splat
 
+See the [v0.8.3c–f changelog, screenshots, audio review and manual checklist](docs/V083CF.md).
+
 See the [v0.8.3a playable Crypt study, asset pipeline and validation guide](docs/V083A.md).
 
 See the [v0.8.2 Haven guide, changelog and test plan](docs/V082.md) for Haven services, stash tabs, appearance and practice.

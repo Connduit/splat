@@ -129,10 +129,11 @@ public partial class EnemyArena : Node2D
         Spawner = new(Simulation) { Batch = SpawnCount, Interval = SpawnInterval };
         Hollow = BaseEnemy();
         Combat = new(Simulation, crypt.Bounds, _player.Body);
-        Combat.Attacked += () => Sound.Play(Equipped().Category switch
+        Combat.Attacked += () => Sound.Play(Relic.For(Equipped().Id).Grip switch
         {
-            WeaponCategory.Bow=>Cue.Bow, WeaponCategory.Staff=>Cue.Staff,
-            WeaponCategory.Dagger=>Cue.Dagger, _=>Cue.Attack
+            Grip.Draw or Grip.Shoot=>Cue.Bow, Grip.Staff or Grip.Flick=>Cue.Staff,
+            Grip.Crush or Grip.Sweep=>Cue.Heavy, Grip.Chop=>Cue.Axe,
+            Grip.Stab or Grip.Thrust=>Cue.Dagger, _=>Cue.Attack
         });
         var feedback = new CombatView { Duration = FeedbackSeconds };
         _feedback = feedback;
@@ -192,11 +193,13 @@ public partial class EnemyArena : Node2D
         {
             Sound.Play(effect.Kind switch
             {
-                EffectKind.Summon=>Cue.Summon, EffectKind.Shield=>Cue.Ward,
+                EffectKind.Step=>Cue.Dodge, EffectKind.Summon=>Cue.Summon, EffectKind.Shield=>Cue.Ward,
                 EffectKind.Heal=>Cue.Heal, EffectKind.Chain=>Cue.Bolt,
                 _=>effect.Type switch
                 {
                     DamageType.Fire=>Cue.Fire, DamageType.Cold=>Cue.Ice,
+                    DamageType.Lightning=>Cue.Bolt, DamageType.Poison=>Cue.Poison,
+                    DamageType.Holy=>Cue.Holy, DamageType.Arcane=>Cue.Arcane,
                     DamageType.Shadow=>Cue.Shadow, DamageType.Physical=>Cue.Heavy, _=>Cue.Cast
                 }
             });
@@ -361,6 +364,7 @@ public partial class EnemyArena : Node2D
                 for (int w=0;w<Combat.Warnings.Count;w++)
                     if (Combat.Warnings[w].Owner==enemy.Id) tell=Combat.Warnings[w].Move;
             _views[i].Present(enemy,tick,tell);
+            if (i==tick%count) Sound.Nearby(enemy,_player.Position);
             if (enemy.Type.Boss != null)
             {
                 hasBoss = true;

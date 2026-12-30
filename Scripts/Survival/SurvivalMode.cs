@@ -41,10 +41,16 @@ public partial class SurvivalMode : Node
     private RunState? _shown;
     private ulong _unlock;
     private double _refresh;
+    private double _combatTail;
 
     public override void _Ready()
     {
         ProcessPhysicsPriority = 100;
+        if (Game==null && DisplayServer.GetName()!="headless")
+        {
+            AddChild(new Sound());
+            Sound.SetVolumes([4,2,2,4,4,4,3],8);
+        }
         var ui = new CanvasLayer { Layer = 10 };
         AddChild(ui);
         _unlockNotice.AddThemeStyleboxOverride("normal",Art.Frame(Ui.Ink,Ui.Brass));
@@ -144,6 +150,7 @@ public partial class SurvivalMode : Node
         _crypt.Siege=type==DungeonType.Siege;
         int actualSeed = seed ?? (FixedSeed == 0 ? Random.Shared.Next() : FixedSeed);
         _crypt.DecorSeed=actualSeed;
+        _combatTail=0;
         var enemies = _crypt.GetNode<EnemyArena>("Enemies");
         Guid? runId = null;
         var player = _crypt.GetNode<Player>("Player");
@@ -215,9 +222,23 @@ public partial class SurvivalMode : Node
     private void Refresh()
     {
         _refresh = .15;
-        if (Game!=null)
-            Sound.Scene(_trip?.Progress>0 ? Score.Escape : _arena.BossLive ? Score.King :
-                _trip!=null ? Score.Vault : Score.Horde);
+        if (Run.State!=RunState.Preparing)
+        {
+            int count=_arena.Simulation.Count;
+            double now=Time.GetTicksMsec()*.001;
+            if (count>=5) _combatTail=now+3;
+            else if (count>0)
+            {
+                var position=Actor.Position;
+                foreach (var enemy in _arena.Simulation.Active)
+                    if (position.DistanceSquaredTo(enemy.Position)<300*300) { _combatTail=now+3; break; }
+            }
+            Sound.Scene(Run.State==RunState.Defeat ? Score.Defeat :
+                Run.State==RunState.Victory || _trip?.Progress>0 ? Score.Escape :
+                _arena.BossLive ? Run.CurrentPlan?.Trial!=null ? Score.Pinnacle : Score.King :
+                count>=100 || _trip?.Pressure>=4 ? Score.Pressure :
+                now<_combatTail ? Score.Horde : Score.Vault);
+        }
         var director = Run.Director;
         string objective = director.FinalPhase ? director.Slain ? "Ruler slain" :
             _arena.Simulation.TryGet(director.GuardianId, out var king) ? $"{Region.Sovereign} HP {king.Body.Health}" : "Kill the ruler"
@@ -260,6 +281,7 @@ public partial class SurvivalMode : Node
         if (_zone.Visible!=live) _zone.Visible=_clock.Visible=_hud.GetParent<Control>().Visible=live;
         if (_shown == Run.State) return;
         _shown = Run.State;
+        if (Run.State==RunState.Victory) Sound.Play(Cue.Victory);
         if (Run.State!=RunState.Active) Game?.ClosePicker();
         if (Run.State is RunState.Defeat or RunState.Victory) Skills.Clear();
         GetTree().Paused = Run.State != RunState.Active;

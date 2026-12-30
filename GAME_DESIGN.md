@@ -277,3 +277,7 @@ The Ancient Crypt landing carries a broken brass halo and spectral votives. Comb
 ## v0.8.3b • Recognizing the procession
 
 Starting mantles identify the six callings. Any compatible equipment can cover them. A visible helmet covers hair and scars. Hide it in the Stylist to reveal the saved head. Spot support enemies by the mint cross or violet crescent, guards by a high shield and pinnacle rulers by suspended gems. Read attack boundaries from floor warnings. [Actor coverage and review](docs/V083B.md).
+
+## v0.8.3c–f • Region and combat cues
+
+Follow threshold lamps and the objective journal between rooms. A dashed rush line shows travel direction. The red landing circle identifies the area at risk. A brief cold or gold burst marks shield or barrier absorption. Rare drops gain extra ticks where filters allow them. The critical pause affects the visible trail only. Change effects, screen motion and the seven mixer levels independently in Settings. See [gallery and review](docs/V083CF.md).

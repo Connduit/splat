@@ -32,6 +32,7 @@ public partial class CombatView : Node2D
         };
         combat.Impact += (point, weapon) =>
         {
+            if (weapon.Blast>0) Sound.Play(weapon.Type==DamageType.Cold ? Cue.Shatter : Cue.Blast);
             var effect=EffectLook.For(weapon.Type);
             Add(point,effect.Tint,Mathf.Max(10,weapon.Blast),"",life:effect.Duration,element:weapon.Type);
         };

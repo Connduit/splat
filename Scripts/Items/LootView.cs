@@ -23,12 +23,14 @@ public partial class LootView : Node2D
     {
         var loot = Arena.Loot;
         var font = ThemeDB.FallbackFont;
+        var visible = (GetCanvasTransform().AffineInverse() * GetViewportRect()).Grow(170);
         int labels = 0;
         int nearest = loot.Nearest(Player.Position);
         for (int i=0;i<loot.Drops.Length;i++)
         {
             var drop = loot.Drops[i];
             var p = drop.Position;
+            if (!visible.HasPoint(p)) continue;
             if (i==nearest)
             {
                 string prompt = drop.Item!=null && Player.Gear.Free<0 ? "Pack full" : GameShell.Binding("interact");
@@ -50,10 +52,10 @@ public partial class LootView : Node2D
             if (!loot.Visible(item)) continue;
             var color = loot.Filter is { Highlight:true } f && f.Matches(item) ? Colors.Gold : Tint(item);
             Art.Stamp(this,7,p,16,color);
+            if (i!=nearest && (Player.Position.DistanceSquaredTo(p) > 360 * 360 || labels++ >= 8)) continue;
             if (item.Quality>=Quality.Rare)
                 for (int mark=0;mark<=(int)item.Quality-(int)Quality.Rare;mark++)
                     DrawRect(new(p+new Vector2(8,5-4*mark),new(5,2)),color);
-            if (i!=nearest && (Player.Position.DistanceSquaredTo(p) > 360 * 360 || labels++ >= 8)) continue;
             var origin = p + new Vector2(-80, -14);
             DrawRect(new Rect2(origin - new Vector2(0, 16), new Vector2(160, 21)), new Color("101321cf"));
             DrawString(font, origin, item.Name, HorizontalAlignment.Center, 160, 15, color);

@@ -109,6 +109,7 @@ public partial class GameShell : Node
 
     private void MainMenu()
     {
+        Sound.Scene(Score.Menu);
         Clear();
         _hint.Hide();
         _store = new ProfileStore(Path.Combine(_directory, $"slot-{_slot}"));
@@ -201,6 +202,7 @@ public partial class GameShell : Node
             var earned=Feat.All.Where(f=>!prior.Contains(f.Id) && Account.History.Titles.Contains(f.Id)).ToArray();
             if (earned.Length>0)
             {
+                Sound.Play(Cue.Victory);
                 var toast=new Label { Text="◆   Title earned    /    "+string.Join("  ·  ",earned.Select(f=>f.Title)),
                     Position=new(370,80),Size=new(540,40),HorizontalAlignment=HorizontalAlignment.Center,
                     Modulate=new(Ui.Brass),MouseFilter=Control.MouseFilterEnum.Ignore };

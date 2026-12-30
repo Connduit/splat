@@ -16,6 +16,11 @@ public partial class GameShell
         _selected = -1;
         if (success)
         {
+            Sound.Play(_page switch {
+                Service.Forge=>Cue.Forge, Service.Merchant or Service.Alchemist=>Cue.Trade,
+                Service.Talents or Service.Skills or Service.Paths or Service.Training=>Cue.Allocate,
+                _=>Cue.Equip
+            });
             RefreshActor();
             Save();
         }

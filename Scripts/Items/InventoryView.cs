@@ -61,11 +61,12 @@ public partial class InventoryView : CanvasLayer
         _panel.Visible = !_panel.Visible;
         GetTree().Paused = _panel.Visible;
         Reset();
-        if (_panel.Visible) { Render(); Ui.Reveal(_panel); }
+        if (_panel.Visible) { Sound.Play(Cue.Open); Render(); Ui.Reveal(_panel); }
     }
 
     private void Changed()
     {
+        Sound.Play(Cue.Equip);
         if (Hub == null) return;
         Hub.RefreshActor();
         if (!Hub.Save()) _message = "Save failed. Retry in Haven.";

@@ -73,7 +73,8 @@ public sealed class WorldLoot(int seed)
     public bool Place(Item item, Vector2 position)
     {
         if (item.Owner != null || item.Salvaged) return false;
-        if (Filter is { Notify:true } filter && filter.Matches(item)) Sound.Play(Cue.Pickup);
+        if (Visible(item) && Filter is { Notify:true } filter && filter.Matches(item))
+            Sound.Play(item.Quality>=Quality.Rare ? Cue.Rare : Cue.Pickup);
         item.Owner = this;
         _drops.Add(new(position, item, 0, 0));
         return true;

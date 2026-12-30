@@ -32,6 +32,11 @@ public partial class GameShell
     public static int Effects = 64;
     internal static int Veil;
 
+    private int VolumeDefault(string bus) => bus switch {
+        "Music"=>2, "Ambience"=>Option("Ambient",2,5), "Interface"=>Option("UI",3,5),
+        "Master"=>4, _=>Option("Effects",4,5)
+    };
+
     private int Option(string name, int fallback, int max) =>
         Math.Clamp((int)_preferences.GetValue("options", name, fallback), 0, max);
 
@@ -57,14 +62,14 @@ public partial class GameShell
         Opacity = (1 + Option("Effect opacity", 2, 3)) * .25f;
         CameraScale = .75f + Option("Camera zoom", 1, 5) * .25f;
         Engine.MaxFps = new[] { 0, 60, 90, 120, 144 }[Option("FPS limit", 1, 4)];
-        Sound.SetVolumes(Option("Master", 4, 5), Option("Music", 2, 5), Option("Effects", 4, 5),
-            Option("Ambient", 2, 5), Option("UI", 3, 5),Option("Environment",3,5));
+        Sound.SetVolumes(Sound.Channels.Select(bus=>Option(bus,VolumeDefault(bus),5)).ToArray(),
+            Option("Simultaneous cues",1,1)==1 ? 8 : 5);
         if (display && DisplayServer.GetName() != "headless")
         {
             var window = GetWindow();
             window.Mode = Option("Fullscreen", 0, 1) == 1 ? Window.ModeEnum.Fullscreen : Window.ModeEnum.Windowed;
             if (window.Mode == Window.ModeEnum.Windowed && _preferences.HasSectionKey("options", "Resolution"))
-                window.Size = Sizes[Option("Resolution", 2, 3)];
+                window.Size = Sizes[Option("Resolution", 2, Sizes.Length-1)];
         }
         InputMap.LoadFromProjectSettings();
         foreach (string action in Actions)
@@ -178,8 +183,9 @@ public partial class GameShell
                 Cycle("Mist and vignette",0,"Off","Low","Full");
                 break;
             case 2:
-                foreach (string bus in new[]{"Master","Music","Effects","Ambient","UI","Environment"})
-                    Cycle(bus,bus is "Master" or "Effects" ? 4 : bus is "UI" or "Environment" ? 3 : 2,"Muted","20%","40%","60%","80%","100%");
+                foreach (string bus in Sound.Channels)
+                    Cycle(bus,VolumeDefault(bus),"Muted","20%","40%","60%","80%","100%");
+                Cycle("Simultaneous cues",1,"Reduced","Full");
                 break;
             case 3: Controls(); break;
             case 4:

@@ -115,3 +115,7 @@ The merchant separates name, category and price. The blacksmith lists all recipe
 ## v0.8.3a components
 
 Ui.Theme builds the shared Godot Theme. Ui.ButtonFrame supplies normal, focus, hover, pressed and disabled frames for theme defaults and Art.Dress overrides. Atlas icons and portraits request nearest sampling inside scaled panels. PackSlot encodes Common through Mythic as one through six bottom marks alongside tint and the explicit inspection label. See [glyph and typography standards](ART_DIRECTION.md) and [the inventory example](v083a/pack.png). Remaining local window styles are candidates for v0.8.3e.
+
+## v0.8.3e • Current presentation
+
+Use the compact region header, objective list, XP and passive point strip, and class-specific resource orb. Keep materials in inventory and services. Use the linked seal family for support rows and distinct necklace and ring profiles for empty paper-doll sockets. Run card tooltips carry full copy when a compact line ends with an ellipsis. See [review scenarios](V083CF.md).

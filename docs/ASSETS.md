@@ -72,3 +72,19 @@ The following supersedes the actor status in the v0.8.3a audit. All art here use
 | Animation | Shared production poses with temporary action keys | Joint motion and sampled strides. Bespoke channel, reload, stagger, defeat and boss transition strips remain missing |
 
 Review [the gallery and checklist](V083B.md) before final art sign-off. Count neither tint choices nor composites as independent base illustrations.
+
+## v0.8.3c–f manifest
+
+All additions below are original Splat project assets under the repository GPL v3 license. No external recordings, sampled instrument packs, reference-game assets or third-party compositions are included. Python sources are offline generators. Runtime uses imported resources and the existing Godot audio API.
+
+| Asset | Source | Use and status |
+| --- | --- | --- |
+| Art/Environments/provinces.png | tools/art/regions.py | 512 × 448, seven 64 px rows in province order followed by Haven. Square tiles start at 0, diamonds at 96, landmark and mirror at 352 and 416, lamp at 480. Shared architectural pieces, first pass |
+| Art/Shaders/veil.gdshader | project shader | Screen mist, drifting flecks and final chamber edge tint. Quality selectable |
+| Art/sigils.png | tools/art/sigils.py | 192 × 96, 24 px damage masks, four frames per type. Shared by status and combat renderers |
+| Art/UI/links.png | tools/art/links.py | 192 × 24. Eight support families at logical glyphs 68–75. Individual modifier art still shared |
+| Audio/Music/*.ogg | tools/audio/score.py | 14 original scores. Menu, Haven, crypt, woods, depths, ice, crown, abyss, combat, pressure, boss, pinnacle, escape, defeat |
+| Audio/Ambience/*.ogg | tools/audio/score.py | Seven regional beds. Pitched motion, glints, drips and percussive workshop textures. Shared variants, synthesized |
+| Runtime PCM | Scripts/Hub/Sound.cs | Mono 44.1 kHz 16-bit synthesized cues, fades and voice routing. No external samples |
+
+Rebuild each art source from the project root with Python and Pillow. For audio install NumPy and FFmpeg with libvorbis, then run `python3 tools/audio/score.py`. The generator reports decoded duration, peak magnitude and loop boundary difference, and rejects excessive peaks and steps. Godot imports mono 44.1 kHz Vorbis. Sound enables looping at playback. Keep the .import sidecars and verify source names on a case-sensitive filesystem. See [review and open checks](V083CF.md).

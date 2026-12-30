@@ -498,3 +498,7 @@ Poses consumes existing presentation events. EffectLook describes friendly damag
 ## v0.8.3b • Actor presentation
 
 Adventurer samples CombatSystem.Period, the activated slot cooldown and read-only evasion time. Portrait calls the same Paint method with a draft appearance. Appearance.Resolve validates compatible overrides before Relic selects a cell and grip. The renderer never writes to a Loadout. HollowView caches the atlas row per pooled occupant and samples existing timers. CombatView carries rank and visual row separately for defeat effects. Enemy collision, AI, warning geometry and attack scheduling stay in simulation.
+
+## Presentation boundaries • v0.8.3c–f
+
+SurvivalMode passes the run seed to Crypt for cosmetic hashing. DungeonFloor never consumes a gameplay random stream. Atmosphere samples camera position. CombatView consumes WardHit after mitigation, while ThreatView uses the original warning geometry independently of cosmetic settings. Ui owns shared component styles. Sound owns mixer buses, crossfade decks and bounded cue pools. The persisted preference keys live in GameShell, separate from profile saves. See [implementation review](docs/V083CF.md).

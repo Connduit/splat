@@ -176,6 +176,14 @@ public partial class ProfileTest : Node
     private static void ForgePayments()
     {
         var profile=new Profile("Forge",calling:Calling.All[0]);
+        var legacy=profile.Capture();
+        profile=Profile.Restore(legacy with { Pack=legacy.Pack with { Stock=new int[13] } });
+        var flux=Smithing.Orb(Method.Reforge)!;
+        Check(profile.Pack.OrbCount(flux)==0 && profile.MoveStock(0,4,true) && profile.Pack.Mint(flux) &&
+            profile.Pack.Iron==0 && profile.Stash.Stock(0)==0 && !profile.Pack.Mint(flux),"legacy stock and split orb cost");
+        profile=Profile.Restore(profile.Capture());
+        Check(profile.MoveStock(flux.Tier,1,false) && profile.Pack.Stock(flux.Tier)==1,"orb saved and withdrawn");
+        profile=new Profile("Forge",calling:Calling.All[0]);
         var bag=profile.Pack;
         var sword=ItemGenerator.Fixed(ItemCatalog.Items.Single(d=>d.Id=="sword"));
         Check(bag.Add(sword) && profile.MoveCurrency(0,75,true) && profile.MoveStock(0,5,true),"split funding");
@@ -289,8 +297,17 @@ public partial class ProfileTest : Node
         {
             var old=pack.At(0)!;
             var recipe=Smithing.Recipes.Single(r=>r.Action==method);
+            var orb=Smithing.Orb(method);
+            if (orb!=null)
+            {
+                Check(!pack.Craft(0,old,recipe,0,choice) && pack.Mint(orb),"requires "+orb.Name);
+                Check(pack.Mint(orb) && account.MoveStock(orb.Tier,1,false) &&
+                    !pack.Craft(-1,old,recipe,0,choice) && pack.OrbCount(orb)==2,"invalid target preserves orbs");
+            }
             int gold=pack.Gold,iron=pack.Iron,dust=pack.Dust;
             Check(pack.Craft(0,old,recipe,0,choice),method.ToString());
+            if (orb!=null) Check(pack.Stock(orb.Tier)==0 && account.Stash.Stock(orb.Tier)==1,
+                "spend one carried "+orb.Name);
             Check(pack.At(0)!.Id==item.Id && !pack.Craft(0,old,recipe,0,choice) &&
                 pack.Gold==gold-recipe.Gold && pack.Iron==iron-recipe.Iron && pack.Dust==dust-recipe.Dust,
                 "stable identity and no replay");

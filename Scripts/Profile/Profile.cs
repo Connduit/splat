@@ -69,7 +69,7 @@ public sealed partial class Loadout
         }
         if (data.Stock is {} stock)
         {
-            if (stock.Length!=6 && stock.Length!=Materials.Length || stock.Any(v=>v<0 || v>100000000))
+            if (stock.Length!=6 && stock.Length!=FirstOrb && stock.Length!=Materials.Length || stock.Any(v=>v<0 || v>100000000))
                 throw new InvalidDataException("Invalid crafting stock");
             stock.CopyTo(gear._stock,0);
         }

@@ -43,12 +43,12 @@ public partial class GameShell
         for (int i=0;i<Ui.CurrencyNames.Length;i++)
         {
             int slot=i;
-            var cell=Button(660+i%5*Ui.PackPitch,126+i/5*Ui.PackPitch,Ui.PackSize,"",()=>{
+            var cell=Button(660+i%5*53,120+i/5*46,44,"",()=>{
                 _currencySlot=slot;
                 _message="";
                 Render();
             });
-            cell.Size=new(Ui.PackSize,Ui.PackSize);
+            cell.Size=new(44,44);
             Ui.StackSlot(cell,slot,stash.Currency(slot),slot==_currencySlot);
         }
         int held=pack.Currency(_currencySlot), stored=stash.Currency(_currencySlot);
@@ -181,13 +181,14 @@ public partial class GameShell
         {
             int index=i;
             bool selected=i==_material;
-            var row=Button(24,116+i*31,370,"",()=>{ _material=index; Materials(); },selected:selected);
-            row.Size=new(370,30);
+            var row=Button(24,113+i*24,370,"",()=>{ _material=index; Materials(); },selected:selected);
+            row.AddThemeFontSizeOverride("font_size",10);
+            row.Size=new(370,24);
             if (!selected)
                 row.AddThemeStyleboxOverride("normal",Art.Frame(i%2==0 ? "161f2c" : "101822","101822"));
-            Ui.Caption(row,12,3,168,Loadout.Materials[i],16,selected ? Ui.Brass : Ui.Paper);
-            Number(row,261,4,$"{pack.Stock(i):N0}",pack.Stock(i)>0 ? Ui.Paper : "83909e");
-            Number(row,159,4,$"{stash.Stock(i):N0}",stash.Stock(i)>0 ? Ui.Jade : "83909e");
+            Ui.Caption(row,12,0,168,Loadout.Materials[i],15,selected ? Ui.Brass : Ui.Paper);
+            Number(row,261,0,$"{pack.Stock(i):N0}",pack.Stock(i)>0 ? Ui.Paper : "83909e");
+            Number(row,159,0,$"{stash.Stock(i):N0}",stash.Stock(i)>0 ? Ui.Jade : "83909e");
         }
 
         Ui.Surface(_panel,410,94,332,154);

@@ -2,19 +2,33 @@
 
 Recipes unlock by character level. Higher-level characters keep access automatically. Select a recipe, choose unequipped pack gear, then review the cost and risks. Confirming rolls once. Reopening the preview never rerolls gear. A valid roll spends materials even when its result is equal or worse. Locked items, incompatible bases, missing materials, stale selections and attempts during a run spend nothing.
 
+## Using the bench
+
+Search within Currency, Workbench or Sockets & Runes. Select an orb row or click an orb stack in your pack at the Blacksmith. Each currency roll costs exactly one orb regardless of item level, quality or weapon size. The count includes your shared stash.
+
+Use Make 1 to spend iron or dust from your pack first, then your stash. The new orb goes directly into the stash and is available immediately.
+
+| Orb | Make 1 |
+| --- | --- |
+| Scrying | 1 dust |
+| Growth | 4 iron |
+| Flux | 6 iron |
+| Severance | 1 dust |
+| Alteration | 2 dust |
+
 ## Recipes and base costs
 
 | Level | Craft | Base payment | Outcome |
 | ---: | --- | --- | --- |
-| 1 | Add | 4 iron | Random compatible prefix or suffix in an empty slot |
-| 1 | Reroll | 1 dust | New value within the selected tier |
+| 1 | Add | 1 Growth Orb | Random compatible prefix or suffix in an empty slot |
+| 1 | Reroll | 1 Scrying Orb | New value within the selected tier |
 | 1 | Open socket | 3 iron | One additional socket, up to one on accessories or two elsewhere |
-| 2 | Reforge | 6 iron | Roll every affix again, preserving count |
+| 2 | Reforge | 1 Flux Orb | Roll every affix again, preserving count |
 | 2 | Create | 8 iron | Random Uncommon base and roll in a free slot |
-| 3 | Erase | 1 dust | Remove one uniformly random explicit affix |
+| 3 | Erase | 1 Severance Orb | Remove one uniformly random explicit affix |
 | 3 | Inlay | 5 iron, 1 dust | Insert a chosen rune |
 | 3 | Extract | 8 gold | Destroy the last rune |
-| 4 | Replace | 2 dust | Replace one selected roll with a random prefix or suffix |
+| 4 | Replace | 1 Alteration Orb | Replace one selected roll with a random prefix or suffix |
 | 5 | Enchant | 3 dust | Equal odds among enchantments other than the current one |
 | 5 | Cleanse | 12 gold | Remove enchantment |
 | 5 | Reverse | 2 dust | Swap the order of two runes |
@@ -31,7 +45,7 @@ Defense, damage type and skill damage replace the selected affix at its existing
 
 ## Additional reagents
 
-The forge shows owned and required stock. Common equipment normally needs no extra reagent. Higher qualities use Tempered Iron, Enchanted Alloy, Rune Steel, Ancient Core and Primordial Shard respectively. Pay one plus one each for item level 13+, two-handed weapons and Preserve or Tier Upgrade. The highest applicable requirement wins.
+These additional costs apply only to non-orb recipes and tempering. The forge shows owned and required stock. Common equipment normally needs no extra reagent. Higher qualities use Tempered Iron, Enchanted Alloy, Rune Steel, Ancient Core and Primordial Shard respectively. Pay one plus one each for item level 13+, two-handed weapons and Preserve or Tier Upgrade. The highest applicable requirement wins.
 
 - Enchanting requires at least Alloy. Tier upgrades, lucky rolls and the three specialized affix rolls require at least Alloy, Steel, Core or Shard when targeting tiers 4, 3, 2 or 1 respectively.
 - Inscribing and the second inlay on word-eligible gear require at least Steel. Recut requires at least Tempered Iron.

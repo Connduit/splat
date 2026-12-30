@@ -42,7 +42,7 @@ public partial class ItemSlot : Button
     public override Variant _GetDragData(Vector2 atPosition)
     {
         if (_bag==null || Current!=Item || (Item==null && (_stack<0 || _bag.StackAt(_index)!=_stack))) return default;
-        var preview = new TextureRect { Texture=Art.Icon(Item==null ? Ui.CurrencyIcons[_stack] : Art.Glyph(Item.Definition.Id)),
+        var preview = new TextureRect { Texture=Item==null ? Ui.CurrencyIcon(_stack) : Art.Icon(Art.Glyph(Item.Definition.Id)),
             Size=new(40,40), Position=new(-20,-20), MouseFilter=MouseFilterEnum.Ignore };
         SetDragPreview(preview);
         return this;

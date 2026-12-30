@@ -209,15 +209,45 @@ public static class Ui
 
     internal const int PackColumns=10, PackSize=52, PackPitch=57;
     internal static readonly string[] CurrencyNames=["Gold","Dust",..Loadout.Materials];
-    internal static readonly int[] CurrencyIcons=[17,14,9,22,32,12,13,36,30,26,10,15,54,29,28];
+    private static readonly int[] CurrencyIcons=[17,14,9,22,32,12,13,36,30,26,10,15,54,29,28];
+    private static readonly Texture2D?[] OrbTextures=new Texture2D?[Smithing.Orbs.Length];
+
+    internal static Texture2D CurrencyIcon(int slot)
+    {
+        if (slot<CurrencyIcons.Length) return Art.Icon(CurrencyIcons[slot]);
+        int index=slot-CurrencyIcons.Length;
+        if (OrbTextures[index] is {} cached) return cached;
+        var (color,mark)=Smithing.Orbs[index].Action switch
+        {
+            Method.Roll=>("65caff","M5 12 Q12 4 19 12 Q12 20 5 12 M12 10 V14"),
+            Method.Add=>("61dfab","M7 12 H17 M12 7 V17"),
+            Method.Reforge=>("ffbc53","M12 5 L18 15 H6 Z M12 19 L6 9 H18 Z"),
+            Method.Remove=>("ff746e","M7 12 H17"),
+            _=>("bf8aff","M6 10 H17 L14 7 M18 14 H7 L10 17")
+        };
+        using var image=new Image();
+        image.LoadSvgFromString($"""
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24">
+              <defs><radialGradient id="gem" cx=".35" cy=".25" r=".75">
+                <stop stop-color="#{color}"/><stop offset="1" stop-color="#171329"/>
+              </radialGradient></defs>
+              <circle cx="12" cy="12" r="10.5" fill="url(#gem)" stroke="#{color}"/>
+              <path d="{mark}" stroke="#fff9db" fill="none" stroke-width="1.6" stroke-linejoin="round"/>
+            </svg>
+            """);
+        return OrbTextures[index]=ImageTexture.CreateFromImage(image);
+    }
+
 
     internal static void StackSlot(ItemSlot cell,int slot,int count,bool selected=false)
     {
         PackSlot(cell,selected);
         int width=(int)cell.Size.X;
         cell.TooltipText=$"{CurrencyNames[slot]}   ·   {count:N0}";
-        cell.AddChild(new TextureRect { Position=new((width-24)/2,3), Size=new(24,24),
-            Texture=Art.Icon(CurrencyIcons[slot]), TextureFilter=CanvasItem.TextureFilterEnum.Nearest,
+        int iconSize=Mathf.Min(24,width-25);
+        cell.AddChild(new TextureRect { Position=new((width-iconSize)/2,3), Size=new(iconSize,iconSize),
+            ExpandMode=TextureRect.ExpandModeEnum.IgnoreSize,
+            Texture=CurrencyIcon(slot), TextureFilter=CanvasItem.TextureFilterEnum.Nearest,
             MouseFilter=Control.MouseFilterEnum.Ignore,Modulate=new Color(1,1,1,count>0 ? 1 : .38f) });
         string amount=count switch {
             >=10000000 => $"{count/1000000}M",

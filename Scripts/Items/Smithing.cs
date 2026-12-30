@@ -12,21 +12,35 @@ public sealed record Runeword(string Id,string Name,GearStat First,GearStat Seco
 public enum Method { Add, Remove, Replace, Roll, Reforge, Preserve, Raise, Drill, Inlay, Extract, Enchant, Cleanse, Create, Bind, Reverse, Recut, Polish, Study, Ward, Infuse }
 public sealed record PatternRecipe(Method Action,string Name,int Gold,int Iron,int Dust=0,int Level=1,int Catalyst=0)
 {
-    public string Cost => string.Join("   ·   ",new[]{
+    public string Cost => Smithing.Orb(Action) is {} orb ? "1 "+orb.Name : string.Join("   ·   ",new[]{
         Gold>0 ? $"{Gold} gold" : null, Iron>0 ? $"{Iron} iron" : null, Dust>0 ? $"{Dust} dust" : null,
         Catalyst>0 ? "1 "+Loadout.Materials[Catalyst] : null
     }.Where(c=>c!=null));
 }
 
+public sealed record ForgeOrb(Method Action,string Name,int Ingredient,int Amount)
+{
+    public int Tier => Loadout.FirstOrb+Array.IndexOf(Smithing.Orbs,this);
+    public string Price => $"{Amount} {(Ingredient==1 ? "dust" : "iron")}";
+}
+
 public static class Smithing
 {
+    public static readonly ForgeOrb[] Orbs = [
+        new(Method.Roll,"Scrying Orb",1,1),
+        new(Method.Add,"Growth Orb",2,4),
+        new(Method.Reforge,"Flux Orb",2,6),
+        new(Method.Remove,"Severance Orb",1,1),
+        new(Method.Replace,"Alteration Orb",1,2)
+    ];
+    public static ForgeOrb? Orb(Method action) => Orbs.FirstOrDefault(o=>o.Action==action);
     public const int RaiseChance=35;
     public static readonly PatternRecipe[] Recipes = [
-        new(Method.Add,"Add Random Affix",0,4),
-        new(Method.Remove,"Erase Random Affix",0,0,1,3),
-        new(Method.Replace,"Replace with Random Prefix / Suffix",0,0,2,4),
-        new(Method.Roll,"Reroll Selected Value",0,0,1),
-        new(Method.Reforge,"Reforge All Affixes",0,6,0,2),
+        new(Method.Add,"Add Random Affix",0,0),
+        new(Method.Remove,"Erase Random Affix",0,0,0,3),
+        new(Method.Replace,"Replace with Random Prefix / Suffix",0,0,0,4),
+        new(Method.Roll,"Reroll Selected Value",0,0),
+        new(Method.Reforge,"Reforge All Affixes",0,0,0,2),
         new(Method.Preserve,"Reforge Others • Keep Selected",0,0,4,7),
         new(Method.Raise,"Attempt Tier Upgrade",0,0,3,8),
         new(Method.Drill,"Open Socket",0,3),
@@ -290,8 +304,10 @@ public static class Smithing
 
 public sealed partial class Loadout
 {
+    internal const int FirstOrb=13;
     internal static readonly string[] Materials = ["Iron","Tempered Iron","Enchanted Alloy","Rune Steel","Ancient Core","Primordial Shard",
-        "Grave Salt","Briar Sap","Kiln Glass","Rime","Crown Wax","Void Ink","Star Ash"];
+        "Grave Salt","Briar Sap","Kiln Glass","Rime","Crown Wax","Void Ink","Star Ash",
+        ..Smithing.Orbs.Select(o=>o.Name)];
     internal static int EssenceTier(Item item)
     {
         if (item.Mark?.Boss is not {} boss) return 0;
@@ -308,7 +324,7 @@ public sealed partial class Loadout
     internal static int YieldTier(Item item) => Math.Min((int)item.Quality,item.Level>=13 ? 5 : item.Level>=9 ? 4 : 3);
     internal (int Tier,int Count) Cost(Item? item, Method? method=null,int target=0)
     {
-        if (item==null || method==Method.Create) return default;
+        if (item==null || method==Method.Create || method is {} action && Smithing.Orb(action)!=null) return default;
         int essence=EssenceTier(item);
         if (method==null && essence>0 && _stock[essence]>0) return (essence,1);
         int tier=(int)item.Quality;
@@ -337,6 +353,11 @@ public sealed partial class Loadout
 
     private IEnumerable<(int Slot,int Amount)> ForgeCosts(Item? item,PatternRecipe? recipe,int target)
     {
+        if (recipe!=null && Smithing.Orb(recipe.Action) is {} orb)
+        {
+            yield return (orb.Tier+2,1);
+            yield break;
+        }
         int gold=recipe?.Gold ?? Commerce.Temper.Gold;
         int iron=recipe?.Iron ?? Commerce.Temper.Iron;
         if (gold>0) yield return (0,gold);
@@ -368,15 +389,30 @@ public sealed partial class Loadout
         else _stock[slot-2]-=amount;
     }
 
+    internal long OrbCount(ForgeOrb orb) => Available(orb.Tier+2);
+    internal bool CanMint(ForgeOrb orb) => ForgeAvailable && ForgeStash is {} stash &&
+        Smithing.Orbs.Contains(orb) && stash.Stock(orb.Tier)<100000000 && Available(orb.Ingredient)>=orb.Amount;
+
+    internal bool Mint(ForgeOrb orb)
+    {
+        if (!CanMint(orb)) return false;
+        Spend(orb.Ingredient,orb.Amount);
+        ForgeStash!._stock[orb.Tier]++;
+        return true;
+    }
+
+    private void Spend(int slot,int amount)
+    {
+        int pack=Math.Min(amount,Carried(slot));
+        if (slot==2) Iron-=pack;
+        else Debit(slot,pack);
+        if (amount>pack) ForgeStash!.Debit(slot,amount-pack);
+    }
+
     private void PayForge(Item? item,PatternRecipe? recipe=null,int target=0)
     {
         foreach (var (slot,amount) in ForgeCosts(item,recipe,target))
-        {
-            int pack=Math.Min(amount,Carried(slot));
-            if (slot==2) Iron-=pack;
-            else Debit(slot,pack);
-            if (amount>pack) ForgeStash!.Debit(slot,amount-pack);
-        }
+            Spend(slot,amount);
     }
 
     internal string Reagent(Item? item,Method? method=null,int target=0)

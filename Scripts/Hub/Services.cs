@@ -610,43 +610,105 @@ public partial class GameShell
         Ui.Window(_panel);
     }
 
-    private int _recipe, _target, _choice;
+    private string _forgeSearch="";
+    private int _forgeScroll;
+    private static int ForgeTab(Method action) => Smithing.Orb(action)!=null ? 0 :
+        action is Method.Drill or Method.Inlay or Method.Extract or Method.Bind or Method.Reverse or Method.Recut ? 2 : 1;
+
+    private void SelectCraft(PatternRecipe recipe,bool reset=false)
+    {
+        _recipe=Array.IndexOf(Smithing.Recipes,recipe);
+        _choice=_target=0;
+        if (reset) { _forgeSearch=""; _forgeScroll=0; }
+        Render();
+    }
+
+    private void Bench(Loadout pack,PatternRecipe current)
+    {
+        int active=ForgeTab(current.Action);
+        string[] tabs=["Currency","Workbench","Sockets & Runes"];
+        for (int i=0;i<tabs.Length;i++)
+        {
+            int tab=i;
+            Button(660+i*196,89,188,tabs[i],()=>SelectCraft(Smithing.Recipes
+                .Where(r=>ForgeTab(r.Action)==tab).OrderBy(r=>r.Level).First(),true),selected:i==active);
+        }
+        var search=new LineEdit { Position=new(660,139),Size=new(580,36),Text=_forgeSearch,
+            PlaceholderText="Search crafts or materials",ClearButtonEnabled=true };
+        _panel.AddChild(search);
+        var scroll=new ScrollContainer { Position=new(660,183),Size=new(580,164),
+            HorizontalScrollMode=ScrollContainer.ScrollMode.Disabled };
+        _panel.AddChild(scroll);
+        var list=new VBoxContainer { SizeFlagsHorizontal=Control.SizeFlags.ExpandFill };
+        scroll.AddChild(list);
+        var rows=new List<(Control Row,string Terms)>();
+        foreach (var recipe in Smithing.Recipes.Where(r=>ForgeTab(r.Action)==active).OrderBy(r=>r.Level))
+        {
+            var orb=Smithing.Orb(recipe.Action);
+            bool locked=pack.Level<recipe.Level, selected=current==recipe;
+            var row=Button(0,0,554,"",()=>SelectCraft(recipe),selected:selected);
+            row.CustomMinimumSize=new(0,38);
+            row.Reparent(list,false);
+            string price=orb==null ? recipe.Cost : $"{orb.Name}   ×{pack.OrbCount(orb)}";
+            Ui.Caption(row,10,8,52,$"Lv {recipe.Level}",14,locked ? "ffaf95" : Ui.Muted);
+            if (orb!=null) row.AddChild(new TextureRect { Texture=Ui.CurrencyIcon(orb.Tier+2),
+                Position=new(60,7),MouseFilter=Control.MouseFilterEnum.Ignore });
+            Ui.Caption(row,orb==null ? 64 : 91,7,orb==null ? 292 : 265,recipe.Name,15,selected ? Ui.Brass : locked ? Ui.Muted : Ui.Paper);
+            Ui.Caption(row,357,8,194,price,14,orb!=null && pack.OrbCount(orb)==0 ? Ui.Muted : Ui.Jade,HorizontalAlignment.Right);
+            row.TooltipText=$"{recipe.Name}   ·   {recipe.Cost}";
+            rows.Add((row,recipe.Name+" "+recipe.Cost));
+        }
+        var empty=Ui.Caption(list,0,0,550,"No matching crafts in this tab.",15);
+        void Filter(string query)
+        {
+            foreach (var (row,terms) in rows) row.Visible=terms.Contains(query.Trim(),StringComparison.OrdinalIgnoreCase);
+            empty.Visible=rows.All(e=>!e.Row.Visible);
+        }
+        Filter(_forgeSearch);
+        search.TextChanged+=query=>{ _forgeSearch=query; Filter(query); scroll.ScrollVertical=0; };
+        scroll.SetDeferred(ScrollContainer.PropertyName.ScrollVertical,_forgeScroll);
+        scroll.GetVScrollBar().ValueChanged+=value=>_forgeScroll=(int)value;
+        Ui.Rule(_panel,660,355,580);
+        if (Smithing.Orb(current.Action) is {} currency)
+        {
+            Ui.Caption(_panel,660,366,308,$"1 {currency.Name}    ·    {pack.OrbCount(currency)} available",16,Ui.Brass);
+            var mint=Button(974,360,266,$"Make 1   ·   {currency.Price}",()=>{
+                if (!pack.Mint(currency)) return;
+                _message=currency.Name+" added to shared stash";
+                Save();
+                Render();
+            },pack.CanMint(currency));
+            mint.Size=new(266,36);
+            mint.TooltipText=$"Spend {currency.Price} from pack, then stash. Store one {currency.Name} in the stash.";
+        }
+    }
+
+    private int _recipe=Array.FindIndex(Smithing.Recipes,r=>r.Action==Method.Roll), _target, _choice;
     private void Forge(Loadout pack,Item? item)
     {
         int index=_selected;
         var r=Smithing.Recipes[_recipe];
-        Ui.Caption(_panel,660,93,554,"RECIPE    ·    Pack first, then shared stash",14,Ui.Brass);
-        var recipes=new OptionButton { Position=new(660,118),Size=new(580,42),FitToLongestItem=false,ClipText=true };
-        Art.Dress(recipes);
-        foreach (var recipe in Smithing.Recipes)
-            recipes.AddItem(pack.Level<recipe.Level ? $"Locked · Lv {recipe.Level}    {recipe.Name}" : recipe.Name);
-        recipes.Selected=_recipe;
-        recipes.ItemSelected+=i=>{
-            _recipe=(int)i;
-            _choice=_target=0;
-            Callable.From(Render).CallDeferred();
-        };
-        _panel.AddChild(recipes);
+        Bench(pack,r);
         if (item is { Rolls.Count:>0 }) _target%=item.Rolls.Count;
-        Text(660,172,$"{r.Cost}{pack.Reagent(item,r.Action,_target)}",15,Ui.Jade);
-        Ui.Rule(_panel,660,207,580);
+        if (Smithing.Orb(r.Action)==null) Text(660,366,$"{r.Cost}{pack.Reagent(item,r.Action,_target)}",15,Ui.Jade);
+
         if (r.Action==Method.Create)
         {
-            Ui.Caption(_panel,660,268,580,"Uncommon equipment",20,Ui.Paper,HorizontalAlignment.Center);
-            Ui.Caption(_panel,660,306,580,"Random base and affix at your level. Requires one free slot.",15,Ui.Muted,HorizontalAlignment.Center);
+            Ui.Caption(_panel,660,446,580,"Uncommon equipment",20,Ui.Paper,HorizontalAlignment.Center);
+            Ui.Caption(_panel,660,484,580,"Random base and affix at your level. Requires one free slot.",15,Ui.Muted,HorizontalAlignment.Center);
         }
         else if (item==null)
         {
-            Ui.Caption(_panel,660,268,580,"Select an item from your pack",20,Ui.Paper,HorizontalAlignment.Center);
-            Ui.Caption(_panel,660,306,580,"Unequip worn gear before crafting.",15,Ui.Muted,HorizontalAlignment.Center);
+            Ui.Caption(_panel,660,446,580,"Select an item from your pack",20,Ui.Paper,HorizontalAlignment.Center);
+            Ui.Caption(_panel,660,484,580,"Unequip worn gear before crafting.",15,Ui.Muted,HorizontalAlignment.Center);
         }
         if (item!=null && r.Action!=Method.Create)
         {
-            Button(660,222,580,item.Name+"    ·    "+item.Quality,()=>{},item:item);
+            Button(660,400,580,item.Name+"    ·    "+item.Quality,()=>{},item:item);
             if (item.Rolls.Count>0 && r.Action is Method.Replace or Method.Roll or Method.Preserve or Method.Raise or Method.Polish or Method.Study or Method.Ward or Method.Infuse)
             {
                 var roll=item.Rolls[_target];
-                Button(660,274,580,$"Target   T{roll.Tier} {roll.Definition.Name}   {roll.Value} [{roll.Minimum}–{roll.Maximum}]",
+                Button(660,452,580,$"Target   T{roll.Tier} {roll.Definition.Name}   {roll.Value} [{roll.Minimum}–{roll.Maximum}]",
                     ()=>{ _target++; Render(); });
             }
             else
@@ -658,7 +720,7 @@ public partial class GameShell
                     Method.Cleanse or Method.Enchant => "ENCHANTMENT    "+(item.Enchant?.ToString() ?? "None"),
                     _ => $"AFFIXES    {item.Rolls.Count} / {ItemCatalog.Qualities[(int)item.Quality].Count}"
                 };
-                Ui.Caption(_panel,660,284,580,summary,14);
+                Ui.Caption(_panel,660,462,580,summary,14);
             }
             string[] choices=r.Action switch
             {
@@ -669,14 +731,14 @@ public partial class GameShell
             };
             if (choices.Length>3)
             {
-                var picker=new OptionButton { Position=new(660,326), Size=new(580,41), FitToLongestItem=false, ClipText=true };
+                var picker=new OptionButton { Position=new(660,504), Size=new(580,41), FitToLongestItem=false, ClipText=true };
                 Art.Dress(picker);
                 foreach (var label in choices) picker.AddItem(label);
                 picker.Selected=_choice;
                 picker.ItemSelected+=i=>{ _choice=(int)i; Callable.From(Render).CallDeferred(); };
                 _panel.AddChild(picker);
             }
-            else if (choices.Length>0) Button(660,326,580,"Choose   /   "+choices[_choice],()=>{ _choice=(_choice+1)%choices.Length; Render(); });
+            else if (choices.Length>0) Button(660,504,580,"Choose   /   "+choices[_choice],()=>{ _choice=(_choice+1)%choices.Length; Render(); });
         }
         int target=_target, choice=_choice;
         var issue=pack.CraftIssue(index,item,r,target,choice);
@@ -690,10 +752,10 @@ public partial class GameShell
             _=>""
         };
         if (item!=null && r.Action!=Method.Create && risk!="")
-            Ui.Caption(_panel,660,335,580,risk,15,Ui.Brass);
+            Ui.Caption(_panel,660,513,580,risk,15,Ui.Brass);
         if (item!=null || r.Action==Method.Create || pack.Level<r.Level)
-            Text(660,380,issue ?? "Ready to craft",15,issue==null ? Ui.Jade : "ffaf95");
-        var review=Button(660,414,580,"Review Craft",()=>
+            Text(660,558,issue ?? "Ready to craft",15,issue==null ? Ui.Jade : "ffaf95");
+        var review=Button(660,588,580,"Review   ·   "+r.Name,()=>
         {
             var details=r.Action==Method.Create ? "One random Uncommon item" : item!.Name;
             string Target() => item!.Rolls[target].Definition.Name;
@@ -872,25 +934,24 @@ public partial class GameShell
         Text(32,445,"Double-click an item to review recycling.",15,Ui.Muted);
         var recipe = Commerce.Temper;
         Forge(pack,chosen);
-        Ui.Rule(_panel,660,482,580);
-        Text(660,501,"TEMPER & SALVAGE",14,Ui.Brass);
+        Ui.Rule(_panel,660,640,580);
         if (chosen is not { Starter: false })
         {
-            Text(660,541,"Select unlocked gear to see upgrade and salvage options.",15,Ui.Muted);
+            Ui.Caption(_panel,660,660,580,"Select pack gear to temper or salvage.    ·    Pack first, then shared stash",15);
             return;
         }
         string description = InventoryView.Describe(chosen);
 
         string preview = chosen.Upgrade >= recipe.Limit ? "Maximum rank" :
             $"{chosen.Base}   →   {chosen.Base with { Value = chosen.Base.Value + recipe.Increase }}";
-        Text(660,532,$"Rank {chosen.Upgrade}/{recipe.Limit}   •   {preview}{pack.Reagent(chosen)}",14,Ui.Jade);
-        Button(660,568,580,"Temper Selected Item",()=>Confirm("Confirm tempering",description+"\n"+preview+
+
+        Button(660,651,286,$"Temper   ·   Rank {chosen.Upgrade}/{recipe.Limit}",()=>Confirm("Confirm tempering",description+"\n"+preview+
             $"\nCost    {recipe.Gold} gold   {recipe.Iron} iron{pack.Reagent(chosen)}\n{pack.ForgePayment(chosen)}",()=>Change(pack.UpgradeItem(_selected,chosen))),
-            !chosen.Locked && chosen.Upgrade < recipe.Limit && pack.Funded(chosen));
+            !chosen.Locked && chosen.Upgrade < recipe.Limit && pack.Funded(chosen)).TooltipText=preview+$"\n{recipe.Gold} gold   {recipe.Iron} iron{pack.Reagent(chosen)}";
         string salvage = $"Salvage    /    +{ItemCatalog.Qualities[(int)chosen.Quality].Salvage} iron"+(chosen.Quality>=Quality.Rare ? "   +1 dust" : "");
         if (Loadout.EssenceTier(chosen)>0) salvage+=" +1 "+Loadout.Materials[Loadout.EssenceTier(chosen)];
         if (Loadout.YieldTier(chosen)>0) salvage+=" +1 "+Loadout.Materials[Loadout.YieldTier(chosen)];
-        Button(660,620,580,pack.FitsSalvage(chosen) ? salvage : "Free space for salvage materials",()=>Confirm(salvage,description,()=>Change(pack.Salvage(_selected,chosen),"Salvaged")),!chosen.Locked && !chosen.Favorite && pack.FitsSalvage(chosen));
+        Button(954,651,286,pack.FitsSalvage(chosen) ? "Salvage Selected" : "Free space for salvage",()=>Confirm(salvage,description,()=>Change(pack.Salvage(_selected,chosen),"Salvaged")),!chosen.Locked && !chosen.Favorite && pack.FitsSalvage(chosen)).TooltipText=salvage;
     }
 
     private void Grid(Loadout bag, bool stash, int x, int page)
@@ -907,6 +968,8 @@ public partial class GameShell
             if (stack>=0)
             {
                 var coin=Button(x+i%Ui.PackColumns*Ui.PackPitch,126+i/Ui.PackColumns*Ui.PackPitch,Ui.PackSize,"",()=>{
+                    if (_page==Service.Forge && Smithing.Orbs.FirstOrDefault(o=>o.Tier+2==stack) is {} orb)
+                        SelectCraft(Smithing.Recipes.Single(r=>r.Action==orb.Action),true);
                     if (_page!=Service.Stash) return;
                     _selected=-1;
                     _currencyTab=true;

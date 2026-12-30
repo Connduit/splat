@@ -5,21 +5,31 @@ public partial class GameShell
     private int _targets=1,_resistance;
     private void RangeMenu()
     {
-        Ui.Surface(_panel,260,122,760,472);
-        Text(300,162,"Training Grounds",28,Ui.Brass);
-        Text(300,230,"Targets",16,Ui.Jade);
-        foreach (int count in new[]{1,3,5})
-            Button(490+(count/2)*164,218,150,count==1 ? "Single" : count+" targets",()=>{ _targets=count; Render(); },selected:_targets==count);
-        Text(300,306,"Defenses",16,Ui.Jade);
-        string[] labels=["Neutral","100 armor","50% magic"];
-        for (int i=0;i<labels.Length;i++)
+        Ui.Window(_panel,604,322,.94f);
+        Ui.PanelTitle(_panel,24,556,"Training Range",Art.Glyph("bow"));
+        Ui.Caption(_panel,304,29,276,"No rewards or career records",15,Ui.Muted,HorizontalAlignment.Right);
+
+        Text(24,102,"Targets",17,Ui.Paper);
+        Text(24,156,"Defense",17,Ui.Paper);
+        string[] defenses=["None","100 armor","50% resist"];
+        for (int i=0;i<3;i++)
         {
-            int value=i;
-            Button(490+i*164,294,150,labels[i],()=>{ _resistance=value; Render(); },selected:i==value);
+            int value=i, count=2*i+1, x=144+i*148;
+            Button(x,94,140,count==1 ? "1 target" : $"{count} targets",
+                ()=>{ _targets=count; Render(); },selected:_targets==count);
+            var defense=Button(x,148,140,defenses[i],
+                ()=>{ _resistance=value; Render(); },selected:_resistance==value);
+            if (value==2) defense.TooltipText="50% resistance to fire, cold, lightning and poison.";
         }
-        Wrap(300,378,680,$"Use your current weapons and skills against stationary targets. No rewards or career records. {Binding("interact")} reopens setup. Esc ends practice.");
-        Button(300,500,260,"Return",Resume);
-        Ui.Primary(Button(596,500,380,"Begin Practice",()=>{ Resume(); _haven!.Practice(_targets,_resistance); }));
+        Ui.Caption(_panel,24,204,556,_resistance switch {
+            1=>"Each target has 100 armor against physical damage.",
+            2=>"Targets resist 50% of fire, cold, lightning and poison damage.",
+            _=>"Test your current loadout against stationary, undefended targets."
+        },16,Ui.Jade);
+        Ui.Rule(_panel,24,242,556);
+        Text(24,265,$"{Binding("interact")}   Setup     ·     Esc   End practice",15,Ui.Muted);
+        Button(308,256,108,"Return",Resume);
+        Ui.Primary(Button(426,256,154,"Begin Practice",()=>{ Resume(); _haven!.Practice(_targets,_resistance); }));
     }
 }
 

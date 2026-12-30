@@ -30,7 +30,7 @@ public partial class GameShell
     private void Render()
     {
         bool trade = _page is Service.Merchant or Service.Stash or Service.Forge;
-        Clear(!trade && _page is not (Service.Gate or Service.Skills));
+        Clear(!trade && _page is not (Service.Gate or Service.Skills or Service.Range));
         if (_mode != null) _back = ContinuePlay;
         var h = Account.Hero;
         if (_mode==null && _haven!=null)

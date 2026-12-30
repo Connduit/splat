@@ -92,7 +92,7 @@ public sealed partial class Loadout
 public sealed record ProfileData(int Version, Guid Id, Guid Active, Hero[] Characters, PackData Pack,
     PackData Stash, ItemData[] Overflow, [property: JsonRequired] int Gold, [property: JsonRequired] int Iron,
     string[] Unlocks, Guid[]? Committed, Dictionary<Guid, StoredPack>? Others = null, WorldRecord? World=null, Dictionary<string,int>? Discoveries=null,
-    List<VaultTab>? Tabs=null, Chronicle? History=null);
+    List<VaultTab>? Tabs=null, Chronicle? History=null, int StashGold=0);
 
 public sealed record StoredPack(PackData Pack, int Gold, int Iron);
 
@@ -271,7 +271,7 @@ public sealed partial class Profile
         Characters.ToArray(), _selected?.Capture() ?? new PackData([],new()), Stash.Capture(),
         Overflow.Select(ItemData.Capture).ToArray(), _selected?.Gold ?? 0, _selected?.Iron ?? 0, Unlocks.ToArray(), _committed.ToArray(),
         _packs.Where(pair => pair.Key != Hero.Id).ToDictionary(pair => pair.Key,
-            pair => new StoredPack(pair.Value.Capture(), pair.Value.Gold, pair.Value.Iron)),World,new(Discoveries),Tabs,History);
+            pair => new StoredPack(pair.Value.Capture(), pair.Value.Gold, pair.Value.Iron)),World,new(Discoveries),Tabs,History,Stash.Gold);
     }
 
     public static Profile Restore(ProfileData data)
@@ -307,6 +307,8 @@ public sealed partial class Profile
         if (data.Version<15 && vault.Bag.Length==20)
             vault=vault with { Bag=[..vault.Bag,..new ItemData?[60]] };
         var profile = new Profile(Loadout.Restore(vault,null,ids)) { Id = data.Id, History=data.History ?? new() };
+        if (data.StashGold is < 0 or > 100000000) throw new InvalidDataException("Invalid stash gold");
+        profile.Stash.Collect(data.StashGold,0);
         profile.PrepareTabs(data.Tabs);
         profile.History.Validate();
         foreach (var hero in data.Characters)

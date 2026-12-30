@@ -8,6 +8,69 @@ public partial class GameShell
     private readonly List<(ItemSlot Cell,Item Item)> _vaultCells=new();
     private string _vaultSearch="";
     private int _material;
+    private bool _currencyTab;
+    private int _currencySlot;
+    private static readonly string[] CurrencyNames=["Gold","Dust",..Loadout.Materials];
+    private static readonly int[] CurrencyIcons=[17,14,9,22,32,12,13,36,30,26,10,15,54,29,28];
+
+    private void CurrencyTab()
+    {
+        _vaultCells.Clear();
+        void Balances(int x,Loadout bag,string heading,string accent)
+        {
+            Ui.Caption(_panel,x,88,564,heading,17,accent);
+            for (int i=0;i<CurrencyNames.Length;i++)
+            {
+                int slot=i, count=bag.Currency(i);
+                bool selected=i==_currencySlot;
+                var cell=Button(x+i%3*191,122+i/3*86,182,"",()=>{
+                    _currencySlot=slot;
+                    _message="";
+                    Render();
+                },selected:selected);
+                cell.Size=new(182,78);
+                cell.TooltipText=$"{CurrencyNames[i]}  ·  {count:N0}";
+                cell.AddChild(new TextureRect {
+                    Position=new(12,12), Size=new(28,28), Texture=Art.Icon(CurrencyIcons[i]),
+                    MouseFilter=Control.MouseFilterEnum.Ignore,TextureFilter=CanvasItem.TextureFilterEnum.Nearest });
+                Ui.Caption(cell,12,45,158,CurrencyNames[i],16,selected ? Ui.Brass : Ui.Paper);
+                Ui.Caption(cell,41,9,128,$"{count:N0}",count>=10000000 ? 17 : 22,
+                    count==0 ? Ui.Muted : accent,HorizontalAlignment.Right);
+            }
+        }
+        var pack=Account.Pack;
+        var stash=Account.Stash;
+        Balances(32,pack,Account.Hero.Name+"   /   Carried",Ui.Brass);
+        Balances(660,stash,"Shared across characters",Ui.Jade);
+        int held=pack.Currency(_currencySlot), stored=stash.Currency(_currencySlot);
+        string name=CurrencyNames[_currencySlot];
+        Ui.Rule(_panel,32,560,564);
+        Ui.Rule(_panel,660,560,564);
+        Text(32,578,name,22,Ui.Brass);
+        Text(32,616,"Select a stack on either side to transfer it.",17,Ui.Muted);
+        Text(660,578,"Quantity",17,Ui.Muted);
+        int depositLimit=Math.Max(0,Math.Min(held,100000000-stored));
+        int withdrawLimit=Math.Max(0,Math.Min(stored,100000000-held));
+        var quantity=new SpinBox { Position=new(760,570),Size=new(198,42),MinValue=1,
+            MaxValue=Math.Max(1,Math.Max(depositLimit,withdrawLimit)),Value=1 };
+        _panel.AddChild(quantity);
+        void Move(bool deposit,int? all=null)
+        {
+            quantity.Apply();
+            int n=all ?? (int)quantity.Value;
+            if (!Account.MoveCurrency(_currencySlot,n,deposit)) return;
+            Sound.Play(Cue.Trade);
+            _message=$"{(deposit ? "Deposited" : "Withdrew")} {n:N0} {name}";
+            Save();
+            Render();
+        }
+        var put=Button(660,627,119,"Deposit",()=>Move(true),depositLimit>0);
+        Button(785,627,153,"Deposit max",()=>Move(true,depositLimit),depositLimit>0).TooltipText="Deposit maximum";
+        var take=Button(950,627,120,"Withdraw",()=>Move(false),withdrawLimit>0);
+        Button(1076,627,148,"Withdraw max",()=>Move(false,withdrawLimit),withdrawLimit>0).TooltipText="Withdraw maximum";
+        quantity.ValueChanged+=n=>{ put.Disabled=n>depositLimit; take.Disabled=n>withdrawLimit; };
+    }
+
 
     private bool MatchVault(Item item)
     {
@@ -32,14 +95,13 @@ public partial class GameShell
         var tabs=Account.Tabs;
         var tab=tabs[_stashPage];
         int start=_stashPage*20, count=Math.Min(20,stash.Capacity-start);
-        var pick=new OptionButton { Position=new(660,79),Size=new(276,40),Modulate=new(VaultTab.Colors[tab.Ink]) };
+        var pick=new OptionButton { Position=new(660,79),Size=new(418,40),Modulate=new(VaultTab.Colors[tab.Ink]) };
         Art.Dress(pick);
         foreach (var entry in tabs) pick.AddItem(entry.Name);
         pick.Selected=_stashPage;
         pick.ItemSelected+=n=>{ _stashPage=(int)n; Render(); };
         _panel.AddChild(pick);
-        Button(946,79,132,"Edit Tab",EditVault);
-        Button(1088,79,136,"Materials",Materials);
+        Button(1088,79,136,"Edit Tab",EditVault);
         var search=new LineEdit { Position=new(660,464),Size=new(370,42),Text=_vaultSearch,
             PlaceholderText="Highlight pack & tab by name, affix, type",ClearButtonEnabled=true };
         void Counts()
@@ -90,13 +152,13 @@ public partial class GameShell
     private void Materials()
     {
         Clear(framed:false);
-        _back=_page==Service.Stash ? Render : Resume;
+        _back=Resume;
         var pack=Account.Pack;
         var stash=Account.Stash;
         Ui.Window(_panel,766,544,.94f);
         Ui.PanelTitle(_panel,24,718,"Alchemist",Art.Glyph("orb"));
         Ui.Caption(_panel,308,29,300,$"{pack.Gold:N0} gold",17,Ui.Brass,HorizontalAlignment.Right);
-        Button(626,19,116,_page==Service.Stash ? "Stash" : "Return",_back);
+        Button(626,19,116,"Return",_back);
 
         Text(36,89,"MATERIAL",14,Ui.Muted);
         void Number(Control parent,int x,int y,string value,string tint) =>

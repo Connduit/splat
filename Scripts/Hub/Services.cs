@@ -68,14 +68,14 @@ public partial class GameShell
             Ui.PanelTitle(_panel,32,564,"Character Pack",21,h.Class);
             Ui.PanelTitle(_panel,660,580,title,
                 _page==Service.Forge ? 22 : _page==Service.Stash ? 21 : 17);
-            Ui.Caption(_panel,310,30,286,$"{pack.Gold} gold     {pack.Iron} iron     {pack.Dust} dust",16,Ui.Brass,HorizontalAlignment.Right);
+            if (_page!=Service.Stash) Ui.Caption(_panel,310,30,286,$"{pack.Gold} gold     {pack.Iron} iron     {pack.Dust} dust",16,Ui.Brass,HorizontalAlignment.Right);
         }
         else
         {
             Text(42,22,title,28,Ui.Brass);
             Text(_page==Service.Skills ? 726 : 564,32,$"{h.Name}   /   {h.Class.Name}   •   Lv {h.Level}",16,Ui.Muted);
         }
-        Button(1060, 20, 174, "Esc    Return", _mode==null ? Resume : ContinuePlay);
+        Button(_page==Service.Stash ? 1114 : 1060, 20, _page==Service.Stash ? 120 : 174, "Esc    Return", _mode==null ? Resume : ContinuePlay);
         switch (_page)
         {
             case Service.Skills: Skills(h); break;
@@ -731,6 +731,19 @@ public partial class GameShell
 
     private void Items(Loadout pack)
     {
+        if (_page==Service.Stash)
+        {
+            void Tab(bool currency)
+            {
+                _currencyTab=currency;
+                _selected=-1;
+                _message="";
+                Render();
+            }
+            Button(906,20,90,"Items",()=>Tab(false),selected:!_currencyTab);
+            Button(1002,20,106,"Currency",()=>Tab(true),selected:_currencyTab);
+            if (_currencyTab) { CurrencyTab(); return; }
+        }
         static string Space(Loadout bag) => $"{Enumerable.Range(0,bag.Capacity).Count(i=>bag.At(i)!=null)}/{bag.Capacity}";
         Ui.Caption(_panel,32,91,400,Account.Hero.Name+"    ·    "+Account.Hero.Class.Name,16,Ui.Paper);
         Ui.Caption(_panel,440,91,156,Space(pack)+" slots",15,Ui.Muted,HorizontalAlignment.Right);

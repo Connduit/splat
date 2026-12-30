@@ -59,3 +59,9 @@ Attunement rolls first. An eligible pinnacle prize follows. If neither wins, a n
 Stash → Equipment Catalog opens the profile collection. Search names or sources, filter by category, recorded rarity and discovery status. Unseen effects stay hidden. A run item must reach permanent storage through successful settlement or protection. Haven purchases and crafts count on save. Selling, salvaging or deleting a character preserves recorded entries. Existing inventories are scanned when loading older saves. Lost historical copies cannot be inferred.
 
 The filter classification field now includes Boss, Rune and Runeword. SkillDamage matches any individual skill suffix. Use Shift while hovering for roll ranges.
+
+### Stash currency
+
+In Haven, switch between Items and Currency at the top of the shared stash. Currency shows the active character on the left and the shared balances on the right. Select a stack on either side, enter a quantity and deposit or withdraw. The max buttons immediately transfer as much as the destination can hold. Each stack accepts up to 100,000,000 units, independent of equipment slots.
+
+Gold, dust and all thirteen crafting materials use the same balances as the pack and Alchemist. Purchases and recipes still spend from the character. Existing saves default missing stash gold to zero. Transfers are unavailable during expeditions.

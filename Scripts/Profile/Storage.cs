@@ -34,6 +34,13 @@ public sealed partial class Profile
         return -1;
     }
 
+    internal bool MoveCurrency(int slot,int amount,bool deposit)
+    {
+        if (slot>=2) return MoveStock(slot-2,amount,deposit);
+        if (slot<0 || Running || !HasCharacters) return false;
+        return deposit ? Pack.SendCoins(Stash,slot,amount) : Stash.SendCoins(Pack,slot,amount);
+    }
+
     internal bool MoveStock(int tier,int amount,bool deposit)
     {
         if (Running || !HasCharacters || amount<=0 || (uint)tier>=Loadout.Materials.Length) return false;
@@ -46,6 +53,16 @@ public sealed partial class Loadout
     internal int EmptySlot(int tab) => Array.IndexOf(_bag,null,tab*20,Math.Min(20,Capacity-tab*20));
     // Slot zero of the serialized crafting stock is unused on characters (iron is a separate balance).
     internal int Stock(int tier) => tier==0 && Character!=null ? Iron : _stock[tier];
+    internal int Currency(int slot) => slot switch { 0=>Gold, 1=>Dust, _=>Stock(slot-2) };
+    internal bool SendCoins(Loadout to,int slot,int amount)
+    {
+        if (slot is <0 or >1 || _closed || InDungeon || to.InDungeon || to._closed || to==this ||
+            amount<=0 || Currency(slot)<amount || to.Currency(slot)>100000000-amount) return false;
+        if (slot==0) { Gold-=amount; to.Gold+=amount; }
+        else { Dust-=amount; to.Dust+=amount; }
+        return true;
+    }
+
     internal bool SendStock(Loadout to,int tier,int amount)
     {
         if (_closed || InDungeon || to.InDungeon || to._closed || to==this || amount<=0 ||

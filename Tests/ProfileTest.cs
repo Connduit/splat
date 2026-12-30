@@ -8,6 +8,20 @@ public partial class ProfileTest : Node
     private void HavenChecks()
     {
         var old=new Profile("Haven",20,Calling.Find("warrior"));
+        var initial=old.Capture();
+        var wallet=Profile.Restore(initial with {Pack=initial.Pack with {Dust=8}});
+        int starting=wallet.Pack.Gold;
+        Check(wallet.MoveCurrency(0,20,true) && wallet.MoveCurrency(1,5,true) &&
+            !wallet.MoveCurrency(1,4,true) && !wallet.MoveCurrency(0,21,false) &&
+            !wallet.MoveCurrency(0,-1,true),"currency transfer bounds");
+        wallet=Profile.Restore(wallet.Capture());
+        Check(wallet.Stash.Gold==20 && wallet.Pack.Gold==starting-20 &&
+            wallet.Stash.Dust==5 && wallet.Pack.Dust==3,"stash currency persistence");
+        Check(wallet.Create("Second",Calling.Find("ranger")),"shared currency character");
+        int otherGold=wallet.Pack.Gold;
+        Check(wallet.MoveCurrency(0,20,false) && wallet.MoveCurrency(1,5,false) &&
+            wallet.Pack.Gold==otherGold+20 && wallet.Pack.Dust==5 &&
+            wallet.Stash.Gold==0 && wallet.Stash.Dust==0,"shared currency withdrawal");
         Item Gear(string id)=>ItemGenerator.Fixed(ItemCatalog.Items.Single(d=>d.Id==id));
         var axe=Gear("axe");
         Check(old.Stash.Add(axe),"old storage");
@@ -40,6 +54,7 @@ public partial class ProfileTest : Node
         Check(!p.Pack.TryTonic(body),"no tonic use in Haven");
         var id=Guid.NewGuid();
         var copy=p.Begin(id);
+        Check(!p.MoveCurrency(0,1,true),"no gold deposits during runs");
         var vault=new SessionVault();
         vault.Begin(copy,1);
         Check(copy.TryTonic(body) && body.Health==40 && !copy.TryTonic(body),"single expedition dose");

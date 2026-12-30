@@ -386,7 +386,7 @@ public partial class GameShell : Node
                 GetViewport().SetInputAsHandled();
                 return;
             }
-            if (page==Service.Stash) { _stashPage=0; _vaultSearch=""; _minimum=Quality.Common; }
+            if (page==Service.Stash) { _currencyTab=false; _stashPage=0; _vaultSearch=""; _minimum=Quality.Common; }
             if (page == Service.Merchant)
             {
                 _buyback.Clear();

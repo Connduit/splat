@@ -17,6 +17,7 @@ public partial class DungeonTest : Node
             Layouts();
             Expansion();
             Ownership();
+            OrbDrops();
             Play();
             WorldRoutes();
             Challenges();
@@ -29,6 +30,48 @@ public partial class DungeonTest : Node
             GD.PushError(e.ToString());
             GetTree().Quit(1);
         }
+    }
+
+    private static void OrbDrops()
+    {
+        var loot=new WorldLoot(174){Region=Province.Crypt};
+        foreach (var (rank,expected) in new[]{(EnemyRank.Common,500),(EnemyRank.Runner,500),
+            (EnemyRank.Elite,10000),(EnemyRank.Guardian,50000)})
+        {
+            var rolls=Enumerable.Range(0,100000).Select(_=>loot.RollOrb(rank)).OfType<ForgeOrb>().ToArray();
+            Check(Math.Abs(rolls.Length-expected)<expected/5,"orb chance "+rank);
+            if (rank==EnemyRank.Guardian)
+                foreach (var orb in Smithing.Orbs)
+                    Check(Math.Abs(rolls.Count(o=>o==orb)*100d/rolls.Length-orb.DropWeight)<1,"weight "+orb.Name);
+        }
+        var profile=new Profile("Delver",calling:Calling.All[0]);
+        var vault=new SessionVault();
+        var empty=new LootTable(0,0,0);
+        foreach (var reason in new[]{ExitReason.Extracted,ExitReason.Death,ExitReason.Abandoned,ExitReason.Completed})
+        {
+            var id=Guid.NewGuid();
+            var gear=profile.Begin(id);
+            vault.Begin(gear,1);
+            for (int i=0;i<100 && loot.Drops.Length==0;i++) loot.Reward(EnemyRank.Guardian,default,1,empty);
+            var orb=loot.Drops[0].Orb!;
+            int before=profile.Pack.Stock(orb.Tier);
+            loot.Sweep(default,gear);
+            Check(loot.Drops.Length==0 && gear.Stock(orb.Tier)==before+1,"orb sweep");
+            var result=vault.Finish(id,gear,reason)!;
+            Check(result.OrbFinds[orb]==1 && profile.Commit(result,1,false)>=0 &&
+                profile.Commit(result,1,false)<0,"settle orb once");
+            profile=Profile.Restore(profile.Capture());
+            Check(profile.Pack.Stock(orb.Tier)==before+(reason is ExitReason.Extracted or ExitReason.Completed ? 1 : 0),
+                "persist earned orbs only "+reason);
+        }
+        var prize=profile.Begin(Guid.NewGuid());
+        vault.Begin(prize,1);
+        while (prize.Free>=0) Check(prize.Add(ItemGenerator.Fixed(ItemCatalog.Items.First())),"fill pack");
+        var missing=Smithing.Orbs.First(o=>prize.Stock(o.Tier)==0);
+        Check(!prize.CollectOrb(missing),"full pack rejects new stack");
+        for (int i=0;i<100 && prize.Stock(missing.Tier)==0;i++)
+            loot.Reward(EnemyRank.Guardian,default,1,empty,prize);
+        Check(prize.Stock(missing.Tier)>0 && prize.CollectOrb(missing),"guardian prize and existing stack");
     }
 
     private static void Layouts()

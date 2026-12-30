@@ -373,10 +373,14 @@ public partial class ItemTest : Node
             arena.Combat.Strike(enemy, damage, default);
         }
         double burst = timer.Elapsed.TotalMilliseconds;
-        Check(arena.Run!.Kills == count && arena.Loot.Drops.Length == 2 * count, "single death reward");
+        var drops=arena.Loot.Drops.ToArray();
+        int orbs=drops.Count(d=>d.Orb!=null);
+        Check(arena.Run!.Kills==count && drops.Count(d=>d.Item!=null)==count &&
+            drops.Count(d=>d.Gold==1 && d.Iron==1)==count && drops.Length==2*count+orbs,"single death reward");
         arena.Loot.Radius = 10000;
         arena.Loot.Sweep(player.Position, player.Gear);
-        Check(player.Gear.Gold == count && player.Gear.Iron == count && arena.Loot.Drops.Length == count,
+        Check(player.Gear.Gold == count && player.Gear.Iron == count && arena.Loot.Drops.Length == count &&
+            Smithing.Orbs.Sum(o=>player.Gear.Stock(o.Tier))==orbs,
             "auto pickup");
         timer.Restart();
         for (int i = 0; i < 600; i++) arena.Loot.Sweep(player.Position, player.Gear);

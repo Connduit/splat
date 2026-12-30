@@ -4,7 +4,11 @@ using System.Linq;
 
 public enum ExitReason { Extracted, Completed, Death, Abandoned }
 public sealed record RewardResult(Guid RunId, ExitReason Reason, IReadOnlyList<Item> Extracted,
-    IReadOnlyList<Item> Protected, IReadOnlyList<Item> Lost, int Gold, int Iron, int LostGold, int LostIron);
+    IReadOnlyList<Item> Protected, IReadOnlyList<Item> Lost, int Gold, int Iron, int LostGold, int LostIron)
+{
+    internal IReadOnlyDictionary<ForgeOrb,int> OrbFinds { get; init; } = new Dictionary<ForgeOrb,int>();
+    internal bool Retained => Reason is ExitReason.Completed or ExitReason.Extracted;
+}
 
 // Session storage. Only one exploration loadout may borrow from it at a time.
 public sealed class SessionVault
@@ -54,6 +58,19 @@ public sealed partial class Loadout
 {
     private readonly HashSet<Item> _owned = new();
     private readonly List<Item> _secure = new();
+    // The expedition copy can already contain owned orbs. Settle only new finds.
+    private readonly Dictionary<ForgeOrb,int> _orbFinds=new();
+    internal bool CollectOrb(ForgeOrb orb,bool prize=false)
+    {
+        if ((!InDungeon && Character!=null) || _closed || (!prize && !FitsStack(orb.Tier+2)) || _stock[orb.Tier]>=100000000)
+            return false;
+        _stock[orb.Tier]++;
+        _orbFinds[orb]=_orbFinds.GetValueOrDefault(orb)+1;
+        return true;
+    }
+
+    internal void RetainOrb(ForgeOrb orb,int count) => _stock[orb.Tier]+=count;
+
     private Item? _prize;
     internal void Award(Item item)
     {
@@ -127,7 +144,10 @@ public sealed partial class Loadout
             storage.Add(item);
         }
         var result = new RewardResult(id, reason, success ? risk : [], safe, success ? [] : risk,
-            success ? Gold : 0, success ? Iron : 0, success ? 0 : Gold, success ? 0 : Iron);
+            success ? Gold : 0, success ? Iron : 0, success ? 0 : Gold, success ? 0 : Iron)
+            { OrbFinds=new Dictionary<ForgeOrb,int>(_orbFinds) };
+        foreach (var (orb,count) in _orbFinds) _stock[orb.Tier]-=count;
+        _orbFinds.Clear();
         _prize = null;
         _closed = true;
         Array.Clear(_bag);

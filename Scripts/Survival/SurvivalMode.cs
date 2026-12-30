@@ -354,7 +354,7 @@ public partial class SurvivalMode : Node
         var columns = new HBoxContainer();
         columns.AddThemeConstantOverride("separation",Ui.Gap);
         _menu.AddChild(columns);
-        void Column(string title,System.Collections.Generic.IReadOnlyList<Item> items,string tint,string balance)
+        void Column(string title,System.Collections.Generic.IReadOnlyList<Item> items,string tint,string balance,bool showOrbs=false)
         {
             var panel = new PanelContainer { CustomMinimumSize = new(256,146) };
             var frame = Art.Frame(Ui.Ink,tint);
@@ -369,12 +369,15 @@ public partial class SurvivalMode : Node
             content.AddChild(scroll);
             var list = new VBoxContainer();
             scroll.AddChild(list);
+            if (showOrbs)
+                foreach (var (orb,count) in result.OrbFinds)
+                    list.AddChild(new Label { Text=$"{orb.Name}   ×{count}",Modulate=new(Ui.Brass) });
             foreach (var item in items)
                 list.AddChild(new Label { Text = $"{item.Quality}   {item.Definition.Name}", Modulate = LootView.Tint(item) });
         }
-        Column("Retained",result.Extracted,Ui.Jade,$"{result.Gold} gold   {result.Iron} iron");
+        Column("Retained",result.Extracted,Ui.Jade,$"{result.Gold} gold   {result.Iron} iron",result.Retained);
         Column("Protected",result.Protected,Ui.Brass,"Secure slots");
-        Column("Lost",result.Lost,"e59085",$"{result.LostGold} gold   {result.LostIron} iron");
+        Column("Lost",result.Lost,"e59085",$"{result.LostGold} gold   {result.LostIron} iron",!result.Retained);
     }
 
     private void Commit(RewardResult result)

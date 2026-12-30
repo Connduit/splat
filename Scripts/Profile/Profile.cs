@@ -194,12 +194,16 @@ public sealed partial class Profile
         if (_active != result.RunId || _committed.Contains(result.RunId) || !Enum.IsDefined(result.Reason) ||
             result.Gold < 0 || result.Iron < 0 || (result.Reason is ExitReason.Death or ExitReason.Abandoned &&
                 (result.Extracted.Count != 0 || result.Gold != 0 || result.Iron != 0))) return -1;
+        if (result.OrbFinds.Any(entry=>!Smithing.Orbs.Contains(entry.Key) || entry.Value<=0 ||
+            entry.Value>100000000-Pack.Stock(entry.Key.Tier))) return -1;
         var ids = _packs.Values.SelectMany(p => p.Items()).Concat(Stash.Items()).Concat(Overflow).Select(i => i.Id).ToHashSet();
         var rewards = result.Extracted.Concat(result.Protected).ToArray();
         if (rewards.Any(i => i.Starter || i.Salvaged || !ids.Add(i.Id))) return -1;
         var copies = rewards.Select(i => ItemData.Capture(i).Restore(new())).ToArray();
         // Reserve extracted stacks before routing equipment through the overflow path.
         Pack.Collect(result.Gold, result.Iron);
+        if (result.Retained)
+            foreach (var (orb,count) in result.OrbFinds) Pack.RetainOrb(orb,count);
         BankExcess(Pack);
         foreach (var item in copies)
         {

@@ -1,11 +1,12 @@
 using Godot;
 using System;
+using System.Linq;
 using System.Collections.Generic;
 
 public sealed record LootTable(float Equipment, float Gold, float Iron, int Amount = 1,
     int LevelBonus = 0, ItemCategory Categories = ItemCategory.Equipment, IReadOnlyList<int>? Weights = null);
 
-public readonly record struct Drop(Vector2 Position, Item? Item, int Gold, int Iron, bool Tome = false);
+public readonly record struct Drop(Vector2 Position, Item? Item, int Gold, int Iron, bool Tome = false, ForgeOrb? Orb = null);
 
 public sealed class WorldLoot(int seed)
 {
@@ -17,6 +18,19 @@ public sealed class WorldLoot(int seed)
     private ulong _until;
     internal string Notice => Time.GetTicksMsec()<_until ? _notice : "";
     public event Action? Collected;
+    // Keep seeded equipment, tome and resource rolls independent of orb balance changes.
+    private readonly Random _orbRandom = new(seed ^ 0x5A172);
+    private static readonly int OrbWeight=Smithing.Orbs.Sum(o=>o.DropWeight);
+    internal ForgeOrb? RollOrb(EnemyRank rank)
+    {
+        int chance=rank switch { EnemyRank.Guardian=>500, EnemyRank.Elite=>100, _=>5 };
+        if (_orbRandom.Next(1000)>=chance) return null;
+        int pick=_orbRandom.Next(OrbWeight);
+        foreach (var orb in Smithing.Orbs)
+            if ((pick-=orb.DropWeight)<0) return orb;
+        throw new InvalidOperationException("Invalid orb weights");
+    }
+
     private readonly Random _random = new(seed);
     private readonly ItemGenerator _generator = new(seed ^ 0x41352);
     private readonly List<Drop> _drops = new();
@@ -65,6 +79,11 @@ public sealed class WorldLoot(int seed)
             iron+=2;
         if (recipient != null) recipient.Collect(gold, iron);
         else if (gold + iron > 0) _drops.Add(new(position, null, gold, iron));
+        if (Region!=null && RollOrb(rank) is {} orb)
+        {
+            if (recipient!=null) recipient.CollectOrb(orb,prize:true);
+            else _drops.Add(new(position+new Vector2(0,-22),null,0,0,Orb:orb));
+        }
     }
 
     internal void Clear() => _drops.Clear();
@@ -106,6 +125,10 @@ public sealed class WorldLoot(int seed)
                     _until = Time.GetTicksMsec()+1800;
                     break;
                 }
+        }
+        else if (drop.Orb is {} orb)
+        {
+            if (!gear.CollectOrb(orb)) return false;
         }
         else if (drop.Tome) Tomes++;
         else

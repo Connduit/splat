@@ -16,8 +16,28 @@ target the regional focus. The Crypt favors accessories, Woods offhands
 and Depths weapons. The remaining rolls keep the shared pool. Standalone
 unbound loot retains accessory and weapon defaults. Hunts guarantee a
 focused ruler equipment roll. Depths elites and rulers add two iron to
-successful iron drops. Existing gold, iron and forge dust remain the
-economy. No new material IDs are required.
+successful iron drops.
+
+## Dungeon crafting orbs
+
+Each kill rolls separately for one orb. Common enemies and runners have a
+0.5% chance, elites 10%, and guardians 50%. This roll leaves equipment,
+tomes, gold and iron unchanged.
+
+| Orb | Share of orb drops | Crafting use |
+| --- | ---: | --- |
+| Scrying | 40% | Reroll a value within its tier |
+| Flux | 25% | Replace all affixes at once |
+| Severance | 18% | Remove one random affix |
+| Growth | 12% | Fill an open affix slot |
+| Alteration | 5% | Replace one affix and preserve the others |
+
+Walk near an orb to collect it. Equipment filters never hide orbs. A new
+stack needs a free slot, but existing stacks can grow in a full pack.
+Guardians that award prizes directly include their orbs in those prizes.
+Extract or complete the dungeon to keep new finds. Death or abandonment
+loses only the orbs found on that run. The results screen lists them under
+Retained or Lost. See [crafting](CRAFTING.md) for how to use them.
 
 Arena guardian prizes use the existing direct settlement path. Delve
 prizes, room drops and optional event rewards land on the ground and

@@ -18,7 +18,7 @@ public sealed record PatternRecipe(Method Action,string Name,int Gold,int Iron,i
     }.Where(c=>c!=null));
 }
 
-public sealed record ForgeOrb(Method Action,string Name,int Ingredient,int Amount)
+public sealed record ForgeOrb(Method Action,string Name,int Ingredient,int Amount,int DropWeight)
 {
     public int Tier => Loadout.FirstOrb+Array.IndexOf(Smithing.Orbs,this);
     public string Price => $"{Amount} {(Ingredient==1 ? "dust" : "iron")}";
@@ -27,11 +27,11 @@ public sealed record ForgeOrb(Method Action,string Name,int Ingredient,int Amoun
 public static class Smithing
 {
     public static readonly ForgeOrb[] Orbs = [
-        new(Method.Roll,"Scrying Orb",1,1),
-        new(Method.Add,"Growth Orb",2,4),
-        new(Method.Reforge,"Flux Orb",2,6),
-        new(Method.Remove,"Severance Orb",1,1),
-        new(Method.Replace,"Alteration Orb",1,2)
+        new(Method.Roll,"Scrying Orb",1,1,40),
+        new(Method.Add,"Growth Orb",2,4,12),
+        new(Method.Reforge,"Flux Orb",2,6,25),
+        new(Method.Remove,"Severance Orb",1,1,18),
+        new(Method.Replace,"Alteration Orb",1,2,5)
     ];
     public static ForgeOrb? Orb(Method action) => Orbs.FirstOrDefault(o=>o.Action==action);
     public const int RaiseChance=35;

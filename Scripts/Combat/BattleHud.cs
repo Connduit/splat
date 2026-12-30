@@ -74,7 +74,7 @@ public partial class BattleHud : Control
         for (int y=0;y<112;y++)
         for (int x=0;x<112;x++)
         {
-            float u=x-55.5f, v=y-55.5f;
+            float u=55.5f-x, v=y-55.5f;
             float rim=56-Mathf.Sqrt(u*u+v*v);
             float seam=Mathf.Sqrt((u+37)*(u+37)+v*v)-56;
             if (rim<0 || seam<0) continue;

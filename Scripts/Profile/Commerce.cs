@@ -84,32 +84,34 @@ public sealed partial class Loadout
 
     internal bool RefreshVendor()
     {
-        if (_closed || InDungeon || Gold<Commerce.RefreshPrice) return false;
+        if (_closed || InDungeon || ShoppingGold<Commerce.RefreshPrice) return false;
         var eligible=ItemCatalog.Items.Where(d=>d.Drops && d.RequiredLevel<=Level).Select(d=>d.Id).ToArray();
         if (eligible.Length<=Commerce.Stock.Length) return false;
         Random.Shared.Shuffle(eligible);
         var next=eligible[..Commerce.Stock.Length];
         if (next.All(_vendor.Contains)) next[0]=eligible[next.Length];
         _vendor=next;
-        Gold-=Commerce.RefreshPrice;
+        Spend(0,Commerce.RefreshPrice);
         return true;
     }
+
+    internal long ShoppingGold => ForgeAvailable ? Available(0) : 0;
 
     public bool Buy(string id)
     {
         if (InDungeon || !_vendor.Contains(id) || Free < 0) return false;
         var d = ItemCatalog.Items.Single(i => i.Id == id);
         int cost = Commerce.Price(d);
-        if (Level<d.RequiredLevel || Gold < cost || !Add(ItemGenerator.Fixed(d))) return false;
-        Gold -= cost;
+        if (Level<d.RequiredLevel || ShoppingGold < cost || !Add(ItemGenerator.Fixed(d))) return false;
+        Spend(0,cost);
         return true;
     }
 
     public bool BuyBack(Stack<Item> sold)
     {
         if (InDungeon || _closed || !sold.TryPeek(out var item) || item.Owner != sold ||
-            Free < 0 || Gold < Commerce.Offer(item)) return false;
-        Gold -= Commerce.Offer(item);
+            Free < 0 || ShoppingGold < Commerce.Offer(item)) return false;
+        Spend(0,Commerce.Offer(item));
         _bag[Free] = sold.Pop();
         item.Owner = this;
         return true;

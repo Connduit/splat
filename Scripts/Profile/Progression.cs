@@ -6,7 +6,7 @@ using static GearStat;
 
 public sealed record Passive(string Id, string Name, string Description, Bonus Bonus, string? Requires = null, int Cost = 1);
 
-public sealed record LevelRules(int Cap = 100, int First = 100, int Growth = 40, int Attributes = 3, int Passives = 1)
+public sealed record LevelRules(int Cap = 100, int First = 100, int Growth = 40, int Attributes = 1, int Passives = 1)
 {
     // Keep the saved level thresholds. Reward successful clears more as the curve steepens.
     public const int PacingStart=10,PerLevel=5,TrialBonus=40;
@@ -58,6 +58,30 @@ public sealed partial class Hero
     [JsonRequired] public HashSet<string> Unlocked { get; init; } = ["fireball", "lightning"];
     [JsonRequired] public int Manual { get; init; } = 4;
     [JsonRequired] public string?[] Skills { get; init; } = ["fireball", null, null, null, "lightning", null, null, null];
+
+    public Dictionary<string,int> SkillUses { get; set; } = new();
+    public Dictionary<string,Guid> SkillHosts { get; set; } = new();
+    public string? MouseSkill { get; set; }
+    public HashSet<string> Clears { get; set; } = new();
+    public bool UsesSkillProgression { get; set; }
+    public const int SkillCap=11;
+    public static int UsesFor(int level) => 10*level*(level-1);
+    public int SkillLevel(string id)
+    {
+        int level=1;
+        while (level<SkillCap && SkillUses.GetValueOrDefault(id)>=UsesFor(level+1)) level++;
+        return level;
+    }
+    public string SkillProgress(string id)
+    {
+        int level=SkillLevel(id);
+        return $"Lv {level}   ·   "+(level==SkillCap ? "Max" :
+            $"{SkillUses.GetValueOrDefault(id)-UsesFor(level)}/{20*level} casts");
+    }
+    internal void PracticeSkill(string id)
+    {
+        if (Unlocked.Contains(id)) SkillUses[id]=Math.Min(UsesFor(SkillCap),SkillUses.GetValueOrDefault(id)+1);
+    }
 
     public void Grant(int amount)
     {

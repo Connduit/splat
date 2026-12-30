@@ -16,7 +16,7 @@ public partial class Haven : Crypt
         // Resolve the same starting pools and talents as a run without ticking combat.
         var enemies = new EnemySimulation(1,Bounds);
         var combat = new CombatSystem(enemies,Bounds,actor.Body);
-        var skills = new SkillSystem(enemies,combat,actor.Body,actor.Gear.Character!.CreateSlots());
+        var skills = new SkillSystem(enemies,combat,actor.Body,actor.Gear.Character!.CreateSlots()) { RequireSockets=true };
         skills.Configure(actor.Gear);
         Hud ??= BattleHud.Attach(this,actor,skills);
         Hud.Skills = skills;
@@ -29,7 +29,6 @@ public partial class Haven : Crypt
         ("Stylist", Service.Stylist, new(-350,5)),
         ("Archivist", Service.Archive, new(-126,-92)),
         ("Alchemist", Service.Alchemist, new(126,-92)),
-        ("Builds", Service.Builds, new(-100,205)),
         ("Training Range", Service.Range, new(0,-212)),
         ("Gate", Service.Gate, new(105, 175)),
         ("Stash", Service.Stash, new(-175, 85)),
@@ -107,8 +106,6 @@ public partial class Haven : Crypt
                         foreach (int r in new[]{25,18,10})
                             marker.DrawCircle(new(0,-31),r,new Color(r==18 ? "edd2a0" : "9e362b"));
                     }
-                    else if (station.Page==Service.Builds)
-                        marker.DrawTextureRect(Art.Icon(Art.Glyph("book")),new(-32,-53,64,64),false);
                     else Art.Prop(marker,station.Page==Service.Gate ? 3 : 2,new(0,20),88);
                 }
                 if (job>=0)

@@ -58,6 +58,7 @@ public sealed class WorldLoot(int seed)
         if (rank == EnemyRank.Elite && _random.Next(8) == 0)
             _drops.Add(new(position,null,0,0,true));
         var table = reward ?? Tables[rank];
+        if (Region!=null) level=Region.Level;
         var category=table.Categories;
         if (category==ItemCategory.Equipment && rank is EnemyRank.Elite or EnemyRank.Guardian && _random.Next(3)==0)
             category=Region?.Focus ?? (rank==EnemyRank.Elite ? ItemCategory.Accessory : ItemCategory.Weapon);
@@ -67,7 +68,7 @@ public sealed class WorldLoot(int seed)
             table=table with { Equipment=Math.Min(1,table.Equipment*(1+plan.Bonus/100f+(plan.Has("hoard") ? .2f : 0))) };
         }
         if (_random.NextSingle() < table.Equipment &&
-            _generator.Generate(level + table.LevelBonus, category, weights: table.Weights,challenge:Challenge,major:rank==EnemyRank.Guardian,boss:boss) is { } item)
+            _generator.Generate(level + (Region==null ? table.LevelBonus : 0), category, weights: table.Weights,challenge:Challenge,major:rank==EnemyRank.Guardian,boss:boss) is { } item)
         {
             if (recipient != null) recipient.Award(item);
             else Place(item, position);

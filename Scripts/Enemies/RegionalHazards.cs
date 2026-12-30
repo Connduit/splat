@@ -71,12 +71,36 @@ public partial class EnemyArena
     {
         if (Simulation.Siege)
         {
-            _bell.DrawCircle(default, 36, new Color("171320"));
-            _bell.DrawArc(default, 36, 0, Mathf.Tau, 32, Colors.Gold, 3);
-            _bell.DrawCircle(new(0, 13), 5, Colors.Wheat);
-            _bell.DrawCircle(new(0, -16), 4, Colors.Gold);
-            _bell.DrawColoredPolygon([new(-18, 11), new(-12, 2), new(-10, -10), new(-5, -15), new(5, -15), new(10, -10), new(12, 2), new(18, 11)], new Color("d79542"));
-            _bell.DrawLine(new(-18, 11), new(18, 11), Colors.Wheat, 3);
+            void Beam(int x,int y,int w,int h,string color) =>
+                _bell.DrawRect(new Rect2(x,y,w,h),new Color(color));
+            _bell.DrawSetTransform(new(0,10),0,new(1,.32f));
+            _bell.DrawCircle(default,54,new Color("09091088"));
+            _bell.DrawSetTransform(default);
+            foreach (int x in new[]{-41,31})
+            {
+                Beam(x,-62,11,73,"342125");
+                Beam(x+2,-58,6,65,"925331");
+                Beam(x+2,-54,2,48,"c78850");
+                Beam(x-4,5,19,8,"49424a");
+                Beam(x-3,5,17,2,"8e8791");
+            }
+            Beam(-48,-67,96,12,"512e28");
+            Beam(-48,-67,96,3,"bf8651");
+            Beam(-5,-56,10,14,"8b552a");
+            Beam(-2,-16,4,21,"704329");
+            _bell.DrawCircle(new(0,4),6,new Color("efa959"));
+            _bell.DrawColoredPolygon([new(-30,0),new(-21,-12),new(-18,-35),new(-10,-46),
+                new(10,-46),new(18,-35),new(21,-12),new(30,0)],new Color("7a4024"));
+            _bell.DrawColoredPolygon([new(-27,-2),new(-19,-13),new(-16,-35),new(-9,-44),
+                new(5,-44),new(12,-35),new(13,-13),new(20,-2)],new Color("cb8034"));
+            _bell.DrawColoredPolygon([new(-17,-7),new(-13,-34),new(-7,-41),new(-5,-12)],new Color("ffe199"));
+            Beam(-19,-33,38,3,"f8bd61");
+            Beam(-22,-13,44,3,"955327");
+            Beam(-31,-4,62,6,"d89240");
+            Beam(-30,-4,56,2,"fff3ab");
+            Beam(-46,-84,92,10,"17101b");
+            Beam(-44,-82,88,6,"582632");
+            Beam(-44,-82,Mathf.RoundToInt(88*(Run?.Bell ?? 450)/450f),6,"85dcc0");
         }
     }
 

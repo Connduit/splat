@@ -28,7 +28,6 @@ public partial class GameShell
         },16,Ui.Jade);
         Ui.Rule(_panel,24,242,556);
         Text(24,265,$"{Binding("interact")}   Setup     ·     Esc   End practice",15,Ui.Muted);
-        Button(308,256,108,"Return",Resume);
         Ui.Primary(Button(426,256,154,"Begin Practice",()=>{ Resume(); _haven!.Practice(_targets,_resistance); }));
     }
 }
@@ -63,7 +62,7 @@ public partial class Haven
         actor.Position=new(0,-374);
         var enemies=_dummies=new EnemySimulation(count,Bounds);
         var combat=_practice=new CombatSystem(enemies,Bounds,actor.Body);
-        var skills=new SkillSystem(enemies,combat,actor.Body,actor.Gear.Character!.CreateSlots()){Training=false};
+        var skills=new SkillSystem(enemies,combat,actor.Body,actor.Gear.Character!.CreateSlots()){Training=false,RequireSockets=true};
         skills.Configure(actor.Gear);
         Hud.Skills=skills;
         combat.Meter=skills.Resource.Meter=skills.Triggers.Meter=new CombatMeter();
@@ -114,8 +113,8 @@ public partial class Haven
         var skills=Hud.Skills;
         var meter=_practice.Meter!;
         meter.Tick(delta,skills.Statuses.Count>0);
-        skills.Step(actor.Position,actor.Facing,actor.SkillRequests,(float)delta);
-        _practice.Step(new(actor.Position,actor.Facing,actor.Attacking),actor.Gear.Main,(float)delta,false);
+        bool basic=skills.StepWithAttack(actor,(float)delta);
+        _practice.Step(new(actor.Position,actor.Facing,basic),actor.Gear.Main,(float)delta,false);
         skills.Triggers.Flush((float)delta);
         foreach (var e in _dummies!.Active) e.Body.Restore();
         _refresh-=delta;

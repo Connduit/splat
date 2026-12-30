@@ -49,7 +49,7 @@ public static partial class TalentGraph
 
 public sealed partial class Hero
 {
-    public const int SecondaryLimit = 4, PaidLevel = 30, SkillInterval = 10, PathInterval = 4;
+    public const int SecondaryLimit = 4, PaidLevel = 30, PathInterval = 4;
     [JsonInclude] public Dictionary<string,int> Ranks { get; private set; } = new();
     public Dictionary<string,int> ExtraMastery { get; init; } = new();
     public string[] PreviousPaths { get; set; } = [];
@@ -66,7 +66,7 @@ public sealed partial class Hero
     public int Available(Talent n) => n.Kind switch
     {
         TreeKind.Path => Points,
-        TreeKind.Skill => (Unlocked.Contains(n.Tree) ? Level/SkillInterval : 0)
+        TreeKind.Skill => (Unlocked.Contains(n.Tree) ? SkillLevel(n.Tree)-1 : 0)
             + ExtraMastery.GetValueOrDefault(n.Tree) - Spent(TreeKind.Skill,n.Tree),
         _ => PassivePoints
     };

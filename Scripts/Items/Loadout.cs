@@ -86,6 +86,42 @@ public sealed partial class Loadout
         Add(Starter(Weapon.Staff));
     }
 
+    // Separate skill sockets leave the ordered rune sockets available for runewords.
+    internal static int SkillCapacity(Item item) => item.Definition.Weapon==null ? 1 : 2;
+    internal IEnumerable<Item> Hosts => _worn.OrderBy(p=>p.Key).Select(p=>p.Value);
+    internal Item? Host(string id) => Character!=null && Character.SkillHosts.TryGetValue(id,out var host)
+        ? _worn.Values.FirstOrDefault(i=>i.Id==host) : null;
+    internal bool CanSocket(Item item,string id,string? replacing=null) =>
+        Character!=null && _worn.ContainsValue(item) &&
+        Character.SkillHosts.Count(p=>p.Value==item.Id && p.Key!=id && p.Key!=replacing)<SkillCapacity(item);
+    internal bool BindSkill(int slot,string? id,Item? item=null)
+    {
+        if (Character is not {} h || InDungeon || (uint)slot>=h.Skills.Length) return false;
+        string? old=h.Skills[slot];
+        bool swap=id!=null && id!=old && h.Skills.Contains(id);
+        if (id!=null)
+        {
+            string? replacing=swap ? null : old;
+            item??=Host(id) ?? Hosts.FirstOrDefault(i=>CanSocket(i,id,replacing));
+            if (item==null || !CanSocket(item,id,replacing)) return false;
+        }
+        if (!h.Assign(slot,id)) return false;
+        if (!swap && old!=null && old!=id)
+        {
+            h.SkillHosts.Remove(old);
+            if (h.MouseSkill==old) h.MouseSkill=null;
+        }
+        if (id!=null) h.SkillHosts[id]=item!.Id;
+        return true;
+    }
+    internal void SocketDefaults()
+    {
+        if (Character is not {} h) return;
+        foreach (var id in h.SkillHosts.Keys.Where(id=>!h.Skills.Contains(id)).ToArray()) h.SkillHosts.Remove(id);
+        for (int i=0;i<h.Skills.Length;i++)
+            if (h.Skills[i] is {} id && !h.SkillHosts.ContainsKey(id)) BindSkill(i,id);
+    }
+
     public Item? At(int index) => (uint)index < Capacity ? _bag[index] : null;
     public Item? Worn(GearSlot slot) => _worn.GetValueOrDefault(slot);
     internal void Collect(int gold, int iron)
@@ -182,7 +218,15 @@ public sealed partial class Loadout
         return true;
     }
 
-    public bool Unequip(GearSlot slot) => UnequipTo(slot,Free);
+    public bool Unequip(GearSlot slot)
+    {
+        // An offhand cannot stay equipped without its main hand.
+        if (slot==GearSlot.Main && Worn(slot)!=null && Worn(GearSlot.Off)!=null)
+        {
+            if (Room<2 || !UnequipTo(GearSlot.Off,Free)) return false;
+        }
+        return UnequipTo(slot,Free);
+    }
 
     internal bool UnequipTo(GearSlot slot, int index, bool preview=false)
     {

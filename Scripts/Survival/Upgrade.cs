@@ -130,6 +130,8 @@ public sealed class RunUpgrades
 
     private bool Usable(SkillDefinition def)
     {
+        if (Gear is {InDungeon:true,Character:not null} && Gear.Host(def.Id)==null) return false;
+        if (def.Id=="shield-bash" && Gear?.Worn(GearSlot.Off)?.Definition.Category!=ItemCategory.Shield) return false;
         if (def.Id == "echo" && !_slots.Contains("step") && (Gear?.Character?.PowerTotal(Power.Evade) ?? 0) == 0) return false;
         if (def.Id == "retaliation" && !_slots.Contains("step") && !_slots.Contains("divine-shield") &&
             _body.MaxShield == 0 && (Gear?.Character?.PowerTotal(Power.Block) ?? 0)==0 &&

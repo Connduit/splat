@@ -8,21 +8,27 @@ public sealed record Province(string Id, string Name, int Level, string Faction,
     public static readonly Province Crypt = new("crypt", "Ancient Crypt", 1, "Ossuary", "Hollow King", "Bell Knight",
         "b8d8ef", "Grave pulse", DamageType.Shadow, ItemCategory.Accessory,
         "The first bell sealed Haven. Its keeper still counts the names of those left outside.");
-    public static readonly Province Woods = new("woods", "Withering Woods", 3, "Briar Host", "Rootbound Warden", "Thorncaller",
+    public static readonly Province Woods = new("woods", "Withering Woods", 6, "Briar Host", "Rootbound Warden", "Thorncaller",
         "85deb0", "Spore bloom", DamageType.Poison, ItemCategory.Offhand,
         "Roots drink the bell's echoes. The foresters bound their hearts to a single tree.");
-    public static readonly Province Depths = new("depths", "Ashen Depths", 6, "Kiln Guard", "Ashforged Colossus", "Cinder Giant",
+    public static readonly Province Depths = new("depths", "Ashen Depths", 13, "Kiln Guard", "Ashforged Colossus", "Cinder Giant",
         "ffa172", "Steam vent", DamageType.Fire, ItemCategory.Weapon,
         "Haven's bell was cast here. The furnaces are building a body to carry it home.");
-    public static readonly Province Ice = new("ice","Frozen Citadel",10,"Frostbound","Frostbound Regent","Pale Castellan",
+    public static readonly Province Ice = new("ice","Frozen Citadel",22,"Frostbound","Frostbound Regent","Pale Castellan",
         "86e5ff","Rime wall",DamageType.Cold,ItemCategory.Armor,
         "The Regent froze the northern bell in mid-stroke. Its unfinished note holds the garrison awake.");
-    public static readonly Province Crown = new("crown","Fallen Kingdom",15,"Fallen Order","Fallen Marshal","Red Standard",
+    public static readonly Province Crown = new("crown","Fallen Kingdom",33,"Fallen Order","Fallen Marshal","Red Standard",
         "efbf81","Siege barrage",DamageType.Physical,ItemCategory.Shield,
         "The Marshal ordered every bell rung at once. His ranks still advance through the ruins of the capital.");
-    public static readonly Province Void = new("abyss","Abyss",22,"Abyssal Host","Rift Devourer","Fold Walker",
+    public static readonly Province Void = new("abyss","Abyss",46,"Abyssal Host","Rift Devourer","Fold Walker",
         "ca96ff","Rift spiral",DamageType.Arcane,ItemCategory.Accessory,
         "The bells opened a wound beneath the throne. From its far shore the Architect answers with Haven's own voice.");
+    public int ExperiencePercent(int heroLevel,int bonus=0) =>
+        Math.Clamp(100-10*Math.Max(0,heroLevel-Level-bonus-4),10,100);
+    internal EnemyDefinition Scale(EnemyDefinition enemy) => enemy with {
+        MaxHealth=Math.Max(1,(int)Math.Round(enemy.MaxHealth*(1+.025*(Level-1)))),
+        Damage=(int)Math.Round(enemy.Damage*(1+.015*(Level-1)))
+    };
     public int Index => All.IndexOf(this);
     public string Rival => Rivals[Index];
     public string Lieutenant => Seconds[Index];

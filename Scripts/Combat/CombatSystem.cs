@@ -60,6 +60,8 @@ public sealed partial class CombatSystem(EnemySimulation enemies, CryptBounds bo
             var stat=weapon.Behavior==AttackBehavior.Arc ? GearStat.MeleeDamage : GearStat.ProjectileDamage;
             payload=payload with { Amount=payload.Amount with { Added=payload.Amount.Added+player.Gear.Percent(stat) } };
             if (Specialist != null) payload = Specialist.Attack(command.Origin, payload);
+            // Only the free attack is discounted. Other weapon-based effects retain full power.
+            payload=payload with { Amount=payload.Amount with { Factor=payload.Amount.Factor*Weapon.BasicFactor } };
             var aim = command.Aim.Normalized();
             if (weapon.Behavior == AttackBehavior.Arc)
             {

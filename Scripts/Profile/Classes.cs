@@ -25,7 +25,7 @@ public sealed record Calling(string Id, string Name, string Description, int Ico
     public static readonly Calling[] All =
     [
         new("warrior","Warrior","Close-range cleaves and sustained aggression",0,[6,2,1,5,1,0],330,35,
-            new("Rage","RG","ab4926",90,30,0,10,8,IdleDecay:4),"sword","cleave","orbit",
+            new("Rage","RG","ab4926",90,0,0,10,8,IdleDecay:4),"sword","cleave","orbit",
             new(PhysicalDamage,12),new(GearStat.Health,35),SkillTags.Area),
         new("mage","Mage","Ranged spells and elemental defenses",2,[1,1,6,2,5,3],260,12,
             new("Mana","MP","26549c",115,115,10),"staff","fireball","nova",

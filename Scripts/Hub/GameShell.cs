@@ -299,7 +299,7 @@ public partial class GameShell : Node
             if (text=="") return;
             _hint.DrawLine(new(13,y),new(width-13,y),new Color("39434c"));
             _hint.DrawString(font,new(15,y+20),text,fontSize:14,modulate:color);
-            _hint.DrawString(font,new(width-98,y+20),Binding(action),HorizontalAlignment.Right,83,14,gold);
+            if (action!="interact") _hint.DrawString(font,new(width-98,y+20),Binding(action),HorizontalAlignment.Right,83,14,gold);
             y+=31;
         }
         Row("passives",_pointHint,new(Ui.Paper));

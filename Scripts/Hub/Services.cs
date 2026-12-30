@@ -65,7 +65,7 @@ public partial class GameShell
         };
         if (trade)
         {
-            Ui.PanelTitle(_panel,32,564,"Character Pack",21,h.Class);
+            Ui.PanelTitle(_panel,32,564,"Inventory",21,h.Class);
             Ui.PanelTitle(_panel,660,580,title,
                 _page==Service.Forge ? 22 : _page==Service.Stash ? 21 : 17);
             if (_page!=Service.Stash) Ui.Caption(_panel,310,30,286,$"{pack.Gold} gold     {pack.Iron} iron     {pack.Dust} dust",16,Ui.Brass,HorizontalAlignment.Right);
@@ -112,7 +112,7 @@ public partial class GameShell
         int y=186;
         foreach (var route in RouteCard.All)
         {
-            Button(40,y,242,route.Name+(world.Objectives.Contains(_region.Id+"/"+route.Type+"/high-risk") ? "   ◆" : world.Victories.Contains(_region.Id+"/"+route.Type) ? "   ✓" : ""),()=>{ _route=route; Render(); },selected:route==_route);
+            Button(40,y,242,route.Name+(Account.Hero.Clears.Contains(_region.Id+"/"+route.Type+"/high-risk") ? "   ◆" : Account.Hero.Clears.Contains(_region.Id+"/"+route.Type) ? "   ✓" : ""),()=>{ _route=route; Render(); },selected:route==_route);
             y+=54;
         }
         Ui.Surface(_panel,310,174,554,344);
@@ -122,16 +122,17 @@ public partial class GameShell
         bool rival=_route.Type==DungeonType.Expedition;
         string boss=rival ? _region.Rival : _region.Sovereign;
         Ui.Caption(_panel,330,184,456,_region.Faction+"    /    "+boss,19,_region.Tint);
-        Text(330,218,$"{_region.Hazard}   •   {_region.Element}   /   {_region.Focus}   •   {Loadout.Materials[6+_region.Index]}",15);
-        Wrap(330,249,506,_route.Aim,Ui.Brass,16);
+        Text(330,214,$"Suggested Lv {_region.Level}   ·   {_region.Element}   ·   {_region.ExperiencePercent(Account.Hero.Level)}% XP   ·   {_region.Hazard}",14);
+        Ui.Caption(_panel,330,236,514,$"Drops   ·   Lv {_region.Level} gear   ·   {_region.Focus} focus   ·   Orbs   ·   {Loadout.Materials[6+_region.Index]}",14,Ui.Jade);
+        Wrap(330,262,506,_route.Aim,Ui.Brass,16);
         Wrap(330,297,506,_route.Exit,Ui.Jade,15);
         Text(330,328,$"T5 Hunt   •   {Pinnacle.For(_region.Id).Name}    /    "+(Endgame.Eligible(Account.Hero,world,_region) ? "Endgame open" : "Lv 50 + ruler + return"),14,Ui.Muted);
         string key=_region.Id+"/"+_route.Type;
         Text(330,350,$"Kills   {world.BestKills.GetValueOrDefault(key)}   •   Rulers   {world.Bosses.GetValueOrDefault(_region.Id)}   •   Depth   {world.Depth}   •   Region mastery   {world.Mastered(_region)}/12",15);
         bool available=Open(_region);
         if (!available)
-            Wrap(330,392,506,_region==Province.Woods ? "Reach level 3 or return successfully from a run." :
-                _region==Province.Depths ? "Reach level 6 or defeat a Woods ruler." : $"Reach level {_region.Level} to unlock {_region.Name}.",Ui.Brass);
+            Wrap(330,392,506,_region==Province.Woods ? "Reach level 6 or return successfully from a run." :
+                _region==Province.Depths ? "Reach level 13 or defeat a Woods ruler." : $"Reach level {_region.Level} to unlock {_region.Name}.",Ui.Brass);
         else if (_route.Type==DungeonType.Survival)
         {
             Text(330,392,"Easy has lighter waves and fewer rare drops.",16,Ui.Muted);
@@ -220,7 +221,7 @@ public partial class GameShell
         Text(674,261,$"Health   {body.Maximum}     •     Armor   {body.Stats.Armor.Value}",18);
         Text(674,303,$"{h.Resource.Name}   {h.Resource.Capacity+g[GearStat.Mana]}     •     Recovery   {h.Resource.Regen+g[GearStat.ManaRegen]}/s",18);
         Text(674,345,$"{h.Points} specialization points",18,Ui.Jade);
-        Text(674,403,$"Primary at level {h.Class.PrimaryLevel}    •    Secondary at level {h.Class.SecondaryLevel}\nSkill points every {Hero.SkillInterval} permanent levels per unlocked skill.");
+        Text(674,403,$"Primary at level {h.Class.PrimaryLevel}    •    Secondary at level {h.Class.SecondaryLevel}\nEarn skill mastery by casting in dungeons.");
         Text(674,481,$"Refunds cost {h.Price} gold per point. Free before level {Hero.PaidLevel}.",16,Ui.Jade);
         if (h.PreviousPaths.Length > 0)
             Wrap(674,522,535,"Prior build   "+Short(string.Join("  ",h.PreviousPaths)),Ui.Muted,13);
@@ -235,15 +236,18 @@ public partial class GameShell
         var h = Account.Hero;
         var skills = _mode?.Skills ?? _haven!.Hud.Skills;
         var slots = skills.Slots;
-        bool manual = index < slots.ManualCount;
-        string binding = manual ? Binding($"skill_{index+1}") : $"Auto {index-slots.ManualCount+1}";
+        bool mouse=index==8;
+        bool manual = mouse || index < slots.ManualCount;
+        var gear=_mode?.Actor.Gear ?? Account.Pack;
+        string binding = mouse ? Binding("attack") : manual ? Binding($"skill_{index+1}") : $"Auto {index-slots.ManualCount+1}";
         var choices = SkillCatalog.All.Where(s => manual == (s.Activation==Activation.Manual) &&
-            h.Unlocked.Contains(s.Id)).ToArray();
+            h.Unlocked.Contains(s.Id) && (_mode==null || gear.Host(s.Id)!=null) &&
+            (!mouse || _mode==null || slots.Contains(s.Id))).ToArray();
         Clear(framed:false,pause:false);
         _back = ContinuePlay;
         if (_haven != null) _hint.Show();
         _selected = index;
-        bool occupied = slots[index]!=null;
+        bool occupied = mouse ? h.MouseSkill!=null : slots[index]!=null;
         int count = choices.Length + (occupied ? 1 : 0);
         int columns = Math.Clamp(count,1,10);
         int width = columns*48+12;
@@ -257,9 +261,20 @@ public partial class GameShell
         void Assign(SkillDefinition? choice)
         {
             if (PickingSlot!=index || GetTree().Paused) return;
-            if (_mode==null)
+            if (mouse)
             {
-                if (!h.Assign(index,choice?.Id)) return;
+                if (choice!=null && gear.Host(choice.Id)==null)
+                {
+                    int free=Array.IndexOf(h.Skills,choice.Id);
+                    if (free<0) free=Array.FindIndex(h.Skills,0,h.Manual,s=>s==null);
+                    if (_mode!=null || free<0 || !gear.BindSkill(free,choice.Id)) return;
+                }
+                h.MouseSkill=choice?.Id;
+                if (_mode==null) { RefreshActor(); Save(); }
+            }
+            else if (_mode==null)
+            {
+                if (!gear.BindSkill(index,choice?.Id)) return;
                 RefreshActor();
                 Save();
             }
@@ -275,12 +290,19 @@ public partial class GameShell
         {
             var skill = i<choices.Length ? choices[i] : null;
             var button = Button(x+9+i%columns*48,y+9+i/columns*48,42,skill==null ? "×" : "",
-                ()=>Assign(skill),selected:skill!=null && slots[index]?.Definition.Id==skill.Id,
+                ()=>Assign(skill),selected:skill!=null && (mouse ? h.MouseSkill : slots[index]?.Definition.Id)==skill.Id,
                 glyph:skill==null ? -1 : Art.Glyph(skill.Id));
             button.IconAlignment = HorizontalAlignment.Center;
             string scope = _mode==null ? "Saved" : "This run";
+            if (skill!=null && _mode==null)
+            {
+                bool extra=mouse && !slots.Contains(skill.Id);
+                string? old=mouse || h.Skills.Contains(skill.Id) ? null : h.Skills[index];
+                button.Disabled=extra && !h.Skills.Take(h.Manual).Contains(null) ||
+                    !gear.Hosts.Any(host=>gear.CanSocket(host,skill.Id,old));
+            }
             button.SkillTip=true;
-            button.TooltipText = skill==null ? $"Clear {binding}    •    {scope}" :
+            button.TooltipText = button.Disabled ? "Needs a free bar slot and gear socket" : mouse && skill==null ? "Restore basic attack" : skill==null ? $"Clear {binding}    •    {scope}" :
                 $"{skill.Name}    •    {binding}    •    {scope}\n{skill.Description}\n{skills.PaymentFor(skill).Summary(skill)}\n{skills.Scaling(skill,compact:true)}";
         }
         if (count==0) Text(x+18,y+16,"—",18,Ui.Muted);
@@ -319,9 +341,8 @@ public partial class GameShell
         Art.Dress(filters,false);
         _panel.AddChild(filters);
         string[] choices = _supports ?
-            ["All Supports","Compatible","Incompatible","Available","Locked","Resource","Projectile","Area","Duration","Damage","Summon","Healing","Defense","Chain","Orbit","Status"] :
-            ["All Skills","Compatible","Available","Locked","Equipped","Unspent Points","Manual","Automatic","Mana","Energy","Rage",
-            ..Calling.All.Select(c=>c.Name),..Enum.GetNames<DamageType>(),..Enum.GetNames<SkillTags>(),..SkillCatalog.All.Select(s=>s.Effect.Kind.ToString()).Distinct()];
+            ["All Supports","Compatible","Available","Resource","Damage","Defense"] :
+            ["All Skills","Available","Equipped","Unspent Points","Manual","Automatic","Damage","Defense","Summon","Healing"];
         var menu=filters.GetPopup();
         menu.HideOnCheckableItemSelection=false;
         foreach (var name in choices.Distinct()) menu.AddCheckItem(name);
@@ -445,12 +466,12 @@ public partial class GameShell
             return preview.Describe(instance);
         }
         Library(h,preview);
-        Button(374,565,294,"Clear Slot",()=>Change(h.Assign(_selected,null)),_selected >= 0 && h.Skills[_selected]!=null);
+        Button(374,565,294,"Clear Slot",()=>Change(Account.Pack.BindSkill(_selected,null)),_selected >= 0 && h.Skills[_selected]!=null);
         var pick = _preview;
         bool known = h.Unlocked.Contains(pick.Id);
         bool fits = _selected >= 0 && (_selected < h.Manual) == (pick.Activation == Activation.Manual);
         _panel.AddChild(new TextureRect { Texture=Art.Icon(Art.Glyph(pick.Id)),Position=new(730,110),Size=new(27,27) });
-        Text(766,113,pick.Name+"   •   "+pick.School+"   •   Rank 1",19,Ui.Brass);
+        Text(766,113,$"{pick.Name}   •   {h.SkillProgress(pick.Id)}",16,Ui.Brass);
         Wrap(731,142,488,SkillSystem.CastSummary(pick),Ui.Paper,14);
         var plan = new ResourcePlan(Account.Pack);
         var payment = plan.Resolve(pick);
@@ -480,19 +501,32 @@ public partial class GameShell
         Text(731,439,$"Support   {attached}   •   Base {pick.Effect.Type}   •   {pick.Cooldown:0.##}s   •   {pick.Requirement}",14,Ui.Brass);
         Button(731,464,240,"Browse Supports",()=>{ ResetLibrary(true); _filters.Add("Compatible"); Render(); });
         Button(980,464,247,"Skill Talents",()=>OpenTree(pick.Id),known);
-        Wrap(731,514,480,SupportRule.All.FirstOrDefault(r=>r.Id==attached)?.Description ??
-            "Select a support to attach it. Select it again to remove it.",Ui.Jade,14);
+        var hosts=Account.Pack.Hosts.ToArray();
+        var socket=new OptionButton { Position=new(731,516),Size=new(496,39),FitToLongestItem=false };
+        socket.AddItem("Skill socket   ·   Automatic");
+        foreach (var host in hosts)
+        {
+            int used=h.SkillHosts.Count(p=>p.Value==host.Id);
+            socket.AddItem($"{host.Name}   ·   {used}/{Loadout.SkillCapacity(host)} sockets");
+            if (Account.Pack.Host(pick.Id)==host) socket.Selected=socket.ItemCount-1;
+        }
+        _panel.AddChild(socket);
         Button(731,565,252,!known ? $"Unlock at Lv {Hero.UnlockAt(pick.Id)}" : _selected < 0 ? "Choose a slot" :
-            !fits ? "Incompatible slot" : "Equip skill",()=>Change(h.Assign(_selected,pick.Id)),known && fits);
+            !fits ? "Incompatible slot" : "Socket & equip",()=>{
+                if (!Account.Pack.BindSkill(_selected,pick.Id,socket.Selected>0 ? hosts[socket.Selected-1] : null))
+                { _message="No free skill socket on that gear."; Render(); return; }
+                Change(true);
+            },known && fits);
         Button(994,565,233,"Toggle Favorite",()=>Change(h.Favor(_selected)),_selected>=0 && h.Skills[_selected]==pick.Id);
         Button(44,565,268,"Restore Class Starters",()=>
         {
             h.EquipClassPair();
+            Account.Pack.SocketDefaults();
             ResetLibrary();
             _preview=SkillCatalog.All.Single(s=>s.Id==h.Class.ManualSkill);
             Change(true);
         }).TooltipText = "Reset the first manual and automatic slots. Other learned skills stay unlocked.";
-        Text(42,640,"Choose a slot and skill. Learn through levels, training, paths, weapons and tomes.",15);
+        Text(42,640,"Choose a bar slot, skill and equipped item. Weapons hold two skills. Other gear holds one.",15);
     }
 
     private SkillDefinition _preview = SkillCatalog.Fireball;
@@ -554,6 +588,7 @@ public partial class GameShell
         Ui.Rule(_panel,32,404,564);
         if (_page==Service.Forge && pack.At(_selected) is {} gear)
             Ui.Caption(_panel,32,420,564,$"{gear.Base}    ·    {gear.Rolls.Count} affixes    ·    {gear.Sockets} sockets",15,Ui.Jade);
+        else if (_page==Service.Stash) TransferAllButtons(32,396,277,false);
         else Text(32,420,"Bulk actions leave equipped gear in place.",15,Ui.Muted);
     }
 
@@ -722,7 +757,7 @@ public partial class GameShell
                     Method.Inlay or Method.Extract or Method.Recut or Method.Reverse or Method.Bind =>
                         $"SOCKETS    {item.Runes.Length} / {item.Sockets}     {string.Join(" → ",item.Runes.Select(Smithing.RuneName))}",
                     Method.Cleanse or Method.Enchant => "ENCHANTMENT    "+(item.Enchant?.ToString() ?? "None"),
-                    _ => $"AFFIXES    {item.Rolls.Count} / {ItemCatalog.Qualities[(int)item.Quality].Count}"
+                    _ => $"EXPLICIT    {item.Rolls.Count} / {ItemCatalog.Qualities[(int)item.Quality].Count}     ·     Implicit stays unchanged"
                 };
                 Ui.Caption(_panel,660,462,580,summary,14);
             }
@@ -750,7 +785,7 @@ public partial class GameShell
             Method.Raise=>$"{Smithing.RaiseChance}% tier upgrade. Both outcomes reroll the value.",
             Method.Polish=>"Keep the higher of two new rolls. The old value can be lost.",
             Method.Remove=>"Any explicit affix can be lost, including the strongest.",
-            Method.Study or Method.Ward or Method.Infuse=>"Random compatible affix and value. Review the odds before rolling.",
+            Method.Study or Method.Ward or Method.Infuse=>"Random compatible affix and value. Hover Craft for odds.",
             Method.Enchant=>"Random enchantment. The current enchantment is excluded.",
             Method.Roll=>"The new value can be lower, equal or higher.",
             _=>""
@@ -759,7 +794,7 @@ public partial class GameShell
             Ui.Caption(_panel,660,513,580,risk,15,Ui.Brass);
         if (item!=null || r.Action==Method.Create || pack.Level<r.Level)
             Text(660,558,issue ?? "Ready to craft",15,issue==null ? Ui.Jade : "ffaf95");
-        var review=Button(660,588,580,"Review   ·   "+r.Name,()=>
+        string Preview()
         {
             var details=r.Action==Method.Create ? "One random Uncommon item" : item!.Name;
             string Target() => item!.Rolls[target].Definition.Name;
@@ -811,24 +846,25 @@ public partial class GameShell
                 var word=preview.Restore(new()).Word;
                 effect+=$"\nRuneword   {item!.Word?.Name ?? "none"} → {word?.Name ?? "none"} {word?.Effect}";
             }
-            Confirm(r.Name,$"{details}\n{r.Cost}{pack.Reagent(item,r.Action,target)}\n{pack.ForgePayment(item,r,target)}\n\n{effect}",()=>
-            {
-                if (!pack.Craft(index,item,r,target,choice)) { Change(false); return; }
-                var crafted=pack.At(index);
-                _message=r.Action switch {
-                    Method.Roll or Method.Polish or Method.Raise or Method.Study or Method.Ward or Method.Infuse =>
-                        $"T{item!.Rolls[target].Tier} {item.Rolls[target].Definition.Name} {item.Rolls[target].Value} → "+
-                        $"T{crafted!.Rolls[target].Tier} {crafted.Rolls[target].Definition.Name} {crafted.Rolls[target].Value}",
-                    Method.Enchant=>"Enchanted   •   "+crafted!.Enchant,
-                    Method.Remove=>"Removed   •   "+item!.Rolls.Except(crafted!.Rolls).Single().Definition.Name,
-                    Method.Add or Method.Replace=>"Rolled   •   "+crafted!.Rolls[^1].Definition.Name+" "+crafted.Rolls[^1].Value,
-                    _=>"Crafted   •   "+r.Name
-                };
-                Save();
-                Render();
-            });
+            return $"{details}\n{pack.ForgePayment(item,r,target)}\n{effect}";
+        }
+        var craft=Button(660,588,580,"Craft   ·   "+r.Name,()=>
+        {
+            if (!pack.Craft(index,item,r,target,choice)) { Change(false); return; }
+            var crafted=pack.At(index);
+            _message=r.Action switch {
+                Method.Roll or Method.Polish or Method.Raise or Method.Study or Method.Ward or Method.Infuse =>
+                    $"T{item!.Rolls[target].Tier} {item.Rolls[target].Definition.Name} {item.Rolls[target].Value} → "+
+                    $"T{crafted!.Rolls[target].Tier} {crafted.Rolls[target].Definition.Name} {crafted.Rolls[target].Value}",
+                Method.Enchant=>"Enchanted   •   "+crafted!.Enchant,
+                Method.Remove=>"Removed   •   "+item!.Rolls.Except(crafted!.Rolls).Single().Definition.Name,
+                Method.Add or Method.Replace=>"Rolled   •   "+crafted!.Rolls[^1].Definition.Name+" "+crafted.Rolls[^1].Value,
+                _=>"Crafted   •   "+r.Name
+            };
+            Save();
+            Render();
         },issue==null);
-        if (issue==null) Ui.Primary(review);
+        if (issue==null) { Ui.Primary(craft); craft.TooltipText=Preview(); }
     }
 
     private void Items(Loadout pack)
@@ -884,13 +920,13 @@ public partial class GameShell
         var chosen = pack.At(_selected);
         if (_page == Service.Merchant)
         {
-            Text(32,445,"Double-click to buy or sell. Buyback lasts until you leave.",15,Ui.Muted);
+            Text(32,445,$"Available gold   {pack.ShoppingGold:N0}   ·   Inventory first, then stash.",15,Ui.Muted);
             if (_buyback.TryPeek(out var last))
             {
                 // The first click restores one item. Ignore the second click if it lands on the next sale.
                 void Undo() => Change(pack.BuyBack(_buyback),"Bought back "+last.Name);
                 Button(660,601,580,$"Buy back   /   {last.Name}   •   {Commerce.Offer(last)} gold",
-                    Undo,pack.Free>=0 && pack.Gold>=Commerce.Offer(last),item:last).QuickAction = () => { };
+                    Undo,pack.Free>=0 && pack.ShoppingGold>=Commerce.Offer(last),item:last).QuickAction = () => { };
             }
             void Switch(bool sell) { _selling = sell; _selected = -1; Render(); }
             Button(660,96,144,"Buy",()=>Switch(false),selected:!_selling);
@@ -901,14 +937,14 @@ public partial class GameShell
                 Button(968,96,272,$"Refresh   •   {Commerce.RefreshPrice} gold",()=>{
                     _stock=null;
                     Change(pack.RefreshVendor(),"Merchant stock refreshed");
-                },pack.Gold>=Commerce.RefreshPrice);
+                },pack.ShoppingGold>=Commerce.RefreshPrice);
                 foreach (var id in pack.Vendor)
                 {
                     var def = ItemCatalog.Items.Single(d=>d.Id==id);
                     var stock = ItemGenerator.Fixed(def);
                     int price = Commerce.Price(def);
                     void Purchase() => Change(pack.Buy(id),"Purchased");
-                    bool available = pack.Gold >= price && pack.Free >= 0 && pack.Level >= def.RequiredLevel;
+                    bool available = pack.ShoppingGold >= price && pack.Free >= 0 && pack.Level >= def.RequiredLevel;
                     int y=157+row++*56;
                     var entry=Button(660,y,580,"",()=>{ _stock=id; Render(); },available,item:stock,selected:_stock==id);
                     entry.Size=new(580,49);
@@ -929,8 +965,7 @@ public partial class GameShell
                 Wrap(665,228,563,$"{chosen.Quality} {chosen.Kind}   ·   Level {chosen.Level}   ·   {chosen.Definition.Category}\n\n{chosen.Definition.Description}\n{chosen.Base}   ·   {chosen.Definition.Implicit}",Ui.Paper,17);
                 if (chosen.Locked || chosen.Favorite) Text(660,467,"Unlock or clear favorite before selling.",15,"ffaf95");
                 string sale = $"Sell {chosen.Name} for {Commerce.Offer(chosen)} gold";
-                Button(660,516,580,sale,()=>Confirm(sale,InventoryView.Describe(chosen),
-                    ()=>SellOne(pack,_selected,chosen)),!chosen.Locked && !chosen.Favorite);
+                Button(660,516,580,sale,()=>SellOne(pack,_selected,chosen),!chosen.Locked && !chosen.Favorite);
             }
             else Ui.Caption(_panel,660,299,580,"Select gear from your pack to see its sale price.",18,Ui.Muted,HorizontalAlignment.Center);
             return;
@@ -963,8 +998,7 @@ public partial class GameShell
         string preview = chosen.Upgrade >= recipe.Limit ? "Maximum rank" :
             $"{chosen.Base}   →   {chosen.Base with { Value = chosen.Base.Value + recipe.Increase }}";
 
-        Button(660,651,286,$"Temper   ·   Rank {chosen.Upgrade}/{recipe.Limit}",()=>Confirm("Confirm tempering",description+"\n"+preview+
-            $"\nCost    {recipe.Gold} gold   {recipe.Iron} iron{pack.Reagent(chosen)}\n{pack.ForgePayment(chosen)}",()=>Change(pack.UpgradeItem(_selected,chosen))),
+        Button(660,651,286,$"Temper   ·   Rank {chosen.Upgrade}/{recipe.Limit}",()=>Change(pack.UpgradeItem(_selected,chosen)),
             !chosen.Locked && chosen.Upgrade < recipe.Limit && pack.Funded(chosen)).TooltipText=preview+$"\n{recipe.Gold} gold   {recipe.Iron} iron{pack.Reagent(chosen)}";
         string salvage = $"Salvage    /    +{ItemCatalog.Qualities[(int)chosen.Quality].Salvage} iron"+(chosen.Quality>=Quality.Rare ? "   +1 dust" : "");
         if (Loadout.EssenceTier(chosen)>0) salvage+=" +1 "+Loadout.Materials[Loadout.EssenceTier(chosen)];
@@ -1037,7 +1071,7 @@ public partial class GameShell
                         var destination = stash ? Account.Pack : Account.Stash;
                         Change(bag.Transfer(index,destination,stash ? destination.Free : Account.Destination(item,_stashPage)),stash ? "Withdrawn" : "Stashed");
                     }
-                    else if (_page==Service.Merchant) Confirm("Sell for "+Commerce.Offer(item)+" gold?",InventoryView.Describe(item),()=>SellOne(bag,index,item));
+                    else if (_page==Service.Merchant) SellOne(bag,index,item);
                     else if (_page==Service.Forge && !item.Locked && !item.Favorite)
                         Confirm($"Recycle {item.Name} for {ItemCatalog.Qualities[(int)item.Quality].Salvage} iron?",
                             InventoryView.Describe(item),()=>Change(bag.Salvage(index,item),"Salvaged"));

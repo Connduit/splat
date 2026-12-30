@@ -141,7 +141,7 @@ public partial class BattleHud : Control
         }
     }
 
-    private static int SlotX(int slot,int manual) => slot < manual ? 329+82*slot : 685+82*(slot-manual);
+    private static int SlotX(int slot,int manual) => slot==8 ? 239 : slot < manual ? 329+82*slot : 685+82*(slot-manual);
 
     public override void _Input(InputEvent input)
     {
@@ -149,8 +149,9 @@ public partial class BattleHud : Control
             GetTree().CurrentScene is not GameShell game || GetTree().Paused && game.PickingSlot<0) return;
         var mouse = GetGlobalTransformWithCanvas().AffineInverse()*click.Position;
         var slots = Skills.Slots;
-        for (int i=0;i<slots.Count;i++)
+        for (int i=8;i>=0;i--)
         {
+            if (i!=8 && i>=slots.Count) continue;
             int x = SlotX(i,slots.ManualCount);
             if (!new Rect2(x,0,78,83).HasPoint(mouse)) continue;
             int center = Mathf.RoundToInt((GetGlobalTransformWithCanvas()*new Vector2(x+39,0)).X);
@@ -191,7 +192,8 @@ public partial class BattleHud : Control
                 if (line.Length>0) lines.Add((line,tint,size));
             }
         }
-        Add($"{def.Name} • {def.Activation} • Rank {skill.Rank}",Ui.Brass,16);
+        string level=Actor.Gear.Character is {} owner ? $"Lv {owner.SkillLevel(def.Id)}" : $"Rank {skill.Rank}";
+        Add($"{def.Name} • {def.Activation} • {level}",Ui.Brass,16);
         bool blocked=Skills.Unavailable(def,price)!=null;
         Add(def.RequiredStack==null ? $"{price.Summary(def)} • {state}" : blocked ? "Unavailable" : state,
             blocked ? "ff9381" : Ui.Jade);
@@ -223,7 +225,7 @@ public partial class BattleHud : Control
         bool capped = hero?.Level >= Hero.Rules.Cap;
         int required = run?.Required ?? Hero.Rules.Required(hero?.Level ?? 1);
         string level = run != null ? $"RUN LEVEL {run.Level}" : hero != null ? $"LEVEL {hero.Level}" : "Training";
-        string progress = capped ? $"{level}   MAX" : $"{level}   {xp} / {required} XP";
+        string progress = run?.Definition.Type==DungeonType.Expedition ? $"EXPEDITION   ·   Zone level {run.Definition.Region.Level}" : capped ? $"{level}   MAX" : $"{level}   {xp} / {required} XP";
 
         if (Actor.Gear.Character is {} owner && owner.PassivePoints>0)
             progress+=$"     ◆  {owner.PassivePoints} passive";
@@ -250,18 +252,11 @@ public partial class BattleHud : Control
         DrawLine(new(170,110),new(1078,110),Bronze);
         Orb(116,"Health",body.Health,body.Maximum,"cf122f",shield:(float)body.Shield/Mathf.Max(1,body.MaxShield));
         Orb(1132,skills.Rule.Name,skills.Resource.Current,skills.Resource.Maximum,skills.Rule.Color,skills.Stacks);
-        int extraX = 210;
-        foreach (var (name,pool) in skills.ExtraPools)
-        {
-            DrawStyleBox(_panel,new(extraX,-54,159,10));
-            DrawRect(new(extraX+2,-52,155f*pool.Current/pool.Maximum,6),new Color(name=="Mana"?"408aff":name=="Energy"?"efbb36":"ee6136"));
-            extraX+=164;
-        }
         if (body.Barrier>0) Caption(550,-48,180,$"Barrier  {body.Barrier}",Colors.Gold);
         if (run != null || hero != null)
         {
             DrawRect(new(198,89,852,18),Ink);
-            DrawRect(new(198,89,capped ? 852 : 852f*xp/required,18),new Color("996120"));
+            if (run?.Definition.Type!=DungeonType.Expedition) DrawRect(new(198,89,capped ? 852 : 852f*xp/required,18),new Color("996120"));
             for (int i=1;i<10;i++) DrawLine(new(198+85.2f*i,89),new(198+85.2f*i,94),Gold);
             Caption(198,103,852,progress,Colors.White,13);
         }
@@ -291,7 +286,14 @@ public partial class BattleHud : Control
         Jewel(new(670,41),9,Bronze);
         Jewel(new(670,41),5,Gold);
         var weapon = Actor.Gear.Main;
-        Tile(239,Art.Glyph(weapon.Id),GameShell.Binding("attack"),weapon.Name,Arena?.Combat.Remaining ?? 0,Arena?.Combat.Period ?? 0,false);
+        if (skills.MouseSlot is int mouseSlot && mouseSlot>=0 && slots[mouseSlot] is {} bound)
+        {
+            var def=bound.Definition;
+            bool blocked=skills.Unavailable(def,skills.PaymentFor(def))!=null;
+            Tile(239,Art.Glyph(def.Id),GameShell.Binding("attack"),blocked ? "Basic" : def.Name,bound.Remaining,bound.LastCooldown,blocked);
+            if (picking<0 && new Rect2(239,0,78,83).HasPoint(mouse)) SkillTooltip(bound,278,-68);
+        }
+        else Tile(239,Art.Glyph(weapon.Id),GameShell.Binding("attack"),weapon.Name,Arena?.Combat.Remaining ?? 0,Arena?.Combat.Period ?? 0,false);
         for (int i = 0; i < slots.Count; i++)
         {
             bool auto = i >= slots.ManualCount;
@@ -302,7 +304,9 @@ public partial class BattleHud : Control
             var price = skills.PaymentFor(def);
             var reason = skills.Unavailable(def,price);
             bool low = reason != null;
-            if (low && def.RequiredStack!=null) reason="Locked";
+            if (reason=="Not socketed") reason="Socket";
+            else if (reason=="Need shield") reason="Shield";
+            else if (low && def.RequiredStack!=null) reason="Locked";
             else if (reason!=null && reason.Length>10)
                 reason = price.Reserve>0 && skills.Pool(price.Fuel)?.Current>=price.Amount ?
                     $"Keep {price.Reserve}" : price.Label;

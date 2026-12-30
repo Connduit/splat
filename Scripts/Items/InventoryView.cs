@@ -132,6 +132,12 @@ public partial class InventoryView : CanvasLayer
             if (d.Requirement is {} req) text+=$"\nRequires {req.Value} base {req.Stat} (incl. allocated)";
             if (d.Weapon == null) text += $"\n{item.Base}";
             text += $"\nImplicit   {d.Implicit}";
+            if (gear?.Character is {} owner)
+            {
+                var gems=owner.SkillHosts.Where(p=>p.Value==item.Id)
+                    .Select(p=>SkillCatalog.All.Single(s=>s.Id==p.Key).Name).ToArray();
+                text+=$"\nSkill sockets {gems.Length}/{Loadout.SkillCapacity(item)}   {string.Join(" · ",gems)}";
+            }
             if (expanded)
             {
                 var quality=ItemCatalog.Qualities[(int)item.Quality];
@@ -197,7 +203,6 @@ public partial class InventoryView : CanvasLayer
             }
         };
         _panel.AddChild(halo);
-        Button(218,16,180,$"{GameShell.Binding("character")}   Character",()=>{ _character=true; Reset(); });
         Portrait.Add(_panel,Gear,Gear.Character?.Style ?? new(),214,302,1.55f);
         var hero=Gear.Character;
         var body=Player.Body;
@@ -222,7 +227,7 @@ public partial class InventoryView : CanvasLayer
         Stat(0,1,resource?.Name ?? "Mana",capacity.ToString(),"9dcafa");
         Stat(0,2,"Armor",$"{stats.Armor.Value:0}");
         if (body.MaxShield>0) Stat(0,3,"Shield",body.MaxShield.ToString(),Ui.Jade);
-        Stat(1,0,"Damage",$"{weapon.MinDamage}–{weapon.MaxDamage}");
+        Stat(1,0,"Basic hit",weapon.BasicRange);
         Stat(1,1,"Attacks/s",$"{weapon.Rate*stats.AttackSpeed.Value*(1+(Arena?.Skills.SpeedBonus ?? 0)):F2}");
         Stat(1,2,"Critical",$"{Math.Clamp(stats.CritChance.Value,0,1):P0}");
         Stat(1,3,"Movement",$"{stats.MoveSpeed.Value:0}");
@@ -250,6 +255,11 @@ public partial class InventoryView : CanvasLayer
                 selected==null ? $"Empty  •  {slot}" : "Unavailable  •  Check slot, level, attributes and weapon requirements";
             rackCell.IconAlignment=HorizontalAlignment.Center;
             rackCell.TextureFilter=CanvasItem.TextureFilterEnum.Nearest;
+            if (item!=null) rackCell.QuickAction=()=>{
+                bool ok=Gear.Worn(slot)==item && Gear.Unequip(slot);
+                Reset(ok ? "Unequipped" : "Check inventory space and offhand.");
+                if (ok) Changed();
+            };
             rackCell.EnableDrag(Gear,Dropped,worn:slot);
         }
         var cells=new System.Collections.Generic.List<ItemSlot>(PageSize);
@@ -360,8 +370,26 @@ public partial class InventoryView : CanvasLayer
                 if (Gear.Secure.Count > 1) Button(938, 359, 61, "Next", () => _safeIndex++);
             }
         }
+        if (hero!=null)
+        {
+            Ui.Rule(_panel,751,441,490);
+            Ui.Caption(_panel,751,452,490,"SKILL SOCKETS    ·    "+GameShell.Binding("skills")+" to assign in Haven",14,Ui.Brass);
+            for (int i=0;i<hero.Skills.Length;i++)
+            {
+                if (hero.Skills[i] is not {} id) continue;
+                var host=Gear.Host(id);
+                var skill=SkillCatalog.All.Single(s=>s.Id==id);
+                Ui.Caption(_panel,751,482+i*26,240,$"{skill.Name}   ·   Lv {hero.SkillLevel(id)}",14,Ui.Paper);
+                Ui.Caption(_panel,997,482+i*26,244,host?.Name ?? "Needs socket",14,host==null ? "ffaf95" : Ui.Jade);
+            }
+        }
         if (Arena != null && Arena.Run == null) { Ui.Window(_panel); Training(); }
-        else Ui.Pair(_panel,429,620,.91f,rightStart:712,rightHeight:438);
+        else
+        {
+            foreach (Control child in _panel.GetChildren())
+                if (child.Position.X>=712) child.Position-=new Vector2(36,0);
+            Ui.Pair(_panel,429,720,.84f,rightStart:640,leftHeight:620);
+        }
     }
 
     private void Stats()
@@ -377,7 +405,6 @@ public partial class InventoryView : CanvasLayer
         int mana = Arena?.Skills.Resource.Maximum ?? (rule?.Capacity ?? SkillSystem.BaseMana) + g[GearStat.Mana];
         var hero = Gear.Character;
         Text(40,25, hero == null ? "Training character" : $"{hero.Name}   /   {hero.Archetype}    •    Level {hero.Level}",25,Colors.Wheat);
-        Button(875,16,190,$"{GameShell.Binding("inventory")}   Inventory",()=>_character=false);
         Text(40,82,$"{hero?.AttributePoints ?? 0} attribute points    •    {hero?.PassivePoints ?? 0} passive points    •    {hero?.Mastery.Free ?? 0} mastery points",17);
         if (hero != null)
         {
@@ -390,7 +417,7 @@ public partial class InventoryView : CanvasLayer
             Text(x,182,content,16);
         }
         Group(40,"Attributes",$"Strength   {a.Strength}\nDexterity   {a.Dexterity}\nIntelligence   {a.Intelligence}\nVitality   {a.Vitality}\nWisdom   {a.Wisdom}\nWillpower   {a.Willpower}\nMovement   {s.MoveSpeed.Value:F0}");
-        Group(302,"Offense",$"{w.Name}   {w.MinDamage}–{w.MaxDamage}\nAttacks   {w.Rate*s.AttackSpeed.Value*(1+(Arena?.Skills.SpeedBonus ?? 0)):F2}/s\nCritical   {Math.Clamp(s.CritChance.Value,0,1):P0} ×{s.CritMultiplier.Value:F2}\nPhysical   +{g[GearStat.PhysicalDamage]}%\nElemental   +{g[GearStat.ElementalDamage]}%\nArea damage   +{g[GearStat.AreaDamage]}%");
+        Group(302,"Offense",$"{w.Name}   Basic {w.BasicRange}\nAttacks   {w.Rate*s.AttackSpeed.Value*(1+(Arena?.Skills.SpeedBonus ?? 0)):F2}/s\nCritical   {Math.Clamp(s.CritChance.Value,0,1):P0} ×{s.CritMultiplier.Value:F2}\nPhysical   +{g[GearStat.PhysicalDamage]}%\nElemental   +{g[GearStat.ElementalDamage]}%\nArea damage   +{g[GearStat.AreaDamage]}%");
         Group(608,"Defense",$"Armor   {s.Armor.Value}\nPhysical   {s.Physical.Value:P0}\nFire   {s.Fire.Value:P0}\nCold   {s.Cold.Value:P0}\nLightning   {s.Lightning.Value:P0}\nPoison   {s.Poison.Value:P0}\nHealing   {Arena?.Run?.Upgrades.Regen ?? 0}/s");
         Group(890,"Resources & casting",$"Health   {body.Health}/{body.Maximum}\nEnergy shield   {body.Shield}/{body.MaxShield}\n{rule?.Name}   {Arena?.Skills.Resource.Current ?? (rule?.Start == rule?.Capacity ? mana : rule?.Start)}/{mana}\nRecovery   {(rule?.Regen ?? 10)+g[GearStat.ManaRegen]}/s\nBarrier   {body.Barrier}\nCooldown reduction   {Math.Min(.9f,g.Percent(GearStat.Cooldown)+(Arena?.Run?.Upgrades.Bonuses.CooldownReduction ?? 0)):P0}\nSkill damage   +{Arena?.Run?.Upgrades.Bonuses.Damage ?? 0:P0}");
         Button(40,408,305,_advanced ? "Hide gear and attribute bonuses" : "Show gear and attribute bonuses",()=>_advanced=!_advanced);

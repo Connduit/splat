@@ -12,6 +12,8 @@ public partial class DungeonTest : Node
 
     public override void _Ready()
     {
+        Check(Province.Crypt.ExperiencePercent(5)==100 && Province.Crypt.ExperiencePercent(6)==90 &&
+            Province.Crypt.ExperiencePercent(60)==10 && Province.Woods.ExperiencePercent(6)==100,"zone experience");
         try
         {
             Layouts();
@@ -221,7 +223,7 @@ public partial class DungeonTest : Node
             }
             if (format!=DungeonType.Hunt)
             {
-                if (trip.Event?.Id=="lock") Visit(rooms[3]);
+                if (trip.Event?.Id=="lock") { Visit(rooms[3]); trip.Request(); Fight(); }
                 Visit(rooms[^1]);
                 Fight();
                 trip.Request();
@@ -256,6 +258,14 @@ public partial class DungeonTest : Node
             }
             Visit(rooms[2]);
             Visit(rooms[3]);
+            if (!trip.Done.Contains(Goal.CollectSeal))
+            {
+                Check(trip.CanInteract && arena.Simulation.Count==0,"strongbox waits for interaction");
+                trip.Request();
+                trip.Step(.1f);
+                Check(arena.Simulation.Count>0 && !trip.CanInteract,"strongbox guards spawn once");
+                Fight();
+            }
             if (format==DungeonType.Expedition && variant==0)
             {
                 Visit(rooms[2]);
@@ -359,6 +369,7 @@ public partial class DungeonTest : Node
         foreach (var room in trip.Map.Rooms)
         {
             Move(room);
+            if (room.Template.Kind==RoomKind.Treasure) { trip.Request(); trip.Step(.1f); }
             for (int wave = 0; wave < 3; wave++)
             {
                 foreach (var enemy in arena.Simulation.Active)
@@ -442,6 +453,7 @@ public partial class DungeonTest : Node
             {
                 player.Position=room.Center;
                 trip.Step(.1f);
+                if(room.Template.Kind==RoomKind.Treasure) { trip.Request(); trip.Step(.1f); HitAll(); }
                 if(room.Template.Kind==RoomKind.Final)
                 {
                     Check(arena.Simulation.Active.ToArray().Count(e=>e.Type.Name==trial.Beacon)==2,"beacons");

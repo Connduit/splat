@@ -224,23 +224,16 @@ public partial class GameShell
             if (enabled) Ui.Primary(button);
         }
         Recipe(261,"Tempered Iron",$"5 Iron   ·   {pack.Iron:N0} in pack","Refine",pack.Iron>=5,()=>
-            ConfirmRecipe("Refine Tempered Iron?","Use 5 Iron from your pack to make 1 Tempered Iron.",pack.Refine));
+            Make(pack.Refine));
         bool ready=Account.Hero.Tonic;
         Recipe(396,"Restoration Tonic",ready ? "Equipped   ·   Triggers below 35% life" : "20 gold   ·   Restores 20% of max life",
             ready ? "Tonic ready" : "Brew",!ready && pack.Gold>=20,()=>
-            ConfirmRecipe("Brew Restoration Tonic?","Spend 20 gold for one dose. Below 35% life in a dungeon, it automatically restores 20% of maximum life before healing penalties.",pack.Brew));
+            Make(pack.Brew));
     }
 
-    private void ConfirmRecipe(string title,string details,Func<bool> craft)
+    private void Make(Func<bool> craft)
     {
-        Clear(framed:false);
-        _back=Materials;
-        Ui.Window(_panel,520,224,.94f);
-        Text(24,20,title,22,Ui.Brass);
-        Ui.Rule(_panel,24,60,472);
-        _panel.AddChild(new Label { Position=new(24,74),Size=new(472,80),Text=details,
-            AutowrapMode=TextServer.AutowrapMode.WordSmart });
-        Button(24,160,230,"Cancel",Materials);
-        Ui.Primary(Button(266,160,230,"Confirm",()=>{ if (craft()) Save(); Materials(); }));
+        if (craft()) { Sound.Play(Cue.Trade); Save(); }
+        Materials();
     }
 }

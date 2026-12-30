@@ -4,6 +4,7 @@ using System.Linq;
 
 public partial class GameShell
 {
+    private string _focusTree="",_focusQuery="";
     private Talent _node = null!;
     private TalentCanvas? _canvas;
     private bool _inspectTalents;
@@ -68,13 +69,31 @@ public partial class GameShell
         void Navigate(string tree) => OpenTree(tree,_inspectTalents);
         if (n.Kind==TreeKind.Skill)
         {
-            var library = SkillCatalog.All.ToArray();
-            int start = Array.FindIndex(library,s=>s.Id==n.Tree)/6*6;
-            Button(20,74,56,"‹",()=>Navigate(library[(start+library.Length-6)%library.Length].Id));
-            int i=0;
-            foreach (var skill in library.Skip(start).Take(6))
-                Button(82+186*i++,74,182,skill.Name,()=>Navigate(skill.Id),selected:n.Tree==skill.Id,glyph:Art.Glyph(skill.Id));
-            Button(1200,74,56,"›",()=>Navigate(library[(start+6)%library.Length].Id));
+            var search=new LineEdit { Position=new(26,74),Size=new(242,40),PlaceholderText="Find a skill",ClearButtonEnabled=true };
+            _panel.AddChild(search);
+            var library=SkillCatalog.All.OrderByDescending(s=>s.Id==n.Tree).ThenByDescending(s=>h.Skills.Contains(s.Id))
+                .ThenByDescending(s=>h.Unlocked.Contains(s.Id)).ThenBy(s=>s.Name).ToArray();
+            var list=new ScrollContainer { Position=new(280,74),Size=new(972,51),VerticalScrollMode=ScrollContainer.ScrollMode.Disabled };
+            _panel.AddChild(list);
+            var line=new HBoxContainer();
+            list.AddChild(line);
+            var buttons=new System.Collections.Generic.List<Button>();
+            foreach (var skill in library)
+            {
+                var entry=Button(0,0,172,skill.Name,()=>Navigate(skill.Id),selected:n.Tree==skill.Id,glyph:Art.Glyph(skill.Id));
+                entry.CustomMinimumSize=new(172,32);
+                entry.TooltipText=skill.Name+"   ·   "+h.SkillProgress(skill.Id);
+                entry.Reparent(line,false);
+                buttons.Add(entry);
+            }
+            search.TextChanged+=q=>{
+                foreach(var entry in buttons) entry.Visible=entry.Text.Contains(q.Trim(),StringComparison.OrdinalIgnoreCase);
+                list.ScrollHorizontal=0;
+            };
+            search.TextSubmitted+=_=>{
+                int i=buttons.FindIndex(b=>b.Visible);
+                if (i>=0) Callable.From(()=>Navigate(library[i].Id)).CallDeferred();
+            };
         }
         else if (path!=null)
         {
@@ -97,7 +116,35 @@ public partial class GameShell
         if (previous==null) _canvas.Fit();
         else { _canvas.Offset=previous.Offset; _canvas.Zoom=previous.Zoom; }
         Button(26,611,140,"Reset View",_canvas.Fit);
-        Text(184,619,"Drag to pan    •    Wheel to zoom    •    Click to preview",15,Ui.Muted);
+        var find=new LineEdit { Position=new(180,611),Size=new(376,42),PlaceholderText="Find node, major, branch or effect",ClearButtonEnabled=true };
+        _panel.AddChild(find);
+        var matches=Array.Empty<Talent>();
+        int cursor=-1;
+        void Jump(int step)
+        {
+            if (matches.Length==0) return;
+            _node=matches[(cursor+step+matches.Length)%matches.Length];
+            _focusQuery=find.Text;
+            _focusTree=n.Tree;
+            _canvas.Zoom=1.15f;
+            _canvas.Offset=_canvas.Size/2-_node.Position*_canvas.Zoom;
+            Callable.From(Render).CallDeferred();
+        }
+        if (_focusTree==n.Tree) find.Text=_focusQuery;
+        Button(568,611,56,"‹",()=>Jump(-1));
+        var next=Button(632,611,224,"Find next",()=>Jump(1));
+        void Match(string q)
+        {
+            _focusQuery=q;
+            _focusTree=n.Tree;
+            matches=string.IsNullOrWhiteSpace(q) ? [] : nodes.Where(t=>
+                $"{t.Name} {t.Shape} {t.Branch} {t.Describe(1)}".Contains(q.Trim(),StringComparison.OrdinalIgnoreCase)).ToArray();
+            cursor=Array.IndexOf(matches,n);
+            next.Text=matches.Length==0 ? q=="" ? "Find next" : "No matches" : $"Next   {cursor+1}/{matches.Length}   ›";
+        }
+        Match(find.Text);
+        find.TextChanged+=Match;
+        find.TextSubmitted+=_=>Jump(1);
         Text(26,670,Short(_message),15,Ui.Brass);
         Ui.Surface(_panel,880,127,372,550);
         string pool=n.Kind switch { TreeKind.Path=>"Specialization",TreeKind.Skill=>"Skill",_=>"General" };
@@ -112,7 +159,7 @@ public partial class GameShell
         detail+="\nRequires   "+requires;
         if (n.Investment>0) detail+=$" + {n.Investment} earlier branch points";
         if (n.Exclusion!=null) detail+="\nExcludes   "+nodes.Single(p=>p!=n && p.Exclusion==n.Exclusion).Name;
-        if (n.Kind==TreeKind.Skill) detail+="\n+1 mastery every 10 permanent levels";
+        if (n.Kind==TreeKind.Skill) detail+="\n"+h.SkillProgress(n.Tree)+"   ·   +1 mastery per level";
         foreach (var link in Synergy.Resonances(h.Class).Append(Synergy.Signature(h.Class)))
             if (link.Condition?.Passive == n.Id)
                 detail+="\n"+link.Name+"   •   "+string.Join(" + ",link.Skills.Select(s=>s.Name))+

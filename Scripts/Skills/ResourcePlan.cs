@@ -25,7 +25,7 @@ public readonly record struct Payment(string Fuel, int Amount, int Reserve, Conv
 public sealed class ResourcePlan
 {
     public static readonly ResourceRule Magic = new("Mana","MP","26549c",48,48,4);
-    public static readonly ResourceRule Fury = new("Rage","RG","ab4926",50,15,0,8,5,IdleDecay:3);
+    public static readonly ResourceRule Fury = new("Rage","RG","ab4926",50,0,0,8,5,IdleDecay:3);
     public static readonly ResourceRule Agility = new("Energy","EN","826422",36,36,9);
     public readonly List<ResourceRule> Extras = new();
     private readonly List<Conversion> _rules = new();
@@ -103,6 +103,8 @@ public sealed partial class SkillSystem
 
     public string? Unavailable(SkillDefinition def, Payment price)
     {
+        if (_equipment?.Character!=null && (RequireSockets || _equipment.InDungeon) && _equipment.Host(def.Id)==null) return "Not socketed";
+        if (def.Id=="shield-bash" && _equipment?.Worn(GearSlot.Off)?.Definition.Category!=ItemCategory.Shield) return "Need shield";
         if (def.Cost<0 || def.Reserve<0 || def.SpendStacks<0) return "Invalid cost";
         if (def.RequiredStack != null && (Stacks?.Rule.Name != def.RequiredStack || Stacks.Count < def.SpendStacks))
             return $"Need {def.SpendStacks} {def.RequiredStack}";

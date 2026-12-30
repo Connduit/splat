@@ -129,13 +129,13 @@ public sealed partial class Profile
     {
         name = name.Trim();
         if (name.Length is < 1 or > 24) throw new InvalidDataException("Choose a name of 1 to 24 characters");
-        var hero = new Hero { Name = name, ClassId = calling?.Id ?? "mage", Legacy = calling == null,
+        var hero = new Hero { UsesSkillProgression=true, Name = name, ClassId = calling?.Id ?? "mage", Legacy = calling == null,
             Archetype = calling?.Name ?? "Wayfarer" };
         var pack = new Loadout(starters: calling == null) { Character = hero };
         if (calling == null) pack = Loadout.Restore(pack.Capture(), hero, new());
         pack.ForgeProfile=this;
         pack.Collect(80, 6);
-        if (calling == null) return pack;
+        if (calling == null) { pack.SocketDefaults(); return pack; }
         hero.Unlocked.Clear();
         hero.EquipClassPair();
         void Equip(string id, GearSlot slot)
@@ -146,6 +146,7 @@ public sealed partial class Profile
         }
         Equip(calling.WeaponId, GearSlot.Main);
         if (calling.Offhand != null) Equip(calling.Offhand, GearSlot.Off);
+        pack.SocketDefaults();
         return pack;
     }
 
@@ -200,12 +201,16 @@ public sealed partial class Profile
         var rewards = result.Extracted.Concat(result.Protected).ToArray();
         if (rewards.Any(i => i.Starter || i.Salvaged || !ids.Add(i.Id))) return -1;
         var copies = rewards.Select(i => ItemData.Capture(i).Restore(new())).ToArray();
-        // Reserve extracted stacks before routing equipment through the overflow path.
+        copies=Pack.RestoreEquipment(result,copies);
+        // Starter items cannot be sent to the shared stash or overflow.
+        foreach (var starter in copies.Where(i=>i.Starter))
+            if (!Pack.Add(starter)) throw new InvalidOperationException("Missing starter inventory space");
+        // Reserve extracted stacks before routing other equipment through the overflow path.
         Pack.Collect(result.Gold, result.Iron);
         if (result.Retained)
             foreach (var (orb,count) in result.OrbFinds) Pack.RetainOrb(orb,count);
         BankExcess(Pack);
-        foreach (var item in copies)
+        foreach (var item in copies.Where(i=>!i.Starter))
         {
             if (Pack.Add(item))
             {
@@ -222,7 +227,8 @@ public sealed partial class Profile
         }
         int remaining = -Hero.Experience;
         for (int level = Hero.Level; level < Hero.Rules.Cap; level++) remaining += Hero.Rules.Required(level);
-        int xp = Math.Min(remaining, Hero.Rules.Earned(Hero.Level,result.Reason,kills,hard,trip?.Conquered==true));
+        int percent=run?.Definition.Region.ExperiencePercent(Hero.Level,run.CurrentPlan?.LevelBonus ?? 0) ?? 100;
+        int xp = Math.Min(remaining, Hero.Rules.Earned(Hero.Level,result.Reason,kills,hard,trip?.Conquered==true)*percent/100);
         bool atCap=Hero.Level==Hero.Rules.Cap;
         Grant(xp);
         if (run!=null)
@@ -233,6 +239,12 @@ public sealed partial class Profile
                 BankExcess(Pack);
             }
             World.Record(run,trip,result.Reason);
+            if (result.Retained)
+            {
+                string route=run.Definition.Region.Id+"/"+run.Definition.Type;
+                Hero.Clears.Add(route);
+                if (run.Definition.Contract is { Risk:>=Journey.HighRisk }) Hero.Clears.Add(route+"/high-risk");
+            }
             World.Unlock(Hero.Level);
             Hero.Journey.Record(run,result.Reason,trip?.Conquered==true);
             if (run.CurrentPlan is {} contract && result.Reason is ExitReason.Completed or ExitReason.Extracted)
@@ -325,6 +337,15 @@ public sealed partial class Profile
         profile.History.Validate();
         foreach (var hero in data.Characters)
         {
+            if (hero.SkillUses==null || hero.SkillHosts==null || hero.Clears==null ||
+                hero.SkillUses.Any(p=>!hero.Unlocked.Contains(p.Key) || p.Value<0 || p.Value>Hero.UsesFor(Hero.SkillCap)))
+                throw new InvalidDataException("Invalid skill progress");
+            if (!hero.UsesSkillProgression)
+            {
+                foreach (string id in hero.Unlocked)
+                    hero.ExtraMastery[id]=Math.Min(10000,hero.ExtraMastery.GetValueOrDefault(id)+hero.Level/10);
+                hero.UsesSkillProgression=true;
+            }
             Validate(hero);
             hero.ValidateStyle();
             if (migratePair) hero.MigrateClassPair();
@@ -333,6 +354,7 @@ public sealed partial class Profile
             if (saved.Gold < 0 || saved.Iron < 0) throw new InvalidDataException("Invalid balance");
             var gear = Loadout.Restore(saved.Pack, hero, ids);
             gear.ForgeProfile=profile;
+            gear.SocketDefaults();
             gear.Collect(saved.Gold, saved.Iron);
             profile.BankExcess(gear);
             profile._packs.Add(hero.Id, gear);

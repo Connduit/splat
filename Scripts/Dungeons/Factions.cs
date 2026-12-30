@@ -40,6 +40,7 @@ public static class Factions
         if (route.Type == DungeonType.Hunt)
             ruler = ruler with { Boss = ruler.Boss! with { Reward = BossPlan.King.Reward with { LevelBonus = 5, Categories = region.Focus } } };
         pool[EnemyRank.Guardian] = ruler;
+        foreach (var rank in System.Enum.GetValues<EnemyRank>()) pool[rank]=region.Scale(pool[rank]);
         return route with
         {
             Pool = pool.AsReadOnly(),

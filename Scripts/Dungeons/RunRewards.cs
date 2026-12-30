@@ -7,6 +7,7 @@ public sealed record RewardResult(Guid RunId, ExitReason Reason, IReadOnlyList<I
     IReadOnlyList<Item> Protected, IReadOnlyList<Item> Lost, int Gold, int Iron, int LostGold, int LostIron)
 {
     internal IReadOnlyDictionary<ForgeOrb,int> OrbFinds { get; init; } = new Dictionary<ForgeOrb,int>();
+    internal IReadOnlyDictionary<GearSlot,Guid>? Equipped { get; init; }
     internal bool Retained => Reason is ExitReason.Completed or ExitReason.Extracted;
 }
 
@@ -132,6 +133,41 @@ public sealed partial class Loadout
         return true;
     }
 
+    // Reconcile the run's item IDs with the permanent instances. Never import temporary stats.
+    internal Item[] RestoreEquipment(RewardResult result,Item[] finds)
+    {
+        if (result.Equipped==null) return finds;
+        var available=Items().Concat(finds).ToDictionary(i=>i.Id);
+        var desired=new Dictionary<GearSlot,Item>();
+        foreach (var (slot,id) in result.Equipped)
+        {
+            if (!available.TryGetValue(id,out var item))
+            {
+                // A lost drop must not displace an owned item on death.
+                if (Worn(slot) is {} prior && !result.Equipped.Values.Contains(prior.Id)) desired[slot]=prior;
+                continue;
+            }
+            if (!Enum.IsDefined(slot) || (item.Definition.Slots & slot)==0 || desired.ContainsValue(item) ||
+                item.Starter && slot!=GearSlot.Main) return finds;
+            desired[slot]=item;
+        }
+        if (desired.TryGetValue(GearSlot.Off,out var off) &&
+            !Fits(desired.GetValueOrDefault(GearSlot.Main)?.Definition.Weapon,off)) desired.Remove(GearSlot.Off);
+        var displaced=_worn.Values.Where(i=>!desired.ContainsValue(i)).ToArray();
+        for (int i=0;i<_bag.Length;i++)
+            if (_bag[i] is {} item && desired.ContainsValue(item)) _bag[i]=null;
+        _worn.Clear();
+        foreach (var (slot,item) in desired)
+        {
+            item.Owner=this;
+            item.PendingRecycle=false;
+            _worn.Add(slot,item);
+        }
+        foreach (var item in displaced) item.Owner=null;
+        Refresh();
+        return displaced.Concat(finds.Where(i=>!desired.ContainsValue(i))).ToArray();
+    }
+
     internal RewardResult Settle(Guid id, ExitReason reason, SessionVault vault, List<Item> storage)
     {
         bool success = reason is ExitReason.Completed or ExitReason.Extracted;
@@ -145,7 +181,7 @@ public sealed partial class Loadout
         }
         var result = new RewardResult(id, reason, success ? risk : [], safe, success ? [] : risk,
             success ? Gold : 0, success ? Iron : 0, success ? 0 : Gold, success ? 0 : Iron)
-            { OrbFinds=new Dictionary<ForgeOrb,int>(_orbFinds) };
+            { OrbFinds=new Dictionary<ForgeOrb,int>(_orbFinds), Equipped=_worn.ToDictionary(p=>p.Key,p=>p.Value.Id) };
         foreach (var (orb,count) in _orbFinds) _stock[orb.Tier]-=count;
         _orbFinds.Clear();
         _prize = null;

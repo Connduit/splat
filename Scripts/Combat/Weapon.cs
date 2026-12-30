@@ -9,6 +9,8 @@ public sealed record Weapon(string Id, string Name, WeaponCategory Category, int
     bool TwoHanded, Hand Slot = Hand.Main, float HalfArc = Mathf.Pi / 3,
     float Speed = 0, float Lifetime = 0, float Blast = 0, int MaxHits = 1)
 {
+    public const float BasicFactor=.4f;
+    public string BasicRange => $"{Mathf.RoundToInt(MinDamage*BasicFactor)}–{Mathf.RoundToInt(MaxDamage*BasicFactor)}";
     public static readonly Weapon Sword = new("sword", "Sword", WeaponCategory.Sword, 14, 20,
         DamageType.Physical, 2.5f, 108, AttackBehavior.Arc, false);
     public static readonly Weapon Dagger = new("dagger", "Fang", WeaponCategory.Dagger, 9, 14,

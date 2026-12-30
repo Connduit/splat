@@ -72,12 +72,11 @@ public sealed class ItemGenerator(int seed)
         // Preserve attunements and pinnacle prizes. Replace a drop rather than adding extra gear.
         if (major && boss!=null && !focused && _random.Next(100)<25)
         {
-            var prizes=Inscription.All.Where(m=>m.Boss==boss).ToArray();
+            var prizes=Inscription.All.Where(m=>m.Boss==boss && ItemCatalog.Items.Any(d=>d.Id==m.BaseId && d.RequiredLevel<=level)).ToArray();
             if (prizes.Length>0)
             {
                 target=prizes[_random.Next(prizes.Length)];
                 definition=ItemCatalog.Items.Single(d=>d.Id==target.BaseId);
-                level=Math.Max(level,definition.RequiredLevel);
                 if (rarity<Quality.Rare) rarity=Quality.Rare;
             }
         }

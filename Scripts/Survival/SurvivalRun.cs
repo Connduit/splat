@@ -94,7 +94,7 @@ public sealed class SurvivalRun
             };
         }
         else Director = new(seed, common);
-        if (Definition.Type!=DungeonType.Delve) Director.Guardian=Factions.Ruler(Director.Guardian,Definition.Region);
+        if (Definition.Type!=DungeonType.Delve) Director.Guardian=Definition.Region.Scale(Factions.Ruler(Director.Guardian,Definition.Region));
         if (Definition.Type == DungeonType.Survival && Definition.Difficulty != 1)
             Director.Guardian = Director.Guardian with { Damage = (int)(Director.Guardian.Damage * Definition.Difficulty) };
         Director.Format=Definition.Type;
@@ -113,7 +113,7 @@ public sealed class SurvivalRun
             Boss=BossPlan.Keeper with { Reward=new(1,1,1,5+n,Math.Min(n+1,8),
                 Weights:[0,400,400,140,55+n*3,5+n]) } };
         director.Format=DungeonType.Delve;
-        director.Guardian=Factions.Ruler(director.Guardian,Definition.Region);
+        director.Guardian=Definition.Region.Scale(Factions.Ruler(director.Guardian,Definition.Region));
         return director;
     }
 
@@ -152,7 +152,7 @@ public sealed class SurvivalRun
         Kills++;
         if (enemy.Type.Rank==EnemyRank.Guardian) RulersSlain++;
         Director.Killed(enemy.Id);
-        Drops.Add(enemy.Position, enemy.Type.Experience);
+        if (Definition.Type!=DungeonType.Expedition) Drops.Add(enemy.Position, enemy.Type.Experience);
     }
 
     public void AfterCombat(Vector2 position, float delta)
@@ -178,7 +178,7 @@ public sealed class SurvivalRun
 
     public void Grant(int amount)
     {
-        if (State != RunState.Active || amount <= 0) return;
+        if (Definition.Type==DungeonType.Expedition || State != RunState.Active || amount <= 0) return;
         if (Meter!=null) Meter.Experience+=amount;
         Experience += amount;
         while (Experience >= Required)

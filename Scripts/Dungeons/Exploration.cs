@@ -137,7 +137,7 @@ public sealed class Exploration
             return true;
         }
         Stage=3;
-        int level=_run.Level+Pressure+2+(Definition.Contract?.LevelBonus ?? 0);
+        int level=Definition.Region.Level+(Definition.Contract?.LevelBonus ?? 0);
         var quality=_greed ? Quality.Legendary : Quality.Epic;
         var item=_items.Generate(level,Definition.Region.Focus,quality) ?? _items.Generate(level,quality:quality)!;
         if (_arena.Loot.Place(item,battle.Room.Cache) && !_greed && MaterialTrial) _regionalPrize=item.Id;
@@ -245,7 +245,7 @@ public sealed class Exploration
 
     private void Treasure(Room room, Quality quality)
     {
-        var item = _items.Generate(_run.Level + Pressure + 1 + (Definition.Contract?.LevelBonus ?? 0), quality: quality)!;
+        var item = _items.Generate(Definition.Region.Level + (Definition.Contract?.LevelBonus ?? 0), quality: quality)!;
         _arena.Loot.Place(item, room.Cache);
     }
 
@@ -259,7 +259,7 @@ public sealed class Exploration
             Complete(Goal.ReachGate);
             if (Event!=null) Notify("Follow the paired lights to a hidden chamber");
         }
-        if (kind == RoomKind.Treasure) Treasure(room, Quality.Rare);
+
         if (_waiting.Remove(room.Index, out var battle)) _battles.Add(battle);
     }
 
@@ -336,6 +336,12 @@ public sealed class Exploration
         }
         if (battle.Alive.Count != 0) return false;
         if (Side(room) && Fighting && FinishStage(battle)) return true;
+        if (room.Template.Kind==RoomKind.Treasure)
+        {
+            Complete(Goal.CollectSeal);
+            Treasure(room,Quality.Rare);
+            return true;
+        }
         Cleared.Add(room.Index);
         if (Side(room) && _started && !Resolved) ResolveEvent();
         if (room.Template.Kind == RoomKind.Combat) Complete(Goal.ClearCombat);
@@ -348,7 +354,9 @@ public sealed class Exploration
         Current.Center.DistanceSquaredTo(_player.Position) <= 76 * 76;
 
     private bool Sealed => Event?.Id=="lock" && !Done.Contains(Goal.CollectSeal);
-    internal bool CanInteract => Choice>=0 || CanExit || CanStrip || AtEvent && !_started && !Sealed;
+    private bool _boxOpened;
+    private bool AtBox => !_boxOpened && Near(RoomKind.Treasure);
+    internal bool CanInteract => AtBox || Choice>=0 || CanExit || CanStrip || AtEvent && !_started && !Sealed;
     internal bool CanExit => (Near(RoomKind.Extraction) && Available) ||
         (Near(RoomKind.Final) && Definition.Exit.Completion && Ready);
 
@@ -373,12 +381,19 @@ public sealed class Exploration
             _=>"Clear a combat room first" } :
         Near(RoomKind.Final) && Ward ? "Ward active • finish the hunt objectives" :
         Near(RoomKind.Final) ? "Complete all objectives, then return here" :
-        Current?.Template.Kind == RoomKind.Treasure && !Done.Contains(Goal.CollectSeal) ? "Touch the central seal" :
+        Current?.Template.Kind == RoomKind.Treasure && !Done.Contains(Goal.CollectSeal) ? _boxOpened ? "Defeat the strongbox guards" : AtBox ? "Interact • Open strongbox" : "Approach the strongbox" :
         _notice > 0 ? Notice : $"Gate {(Available ? "open" : "locked")}   •   Mapped {Seen.Count}/{Map.Rooms.Count}";
 
     public void Request()
     {
         if (_run.State!=RunState.Active || Result!=null || _player.Body.Dead) return;
+        if (AtBox)
+        {
+            _boxOpened=true;
+            _battles.Add(new(Current!,new Encounter(5,2,EnemyRank.Common,0,false)));
+            Notify("Strongbox opened • defeat the guards");
+            return;
+        }
         if (Choice>=0) { BeginTrial(Choice); return; }
         if (AtEvent && !_started)
         {
@@ -416,7 +431,7 @@ public sealed class Exploration
             _ritual=AtEvent ? _ritual+delta : 0;
             if (_ritual>=5) ResolveEvent();
         }
-        if (Near(RoomKind.Treasure)) Complete(Goal.CollectSeal);
+
         var rules = Definition.Pressure;
         Pressure = Math.Min(rules.Cap, (_greed ? 2 : 0) + (Definition.Type==DungeonType.Expedition ? Caches*2 : (int)Elapsed / rules.Seconds) + Seen.Count / rules.Rooms);
         for (int i = _battles.Count - 1; i >= 0; i--)

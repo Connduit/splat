@@ -8,11 +8,13 @@ public sealed record SavedBuild(string Name, string? Primary, string? Secondary,
     Dictionary<string, Support> Supports, string? Favored, Dictionary<string, int> Talents,
     Dictionary<string, int> Mastery, Dictionary<GearSlot, Guid> Equipment, Guid? OutfitId=null)
 {
+    public Dictionary<string,Guid>? Sockets { get; init; }
+    public string? MouseSkill { get; init; }
     public static SavedBuild Capture(string name, Profile profile)
     {
         var hero = profile.Hero;
         return new(name.Trim(), hero.PathId, hero.SecondaryId, hero.Skills.ToArray(), new(hero.Supports), hero.Favored,
-            new(hero.Ranks), new(hero.Mastery.Ranks), profile.Pack.Capture().Worn.ToDictionary(p => p.Key, p => p.Value.Id));
+            new(hero.Ranks), new(hero.Mastery.Ranks), profile.Pack.Capture().Worn.ToDictionary(p => p.Key, p => p.Value.Id)) { Sockets=new(hero.SkillHosts), MouseSkill=hero.MouseSkill };
     }
 
     public bool Valid() => Name != null && Name.Trim().Length is >= 1 and <= 24 && Skills != null && Skills.Length <= 8 &&
@@ -43,6 +45,8 @@ public sealed record SavedBuild(string Name, string? Primary, string? Secondary,
         h.Mastery.Ranks = new(Mastery);
         Array.Copy(Skills, h.Skills, Skills.Length);
         h.Favored = Favored;
+        h.SkillHosts=Sockets==null ? new() : new(Sockets);
+        h.MouseSkill=MouseSkill;
         h.Supports.Clear();
         foreach (var pair in Supports) h.Supports.Add(pair.Key, pair.Value);
         if (h.PassivePoints < 0 || !h.ValidRanks() || !h.Mastery.Valid(h.Level))

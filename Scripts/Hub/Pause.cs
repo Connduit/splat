@@ -44,9 +44,7 @@ public partial class GameShell
         }
         else
         {
-            if (_mode.Trip is { } trip)
-                Button(464,345,352,Binding("dungeon_map")+"    Dungeon map",()=>Map(trip));
-            Button(464,409,352,"Abandon Run…",ConfirmAbandon);
+            Button(464,345,352,"Abandon Run…",ConfirmAbandon);
             Text(462,505,$"Level {_mode.Run.Level}   •   {_mode.Run.Kills} defeated   •   {_mode.Run.Upgrades.History.Count} upgrades",16,Ui.Muted);
         }
     }
@@ -94,7 +92,7 @@ public partial class GameShell
             string key = manual ? Binding($"skill_{i+1}") : "Auto "+(i-slots.ManualCount+1);
             if (slots[i] is not { } instance) { Text(x+18,y+18,key+"    Empty",16,Ui.Muted); continue; }
             var skill = instance.Definition;
-            string source = System.Array.IndexOf(hero.Skills,skill.Id) < 0 ? "Run only" : "Equipped";
+            string source = mode.Actor.Gear.Host(skill.Id)==null ? "Not socketed" : hero.SkillProgress(skill.Id);
             _panel.AddChild(new TextureRect { Texture=Art.Icon(Art.Glyph(skill.Id)), Position=new(x+530,y+10) });
             Text(x+18,y+12,$"{key}    {skill.Name}    •    {source}    •    Rank {instance.Rank}",18,manual ? Ui.Brass : Ui.Jade);
             Text(x+18,y+38,SkillSystem.CastSummary(skill),14);

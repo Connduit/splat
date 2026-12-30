@@ -1,6 +1,6 @@
 # The Blacksmith
 
-Recipes unlock by character level. Higher-level characters keep access automatically. Select a recipe, choose unequipped pack gear, then review the cost and risks. Confirming rolls once. Reopening the preview never rerolls gear. A valid roll spends materials even when its result is equal or worse. Locked items, incompatible bases, missing materials, stale selections and attempts during a run spend nothing.
+Recipes unlock by character level. Higher-level characters keep access automatically. Select a recipe, choose unequipped pack gear, then review the cost and risks. Clicking Craft spends the displayed cost and rolls once. Orbs change explicit modifiers only. An implicit takes no prefix or suffix slot. Reopening the preview never rerolls gear. A valid roll spends materials even when its result is equal or worse. Locked items, incompatible bases, missing materials, stale selections and attempts during a run spend nothing.
 
 ## Applying orbs directly
 
@@ -47,7 +47,7 @@ Use Make 1 to spend iron or dust from your pack first, then your stash. The new 
 | 9 | Lucky roll | 4 dust | Keep the better of two new rolls. Requires Lv 9+ Rare gear or better and a non-maximal roll |
 | 10 | Inscribe | 68 gold, 5 dust | Insert a matching [runeword](ITEM_CATALOG.md#runewords) into two empty sockets on Lv 9+ Rare gear or better |
 
-Defense, damage type and skill damage replace the selected affix at its existing tier on Rare+ gear of item level 5 or higher. The confirmation lists weighted odds and ranges after filtering by item level, base, affix type and existing families. Repeated attempts may yield different stats. Tempering remains a separate fixed upgrade costing 15 gold and 3 iron plus applicable stock.
+Defense, damage type and skill damage replace the selected affix at its existing tier on Rare+ gear of item level 5 or higher. The preview lists weighted odds and ranges after filtering by item level, base, affix type and existing families. Repeated attempts may yield different stats. Tempering remains a separate fixed upgrade costing 15 gold and 3 iron plus applicable stock.
 
 ## Additional reagents
 
@@ -57,6 +57,6 @@ These additional costs apply only to non-orb recipes and tempering. The forge sh
 - Inscribing and the second inlay on word-eligible gear require at least Steel. Recut requires at least Tempered Iron.
 - Second and third temper require at least Tempered Iron and Alloy. A matching regional reagent can substitute for tiered tempering stock on exclusive gear.
 
-Salvage grants iron and, from Rare gear upward, dust. Tiered salvage caps at Steel below item level 9 and Core below 13. Mythic gear of level 13+ yields Shards. The Alchemist refines five Iron into one Tempered Iron. Salvage exclusive boss gear from the Crypt for Grave Salt, Woods for Briar Sap and Depths for Kiln Glass. The Blacksmith spends each material from your pack first and automatically charges the remaining amount to the shared stash. The confirmation shows the split. No free pack slot is needed for payment.
+Salvage grants iron and, from Rare gear upward, dust. Tiered salvage caps at Steel below item level 9 and Core below 13. Mythic gear of level 13+ yields Shards. The Alchemist refines five Iron into one Tempered Iron. Salvage exclusive boss gear from the Crypt for Grave Salt, Woods for Briar Sap and Depths for Kiln Glass. The Blacksmith spends each material from your pack first and automatically charges the remaining amount to the shared stash. The preview shows the split. No free pack slot is needed for payment.
 
 See [gate costs](DUNGEON_MODIFIERS.md) for contract changes.

@@ -124,7 +124,7 @@ public partial class ProfileTest : Node
         restored.Commit(new(assisted.Id,ExitReason.Death,[],[],[],0,0,0,0),0,false,assisted);
         Check(restored.Hero.Records.Read("Damage")==85,"ignore debug damage");
         Check(GameShell.Shortcut(new InputEventKey { PhysicalKeycode=Key.Space },"interact"),"Space interacts in Haven");
-        var local=new Profile("Practice",calling:Calling.Find("warrior"));
+        var local=new Profile("Practice",calling:Calling.Find("mage"));
         var haven=GD.Load<PackedScene>("res://Scenes/Haven.tscn").Instantiate<Haven>();
         haven.Actor.Gear=local.Pack;
         AddChild(haven);
@@ -231,7 +231,8 @@ public partial class ProfileTest : Node
         Check(pack.OrbCount(flux)==1 && applied==0,"locked target preserves orb");
         gear.Locked=false;
         Click(target,MouseButton.Left);
-        Check(applied==1 && pack.OrbCount(flux)==0 && pack.At(0)!=gear && pack.At(0)!.Id==gear.Id,
+        Check(applied==1 && pack.OrbCount(flux)==0 && pack.At(0)!=gear && pack.At(0)!.Id==gear.Id &&
+            pack.At(0)!.Definition.Implicit==gear.Definition.Implicit && pack.At(0)!.Rolls.Count==gear.Rolls.Count,
             "right-click orb then left-click gear");
         panel.QueueFree();
         pack.Collect(0,12);
@@ -546,6 +547,7 @@ public partial class ProfileTest : Node
             var profile=new Profile("Route",calling:c);
             var h=profile.Hero;
             profile.Grant(int.MaxValue);
+            if (first.Kind==TreeKind.Skill) h.SkillUses[first.Tree]=Hero.UsesFor(Hero.SkillCap);
             if (first.Kind==TreeKind.Path)
             {
                 Check(h.ChoosePath(first.Tree),"choose "+first.Tree);
@@ -723,6 +725,7 @@ public partial class ProfileTest : Node
             for (int i=1;i<=6;i++)
                 Check(h.Train($"berserker.{branch}.{i}") == !(branch=="Rampage" && i==6),"keystone exclusion");
         Check(h.Points==2,"compatible keystones");
+        h.SkillUses["fireball"]=Hero.UsesFor(5);
         for (int i=1;i<=3;i++) Check(h.Train("fireball.Burning."+i),"mastery");
         Check(h.Train("spark") && h.Train("arcane-initiation") && h.Assign(1,"fireball"),"equip");
         var bounds=new CryptBounds(10);
@@ -758,6 +761,11 @@ public partial class ProfileTest : Node
         var aim = Vector2.Right;
         Check(sim.TrySpawn(new("test",0,5000),new(70,0),origin),"target");
         var target = sim.Active[0];
+        if (skills.Rule.Name=="Rage")
+        {
+            Check(skills.Resource.Current==0 && !skills.TryCast(0,origin,aim),"Rage starts empty");
+            skills.Resource.SetCurrent(30);
+        }
         int before = skills.Resource.Current;
         Check(skills.TryCast(0,origin,aim) && skills.Resource.Current == before-skills.PaymentFor(slots[0]!.Definition).Amount,"class cost");
         var hit = new Damage(0,DamageType.Physical,10,0,2);
@@ -845,8 +853,9 @@ public partial class ProfileTest : Node
             File.ReadAllText(store.Path+$".v4-{account.Id}.bak")==v4,"v4 archive");
         account.Grant(500);
         var hero = account.Hero;
-        Check(hero.Level == 4 && hero.Experience == 80 && hero.AttributePoints == 9 &&
+        Check(hero.Level == 4 && hero.Experience == 80 && hero.AttributePoints == 3 &&
             hero.PassivePoints == 3 && !hero.Train("tempo"), "levels, carry and prerequisite");
+        hero.AttributePoints+=3; // Fund all six attributes for the stat calculation below.
         foreach (var stat in Hero.Primary) Check(hero.Allocate(stat), "allocation");
         Check(hero.Train("edge") && hero.Train("tempo") && !hero.Train("tempo"), "passives");
         var pack = account.Pack;
@@ -933,6 +942,7 @@ public partial class ProfileTest : Node
         vault = new();
         vault.Begin(last, 1);
         Check(last.Equip(3, GearSlot.Off) && last.Add(ItemGenerator.Fixed(ItemCatalog.Items.Last())), "vacate slot");
+        last.Award(ItemGenerator.Fixed(ItemCatalog.Items.Last()));
         Check(account.Commit(vault.Finish(final, last, ExitReason.Completed)!, 8, true) == 0 &&
             account.Overflow.Count == 1 && !account.Claim(), "overflow");
         account = Profile.Restore(account.Capture());

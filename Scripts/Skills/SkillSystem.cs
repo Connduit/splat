@@ -21,6 +21,7 @@ public sealed partial class SkillSystem
     public ResourcePool Mana => Pool("Mana") ?? throw new InvalidOperationException("No Mana pool");
     public float RegenPerSecond { get; set; } = 10;
     public bool Defeated => _player.Dead;
+    internal bool RequireSockets { get; init; }
     public bool Training { get; set; } = true;
     public bool Automatic { get; set; } = true;
     public bool Venom { get; set; }
@@ -180,6 +181,26 @@ public sealed partial class SkillSystem
     }
 
     private bool _casting;
+    internal int MouseSlot
+    {
+        get
+        {
+            if (_equipment?.Character?.MouseSkill is {} id && _equipment.Host(id)!=null)
+                for (int i=0;i<Slots.ManualCount;i++)
+                    if (Slots[i]?.Definition.Id==id) return i;
+            return -1;
+        }
+    }
+
+    internal bool StepWithAttack(Player actor,float delta)
+    {
+        int mouse=MouseSlot;
+        bool held=actor.Attacking;
+        bool cast=held && mouse>=0 && Slots[mouse] is {} skill && Unavailable(skill.Definition,PaymentFor(skill.Definition))==null;
+        Step(actor.Position,actor.Facing,actor.SkillRequests | (cast ? 1<<mouse : 0),delta);
+        return held && !cast;
+    }
+
     public bool TryCast(int slot, Vector2 origin, Vector2 aim)
     {
         if (_casting) return false;
@@ -195,6 +216,8 @@ public sealed partial class SkillSystem
         var effect = def.Effect;
         var mod = skill.Modifiers;
         var bonus = RunBonuses.Compatible(def.Tags);
+        if (_equipment?.Character is {} owner && def.Tags.HasFlag(SkillTags.Damage))
+            mod=mod with { Damage=mod.Damage+.05f*(owner.SkillLevel(def.Id)-1) };
         var gear = new SkillModifiers(CooldownReduction: _player.Gear.Percent(GearStat.Cooldown),
             Area: _player.Gear.Percent(GearStat.Area)).Compatible(def.Tags);
         mod = mod with
@@ -324,6 +347,7 @@ public sealed partial class SkillSystem
         var price=PaymentFor(def);
         var e=Resolve(new SkillInstance(def),price).Effect;
         var stats=new List<string>();
+        string requirement=def.Id=="shield-bash" ? "Requires a shield\n" : "";
         var extras=new List<string>();
         if (def.Tags.HasFlag(SkillTags.Damage))
         {
@@ -362,9 +386,9 @@ public sealed partial class SkillSystem
         if (compact)
         {
             stats.AddRange(extras);
-            return "Scales with "+string.Join(", ",stats).Replace(" damage"," dmg").Replace("Cooldown reduction","CDR");
+            return requirement+"Scales with "+string.Join(", ",stats).Replace(" damage"," dmg").Replace("Cooldown reduction","CDR");
         }
-        if (stats.Count==0) return "Scales with "+string.Join(" • ",extras);
+        if (stats.Count==0) return requirement+"Scales with "+string.Join(" • ",extras);
         return "Scales with "+string.Join(" • ",stats)+"\n"+string.Join(" • ",extras);
     }
 
@@ -484,6 +508,7 @@ public sealed partial class SkillSystem
         Prime(def);
         _combat.Meter?.Cast(def.Id);
         LastCast = def.Name;
+        if (_equipment is { InDungeon:true, Character:{} learner }) learner.PracticeSkill(def.Id);
         Cast?.Invoke(def,effect);
         Triggers.Publish(new(TriggerKind.Activated, _player.Id, target.Id, def.Id));
         return true;

@@ -134,7 +134,13 @@ public partial class SkillTest : Node
             var body = new Combatant(0,new(300,240,4,1,0,2));
             var combat = new CombatSystem(enemies,bounds,body);
             var skills = new SkillSystem(enemies,combat,body,slots);
+            if (def.Id=="shield-bash")
+            {
+                Check(profile.Pack.Add(ItemGenerator.Fixed(ItemCatalog.Items.Single(d=>d.Id=="shield"))) &&
+                    profile.Pack.Equip(0,GearSlot.Off),"equip shield");
+            }
             skills.Configure(profile.Pack);
+            if (skills.Rule.Name=="Rage") skills.Resource.SetCurrent(60);
             var origin = Vector2.Zero;
             skills.Reposition += p => origin=p;
             bool Cast() => skills.TryCast(slot,origin,Vector2.Right);
@@ -288,6 +294,7 @@ public partial class SkillTest : Node
         slots.Equip(1,null);
         Check(skills.Resolve(slots[0]!,skills.PaymentFor(axe)).Effect.Status==null,"pair removal");
         Check(h.Attach(ice.Id,Support.Shrapnel) && h.Assign(1,ice.Id),"transformed loadout");
+        h.SkillUses[ice.Id]=Hero.UsesFor(5);
         Check(h.Train("ice-lance.Rhythm.1") && h.Train("ice-lance.Rhythm.2") &&
             h.Train("ice-lance.Rhythm.3"),"Crossfire");
         skills.Configure(profile.Pack);
@@ -357,10 +364,27 @@ public partial class SkillTest : Node
             var caster=new Combatant(0,new(300,240,0,1,0,2));
             var battle=new CombatSystem(foes,zone,caster);
             var casting=new SkillSystem(foes,battle,caster,mage.Hero.CreateSlots());
-            casting.Configure(mage.Pack);
+            Check(mage.MoveCurrency(0,80,true) && mage.Pack.Buy("sword") && mage.Pack.Gold==0 && mage.Stash.Gold<80,"merchant stash funding");
+            var runId=Guid.NewGuid();
+            var gear=mage.Begin(runId);
+            var vault=new SessionVault();
+            vault.Begin(gear,1);
+            mage.Hero.MouseSkill="fireball";
+            mage.Hero.SkillUses["fireball"]=19;
+            casting.Configure(gear);
+            Check(casting.MouseSlot==0 && mage.Hero.SkillLevel("fireball")==1,"starter socket and mouse binding");
             Check(casting.TryCast(0,Vector2.Zero,Vector2.Right) && battle.Shots.Count==3,"supported cast");
             Check(mage.Hero.Attach("fireball",Support.FuryInfusion) &&
                 casting.PaymentFor(SkillCatalog.Fireball).Fuel=="Rage","support payment");
+            Check(mage.Hero.SkillLevel("fireball")==2 && mage.Hero.Available(TalentGraph.SkillRoots["fireball"])==1 &&
+                !casting.TryCast(0,default,Vector2.Right) && mage.Hero.SkillUses["fireball"]==20,"cast mastery and cooldown");
+            var bash=SkillCatalog.All.Single(s=>s.Id=="shield-bash");
+            Check(gear.Equip(0,GearSlot.Main) && casting.MouseSlot<0 &&
+                casting.Unavailable(SkillCatalog.Fireball,casting.PaymentFor(SkillCatalog.Fireball))=="Not socketed","removed socket");
+            Check(mage.Commit(vault.Finish(runId,gear,ExitReason.Extracted)!,0,false)>=0 &&
+                Profile.Restore(mage.Capture()).Pack.Worn(GearSlot.Main)!.Definition.Id=="sword","persist weapon swap");
+            casting.Configure(mage.Pack);
+            Check(casting.Unavailable(bash,casting.PaymentFor(bash))=="Need shield","shield requirement");
             GD.Print("PASS support coverage, multishot cast and Rage conversion");
             GD.Print("PASS skill costs, slots, triggers, modifiers, targeting, fields, statuses and healing");
             GetTree().Quit();

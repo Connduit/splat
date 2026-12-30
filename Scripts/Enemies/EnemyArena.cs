@@ -313,14 +313,14 @@ public partial class EnemyArena : Node2D
                 Simulation.QueryRadius(Vector2.Zero,50,_siegeNear);
                 foreach (long id in _siegeNear)
                     if (Simulation.TryGet(id,out var e) && Simulation.Raiding(e) && Simulation.ReadyToAttack(id))
-                        Run!.HitBell(e.Type.Damage);
+                        { Run!.HitBell(e.Type.Damage); _bell.QueueRedraw(); }
             }
         }
         if (Run != null) Skills.RunBonuses = Run.Upgrades.Bonuses;
         Combat.Meter?.Tick(delta,Skills.Statuses.Count>0);
-        Skills.Step(target, _player.Facing, _player.SkillRequests, (float)delta);
+        bool basic=Skills.StepWithAttack(_player,(float)delta);
         target = _player.Position;
-        Combat.Step(new(target, _player.Facing, _player.Attacking), Equipped(), (float)delta, !Paused);
+        Combat.Step(new(target, _player.Facing, basic), Equipped(), (float)delta, !Paused);
         Skills.Triggers.Flush((float)delta);
         if (Run!=null && _player.Gear.TryTonic(_player.Body))
         {

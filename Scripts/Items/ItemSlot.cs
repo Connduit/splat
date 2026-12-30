@@ -142,6 +142,7 @@ public partial class ItemSlot : Button
             _hoverLayer=new CanvasLayer { Layer=60 };
             AddChild(_hoverLayer);
         }
+        _cards?.Hide();
         _cards?.QueueFree();
         _cards=GearCards(Item,TooltipText,expanded);
         _hoverLayer.AddChild(_cards);
@@ -194,7 +195,7 @@ public partial class ItemSlot : Button
             if (item==current && !expanded) Line("Hold Tab for details",new Color(Ui.Muted),13);
         }
         Card(current,text);
-        if (Gear != null)
+        if (!expanded && Gear != null)
             foreach (var slot in Enum.GetValues<GearSlot>())
                 if (InventoryView.Fits(current,slot,Gear) && Gear.Worn(slot) is { } worn && worn != current)
                     Card(worn,"Equipped   •   "+slot);

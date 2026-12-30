@@ -130,21 +130,21 @@ public partial class CombatTest : Node
         }
 
         var sword = Weapon.Sword with { MinDamage = 15, MaxDamage = 15 };
-        Spawn(50);
-        Spawn(60, 40);
+        Spawn(50,hp:12);
+        Spawn(60, 40,12);
         Spawn(-60);
         Spawn(130);
         combat.Step(attack, sword, .01f);
         long first = combat.Dealt;
-        Check(first == 30, "two arc hits");
+        Check(first == 12, "two arc hits");
         combat.Step(attack, sword, .39f);
         Check(combat.Dealt == first, "swing cooldown");
         combat.Step(attack, sword, .01f);
-        Check(enemies.Count == 2 && combat.Dealt == 60, "multi-kill and cleanup");
+        Check(enemies.Count == 2 && combat.Dealt == 24, "multi-kill and cleanup");
 
         Reset();
         Spawn(140);
-        Spawn(50);
+        Spawn(50,hp:12);
         var bow = Weapon.Bow with { MinDamage = 30, MaxDamage = 30 };
         combat.Step(attack, bow, .2f);
         Check(enemies.Count == 1 && enemies.Active[0].Position.X == 140 && combat.Shots.Count == 0, "nearest hit");
@@ -153,14 +153,14 @@ public partial class CombatTest : Node
         Spawn(110, hp: 100);
         combat.Step(attack, bow with { MaxHits = 2 }, .05f);
         combat.Step(attack with { Attack = false }, bow, .1f);
-        Check(enemies.Active[0].Body.Health == 70 && enemies.Active[1].Body.Health == 70 &&
+        Check(enemies.Active[0].Body.Health == 88 && enemies.Active[1].Body.Health == 88 &&
             combat.Shots.Count == 0, "pierce once per target");
 
         Reset();
-        Spawn(80);
-        Spawn(90, 40);
+        Spawn(80,hp:12);
+        Spawn(90, 40,12);
         combat.Step(attack, Weapon.Staff, .2f);
-        Check(enemies.Count == 0 && combat.Dealt == 60, "blast");
+        Check(enemies.Count == 0 && combat.Dealt == 24, "blast");
         Reset();
         Spawn(30);
         var idle = attack with { Attack = false };

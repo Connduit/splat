@@ -140,7 +140,7 @@ public partial class GameShell
         var tab=Account.Tabs[_stashPage];
         int ink=tab.Ink;
         Ui.Surface(_panel,315,137,650,443);
-        Text(353,170,"Organize Shared Stash",25,Ui.Brass);
+        Text(353,170,"Organize Stash",25,Ui.Brass);
         var name=new LineEdit { Position=new(353,235),Size=new(330,44),MaxLength=14,Text=tab.Name };
         _panel.AddChild(name);
         Button(701,235,220,"Cycle Color",()=>{ ink=(ink+1)%VaultTab.Colors.Length; name.Modulate=new(VaultTab.Colors[ink]); });

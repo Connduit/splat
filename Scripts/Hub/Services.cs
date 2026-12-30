@@ -59,7 +59,7 @@ public partial class GameShell
         var pack = Account.Pack;
         string title = _page switch
         {
-            Service.Stash => "Shared Stash", Service.Forge => "Blacksmith",
+            Service.Stash => "Stash", Service.Forge => "Blacksmith",
             Service.Merchant => "Merchant", Service.Skills => "Skill Loadout",
             _ => "Development"
         };
@@ -85,9 +85,7 @@ public partial class GameShell
         if (currency) Ui.Caption(_panel,32,340,564,Short(_message),15,Ui.Brass);
         else Wrap(42, trade ? 482 : 658, 560, Short(_message), "f4cd91");
         // With swapped sides the first frame is the player's inventory.
-        if (_page==Service.Stash)
-            Ui.Pair(_panel,640,scale:.84f,swapSides:true,rightStart:628,rightHeight:currency ? 384 : 544);
-        else if (trade) Ui.Pair(_panel,640,scale:.84f,swapSides:true);
+        if (trade) Ui.Pair(_panel,640,scale:.84f,swapSides:true);
         if (_page==Service.Skills) Ui.Pair(_panel,698);
     }
 
@@ -704,7 +702,7 @@ public partial class GameShell
             Ui.Caption(_panel,660,366,308,$"1 {currency.Name}    ·    {pack.OrbCount(currency)} available",16,Ui.Brass);
             var mint=Button(974,360,266,$"Make 1   ·   {currency.Price}",()=>{
                 if (!pack.Mint(currency)) return;
-                _message=currency.Name+" added to shared stash";
+                _message=currency.Name+" added to Stash";
                 Save();
                 Render();
             },pack.CanMint(currency));
@@ -981,7 +979,7 @@ public partial class GameShell
         Ui.Rule(_panel,660,640,580);
         if (chosen is not { Starter: false })
         {
-            Ui.Caption(_panel,660,660,580,"Select pack gear to temper or salvage.    ·    Pack first, then shared stash",15);
+            Ui.Caption(_panel,660,660,580,"Select pack gear to temper or salvage.    ·    Pack first, then Stash",15);
             return;
         }
         string description = InventoryView.Describe(chosen);

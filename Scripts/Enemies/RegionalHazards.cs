@@ -87,6 +87,7 @@ public partial class EnemyArena
         for (int i=0;i<_count;i++)
         {
             _field.DrawCircle(_marks[i], Radius, new Color(tint, .2f));
+            _field.DrawArc(_marks[i], Radius, 0, Mathf.Tau, 48, Colors.Black, 7);
             _field.DrawArc(_marks[i], Radius, 0, Mathf.Tau, 48, Colors.OrangeRed, 4);
             _field.DrawArc(_marks[i], Radius * _nextPulse / WarningTime, 0, Mathf.Tau, 48, tint, 3);
         }

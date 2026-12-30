@@ -252,13 +252,17 @@ public sealed partial class CombatSystem
     internal void Hazard(DamageType type,int amount,Vector2 target) =>
         Hurt(new(-1,type,amount,0,1),target);
 
+    internal event System.Action<Vector2,int,int>? WardHit;
+
     private void Hurt(Damage damage, Vector2 point)
     {
         if (Specialist != null && Specialist.Defend(ref damage)) return;
-        int wards=player.Shield+player.Barrier;
+        int shield=player.Shield, barrier=player.Barrier;
+        int wards=shield+barrier;
         if (player.Receive(damage, System.Random.Shared.NextSingle()) is Hit hit)
         {
             int absorbed=wards-player.Shield-player.Barrier;
+            if (absorbed>0) WardHit?.Invoke(point,shield-player.Shield,barrier-player.Barrier);
             Specialist?.Absorbed(absorbed);
             Meter?.Hurt(hit.Amount,absorbed);
             player.Records?.Add("Taken",hit.Amount-absorbed);

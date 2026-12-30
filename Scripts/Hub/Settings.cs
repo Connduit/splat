@@ -27,6 +27,7 @@ public partial class GameShell
         ItemCategory.Armor,ItemCategory.Accessory,ItemCategory.Shield|ItemCategory.Offhand];
     public static bool Lighting = true;
     public static bool Numbers = true, Flashes = true;
+    internal static float ImpactHold=.04f;
     public static float Shake = 1, Opacity = 1, CameraScale = 1;
     public static int Effects = 64;
     internal static int Veil;
@@ -50,6 +51,7 @@ public partial class GameShell
         Lighting = Option("Atmospheric light", 1, 1) > 0;
         Numbers = Option("Damage numbers", 1, 1) > 0;
         Flashes = Option("Hit flashes", 1, 1) > 0;
+        ImpactHold=Option("Critical hit pause",1,2)*.04f;
         Shake = Option("Screen shake", 1, 2) * .5f;
         Effects = Option("Particles", 1, 2) * 64;
         Opacity = (1 + Option("Effect opacity", 2, 3)) * .25f;
@@ -188,6 +190,7 @@ public partial class GameShell
                 break;
             case 5:
                 Cycle("Screen shake",1,"Off","Low","Full");
+                Cycle("Critical hit pause",1,"Off","40 ms","80 ms");
                 Cycle("Hit flashes",1,"Off","On");
                 Cycle("Reduced motion",0,"Off","On");
                 break;

@@ -145,7 +145,7 @@ public partial class SkillView : Node2D
                 var p = enemy.Position + Vector2.Up*34;
                 if (s.Has(enemy.Id,"judgment")) _marks.DrawArc(p,6,0,Mathf.Tau,10,Colors.Gold,2);
                 var status=EffectLook.Status(s,enemy.Id);
-                Art.Stamp(_marks,status.Stamp,p,12,status.Tint);
+                EffectLook.Sigil(_marks,status,p,16,0);
             }
     }
 
@@ -189,11 +189,10 @@ public partial class SkillView : Node2D
                 if (field.Effect.Kind == EffectKind.Trap)
                     DrawTextureRect(Art.Icon(45),new(field.Center-Vector2.One*15,Vector2.One*30),false);
                 if (GameShell.Effects>0)
-                    for (int j=0;j<6;j++)
+                    for (int j=0;j<(GameShell.Effects==64 ? 3 : 6);j++)
                     {
-                        var ray = Vector2.FromAngle(j*Mathf.Tau/6+field.Elapsed*.4f);
-                        Art.Stamp(this,field.Effect.Type==DamageType.Cold ? 2 : 3,field.Center+ray*field.Radius,
-                            16,new Color(color,GameShell.Opacity));
+                        var ray = Vector2.FromAngle(j*Mathf.Tau/(GameShell.Effects==64 ? 3 : 6)+(Ui.Reduced ? 0 : field.Elapsed*.4f));
+                        EffectLook.Sigil(this,field.Effect.Type,field.Center+ray*field.Radius,18,field.Elapsed,GameShell.Opacity);
                     }
                 continue;
             }

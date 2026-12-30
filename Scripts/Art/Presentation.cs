@@ -65,12 +65,20 @@ internal readonly record struct EffectLook(Color Tint,int Stamp,float Size,float
         [DamageType.Arcane]=new(new("9894ff"),7,30,.30f,.95f,2)
     };
     internal static EffectLook For(DamageType type)=>All.TryGetValue(type,out var look) ? look : All[DamageType.Physical];
-    internal static EffectLook Status(StatusSystem active,long id) =>
-        For(active.Has(id,"freeze") || active.Has(id,"chill") ? DamageType.Cold :
-            active.Has(id,"poison") ? DamageType.Poison : active.Has(id,"burn") ? DamageType.Fire :
-            active.Has(id,"judgment") ? DamageType.Holy : DamageType.Shadow);
-}
+    internal static DamageType Status(StatusSystem active,long id) =>
+        active.Has(id,"freeze") || active.Has(id,"chill") ? DamageType.Cold :
+        active.Has(id,"poison") ? DamageType.Poison : active.Has(id,"burn") ? DamageType.Fire :
+        active.Has(id,"stagger") ? DamageType.Physical : active.Has(id,"shock") ? DamageType.Lightning :
+        active.Has(id,"judgment") ? DamageType.Holy : DamageType.Shadow;
 
+    internal static void Sigil(CanvasItem view,DamageType type,Vector2 at,float size,float time,float alpha=1)
+    {
+        var look=For(type);
+        int frame=Ui.Reduced || GameShell.Effects==0 ? 0 : (int)(time*3/look.Duration)&3;
+        view.DrawTextureRectRegion(Art.Sigils,new(at-Vector2.One*size/2,Vector2.One*size),
+            new(24*(int)type,24*frame,24,24),new Color(look.Tint,alpha));
+    }
+}
 internal enum Grip { Slash, Sweep, Stab, Chop, Crush, Thrust, Draw, Shoot, Flick, Staff, Guard, Focus, Back, Knot }
 
 internal readonly record struct Relic(int Cell, Grip Grip)

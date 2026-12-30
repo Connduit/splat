@@ -41,10 +41,23 @@ public partial class ThreatView : Node2D
                 for (int i = -count; i <= count; i++)
                 {
                     var ray = warning.Origin.DirectionTo(p).Rotated(i * .33f) * 540;
+                    DrawLine(warning.Origin,warning.Origin+ray,Colors.Black,5);
                     DrawLine(warning.Origin, warning.Origin + ray, new Color(danger, .5f), 2);
                     DrawLine(warning.Origin, warning.Origin + ray * progress, danger, 3);
                 }
                 continue;
+            }
+            if (warning.Move==Pattern.Rush)
+            {
+                var path=warning.Origin.DirectionTo(p);
+                var edge=p-path*warning.Radius;
+                if (warning.Origin.DistanceTo(p)>warning.Radius)
+                    DrawDashedLine(warning.Origin,edge,Colors.Wheat,2,9);
+            }
+            for (int i=0;i<4;i++)
+            {
+                var axis=Vector2.FromAngle(i*Mathf.Pi/2);
+                DrawLine(p+axis*(warning.Radius+6),p+axis*(warning.Radius-6),Colors.White,2);
             }
             DrawCircle(p, warning.Radius, new Color(danger, .075f));
             DrawArc(p, warning.Radius, 0, Mathf.Tau, 48, Colors.Black, 6);

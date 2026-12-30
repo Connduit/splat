@@ -37,6 +37,22 @@ public partial class ProfileTest : Node
         Check(slots.MoveStock(0,1,true) && bag.Add(rareStack) && !bag.Salvage(19,rareStack) &&
             bag.At(19)==rareStack && bag.Dust==0,"recycling requires room for new stacks");
         var initial=old.Capture();
+        var materials=new int[Loadout.Materials.Length];
+        materials[1]=4;
+        materials[6]=9;
+        materials[12]=2;
+        var supplies=Profile.Restore(initial with { Pack=initial.Pack with { Stock=materials } });
+        var inventory=supplies.Pack;
+        Check(inventory.Room==inventory.Capacity-5,"base, regional and Star Ash stacks occupy three additional cells");
+        foreach (int tier in new[]{1,6,12})
+        {
+            int source=Enumerable.Range(0,inventory.Capacity).Single(i=>inventory.StackAt(i)==tier+2);
+            Check(inventory.Move(source,0) && inventory.StackAt(0)==tier+2 &&
+                inventory.Currency(tier+2)==materials[tier],"material stack moves as one item");
+            int room=inventory.Room;
+            Check(supplies.MoveStock(tier,materials[tier],true) && inventory.Room==room+1 && inventory.StackAt(0)<0,
+                "depositing a material stack frees its slot");
+        }
         var wallet=Profile.Restore(initial with {Pack=initial.Pack with {Dust=8}});
         int starting=wallet.Pack.Gold;
         Check(wallet.MoveCurrency(0,20,true) && wallet.MoveCurrency(1,5,true) &&

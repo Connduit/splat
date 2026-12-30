@@ -47,12 +47,12 @@ public sealed record ItemData(Guid Id, string Definition, int Level, Quality Qua
     }
 }
 
-public sealed record PackData(ItemData?[] Bag, Dictionary<GearSlot, ItemData> Worn, int Dust=0, int[]? Stock=null, string[]? Vendor=null);
+public sealed record PackData(ItemData?[] Bag, Dictionary<GearSlot, ItemData> Worn, int Dust=0, int[]? Stock=null, string[]? Vendor=null,int[]? StackCells=null);
 
 public sealed partial class Loadout
 {
     internal PackData Capture() => new(_bag.Select(i => i == null ? null : ItemData.Capture(i)).ToArray(),
-        _worn.ToDictionary(x => x.Key, x => ItemData.Capture(x.Value)),Dust,_stock.ToArray(),_vendor.ToArray());
+        _worn.ToDictionary(x => x.Key, x => ItemData.Capture(x.Value)),Dust,_stock.ToArray(),_vendor.ToArray(),StackCells()?.ToArray());
 
     internal static Loadout Restore(PackData data, Hero? hero, HashSet<Guid> ids)
     {
@@ -85,6 +85,7 @@ public sealed partial class Loadout
             item.Owner = gear;
             gear._bag[i] = item;
         }
+        if (hero!=null && data.StackCells?.Length==gear.Capacity) gear._stacks=data.StackCells.ToArray();
         return gear;
     }
 }
@@ -196,6 +197,9 @@ public sealed partial class Profile
         var rewards = result.Extracted.Concat(result.Protected).ToArray();
         if (rewards.Any(i => i.Starter || i.Salvaged || !ids.Add(i.Id))) return -1;
         var copies = rewards.Select(i => ItemData.Capture(i).Restore(new())).ToArray();
+        // Reserve extracted stacks before routing equipment through the overflow path.
+        Pack.Collect(result.Gold, result.Iron);
+        BankExcess(Pack);
         foreach (var item in copies)
         {
             if (Pack.Add(item))
@@ -211,7 +215,6 @@ public sealed partial class Profile
             item.Owner = this;
             Overflow.Add(item);
         }
-        Pack.Collect(result.Gold, result.Iron);
         int remaining = -Hero.Experience;
         for (int level = Hero.Level; level < Hero.Rules.Cap; level++) remaining += Hero.Rules.Required(level);
         int xp = Math.Min(remaining, Hero.Rules.Earned(Hero.Level,result.Reason,kills,hard,trip?.Conquered==true));
@@ -219,7 +222,11 @@ public sealed partial class Profile
         Grant(xp);
         if (run!=null)
         {
-            if (trip?.BankedReagent(result)==true) Pack.RecoverReagent(run.Definition.Region);
+            if (trip?.BankedReagent(result)==true)
+            {
+                Pack.RecoverReagent(run.Definition.Region);
+                BankExcess(Pack);
+            }
             World.Record(run,trip,result.Reason);
             World.Unlock(Hero.Level);
             Hero.Journey.Record(run,result.Reason,trip?.Conquered==true);
@@ -321,6 +328,7 @@ public sealed partial class Profile
             if (saved.Gold < 0 || saved.Iron < 0) throw new InvalidDataException("Invalid balance");
             var gear = Loadout.Restore(saved.Pack, hero, ids);
             gear.Collect(saved.Gold, saved.Iron);
+            profile.BankExcess(gear);
             profile._packs.Add(hero.Id, gear);
         }
         if (!empty && !profile.Select(data.Active)) throw new InvalidDataException("Missing active character");

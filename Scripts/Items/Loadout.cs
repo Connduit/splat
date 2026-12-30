@@ -8,7 +8,65 @@ public sealed partial class Loadout
     private readonly Dictionary<GearSlot, Item> _worn = new();
     public int SetCount(Collection set) => _worn.Values.Where(i=>i.Mark?.Set==set).Select(i=>i.Mark!.Id).Distinct().Count();
     public int Capacity => _bag.Length;
-    public int Free => Array.IndexOf(_bag, null);
+    // Positions only. Balances remain authoritative, including in old saves.
+    // Zero is an empty cell, positive entries are currency indices plus one.
+    private int[]? _stacks;
+    private int[]? StackCells()
+    {
+        if (Character==null) return null;
+        _stacks??=new int[Capacity];
+        int present=0;
+        for (int i=0;i<Capacity;i++)
+        {
+            int id=_stacks[i];
+            if (id==0) continue;
+            if (_bag[i]!=null || id<1 || id>Materials.Length+2 || Currency(id-1)==0 || (present & (1<<id))!=0)
+                _stacks[i]=0;
+            else present|=1<<id;
+        }
+        int cell=Capacity-1;
+        for (int id=1;id<=Materials.Length+2;id++)
+        {
+            if ((present & (1<<id))!=0 || Currency(id-1)==0) continue;
+            while (cell>=0 && (_bag[cell]!=null || _stacks[cell]!=0)) cell--;
+            if (cell<0) break;
+            _stacks[cell--]=id;
+        }
+        return _stacks;
+    }
+    internal int StackAt(int index) => (uint)index<Capacity ? (StackCells()?[index] ?? 0)-1 : -1;
+    private int StackMask
+    {
+        get
+        {
+            int mask=0;
+            if (Character!=null)
+                for (int i=0;i<Materials.Length+2;i++)
+                    if (Currency(i)>0) mask|=1<<i;
+            return mask;
+        }
+    }
+    private static int StackCount(int mask)=>System.Numerics.BitOperations.PopCount((uint)mask);
+    internal int Room
+    {
+        get
+        {
+            int room=Capacity-StackCount(StackMask);
+            foreach (var item in _bag) if (item!=null) room--;
+            return room;
+        }
+    }
+    internal bool FitsStack(int slot) => Character==null || Currency(slot)>0 || Room>0;
+    public int Free
+    {
+        get
+        {
+            var stacks=StackCells();
+            for (int i=0;i<Capacity;i++)
+                if (_bag[i]==null && (stacks==null || stacks[i]==0)) return i;
+            return -1;
+        }
+    }
     public int Gold { get; private set; }
     public int Iron { get; private set; }
     public int Level { get; internal set; } = 1;
@@ -48,7 +106,8 @@ public sealed partial class Loadout
 
     public bool Move(int from, int to)
     {
-        if (At(from) == null || (uint)to >= Capacity) return false;
+        if ((uint)to>=Capacity || (At(from)==null && StackAt(from)<0)) return false;
+        if (StackCells() is {} stacks) (stacks[from],stacks[to])=(stacks[to],stacks[from]);
         (_bag[to], _bag[from]) = (_bag[from], _bag[to]);
         return true;
     }
@@ -58,9 +117,20 @@ public sealed partial class Loadout
         a.Quality != b.Quality ? b.Quality.CompareTo(a.Quality) :
         string.CompareOrdinal(a.Definition.Name, b.Definition.Name)));
 
+    private static int SalvageStacks(Item item)
+    {
+        int stacks=1<<2; // Iron
+        if (item.Quality>=Quality.Rare) stacks|=1<<1;
+        if (YieldTier(item) is int tier && tier>0) stacks|=1<<(tier+2);
+        if (EssenceTier(item) is int essence && essence>0) stacks|=1<<(essence+2);
+        return stacks;
+    }
+
+    internal bool FitsSalvage(Item item) => Character==null || StackCount(SalvageStacks(item) & ~StackMask)<=Room+1;
+
     public bool Salvage(int index, Item expected)
     {
-        if (_closed || InDungeon || At(index) is not { Starter: false } item || Owned(item) || item.Locked || item.Favorite || item != expected) return false;
+        if (_closed || InDungeon || At(index) is not { Starter: false } item || Owned(item) || item.Locked || item.Favorite || item != expected || !FitsSalvage(item)) return false;
         _bag[index] = null;
         item.Salvaged = true;
         Character?.Records.Add("Salvaged");
@@ -117,6 +187,7 @@ public sealed partial class Loadout
     internal bool UnequipTo(GearSlot slot, int index, bool preview=false)
     {
         if (_closed || (uint)index >= Capacity || Worn(slot) is not {} item) return false;
+        if (StackAt(index)>=0) return false;
         if (At(index)!=null) return Equip(index,slot,preview);
         if (slot==GearSlot.Main && Worn(GearSlot.Off)!=null) return false;
         if (preview) return true;

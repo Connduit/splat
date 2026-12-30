@@ -169,7 +169,7 @@ public partial class InventoryView : CanvasLayer
         Button(1100,16,150,"Esc    Close",Toggle);
         if (_character) { Ui.Window(_panel); Stats(); return; }
         var selected = Gear.At(_selected);
-        int occupied = Enumerable.Range(0,Gear.Capacity).Count(i=>Gear.At(i)!=null);
+        int occupied = Gear.Capacity-Gear.Room;
         Ui.PanelTitle(_panel,26,376,"Equipment",5);
         Ui.PanelTitle(_panel,745,504,"Inventory",21);
         Ui.Caption(_panel,954,29,125,$"{occupied}/{Gear.Capacity} slots",15,Ui.Muted,HorizontalAlignment.Right);
@@ -280,7 +280,9 @@ public partial class InventoryView : CanvasLayer
                     }
                 }, item, _selected == index, height:62);
             cells.Add(cell);
-            Ui.PackSlot(cell,_selected==index,Gear.InDungeon && item!=null && !Gear.Owned(item));
+            int stack=Gear.StackAt(index);
+            if (stack>=0) Ui.StackSlot(cell,stack,Gear.Currency(stack));
+            else Ui.PackSlot(cell,_selected==index,Gear.InDungeon && item!=null && !Gear.Owned(item));
             Ui.Track(cell,inspect,selected,hint);
             cell.EnableDrag(Gear,Dropped,index);
             if (item != null) cell.QuickAction = () =>

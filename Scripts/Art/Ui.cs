@@ -207,6 +207,21 @@ public static class Ui
         button.AddThemeColorOverride("font_color",new(Jade));
     }
 
+    internal static readonly string[] CurrencyNames=["Gold","Dust",..Loadout.Materials];
+    internal static readonly int[] CurrencyIcons=[17,14,9,22,32,12,13,36,30,26,10,15,54,29,28];
+
+    internal static void StackSlot(ItemSlot cell,int slot,int count,bool selected=false)
+    {
+        PackSlot(cell,selected);
+        int width=(int)cell.Size.X;
+        cell.TooltipText=$"{CurrencyNames[slot]}   ·   {count:N0}";
+        cell.AddChild(new TextureRect { Position=new((width-32)/2,5), Size=new(32,32),
+            Texture=Art.Icon(CurrencyIcons[slot]), TextureFilter=CanvasItem.TextureFilterEnum.Nearest,
+            MouseFilter=Control.MouseFilterEnum.Ignore,Modulate=new Color(1,1,1,count>0 ? 1 : .38f) });
+        Caption(cell,1,36,width-2,$"{count:N0}",count>=10000000 ? 13 : 16,
+            count==0 ? Muted : slot==0 ? Brass : Jade,HorizontalAlignment.Center);
+    }
+
     // The slot owns input. Its art, level, state and sockets share the same local coordinates.
     public static void PackSlot(ItemSlot cell,bool selected,bool risk=false)
     {

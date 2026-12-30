@@ -28,7 +28,7 @@ public sealed partial class Loadout
     {
         if (InDungeon || destination.InDungeon || _closed || destination._closed ||
             At(index) is not { Starter: false } item || item.Owner != this ||
-            (uint)slot >= destination.Capacity || destination.At(slot) is { Starter: true }) return false;
+            (uint)slot >= destination.Capacity || destination.StackAt(slot)>=0 || destination.At(slot) is { Starter: true }) return false;
         var previous = destination.At(slot);
         item.PendingRecycle=false;
         if (previous!=null) previous.PendingRecycle=false;
@@ -45,7 +45,8 @@ public sealed partial class Loadout
     {
         if (_closed || InDungeon || stash==this || stash.InDungeon || stash._closed) return default;
         int count=0, reward=0;
-        int room = stash._bag.Count(item=>item==null);
+        int room = stash.Room;
+        int packRoom=Room, stacks=StackMask;
         for (int i=0;i<Capacity;i++)
         {
             if (At(i) is not {} item || Owned(item) || action!=Batch.Stash && (item.Locked || item.Favorite)) continue;
@@ -56,7 +57,15 @@ public sealed partial class Loadout
                     reward += Commerce.Offer(item);
                     break;
                 case Batch.Recycle:
-                    if (!preview && !Salvage(i,item)) continue;
+                    if (preview && Character!=null)
+                    {
+                        int added=SalvageStacks(item) & ~stacks;
+                        int required=StackCount(added);
+                        if (required>packRoom+1) continue;
+                        packRoom+=1-required;
+                        stacks|=added;
+                    }
+                    else if (!preview && !Salvage(i,item)) continue;
                     reward += ItemCatalog.Qualities[(int)item.Quality].Salvage;
                     break;
                 case Batch.Stash:

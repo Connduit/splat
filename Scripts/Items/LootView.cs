@@ -33,7 +33,8 @@ public partial class LootView : Node2D
             if (!visible.HasPoint(p)) continue;
             if (i==nearest)
             {
-                string prompt = drop.Item!=null && Player.Gear.Free<0 ? "Pack full" : GameShell.Binding("interact");
+                bool full=Player.Gear.Free<0 && !drop.Tome && !(drop.Gold>0 && Player.Gear.Gold>0 || drop.Iron>0 && Player.Gear.Iron>0);
+                string prompt = full ? "Pack full" : GameShell.Binding("interact");
                 var at = p + new Vector2(-80,30);
                 DrawStringOutline(font,at,prompt,HorizontalAlignment.Center,160,15,4,Colors.Black);
                 DrawString(font,at,prompt,HorizontalAlignment.Center,160,15,Colors.White);

@@ -82,8 +82,10 @@ public partial class GameShell
             case Service.Stash: case Service.Merchant: case Service.Forge: Items(pack); break;
             case Service.Debug: Development(); break;
         }
-        Wrap(42, 658, 560, Short(_message), "f4cd91");
-        if (trade) Ui.Pair(_panel,628,scale:.84f,swapSides:true);
+        bool currency=_page==Service.Stash && _currencyTab;
+        if (currency) Ui.Caption(_panel,32,509,564,Short(_message),15,Ui.Brass);
+        else Wrap(42, 658, 560, Short(_message), "f4cd91");
+        if (trade) Ui.Pair(_panel,628,height:currency ? 548 : 720,scale:.84f,swapSides:true);
         if (_page==Service.Skills) Ui.Pair(_panel,698);
     }
 
@@ -776,13 +778,13 @@ public partial class GameShell
             }
             Button(906,20,90,"Items",()=>Tab(false),selected:!_currencyTab);
             Button(1002,20,106,"Currency",()=>Tab(true),selected:_currencyTab);
-            if (_currencyTab) { CurrencyTab(); return; }
         }
-        static string Space(Loadout bag) => $"{Enumerable.Range(0,bag.Capacity).Count(i=>bag.At(i)!=null)}/{bag.Capacity}";
+        static string Space(Loadout bag) => $"{bag.Capacity-bag.Room}/{bag.Capacity}";
         Ui.Caption(_panel,32,91,400,Account.Hero.Name+"    ·    "+Account.Hero.Class.Name,16,Ui.Paper);
         Ui.Caption(_panel,440,91,156,Space(pack)+" slots",15,Ui.Muted,HorizontalAlignment.Right);
         _vaultCells.Clear();
         Grid(pack,false,32,0);
+        if (_page==Service.Stash && _currencyTab) { CurrencyTab(); return; }
         BulkAction(pack);
         Button(32,464,178,"Sort Pack",()=>{ pack.Sort(); Change(true); });
         bool canClaim=Account.Overflow.Count>0 && pack.Free>=0;
@@ -888,7 +890,7 @@ public partial class GameShell
         string salvage = $"Salvage    /    +{ItemCatalog.Qualities[(int)chosen.Quality].Salvage} iron"+(chosen.Quality>=Quality.Rare ? "   +1 dust" : "");
         if (Loadout.EssenceTier(chosen)>0) salvage+=" +1 "+Loadout.Materials[Loadout.EssenceTier(chosen)];
         if (Loadout.YieldTier(chosen)>0) salvage+=" +1 "+Loadout.Materials[Loadout.YieldTier(chosen)];
-        Button(660,620,580,salvage,()=>Confirm(salvage,description,()=>Change(pack.Salvage(_selected,chosen),"Salvaged")),!chosen.Locked && !chosen.Favorite);
+        Button(660,620,580,pack.FitsSalvage(chosen) ? salvage : "Free space for salvage materials",()=>Confirm(salvage,description,()=>Change(pack.Salvage(_selected,chosen),"Salvaged")),!chosen.Locked && !chosen.Favorite && pack.FitsSalvage(chosen));
     }
 
     private void Grid(Loadout bag, bool stash, int x, int page)
@@ -901,8 +903,26 @@ public partial class GameShell
             int index = i + page * 20;
             if (index >= bag.Capacity) break;
             var item = bag.At(index);
+            int stack=bag.StackAt(index);
+            if (stack>=0)
+            {
+                var coin=Button(x+i%5*114,126+i/5*72,106,"",()=>{
+                    if (_page!=Service.Stash) return;
+                    _selected=-1;
+                    _currencyTab=true;
+                    _currencySlot=stack;
+                    _message="";
+                    Render();
+                });
+                coin.Size=new(106,64);
+                Ui.StackSlot(coin,stack,bag.Currency(stack),_page==Service.Stash && _currencyTab && _currencySlot==stack);
+                coin.EnableDrag(bag,()=>Callable.From(()=>Change(true)).CallDeferred(),index);
+                if (_page==Service.Stash) coin.QuickAction=()=>Change(Account.MoveCurrency(stack,bag.Currency(stack),true),"Stack deposited");
+                continue;
+            }
             var cell = Button(x + i % 5 * 114, 126 + i / 5 * 72, 106, "", () =>
             {
+                if (_page==Service.Stash && _currencyTab) return;
                 if (_page == Service.Stash && _selected >= 0)
                 {
                     var source = _fromStash ? Account.Stash : Account.Pack;
@@ -920,7 +940,7 @@ public partial class GameShell
             Ui.PackSlot(cell,_fromStash==stash && _selected==index);
             Ui.Track(cell,caption,selected,hint);
             cell.EnableDrag(bag,()=>Callable.From(()=>Change(true)).CallDeferred(),index);
-            if (item is { Starter:false })
+            if (item is { Starter:false } && !(_page==Service.Stash && _currencyTab))
                 cell.QuickAction = () =>
                 {
                     if (bag.At(index)!=item || _selected!=index || _fromStash!=stash) return;

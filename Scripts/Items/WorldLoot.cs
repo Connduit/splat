@@ -112,8 +112,11 @@ public sealed class WorldLoot(int seed)
         {
             int gold = !automatic || Options.Gold ? drop.Gold : 0;
             int iron = !automatic || Options.Iron ? drop.Iron : 0;
+            if (gold>0 && !gear.FitsStack(0)) gold=0;
+            if (gold>0) gear.Collect(gold,0);
+            if (iron>0 && !gear.FitsStack(2)) iron=0;
             if (gold+iron==0) return false;
-            gear.Collect(gold,iron);
+            if (iron>0) gear.Collect(0,iron);
             if (Meter!=null) { Meter.Gold+=gold; Meter.Iron+=iron; }
             if (gold+iron<drop.Gold+drop.Iron)
             {

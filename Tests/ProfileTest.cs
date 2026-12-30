@@ -8,6 +8,34 @@ public partial class ProfileTest : Node
     private void HavenChecks()
     {
         var old=new Profile("Haven",20,Calling.Find("warrior"));
+        var slots=new Profile("Purse",calling:Calling.Find("warrior"));
+        var bag=slots.Pack;
+        Check(bag.Room==18 && bag.StackAt(19)==0 && bag.StackAt(18)==2,"gold and iron stacks");
+        Check(bag.Move(19,1) && bag.StackAt(1)==0 && bag.Free==0,"drag gold");
+        slots=Profile.Restore(slots.Capture());
+        bag=slots.Pack;
+        Check(bag.StackAt(1)==0 && bag.Room==18,"stack position round trip");
+        Check(slots.MoveAllCurrency(true)==2 && bag.Room==20,"empty stacks release cells");
+        while (bag.Room>1) Check(bag.Add(ItemGenerator.Fixed(ItemCatalog.Items[0])),"fill pack");
+        var drops=new WorldLoot(1);
+        drops.Reward(EnemyRank.Common,default,1,new(0,1,1));
+        Check(drops.Pickup(default,bag) && bag.Free<0 && bag.Gold==1 && bag.Iron==0 &&
+            drops.Drops.Length==1 && drops.Drops[0].Iron==1,"only one new stack fits");
+        Check(!slots.MoveStock(0,1,false) && !drops.Pickup(default,bag) &&
+            slots.MoveAllCurrency(false,preview:true)==1 && slots.MoveAllCurrency(false)==1 &&
+            bag.Gold==81 && slots.Stash.Stock(0)==6,"full pack merges only existing stacks");
+        Check(slots.MoveCurrency(0,81,true) && drops.Pickup(default,bag) && bag.Iron==1 &&
+            drops.Drops.Length==0 && bag.Free<0,"released cell accepts remaining currency");
+        Check(bag.Move(19,0) && bag.StackAt(0)==2 && bag.At(19)!=null,"swap gear and stack");
+        bag.Sort();
+        Check(bag.StackAt(19)==2 && bag.Room==0,"sort preserves stacks");
+        var full=slots.Capture();
+        var legacyStacks=Profile.Restore(full with {Pack=full.Pack with {StackCells=null,Dust=7}});
+        Check(legacyStacks.Pack.Room==0 && legacyStacks.Pack.Dust+legacyStacks.Stash.Dust==7 &&
+            legacyStacks.Pack.Iron+legacyStacks.Stash.Stock(0)==7,"legacy excess banked without loss");
+        var rareStack=new ItemGenerator(17).Generate(10,quality:Quality.Rare)!;
+        Check(slots.MoveStock(0,1,true) && bag.Add(rareStack) && !bag.Salvage(19,rareStack) &&
+            bag.At(19)==rareStack && bag.Dust==0,"recycling requires room for new stacks");
         var initial=old.Capture();
         var wallet=Profile.Restore(initial with {Pack=initial.Pack with {Dust=8}});
         int starting=wallet.Pack.Gold;

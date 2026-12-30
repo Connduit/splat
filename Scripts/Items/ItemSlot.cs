@@ -24,6 +24,7 @@ public partial class ItemSlot : Button
 
     private Loadout? _bag;
     private int _index;
+    private int _stack=-1;
     private GearSlot? _worn;
     private Action? _changed;
 
@@ -31,6 +32,7 @@ public partial class ItemSlot : Button
     {
         _bag=bag;
         _index=index;
+        _stack=bag.StackAt(index);
         _worn=worn;
         _changed=changed;
     }
@@ -39,8 +41,8 @@ public partial class ItemSlot : Button
 
     public override Variant _GetDragData(Vector2 atPosition)
     {
-        if (_bag==null || Item==null || Current!=Item) return default;
-        var preview = new TextureRect { Texture=Art.Icon(Art.Glyph(Item.Definition.Id)),
+        if (_bag==null || Current!=Item || (Item==null && (_stack<0 || _bag.StackAt(_index)!=_stack))) return default;
+        var preview = new TextureRect { Texture=Art.Icon(Item==null ? Ui.CurrencyIcons[_stack] : Art.Glyph(Item.Definition.Id)),
             Size=new(40,40), Position=new(-20,-20), MouseFilter=MouseFilterEnum.Ignore };
         SetDragPreview(preview);
         return this;
@@ -50,7 +52,11 @@ public partial class ItemSlot : Button
     {
         if (data.VariantType!=Variant.Type.Object || data.AsGodotObject() is not ItemSlot from ||
             from==this || from.GetParent()!=GetParent() || _bag==null || from._bag is not {} source ||
-            from.Item==null || from.Current!=from.Item || Current!=Item) return false;
+            from.Current!=from.Item || Current!=Item || _bag.StackAt(_index)!=_stack) return false;
+        if (from.Item==null)
+            return from._stack>=0 && source==_bag && _worn==null && source.StackAt(from._index)==from._stack &&
+                (preview || source.Move(from._index,_index));
+        if (_stack>=0 && (source!=_bag || from._worn!=null)) return false;
         if (source!=_bag)
         {
             if (from._worn!=null || _worn!=null || from.Item.Starter || Item?.Starter==true) return false;

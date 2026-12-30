@@ -10,9 +10,6 @@ public partial class GameShell
     private int _material;
     private bool _currencyTab;
     private int _currencySlot;
-    private static readonly string[] CurrencyNames=["Gold","Dust",..Loadout.Materials];
-    private static readonly int[] CurrencyIcons=[17,14,9,22,32,12,13,36,30,26,10,15,54,29,28];
-
     private void TransferAllButtons(int x,int y,int width,bool materialsOnly)
     {
         void Add(bool deposit,int left,string label)
@@ -39,44 +36,32 @@ public partial class GameShell
 
     private void CurrencyTab()
     {
-        _vaultCells.Clear();
-        void Balances(int x,Loadout bag,string heading,string accent)
-        {
-            Ui.Caption(_panel,x,88,564,heading,17,accent);
-            for (int i=0;i<CurrencyNames.Length;i++)
-            {
-                int slot=i, count=bag.Currency(i);
-                bool selected=i==_currencySlot;
-                var cell=Button(x+i%3*191,122+i/3*86,182,"",()=>{
-                    _currencySlot=slot;
-                    _message="";
-                    Render();
-                },selected:selected);
-                cell.Size=new(182,78);
-                cell.TooltipText=$"{CurrencyNames[i]}  ·  {count:N0}";
-                cell.AddChild(new TextureRect {
-                    Position=new(12,12), Size=new(28,28), Texture=Art.Icon(CurrencyIcons[i]),
-                    MouseFilter=Control.MouseFilterEnum.Ignore,TextureFilter=CanvasItem.TextureFilterEnum.Nearest });
-                Ui.Caption(cell,12,45,158,CurrencyNames[i],16,selected ? Ui.Brass : Ui.Paper);
-                Ui.Caption(cell,41,9,128,$"{count:N0}",count>=10000000 ? 17 : 22,
-                    count==0 ? Ui.Muted : accent,HorizontalAlignment.Right);
-            }
-        }
         var pack=Account.Pack;
         var stash=Account.Stash;
-        Balances(32,pack,Account.Hero.Name+"   /   Carried",Ui.Brass);
-        Balances(660,stash,"Shared across characters",Ui.Jade);
+        Text(660,91,"Shared currency",17,Ui.Jade);
+        Ui.Caption(_panel,860,91,364,"Select a stack to transfer",15,Ui.Muted,HorizontalAlignment.Right);
+        for (int i=0;i<Ui.CurrencyNames.Length;i++)
+        {
+            int slot=i;
+            var cell=Button(660+i%5*114,126+i/5*72,106,"",()=>{
+                _currencySlot=slot;
+                _message="";
+                Render();
+            });
+            cell.Size=new(106,64);
+            Ui.StackSlot(cell,slot,stash.Currency(slot),slot==_currencySlot);
+        }
         int held=pack.Currency(_currencySlot), stored=stash.Currency(_currencySlot);
-        string name=CurrencyNames[_currencySlot];
-        Ui.Rule(_panel,32,560,564);
-        Ui.Rule(_panel,660,560,564);
-        Text(32,573,"All currency and crafting materials",17,Ui.Brass);
-        TransferAllButtons(32,607,277,false);
-        Text(660,578,name,18,Ui.Brass);
-        Text(929,578,"Quantity",17,Ui.Muted);
+        string name=Ui.CurrencyNames[_currencySlot];
+        Ui.Rule(_panel,660,349,564);
+        Text(660,361,name,19,Ui.Brass);
+        Text(660,390,$"Vault {stored:N0}    ·    Pack {held:N0}",15,Ui.Muted);
+        TransferAllButtons(32,459,277,false);
+        Text(923,372,"Quantity",16,Ui.Muted);
         int depositLimit=Math.Max(0,Math.Min(held,100000000-stored));
-        int withdrawLimit=Math.Max(0,Math.Min(stored,100000000-held));
-        var quantity=new SpinBox { Position=new(1026,570),Size=new(198,42),MinValue=1,
+        int withdrawLimit=pack.FitsStack(_currencySlot) ? Math.Max(0,Math.Min(stored,100000000-held)) : 0;
+        if (!pack.FitsStack(_currencySlot) && stored>0) Text(660,483,"Free a pack slot to withdraw this stack.",15,"ffaf95");
+        var quantity=new SpinBox { Position=new(1026,364),Size=new(198,42),MinValue=1,
             MaxValue=Math.Max(1,Math.Max(depositLimit,withdrawLimit)),Value=1 };
         _panel.AddChild(quantity);
         void Move(bool deposit,int? all=null)
@@ -89,10 +74,10 @@ public partial class GameShell
             Save();
             Render();
         }
-        var put=Button(660,627,119,"Deposit",()=>Move(true),depositLimit>0);
-        Button(785,627,153,"Deposit max",()=>Move(true,depositLimit),depositLimit>0).TooltipText="Deposit maximum";
-        var take=Button(950,627,120,"Withdraw",()=>Move(false),withdrawLimit>0);
-        Button(1076,627,148,"Withdraw max",()=>Move(false,withdrawLimit),withdrawLimit>0).TooltipText="Withdraw maximum";
+        var put=Button(660,426,119,"Deposit",()=>Move(true),depositLimit>0);
+        Button(785,426,153,"Deposit max",()=>Move(true,depositLimit),depositLimit>0).TooltipText="Deposit maximum";
+        var take=Button(950,426,120,"Withdraw",()=>Move(false),withdrawLimit>0);
+        Button(1076,426,148,"Withdraw max",()=>Move(false,withdrawLimit),withdrawLimit>0).TooltipText="Withdraw maximum";
         quantity.ValueChanged+=n=>{ put.Disabled=n>depositLimit; take.Disabled=n>withdrawLimit; };
     }
 
@@ -218,12 +203,13 @@ public partial class GameShell
             else amount.Modulate=Colors.Salmon;
         }
         var deposit=Button(426,190,145,"Deposit",()=>Move(true),held>0);
-        var withdraw=Button(581,190,145,"Withdraw",()=>Move(false),stored>0);
+        bool fits=pack.FitsStack(_material+2);
+        var withdraw=Button(581,190,145,"Withdraw",()=>Move(false),fits && stored>0);
         deposit.TooltipText="Move from pack to shared vault";
-        withdraw.TooltipText="Move from shared vault to pack";
+        withdraw.TooltipText=fits ? "Move from shared vault to pack" : "Free a pack slot first";
         amount.ValueChanged+=value=>{
             deposit.Disabled=value>held;
-            withdraw.Disabled=value>stored;
+            withdraw.Disabled=!fits || value>stored;
             amount.Modulate=Colors.White;
         };
 

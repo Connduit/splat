@@ -34,16 +34,33 @@ public sealed partial class Profile
         return -1;
     }
 
+    // Legacy packs and guaranteed rewards may have more balances than empty cells.
+    // Bank whole unplaced stacks only. If the vault is capped, retain the balance.
+    private void BankExcess(Loadout pack)
+    {
+        if (pack.Room>=0) return;
+        var placed=Enumerable.Range(0,pack.Capacity).Select(pack.StackAt).ToHashSet();
+        for (int i=0;i<Loadout.Materials.Length+2 && pack.Room<0;i++)
+        {
+            int count=pack.Currency(i);
+            if (count==0 || placed.Contains(i)) continue;
+            if (i<2) pack.SendCoins(Stash,i,count);
+            else pack.SendStock(Stash,i-2,count);
+        }
+    }
+
     internal int MoveAllCurrency(bool deposit,bool materialsOnly=false,bool preview=false)
     {
         if (Running || !HasCharacters) return 0;
         var source=deposit ? Pack : Stash;
         var target=deposit ? Stash : Pack;
-        int stacks=0;
+        int stacks=0, room=target.Room;
         for (int slot=materialsOnly ? 2 : 0;slot<Loadout.Materials.Length+2;slot++)
         {
             int amount=Math.Min(source.Currency(slot),100000000-target.Currency(slot));
-            if (amount>0 && (preview || MoveCurrency(slot,amount,deposit))) stacks++;
+            if (amount<=0) continue;
+            if (!deposit && target.Currency(slot)==0 && room--<=0) continue;
+            if (preview || MoveCurrency(slot,amount,deposit)) stacks++;
         }
         return stacks;
     }
@@ -70,7 +87,7 @@ public sealed partial class Loadout
     internal int Currency(int slot) => slot switch { 0=>Gold, 1=>Dust, _=>Stock(slot-2) };
     internal bool SendCoins(Loadout to,int slot,int amount)
     {
-        if (slot is <0 or >1 || _closed || InDungeon || to.InDungeon || to._closed || to==this ||
+        if (slot is <0 or >1 || !to.FitsStack(slot) || _closed || InDungeon || to.InDungeon || to._closed || to==this ||
             amount<=0 || Currency(slot)<amount || to.Currency(slot)>100000000-amount) return false;
         if (slot==0) { Gold-=amount; to.Gold+=amount; }
         else { Dust-=amount; to.Dust+=amount; }
@@ -80,7 +97,7 @@ public sealed partial class Loadout
     internal bool SendStock(Loadout to,int tier,int amount)
     {
         if (_closed || InDungeon || to.InDungeon || to._closed || to==this || amount<=0 ||
-            Stock(tier)<amount || to.Stock(tier)>100000000-amount) return false;
+            !to.FitsStack(tier+2) || Stock(tier)<amount || to.Stock(tier)>100000000-amount) return false;
         if (tier==0 && Character!=null) Iron-=amount;
         else _stock[tier]-=amount;
         if (tier==0 && to.Character!=null) to.Iron+=amount;
@@ -104,7 +121,7 @@ public sealed partial class Loadout
 
     internal bool Refine()
     {
-        if (_closed || InDungeon || Iron<5 || _stock[1]>=100000000) return false;
+        if (_closed || InDungeon || Iron<5 || (Iron>5 && !FitsStack(3)) || _stock[1]>=100000000) return false;
         Iron-=5;
         _stock[1]++;
         return true;

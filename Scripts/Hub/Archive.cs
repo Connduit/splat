@@ -12,7 +12,6 @@ public partial class GameShell
         _back=Resume;
         var history=Account.History;
         Text(53,38,"The Haven Archive",27,Ui.Brass);
-        Button(1025,34,192,"Esc   Return",Resume);
         Button(54,108,275,"Collections",EquipmentCatalog);
         Button(345,108,275,"Achievements",Archive,selected:page==0);
         Button(636,108,275,"Character Records",()=>Journal(1),selected:page==1);

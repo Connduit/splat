@@ -82,7 +82,6 @@ public partial class GameShell
         Clear(framed:false);
         _back = ContinuePlay;
         Text(52,30,"Current Skills",28,Ui.Brass);
-        Button(996,32,205,"Esc    Close",ContinuePlay);
         var skills = mode.Skills;
         var slots = skills.Slots;
         var hero = Account.Hero;
@@ -117,7 +116,6 @@ public partial class GameShell
         _back = ContinuePlay;
         Text(162,42,trip.Definition.Region.Name+"   /   "+trip.Definition.Name,28,Ui.Brass);
         Text(162,95,$"Mapped {trip.Seen.Count}/{trip.Map.Rooms.Count}    •    {trip.Current?.Template.Tag}    •    {(trip.Available ? "Extraction open" : RouteCard.Get(trip.Definition.Type).Exit)}",16);
-        Button(933,45,181,"Esc    Close",ContinuePlay);
         _panel.AddChild(new DungeonMap { Run=trip, Player=_mode!.Actor, Position=new(640,360),Expanded=true });
         Text(164,611,"A   Entrance      C   Combat      S   Seal      E   Elite      X   Extraction      F   Final chamber",17,Ui.Jade);
         Text(164,651,"Gold ring   You     •     ?   Discovery     •     Teal   Cleared     •     Only discovered rooms are shown.",16,Ui.Muted);

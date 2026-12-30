@@ -170,8 +170,7 @@ public partial class GameShell
         Ui.Window(_panel,766,544,.94f);
         Ui.PanelTitle(_panel,24,718,"Alchemist",Art.Glyph("orb"));
         TransferAllButtons(210,19,125,true);
-        Ui.Caption(_panel,472,29,140,$"{pack.Gold:N0} gold",17,Ui.Brass,HorizontalAlignment.Right);
-        Button(626,19,116,"Return",_back);
+        Ui.Caption(_panel,592,29,150,$"{pack.Gold:N0} gold",17,Ui.Brass,HorizontalAlignment.Right);
 
         Text(36,89,"MATERIAL",14,Ui.Muted);
         void Number(Control parent,int x,int y,string value,string tint) =>

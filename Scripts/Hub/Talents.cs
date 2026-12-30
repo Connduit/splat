@@ -58,7 +58,6 @@ public partial class GameShell
         Button(736,18,142,"Training"+Badge(h.AttributePoints),OpenTraining,selected:_page==Service.Training);
         Button(886,18,100,"Mastery"+Badge(h.Mastery.Free),()=>{ _page=Service.Honours; Render(); },selected:_page==Service.Honours).AddThemeFontSizeOverride("font_size",h.Mastery.Free>0 ? 12 : 16);
         Button(993,18,101,"Builds",()=>{ _page=Service.Builds; Render(); },_mode==null,selected:_page==Service.Builds);
-        Button(1104,18,148,preview ? "Esc   Back" : "Esc   Close",_back);
     }
 
     private void TalentWindow(Hero h)

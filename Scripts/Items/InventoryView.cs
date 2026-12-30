@@ -166,13 +166,12 @@ public partial class InventoryView : CanvasLayer
             _panel.RemoveChild(child);
             child.QueueFree();
         }
-        Button(1100,16,150,"Esc    Close",Toggle);
         if (_character) { Ui.Window(_panel); Stats(); return; }
         var selected = Gear.At(_selected);
         int occupied = Gear.Capacity-Gear.Room;
         Ui.PanelTitle(_panel,26,376,"Equipment",5);
         Ui.PanelTitle(_panel,745,504,"Inventory",21);
-        Ui.Caption(_panel,954,29,125,$"{occupied}/{Gear.Capacity} slots",15,Ui.Muted,HorizontalAlignment.Right);
+        Ui.Caption(_panel,1125,29,125,$"{occupied}/{Gear.Capacity} slots",15,Ui.Muted,HorizontalAlignment.Right);
         var halo=new Control { Position=new(151,195), Size=new(126,132),MouseFilter=Control.MouseFilterEnum.Ignore };
         halo.Draw+=()=>
         {

@@ -58,7 +58,6 @@ public partial class GameShell
         var entries=Entries().Concat(LibraryEntries(knownKeys)).OrderBy(e=>e.Title,StringComparer.Ordinal).ToArray();
         Text(46,39,"Collections",28,Ui.Brass);
         Text(372,49,$"{entries.Count(e=>knownKeys.Contains(e.Key))} / {entries.Length} discovered",18,Ui.Jade);
-        Button(1030,36,194,"Return",Render);
         var search=new LineEdit { Position=new(46,105),Size=new(370,42),
             PlaceholderText="Search by name, source or effect",ClearButtonEnabled=true };
         _panel.AddChild(search);

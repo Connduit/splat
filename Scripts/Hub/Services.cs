@@ -75,7 +75,6 @@ public partial class GameShell
             Text(42,22,title,28,Ui.Brass);
             Text(_page==Service.Skills ? 726 : 564,32,$"{h.Name}   /   {h.Class.Name}   •   Lv {h.Level}",16,Ui.Muted);
         }
-        Button(_page==Service.Stash ? 1114 : 1060, 20, _page==Service.Stash ? 120 : 174, "Esc    Return", _mode==null ? Resume : ContinuePlay);
         switch (_page)
         {
             case Service.Skills: Skills(h); break;
@@ -100,7 +99,6 @@ public partial class GameShell
         var world=Account.World;
         bool Open(Province p)=>world.Open(p,Account.Hero.Level);
         Text(28,20,"Dungeon Gate    /    World Routes",26,Ui.Brass);
-        Button(718,18,146,"Return",Resume);
         Button(515,18,185,"Endgame",ConfigureGate);
         foreach (var place in Province.All)
         {
@@ -842,8 +840,8 @@ public partial class GameShell
                 _message="";
                 Render();
             }
-            Button(906,20,90,"Items",()=>Tab(false),selected:!_currencyTab);
-            Button(1002,20,106,"Currency",()=>Tab(true),selected:_currencyTab);
+            Button(1000,20,110,"Items",()=>Tab(false),selected:!_currencyTab);
+            Button(1118,20,122,"Currency",()=>Tab(true),selected:_currencyTab);
         }
         static string Space(Loadout bag) => $"{bag.Capacity-bag.Room}/{bag.Capacity}";
         Ui.Caption(_panel,32,91,400,Account.Hero.Name+"    ·    "+Account.Hero.Class.Name,16,Ui.Paper);

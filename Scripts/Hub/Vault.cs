@@ -89,20 +89,39 @@ public partial class GameShell
 
     private void Materials()
     {
-        Clear();
+        Clear(framed:false);
         _back=_page==Service.Stash ? Render : Resume;
-        Ui.Surface(_panel,300,109,680,502);
-        Text(342,146,"Alchemist    /    Shared Materials",25,Ui.Brass);
         var pack=Account.Pack;
         var stash=Account.Stash;
-        var pick=new OptionButton { Position=new(342,217),Size=new(594,44) };
-        Art.Dress(pick);
+        Ui.Window(_panel,766,544,.94f);
+        Ui.PanelTitle(_panel,24,718,"Alchemist",Art.Glyph("orb"));
+        Ui.Caption(_panel,308,29,300,$"{pack.Gold:N0} gold",17,Ui.Brass,HorizontalAlignment.Right);
+        Button(626,19,116,_page==Service.Stash ? "Stash" : "Return",_back);
+
+        Text(36,89,"MATERIAL",14,Ui.Muted);
+        void Number(Control parent,int x,int y,string value,string tint) =>
+            Ui.Caption(parent,x,y,96,value,15,tint,HorizontalAlignment.Right);
+        Number(_panel,183,88,"PACK",Ui.Muted);
+        Number(_panel,285,88,"VAULT",Ui.Muted);
         for (int i=0;i<Loadout.Materials.Length;i++)
-            pick.AddItem($"{Loadout.Materials[i]}     ·     Pack {pack.Stock(i)}     /     Vault {stash.Stock(i)}");
-        pick.Selected=_material;
-        pick.ItemSelected+=n=>{ _material=(int)n; Materials(); };
-        _panel.AddChild(pick);
-        var amount=new SpinBox { Position=new(342,295),Size=new(155,44),MinValue=1,MaxValue=Math.Max(1,Math.Max(pack.Stock(_material),stash.Stock(_material))),Value=1 };
+        {
+            int index=i;
+            bool selected=i==_material;
+            var row=Button(24,116+i*31,370,"",()=>{ _material=index; Materials(); },selected:selected);
+            row.Size=new(370,30);
+            if (!selected)
+                row.AddThemeStyleboxOverride("normal",Art.Frame(i%2==0 ? "161f2c" : "101822","101822"));
+            Ui.Caption(row,12,3,168,Loadout.Materials[i],16,selected ? Ui.Brass : Ui.Paper);
+            Number(row,159,4,$"{pack.Stock(i):N0}",pack.Stock(i)>0 ? Ui.Paper : "83909e");
+            Number(row,261,4,$"{stash.Stock(i):N0}",stash.Stock(i)>0 ? Ui.Jade : "83909e");
+        }
+
+        Ui.Surface(_panel,410,94,332,154);
+        Text(426,105,Loadout.Materials[_material],19,Ui.Brass);
+        Text(426,149,"Quantity",16,Ui.Muted);
+        int held=pack.Stock(_material), stored=stash.Stock(_material);
+        var amount=new SpinBox { Position=new(534,140),Size=new(192,38),MinValue=1,
+            MaxValue=Math.Max(1,Math.Max(held,stored)),Value=1 };
         _panel.AddChild(amount);
         void Move(bool deposit)
         {
@@ -110,19 +129,42 @@ public partial class GameShell
             if (Account.MoveStock(_material,(int)amount.Value,deposit)) { Save(); Materials(); }
             else amount.Modulate=Colors.Salmon;
         }
-        Button(510,295,202,"Deposit",()=>Move(true),pack.Stock(_material)>0);
-        Button(724,295,212,"Withdraw",()=>Move(false),stash.Stock(_material)>0);
-        Text(342,360,"Choose a quantity up to the source balance. Stacks merge on arrival.",15,Ui.Muted);
-        Button(342,415,594,$"Refine 5 Iron into 1 Tempered Iron    ·    {pack.Iron} held",()=>
-            Confirm("Refine iron?","Consume 5 iron from this character's pack.",()=>{
-                if (pack.Refine()) Save();
-                Materials();
-            },Materials),pack.Iron>=5);
-        Button(342,468,594,Account.Hero.Tonic ? "Restoration Tonic    ·    Ready" : $"Brew Restoration Tonic    ·    20 gold    /    {pack.Gold} held",()=>
-            Confirm("Brew a restoration tonic?","Spend 20 gold. Automatically consumed once below 35% life in a dungeon. Restores 20% maximum life before healing penalties.",()=>{
-                if (pack.Brew()) Save();
-                Materials();
-            },Materials),!Account.Hero.Tonic && pack.Gold>=20).TooltipText="One dose per character. Triggers automatically below 35% life in a dungeon.";
-        Button(342,535,594,"Return",_back);
+        var deposit=Button(426,190,145,"Deposit",()=>Move(true),held>0);
+        var withdraw=Button(581,190,145,"Withdraw",()=>Move(false),stored>0);
+        deposit.TooltipText="Move from pack to shared vault";
+        withdraw.TooltipText="Move from shared vault to pack";
+        amount.ValueChanged+=value=>{
+            deposit.Disabled=value>held;
+            withdraw.Disabled=value>stored;
+            amount.Modulate=Colors.White;
+        };
+
+        void Recipe(int y,string title,string cost,string verb,bool enabled,Action action)
+        {
+            Ui.Surface(_panel,410,y,332,122);
+            Text(426,y+10,title,18,Ui.Paper);
+            Text(426,y+38,cost,15,enabled ? Ui.Jade : Ui.Muted);
+            var button=Button(426,y+66,300,verb,action,enabled);
+            if (enabled) Ui.Primary(button);
+        }
+        Recipe(261,"Tempered Iron",$"5 Iron   ·   {pack.Iron:N0} in pack","Refine",pack.Iron>=5,()=>
+            ConfirmRecipe("Refine Tempered Iron?","Use 5 Iron from your pack to make 1 Tempered Iron.",pack.Refine));
+        bool ready=Account.Hero.Tonic;
+        Recipe(396,"Restoration Tonic",ready ? "Equipped   ·   Triggers below 35% life" : "20 gold   ·   Restores 20% of max life",
+            ready ? "Tonic ready" : "Brew",!ready && pack.Gold>=20,()=>
+            ConfirmRecipe("Brew Restoration Tonic?","Spend 20 gold for one dose. Below 35% life in a dungeon, it automatically restores 20% of maximum life before healing penalties.",pack.Brew));
+    }
+
+    private void ConfirmRecipe(string title,string details,Func<bool> craft)
+    {
+        Clear(framed:false);
+        _back=Materials;
+        Ui.Window(_panel,520,224,.94f);
+        Text(24,20,title,22,Ui.Brass);
+        Ui.Rule(_panel,24,60,472);
+        _panel.AddChild(new Label { Position=new(24,74),Size=new(472,80),Text=details,
+            AutowrapMode=TextServer.AutowrapMode.WordSmart });
+        Button(24,160,230,"Cancel",Materials);
+        Ui.Primary(Button(266,160,230,"Confirm",()=>{ if (craft()) Save(); Materials(); }));
     }
 }

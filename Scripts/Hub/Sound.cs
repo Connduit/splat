@@ -46,13 +46,16 @@ public partial class Sound : Node
             {
                 _playing=_wanted;
                 string path=$"res://Audio/{bus}/{_wanted}.ogg";
-                if (!ResourceLoader.Exists(path))
+                // Import metadata can outlive the local cache after a branch switch.
+                // Exports normally contain only the remapped Godot resource.
+                var stream=FileAccess.FileExists(path)
+                    ? AudioStreamOggVorbis.LoadFromFile(path)
+                    : ResourceLoader.Exists(path) ? GD.Load<AudioStreamOggVorbis>(path) : null;
+                if (stream==null)
                 {
-                    GD.PushWarning("Missing loop "+path);
+                    GD.PushWarning("Unable to play loop "+path);
                     return;
                 }
-                var stream=GD.Load<AudioStreamOggVorbis>(path);
-                if (stream==null) return;
                 stream.Loop=true;
                 _current=1-_current;
                 var next=_decks[_current];

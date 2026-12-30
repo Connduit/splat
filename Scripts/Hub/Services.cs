@@ -85,11 +85,9 @@ public partial class GameShell
         if (currency) Ui.Caption(_panel,32,340,564,Short(_message),15,Ui.Brass);
         else Wrap(42, trade ? 482 : 658, 560, Short(_message), "f4cd91");
         // With swapped sides the first frame is the player's inventory.
-        if (_page is Service.Forge or Service.Stash)
-            Ui.Pair(_panel,640,scale:.84f,swapSides:true,
-                rightStart:_page==Service.Stash ? 628 : 640,
-                rightHeight:_page==Service.Forge ? 720 : currency ? 384 : 544);
-        else if (trade) Ui.Pair(_panel,628,scale:.84f,swapSides:true,leftHeight:544);
+        if (_page==Service.Stash)
+            Ui.Pair(_panel,640,scale:.84f,swapSides:true,rightStart:628,rightHeight:currency ? 384 : 544);
+        else if (trade) Ui.Pair(_panel,640,scale:.84f,swapSides:true);
         if (_page==Service.Skills) Ui.Pair(_panel,698);
     }
 

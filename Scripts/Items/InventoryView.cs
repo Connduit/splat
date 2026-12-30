@@ -394,8 +394,6 @@ public partial class InventoryView : CanvasLayer
 
     private void Stats()
     {
-        foreach (var (left,width) in new[]{(22,252),(286,290),(588,270),(870,385)})
-            Ui.Surface(_panel,left,132,width,231);
         var body = Player.Body;
         var s = body.Stats;
         var a = s.Attributes;
@@ -411,15 +409,56 @@ public partial class InventoryView : CanvasLayer
             Text(728,82,hero.Level >= Hero.Rules.Cap ? "Maximum level" : $"Permanent XP   {hero.Experience} / {Hero.Rules.Required(hero.Level)}",16,Colors.Wheat);
             if (Hub != null) Button(980,73,250,"Allocate Points",()=> { Toggle(); Hub.OpenTraining(); });
         }
-        void Group(int x,string title,string content)
+        const string red="ff9b91", green="a1df99", blue="93caff", gold="ffda85", violet="cfafff";
+        void Group(int x,int width,string title,string accent,params (string Name,string Value,string Tint)[] rows)
         {
-            Text(x,150,title,20,Colors.Wheat);
-            Text(x,182,content,16);
+            var panel=Ui.Surface(_panel,x,132,width,231);
+            Ui.Caption(panel,16,9,width-32,title,20,accent);
+            Ui.Rule(panel,16,42,width-32,accent);
+            int y=48;
+            foreach (var (name,value,tint) in rows)
+            {
+                int valueWidth=Math.Max(76,Mathf.CeilToInt(ThemeDB.FallbackFont.GetStringSize(value,fontSize:17).X)+8);
+                Ui.Caption(panel,16,y,width-36-valueWidth,name,16,"d0d9e4");
+                Ui.Caption(panel,width-16-valueWidth,y,valueWidth,value,17,
+                    value.StartsWith('-') ? red : tint,HorizontalAlignment.Right);
+                y+=25;
+            }
         }
-        Group(40,"Attributes",$"Strength   {a.Strength}\nDexterity   {a.Dexterity}\nIntelligence   {a.Intelligence}\nVitality   {a.Vitality}\nWisdom   {a.Wisdom}\nWillpower   {a.Willpower}\nMovement   {s.MoveSpeed.Value:F0}");
-        Group(302,"Offense",$"{w.Name}   Basic {w.BasicRange}\nAttacks   {w.Rate*s.AttackSpeed.Value*(1+(Arena?.Skills.SpeedBonus ?? 0)):F2}/s\nCritical   {Math.Clamp(s.CritChance.Value,0,1):P0} ×{s.CritMultiplier.Value:F2}\nPhysical   +{g[GearStat.PhysicalDamage]}%\nElemental   +{g[GearStat.ElementalDamage]}%\nArea damage   +{g[GearStat.AreaDamage]}%");
-        Group(608,"Defense",$"Armor   {s.Armor.Value}\nPhysical   {s.Physical.Value:P0}\nFire   {s.Fire.Value:P0}\nCold   {s.Cold.Value:P0}\nLightning   {s.Lightning.Value:P0}\nPoison   {s.Poison.Value:P0}\nHealing   {Arena?.Run?.Upgrades.Regen ?? 0}/s");
-        Group(890,"Resources & casting",$"Health   {body.Health}/{body.Maximum}\nEnergy shield   {body.Shield}/{body.MaxShield}\n{rule?.Name}   {Arena?.Skills.Resource.Current ?? (rule?.Start == rule?.Capacity ? mana : rule?.Start)}/{mana}\nRecovery   {(rule?.Regen ?? 10)+g[GearStat.ManaRegen]}/s\nBarrier   {body.Barrier}\nCooldown reduction   {Math.Min(.9f,g.Percent(GearStat.Cooldown)+(Arena?.Run?.Upgrades.Bonuses.CooldownReduction ?? 0)):P0}\nSkill damage   +{Arena?.Run?.Upgrades.Bonuses.Damage ?? 0:P0}");
+        Group(22,252,"Attributes",Ui.Brass,
+            ("Strength",$"{a.Strength}",red),
+            ("Dexterity",$"{a.Dexterity}",green),
+            ("Intelligence",$"{a.Intelligence}",blue),
+            ("Vitality",$"{a.Vitality}",red),
+            ("Wisdom",$"{a.Wisdom}",blue),
+            ("Willpower",$"{a.Willpower}",violet),
+            ("Movement speed",$"{s.MoveSpeed.Value:F0}",Ui.Jade));
+        Group(286,290,"Offense",gold,
+            (w.Name+" hit",w.BasicRange,gold),
+            ("Attacks per second",$"{w.Rate*s.AttackSpeed.Value*(1+(Arena?.Skills.SpeedBonus ?? 0)):F2}",gold),
+            ("Critical chance",$"{Math.Clamp(s.CritChance.Value,0,1):P0}",gold),
+            ("Critical multiplier",$"×{s.CritMultiplier.Value:F2}",gold),
+            ("Physical damage",$"{g[GearStat.PhysicalDamage]:+0;-0;0}%",gold),
+            ("Elemental damage",$"{g[GearStat.ElementalDamage]:+0;-0;0}%",gold),
+            ("Area damage",$"{g[GearStat.AreaDamage]:+0;-0;0}%",gold));
+        Group(588,270,"Defense",Ui.Jade,
+            ("Armor",$"{s.Armor.Value:0.#}",Ui.Paper),
+            ("Physical resist",$"{s.Physical.Value:P0}",Ui.Paper),
+            ("Fire resist",$"{s.Fire.Value:P0}",red),
+            ("Cold resist",$"{s.Cold.Value:P0}",blue),
+            ("Lightning resist",$"{s.Lightning.Value:P0}",gold),
+            ("Poison resist",$"{s.Poison.Value:P0}",green),
+            ("Healing",$"{Arena?.Run?.Upgrades.Regen ?? 0}/s",Ui.Jade));
+        string resourceTint=rule?.Name switch { "Rage"=>red, "Energy"=>gold, _=>blue };
+        int current=Arena?.Skills.Resource.Current ?? (rule?.Start==rule?.Capacity ? mana : rule?.Start ?? mana);
+        Group(870,385,"Resources & casting",violet,
+            ("Health",$"{body.Health} / {body.Maximum}",red),
+            ("Energy shield",$"{body.Shield} / {body.MaxShield}",blue),
+            (rule?.Name ?? "Mana",$"{current} / {mana}",resourceTint),
+            ("Resource recovery",$"{(rule?.Regen ?? 10)+g[GearStat.ManaRegen]}/s",resourceTint),
+            ("Barrier",$"{body.Barrier}",Ui.Jade),
+            ("Cooldown reduction",$"{Math.Min(.9f,g.Percent(GearStat.Cooldown)+(Arena?.Run?.Upgrades.Bonuses.CooldownReduction ?? 0)):P0}",violet),
+            ("Run skill damage",$"{Arena?.Run?.Upgrades.Bonuses.Damage ?? 0:+0%;-0%;0%}",violet));
         Button(40,408,305,_advanced ? "Hide gear and attribute bonuses" : "Show gear and attribute bonuses",()=>_advanced=!_advanced);
         if (hero != null)
         {
@@ -430,7 +469,7 @@ public partial class InventoryView : CanvasLayer
                 string spend = hero.Class.Id=="rogue" ? "Execution spends all" : "Manual casts spend 3+";
                 Text(40,373,$"{charge.Name}   {Arena?.Skills.Stacks?.Count ?? 0}/{charge.Maximum}   •   {charge.Gain}   •   {charge.Lifetime}s decay delay   •   {spend}",15,Colors.LightSteelBlue);
             }
-            Text(40,444,extras,15,Colors.LightSteelBlue);
+            Text(40,449,extras,15,Colors.LightSteelBlue);
             Text(365,412,$"{hero.Class.Name}   •   {hero.Path?.Name ?? "No primary"}   /   {hero.Secondary?.Name ?? "No secondary"}     {hero.Resource.Sources}",15,Colors.Wheat);
             Text(40,467,$"{(hero.Legacy ? "Legacy Wayfarer" : hero.Class.Innate.ToString())}     {hero.Path?.Innate}    {hero.Path?.Effect}",16);
         }
@@ -439,11 +478,19 @@ public partial class InventoryView : CanvasLayer
             void Breakdown(int x,string title,GearBonuses bonuses)
             {
                 Text(x,508,title,16,Colors.Wheat);
-                var rows = Enum.GetValues<GearStat>().Where(k => bonuses[k] != 0).Select(k => new Bonus(k,bonuses[k]).ToString());
                 var scroll=new ScrollContainer { Position=new(x,536), Size=new(412,152) };
-                var label=new Label { Text=string.Join("\n",rows), Modulate=Colors.LightSteelBlue };
-                label.AddThemeFontSizeOverride("font_size",14);
-                scroll.AddChild(label);
+                var list=new VBoxContainer();
+                scroll.AddChild(list);
+                foreach (var stat in Enum.GetValues<GearStat>())
+                {
+                    int amount=bonuses[stat];
+                    if (amount==0) continue;
+                    var label=new Label { Text=new Bonus(stat,amount).ToString(),
+                        Modulate=new Color(amount<0 ? red : Ui.Jade) };
+                    label.AddThemeFontSizeOverride("font_size",15);
+                    list.AddChild(label);
+                }
+                if (list.GetChildCount()==0) list.AddChild(new Label { Text="No bonuses", Modulate=new Color(Ui.Muted) });
                 _panel.AddChild(scroll);
             }
             Breakdown(40,"Permanent bonuses over base",new GearBonuses([],hero));

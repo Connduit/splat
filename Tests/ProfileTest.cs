@@ -133,6 +133,17 @@ public partial class ProfileTest : Node
             haven.Actor.Position=station.Position;
             Check(haven.Bounds.Contains(station.Position) && haven.Nearest()==station.Page,"reachable "+station.Name);
         }
+        var view=new InventoryView { Player=haven.Actor };
+        haven.AddChild(view);
+        var statsKey=new InputEventKey { PhysicalKeycode=Key.C,Pressed=true };
+        view._Input(statsKey);
+        var labels=view.FindChildren("*","Label",true,false).Cast<Label>().Where(l=>l.ClipText).ToArray();
+        Check(labels.Any(l=>l.Text=="Critical multiplier") && labels.Any(l=>l.Text=="Fire resist"),"stats sections");
+        foreach (var label in labels)
+            Check(label.GetThemeFont("font").GetStringSize(label.Text,fontSize:label.GetThemeFontSize("font_size")).X<=label.Size.X,
+                "clipped stat "+label.Text);
+        view._Input(statsKey);
+        view.QueueFree();
         string snapshot=System.Text.Json.JsonSerializer.Serialize(local.Capture());
         for (int defense=0;defense<3;defense++)
         {

@@ -48,7 +48,7 @@ high rarities on confirmation.
 
 ## Automatic pickup
 
-Gold, iron and skill tomes default on. Gear defaults off. Select a quality floor, equipment group and radius in Auto-Loot. Hidden gear stays on the ground even during Alt reveal. In highlight mode the optional strict setting requires a match. Manually interact with remaining drops at normal range. Mixed gold and iron can be split. Gameplay → Fill empty slots works on manual and automatic pickup after a successful pack transfer. It cannot replace a worn item or bypass a full pack. Interface controls pickup notices and active effects. Settings live outside the profile.
+Gold, iron and skill tomes default on. Gear defaults off. Select a quality floor, equipment group and radius in Auto-Loot. Hidden gear stays on the ground even during Alt reveal. In highlight mode the optional strict setting requires a match. Manually interact with remaining drops at normal range. Mixed gold and iron can be split. Gameplay → Fill empty slots works on manual and automatic pickup after a successful pack transfer. It cannot replace a worn item or bypass a full pack. Resource pickups show no text. Interface controls active effects. Settings live outside the profile.
 
 ## v0.7.2 targeting and discoveries
 

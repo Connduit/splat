@@ -48,7 +48,7 @@ public partial class GameShell
             Option("Gold",1,1)==1,Option("Materials",1,1)==1,Option("Skill tomes",1,1)==1,
             Option("Equipment",0,1)==1,(Quality)Option("Minimum rarity",0,5),
             PickupKinds[Option("Collect type",0,4)],Option("Fill empty slots",0,1)==1,
-            .5f*(1+Option("Pickup radius",1,3)),Option("Pickup notices",1,1)==1,
+            .5f*(1+Option("Pickup radius",1,3)),
             Option("Match highlights only",0,1)==1);
         Ui.Scale = .9f+.1f*Option("Interface scale",1,2);
         Ui.Atmosphere = Option("Environment glow",2,2)*.5f;
@@ -139,16 +139,15 @@ public partial class GameShell
         int row = 0;
         void Cycle(string key, int fallback, params string[] values)
         {
-            string name = key=="Pickup notices" ? "Resource pickup text" : key;
             int current = Option(key,fallback,values.Length-1);
-            var control = Button(397,114 + row++ * 62,786,$"{name}     ‹   {values[current]}   ›",()=>{});
+            var control = Button(397,114 + row++ * 62,786,$"{key}     ‹   {values[current]}   ›",()=>{});
             control.Pressed += () =>
             {
                 current = (current+1)%values.Length;
                 _preferences.SetValue("options",key,current);
-                ApplyOptions(name is "Resolution" or "Fullscreen");
+                ApplyOptions(key is "Resolution" or "Fullscreen");
                 Preferences();
-                control.Text = $"{name}     ‹   {values[current]}   ›";
+                control.Text = $"{key}     ‹   {values[current]}   ›";
             };
         }
         switch (_category)
@@ -190,7 +189,6 @@ public partial class GameShell
             case 3: Controls(); break;
             case 4:
                 Cycle("Active effects",1,"Off","On");
-                Cycle("Pickup notices",1,"Off","On");
                 Cycle("Damage numbers",1,"Off","On");
                 Cycle("Interface scale",1,"90%","100%","110%");
                 break;

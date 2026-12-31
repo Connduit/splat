@@ -83,7 +83,7 @@ public partial class BattleHud : Control
             var color=deep.Lerp(frost,Mathf.Clamp(.16f+.22f*mist+.8f*glow,0,1));
             color=color.Lerp(edge,Mathf.Exp(-Mathf.Min(rim,seam)*.65f));
             color.A*=Mathf.Min(1,Mathf.Min(rim,seam));
-            image.SetPixel(barrier ? 111-x : x,y,color);
+            image.SetPixel(barrier ? x : 111-x,y,color);
         }
         var texture=ImageTexture.CreateFromImage(image);
         if (barrier) _barrierGlass=texture;

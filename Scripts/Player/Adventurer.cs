@@ -6,6 +6,8 @@ public partial class Adventurer : Node2D
     private float _stride, _attack, _cast, _hurt, _fall;
 
     private int _glyph;
+    private string? _skill;
+    private Vector2 _sweepAim;
     private float _guard, _interact, _period=.19f, _duration=.23f;
     private Motion _gesture;
     private SkillSystem? _skills;
@@ -30,11 +32,13 @@ public partial class Adventurer : Node2D
             _alternate = !_alternate;
             _attack = _period = Mathf.Min(combat.Period*.92f,_player.Gear.Main.TwoHanded ? .31f : .2f);
         };
+        skills.Sweep += (field,_) => _sweepAim=field.Direction;
         skills.Cast += (def,effect) =>
         {
             bool manual=def.Activation==Activation.Manual;
             if (!manual && (_cast>0 || _attack>0)) return;
             _manual=manual;
+            _skill=def.Id;
             _gesture=effect.Kind switch
             {
                 EffectKind.Step=>Motion.Move, EffectKind.Shield=>Motion.Block,
@@ -44,6 +48,8 @@ public partial class Adventurer : Node2D
             };
             if (skills.EvasionRemaining>0) _evadeStart=skills.EvasionRemaining;
             _duration=_gesture==Motion.Channel ? Mathf.Clamp(effect.Duration,.23f,.6f) : .23f;
+            if (def.Id=="cleave") _duration=.26f;
+            if (def.Id=="flurry") _duration=effect.Interval*3;
             for (int i=0;i<skills.Slots.Count;i++)
                 if (skills.Slots[i] is {} slot && slot.Definition.Id==def.Id && slot.LastCooldown>0)
                     _duration=Mathf.Min(_duration,slot.LastCooldown);
@@ -74,7 +80,8 @@ public partial class Adventurer : Node2D
     public override void _Draw()
     {
         var gear = _player.Gear;
-        var aim = _player.Facing;
+        bool special=_cast>0 && _skill is "cleave" or "flurry";
+        var aim = special ? _sweepAim : _player.Facing;
         int direction=Poses.Direction(aim);
         bool moving=_player.Velocity.LengthSquared()>=1;
         Motion gait=_player.Velocity.LengthSquared()>40000 ? Motion.Sprint : Motion.Move;
@@ -103,15 +110,36 @@ public partial class Adventurer : Node2D
             Motion.Dodge=>.52f*Mathf.Sin(Mathf.Pi*evade/Mathf.Max(.01f,_evadeStart)), Motion.Heavy=>.16f*(casting ? lift : strike),
             Motion.Interact=>.12f, Motion.Stagger=>-.18f, Motion.Special=>-.15f*lift, _=>0
         }));
+        bool alternate=_alternate;
+        if (special && state==Motion.Heavy && !Ui.Reduced)
+        {
+            float t=1-_cast/_duration;
+            if (_skill=="cleave")
+            {
+                aim=aim.Rotated(-1.1f+2.2f*Mathf.Min(1,t*1.55f));
+                pivot+=_sweepAim*lift*7;
+                angle+=side*lift*(t-.4f)*.7f;
+                alternate=true;
+            }
+            else
+            {
+                int beat=(int)(t*3);
+                lift=Mathf.Sin(Mathf.Pi*(t*3-beat));
+                alternate=beat!=1;
+                aim=aim.Rotated(beat==2 ? 0 : alternate ? -.24f : .24f);
+                pivot+=aim*lift*(beat==2 ? 10 : 6);
+                angle=side*lift*(alternate ? .17f : -.17f);
+            }
+        }
         var tint = Poses.Flash(_hurt>.04f,Colors.White,new Color(2,1,1));
         Paint(this,gear,gear.Character?.Style ?? Plain,direction,frame,aim,pivot,angle,tint,1,casting && state==Motion.Heavy ? lift : strike,
             state==Motion.Block ? Mathf.Max(_guard/.19f,lift) : 0,
-            state==Motion.Interact ? -.55f : lift,_alternate);
+            state==Motion.Interact ? -.55f : lift,alternate);
         if (_player.Body.Dead) return;
         if (_guard>0 || _player.Body.Barrier>0)
             DrawArc(new(0,-25),37,aim.Angle()-.95f,aim.Angle()+.95f,15,Colors.Aquamarine,3);
-        if (_cast > 0 && GameShell.Effects>0) DrawTextureRect(Art.Icon(_glyph), new Rect2(aim * 28 + new Vector2(-16, -42), new(32, 32)), false, new Color(1, 1, 1, _cast * 4));
-        DrawLine(aim * 27, aim * 37, new Color("ffd481"), 3);
+        if (!special && _cast > 0 && GameShell.Effects>0) DrawTextureRect(Art.Icon(_glyph), new Rect2(aim * 28 + new Vector2(-16, -42), new(32, 32)), false, new Color(1, 1, 1, _cast * 4));
+        DrawLine(_player.Facing * 27, _player.Facing * 37, new Color("ffd481"), 3);
     }
 
     private static Color Finish(Item item,string id)

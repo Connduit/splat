@@ -186,6 +186,8 @@ public partial class SkillTest : Node
                 skills.Defend(ref hit);
             }
             if (def.Id is "siphon" or "aura") body.Receive(new(1,DamageType.Physical,80,0,1),1);
+            var pulses=new List<int>();
+            skills.Sweep+=(field,index)=>{ if (field.Damage.Ability==def.Id) pulses.Add(index); };
             int hp = body.Health, resource = skills.Resource.Current;
             int cost = skills.PaymentFor(def).Amount;
             skills.Step(origin,Vector2.Right,slot==0 ? 1 : 0,.01f);
@@ -204,6 +206,8 @@ public partial class SkillTest : Node
                 skills.Step(origin,Vector2.Right,0,.02f);
                 combat.Step(new(origin,Vector2.Right,false),Weapon.Sword,.02f,false);
             }
+            if (def.Id=="cleave") Check(pulses.SequenceEqual([0]),"single Cleave sweep");
+            if (def.Id=="flurry") Check(pulses.SequenceEqual([0,1,2]),"three Flurry strokes");
             if (def.Tags.HasFlag(SkillTags.Damage)) Check(victim.Body.Health<5000,"damage "+def.Name);
             if (def.Effect.Kind==EffectKind.Summon)
             {

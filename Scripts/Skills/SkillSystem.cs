@@ -29,7 +29,7 @@ public sealed partial class SkillSystem
     public StatusSystem Statuses { get; }
     public IReadOnlyList<Field> Fields => _fields;
     internal ReadOnlySpan<Enemy> VisibleEnemies => _enemies.Active;
-    public event Action<Vector2,Vector2,float,DamageType>? Sweep;
+    public event Action<Field,int>? Sweep;
     public event Action<SkillDefinition,SkillEffect>? Cast;
     public event Action<Vector2, Vector2>? Arc;
     public event Action<Vector2, float, Color>? Ring;
@@ -524,6 +524,7 @@ public sealed partial class SkillSystem
         public readonly StatusPayload? Status = status;
         public readonly Dictionary<long, float> NextHit = new();
         public float Elapsed, NextPulse;
+        internal int SweepIndex;
         public string? TrapId;
         public Vector2? Anchor;
         public Vector2 Center;
@@ -555,7 +556,7 @@ public sealed partial class SkillSystem
             {
                 field.NextPulse += effect.Interval;
                 _combat.Area(origin, field.Radius, field.Direction, effect.Kind == EffectKind.Sweep ? 1.1f : Mathf.Pi, field.Damage, field.Status);
-                if (effect.Kind == EffectKind.Sweep) Sweep?.Invoke(origin,field.Direction,field.Radius,effect.Type);
+                if (effect.Kind == EffectKind.Sweep) Sweep?.Invoke(field,field.SweepIndex++);
                 else Ring?.Invoke(origin,field.Radius,SkillView.Tint(effect.Type));
             }
             return true;

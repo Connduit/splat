@@ -10,6 +10,8 @@ public partial class SkillView : Node2D
     private float _arcTime, _swingTime;
     private Vector2 _swing;
     private float _angle, _radius;
+    private string? _sweepId;
+    private int _pulse;
     private Color _color;
     internal static Color Tint(DamageType type) => EffectLook.For(type).Tint;
     private int _selected;
@@ -20,13 +22,15 @@ public partial class SkillView : Node2D
         _skills = skills;
         _marks.Draw+=Indicators;
         AddChild(_marks);
-        skills.Sweep += (at,dir,r,type) =>
+        skills.Sweep += (field,pulse) =>
         {
-            _swing = at;
-            _angle = dir.Angle();
-            _radius = r;
-            _color = Tint(type);
-            _swingTime = .13f;
+            _swing = field.Center;
+            _angle = field.Direction.Angle();
+            _radius = field.Radius;
+            _color = Tint(field.Effect.Type);
+            _sweepId=field.Damage.Ability;
+            _pulse=pulse;
+            _swingTime = SwingDuration;
         };
         ZIndex = Depth.Ability;
         skills.Arc += (a, b) => { _arcs.Add((a, b)); _arcTime = .24f; };
@@ -149,9 +153,43 @@ public partial class SkillView : Node2D
             }
     }
 
+    private float SwingDuration => _sweepId switch { "cleave"=>.26f, "flurry"=>.12f, _=>.13f };
+
+    private void DrawSwing()
+    {
+        if (Ui.Reduced || GameShell.Effects==0 || _sweepId is not ("cleave" or "flurry"))
+        {
+            DrawArc(_swing,_radius,_angle-1.1f,_angle+1.1f,24,_color,4);
+            return;
+        }
+        float t=1-_swingTime/SwingDuration;
+        float fade=1-t*t;
+        bool heavy=_sweepId=="cleave";
+        var tint=heavy ? new Color("ff994a") : new Color("56efca");
+        float sign=heavy || _pulse%3!=1 ? 1 : -1;
+        float head=Mathf.Min(1,.12f+1.55f*t);
+        float tail=Mathf.Max(0,1.45f*t-.45f);
+        Vector2 Point(float u)
+        {
+            if (heavy) return _swing+Vector2.FromAngle(_angle-1.1f+2.2f*u)*_radius;
+            float skew=_pulse%3==2 ? 0 : sign*(u-.5f)*.98f;
+            return _swing+Vector2.FromAngle(_angle+skew)*(_radius*(.18f+.82f*u));
+        }
+        var prev=Point(tail);
+        for (int i=1;i<=20;i++)
+        {
+            float f=i/20f;
+            var next=Point(Mathf.Lerp(tail,head,f));
+            float width=(heavy ? 13 : 7)*Mathf.Sin(f*2.9f);
+            DrawLine(prev,next,new Color(tint,fade*f),width,true);
+            DrawLine(prev,next,new Color(Colors.White,fade*f),2,true);
+            prev=next;
+        }
+    }
+
     public override void _Draw()
     {
-        if (_swingTime > 0) DrawArc(_swing,_radius,_angle-1.1f,_angle+1.1f,24,_color,4);
+        if (_swingTime > 0) DrawSwing();
         foreach (var ally in _skills.Allies)
         {
             var at = ally.Position;

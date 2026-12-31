@@ -35,6 +35,14 @@ public sealed class GearBonuses
             foreach (var bonus in item.Bonuses())
                 if (bonus.Stat != WeaponDamage) _values[(int)bonus.Stat] += bonus.Value;
         }
+        // Generic capacity and recovery apply to the primary pool. Mana-only gear
+        // is applied here for native casters, or by ResourcePlan for secondary Mana.
+        if (hero==null || hero.Resource.Name=="Mana")
+        {
+            _values[(int)Mana]+=this[ManaCapacity];
+            _values[(int)ManaRegen]+=this[ManaRecovery];
+            if (hero!=null) _values[(int)ManaCapacity]=_values[(int)ManaRecovery]=0;
+        }
         if (hero == null) return;
         foreach (var bonus in hero.Bonuses()) _values[(int)bonus.Stat] += bonus.Value;
         if (temporary != null)

@@ -139,6 +139,17 @@ public static class Ui
         };
     }
 
+    internal static void InventoryPair(ColorRect root,bool swapSides=false) =>
+        Pair(root,640,scale:.84f,swapSides:swapSides);
+
+    internal static void InventoryHeader(Control root,Loadout bag,int x)
+    {
+        var hero=bag.Character;
+        PanelTitle(root,x,564,"Inventory",21,hero?.Class);
+        if (hero!=null) Caption(root,x,91,400,hero.Name+"    ·    "+hero.Class.Name,16,Paper);
+        Caption(root,x+408,91,156,$"{bag.Capacity-bag.Room}/{bag.Capacity} slots",15,Muted,HorizontalAlignment.Right);
+    }
+
     // The right column keeps its local spacing as the two halves move to opposite edges.
     public static void Pair(ColorRect root,int split,int height=720,float scale=.8f,int rightStart=0,bool swapSides=false,int leftHeight=0,int rightHeight=0)
     {

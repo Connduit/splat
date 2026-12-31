@@ -57,8 +57,8 @@ public partial class SkillTest : Node
             var hero = new Profile("Pair",calling:Calling.Find(pair.Item1));
             if (pair.Item2 is "rupture" or "divine-volley")
             {
-                var amulet=ItemGenerator.Fixed(ItemCatalog.Items.Single(d=>d.Id=="amulet"));
-                Check(hero.Pack.Add(amulet) && hero.Pack.Equip(0,GearSlot.Amulet),"cross-class Mana source");
+                hero.Grant(1000);
+                Check(hero.Hero.Train("spark") && hero.Hero.Train("arcane-initiation"),"cross-class Mana source");
             }
             var slots = hero.Hero.CreateSlots();
             for (int i=0; i<slots.Count; i++) slots.Equip(i,null);
@@ -269,6 +269,8 @@ public partial class SkillTest : Node
             skills.Scaling(cleave).Contains("Intelligence") && !skills.Scaling(cleave).Contains("Strength") &&
             h.Attach(cleave.Id,Support.None),"scaling follows damage conversion");
         int shapes=0;
+        h.Ranks["open-fury"]=h.Ranks["open-energy"]=1;
+        skills.RefreshPools();
         foreach (var rule in SupportRule.All)
         {
             var def=catalog.First(rule.Fits);
@@ -281,6 +283,9 @@ public partial class SkillTest : Node
             if (before.Effect!=after.Effect && (before.Effect with { Power=after.Effect.Power })!=after.Effect) shapes++;
             Check(h.Attach(def.Id,Support.None),"detach "+rule.Id);
         }
+        h.Ranks.Remove("open-fury");
+        h.Ranks.Remove("open-energy");
+        skills.RefreshPools();
         skills.Build=run;
         foreach (var link in Synergy.All.Where(l=>l.Id.EndsWith("-bond")))
         {
@@ -302,7 +307,10 @@ public partial class SkillTest : Node
         slots.Equip(0,axe);
         var echo=Upgrade.Pool.Single(u=>u.Id=="resonance");
         Check(!run.Eligible(echo) && skills.Pool("Rage")==null,"no pair or Rage");
-        Check(h.Attach(axe.Id,Support.Spellsteel) && skills.PaymentFor(axe).Fuel=="Mana","Mage throwing axe");
+        Check(h.Attach(axe.Id,Support.Spellsteel) && !skills.TryCast(0,default,Vector2.Right),"support alone cannot unlock Rage skills");
+        Check(h.Train("edge") && h.Train("open-fury"),"unlock Rage");
+        skills.RefreshPools();
+        Check(skills.PaymentFor(axe).Fuel=="Mana","Mage throwing axe");
         slots.Equip(1,blizzard);
         Check(run.Apply(echo) && skills.TryCast(0,Vector2.Zero,Vector2.Right),"empowered cross-class cast");
         Check(combat.Shots.Single().Spec.Status!=null && slots[0]!.Remaining<axe.Cooldown,"chilling shot");
@@ -343,6 +351,7 @@ public partial class SkillTest : Node
             skills.SkeletonStatus(SkillCatalog.RaiseSkeleton)=="1/1","solitary cap");
         var rogue=new Profile("Shade",calling:Calling.Find("rogue"));
         rogue.Grant(int.MaxValue);
+        Check(rogue.Hero.Train("spark") && rogue.Hero.Train("arcane-initiation"),"unlock Mana skills");
         Check(rogue.Hero.Attach("ice-lance",Support.QuickBlood),"energy conversion");
         skills.Clear();
         skills.Configure(rogue.Pack);

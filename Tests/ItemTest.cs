@@ -152,9 +152,14 @@ public partial class ItemTest : Node
             var pendant=(ItemData.Capture(Fixed("amulet")) with { Mark=mark.Id }).Restore(new());
             Check(pack.Add(pendant) && pack.Equip(0,GearSlot.Amulet),"wear "+calling.Id);
             var plan=new ResourcePlan(pack);
-            Check(plan.Resolve(SkillCatalog.RaiseSkeleton,false).Fuel=="Energy" &&
-                (calling.Resource.Name=="Energy" || plan.Extras.Any(r=>r.Name=="Energy")),"hybrid summon "+calling.Id);
-            Check(pack.Unequip(GearSlot.Amulet) && new ResourcePlan(pack).Resolve(SkillCatalog.RaiseSkeleton,false).Fuel=="Mana","native restoration");
+            Check(plan.Extras.Count==0 && plan.Resolve(SkillCatalog.RaiseSkeleton).Fuel=="Mana",
+                "relic cannot unlock pools "+calling.Id);
+            Check(pack.Unequip(GearSlot.Amulet),"remove pendant");
+            var unique=(ItemData.Capture(Fixed("ring")) with { Mark="well" }).Restore(new());
+            Check(pack.Add(unique) && pack.Equip(1,GearSlot.Ring1) && new ResourcePlan(pack).HasPool("Mana"),
+                "Starwell explicitly grants Mana");
+            Check(pack.Unequip(GearSlot.Ring1) && new ResourcePlan(pack).HasPool("Mana")==(calling.Resource.Name=="Mana"),
+                "removing Starwell restores native access");
         }
         var p=new Profile("Curator",calling:Calling.All[0]);
         var id=Guid.NewGuid();

@@ -117,7 +117,7 @@ public static class Smithing
     };
     public static readonly Runeword[] Words = [
         new("sundering","Sundering",GearStat.PhysicalDamage,GearStat.ArmorPiercing,ItemCategory.Weapon,new(GearStat.MeleeDamage,22)),
-        new("low-tide","Low Tide",GearStat.Mana,GearStat.ManaRegen,ItemCategory.Offhand,new(GearStat.MagicAccess,1)),
+        new("low-tide","Low Tide",GearStat.Mana,GearStat.ManaRegen,ItemCategory.Offhand,new(GearStat.ManaCapacity,16)),
         new("first-rain","First Rain",GearStat.ManaRegen,GearStat.Mana,ItemCategory.Armor,new(GearStat.Efficiency,2)),
         new("quiet-burial","Quiet Burial",GearStat.ShadowDamage,GearStat.SummonDamage,ItemCategory.Armor,new(GearStat.KillRestore,3)),
         new("spirit-host","Spirit Host",GearStat.SummonDamage,GearStat.ShadowDamage,ItemCategory.Offhand,new(GearStat.SummonDamage,27)),
@@ -131,7 +131,7 @@ public static class Smithing
         new("mourning-wind","Mourning Wind",GearStat.AttackSpeed,GearStat.Speed,ItemCategory.Armor,new(GearStat.Blades,1)),
         new("chapel-fog","Chapel Fog",GearStat.Evasion,GearStat.Cooldown,ItemCategory.Armor,new(GearStat.Evasion,7)),
         new("far-bank","Far Bank",GearStat.Area,GearStat.StatusDuration,ItemCategory.Offhand,new(GearStat.Duration,22)),
-        new("blood-script","Blood Script",GearStat.CritChance,GearStat.PhysicalDamage,ItemCategory.Offhand,new(GearStat.FuryAccess,1)),
+        new("blood-script","Blood Script",GearStat.CritChance,GearStat.PhysicalDamage,ItemCategory.Offhand,new(GearStat.FuryConversion,1)),
     ];
     public static readonly Bonus[] Enchants = [
         new(GearStat.Efficiency,1), new(GearStat.StatusDuration,20), new(GearStat.KillHealFlat,2)

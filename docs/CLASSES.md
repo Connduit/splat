@@ -49,10 +49,11 @@ Temporary barriers absorb damage before Energy Shield and health.
 
 ### Costs and access
 
-Fireball costs 16 Mana and Whirlwind costs 25 Rage. Starter conversions preserve
+Fireball costs 16 Mana and Whirlwind costs 25 Rage. Once the native cost pool is unlocked, class conversions offer
 Rogue Quick Sweep (20 Energy for Whirlwind), Ranger Fire arrows (20 Energy for
 Fireball) and Paladin Holy sweep (30 Mana for Whirlwind). Fireball on a Warrior
 requires a Mana pool or the Fury Infusion talent. Without either, gear conversions and supports cannot substitute Rage for Mana.
+Blizzard requires Mana even with Fury Infusion. Arcane Initiation or the Starwell unique unlocks Mana. Ordinary Mana gear only improves an existing pool. A Mage also needs Rage access before Spellsteel can convert a Rage skill.
 Frost Nova costs 14 Mana and Blade Orbit costs 12 of the casting hero’s primary resource. Both leave 12 in reserve. Chain Lightning and
 Healing Aura cost 12 and 10 Mana respectively, each leaving 16 in reserve.
 K assigns unlocked skills and allows one favorite with 10% cooldown reduction.

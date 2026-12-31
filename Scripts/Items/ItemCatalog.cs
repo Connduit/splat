@@ -21,7 +21,7 @@ public enum GearStat
     Health, Speed, PhysicalDamage, ElementalDamage, AttackSpeed, CritChance, CritMultiplier,
     Armor, Resistance, Strength, Dexterity, Intelligence, Vitality, Wisdom, Willpower,
     Mana, ManaRegen, Cooldown, Area, WeaponDamage, AreaDamage, Duration, StatusDuration, SummonDamage, ProjectileDamage, MeleeDamage, Efficiency, FindRadius, ArmorPiercing, OnHitHeal, StackDamage, ShadowDamage, HolyDamage, ArcaneDamage, AilmentDamage, BarrierBonus, BlockChance, Evasion, KillHealFlat, KillRestore, HitRestore, MagicAccess, FuryAccess, Chains, Shots, Pierce, Blades, SkillDamage, WildAccess, ForgeAccess,
-    WeaponReach, FlightSpeed, Riposte, HighReserve, Opening, Merciless, LastStand, HexDamage
+    WeaponReach, FlightSpeed, Riposte, HighReserve, Opening, Merciless, LastStand, HexDamage, ManaCapacity, ManaRecovery, FuryConversion, ForgeConversion
 }
 [Flags]
 public enum AffixKind { Prefix = 1, Suffix = 2 }
@@ -48,7 +48,11 @@ public readonly record struct Bonus(GearStat Stat, int Value)
             GearStat.LastStand => "direct damage below 35% life",
             GearStat.HexDamage => "direct damage to afflicted foes",
             GearStat.SkillDamage => "skill damage",
-            GearStat.WildAccess => "Energy pool, Mana summons → 110% Energy",
+            GearStat.ManaCapacity => "maximum Mana (requires Mana)",
+            GearStat.ManaRecovery => "Mana/s (requires Mana)",
+            GearStat.WildAccess => "Mana summons → 110% Energy (requires both pools)",
+            GearStat.FuryConversion => "Mana projectiles → 90% Rage (requires both pools)",
+            GearStat.ForgeConversion => "Mana areas → 95% Rage (requires both pools)",
             GearStat.ForgeAccess => "Rage pool, Mana areas → 95% Rage (+1% per 2 Strength)",
             GearStat.MagicAccess => "Mana pool access", GearStat.FuryAccess => "Rage pool + projectile Mana → 90% Rage",
             GearStat.BlockChance => "block chance", GearStat.Evasion => "evade chance",
@@ -244,8 +248,8 @@ public static class ItemCatalog
         new("oath", "Spellbreaker's Oath", "Arcane Fury • Main hand converts fire spells to 75% Rage cost. Each 2 Strength adds 1% fire spell damage.",
             ItemCategory.Weapon, GearSlot.Main, new(GearStat.WeaponDamage,3),new(GearStat.Strength,4), 8,
             Weapon.Sword with { Name="Oath" }),
-        new("amulet", "Sun Stone", "Also unlocks 48 Mana and 4/s for non-Mana heroes", ItemCategory.Accessory, GearSlot.Amulet,
-            new(GearStat.Mana, 20), new(GearStat.ManaRegen, 2))
+        new("amulet", "Sun Stone", "Improves an existing Mana pool", ItemCategory.Accessory, GearSlot.Amulet,
+            new(GearStat.ManaCapacity, 20), new(GearStat.ManaRecovery, 2))
     });
 
     private static IReadOnlyList<ItemDefinition> Expand(ItemDefinition[] roots)
@@ -302,7 +306,7 @@ public static class ItemCatalog
         Branch("tower","Bastion",GearStat.BlockChance,6,GearStat.Vitality,5);
         Branch("tower","Sanctuary",GearStat.BarrierBonus,28,GearStat.Vitality,12);
         Branch("book","Scholar",GearStat.Efficiency,1,GearStat.Wisdom,5);
-        Branch("book","Herald",GearStat.FuryAccess,1,GearStat.Strength,12);
+        Branch("book","Herald",GearStat.FuryConversion,1,GearStat.Strength,12);
         Branch("orb","Rift",GearStat.ArcaneDamage,15,GearStat.Intelligence,5);
         Branch("orb","Prism",GearStat.Chains,1,GearStat.Intelligence,12);
         Branch("quiver","Falcon",GearStat.Pierce,1,GearStat.Dexterity,5);
@@ -312,7 +316,7 @@ public static class ItemCatalog
         Branch("guard","Chain",GearStat.BlockChance,5,GearStat.Vitality,5);
         Branch("guard","Frenzy",GearStat.AttackSpeed,12,GearStat.Dexterity,12);
         Branch("light","Wisp",GearStat.Evasion,5,GearStat.Dexterity,5);
-        Branch("light","Spectral",GearStat.MagicAccess,1,GearStat.Wisdom,12);
+        Branch("light","Spectral",GearStat.ManaCapacity,16,GearStat.Wisdom,12);
         Branch("medium","Scout",GearStat.FindRadius,24,GearStat.Dexterity,5);
         Branch("medium","Venom",GearStat.AilmentDamage,24,GearStat.Willpower,12);
         Branch("heavy","Chapel",GearStat.HolyDamage,16,GearStat.Wisdom,5);
@@ -409,7 +413,7 @@ public sealed record Inscription(string Id, string BaseId, string Name, string K
     private static readonly Collection Stormforged = new("Stormforged",new(GearStat.ElementalDamage,18),new(GearStat.Chains,2));
     private static readonly Collection Frostbound = new("Frostbound",new(GearStat.StatusDuration,25),new(GearStat.BarrierBonus,45));
     private static readonly Collection Crimson = new("Crimson",new(GearStat.MeleeDamage,20),new(GearStat.OnHitHeal,4));
-    private static readonly Collection Conduit = new("Conduit",new(GearStat.Mana,28),new(GearStat.MagicAccess,1));
+    private static readonly Collection Conduit = new("Conduit",new(GearStat.Mana,28),new(GearStat.ManaCapacity,16));
     private static readonly Collection Venomous = new("Venomous",new(GearStat.AilmentDamage,30),new(GearStat.Duration,22));
     private static readonly Collection Wildheart = new("Wildheart",new(GearStat.SummonDamage,22),new(GearStat.KillHealFlat,8));
     private static readonly Collection Radiant = new("Radiant",new(GearStat.HolyDamage,30),new(GearStat.StackDamage,6));
@@ -535,8 +539,8 @@ public sealed record Inscription(string Id, string BaseId, string Name, string K
         new("phantom-light","light","Phantom Veil","Set",default,Phantom),
         new("phantom-ring","ring","Phantom Seal","Set",default,Phantom),
         new("phantom-boots","boots","Phantom Steps","Set",default,Phantom),
-        new("moon-dial","ring","Moon Dial","Relic",new(GearStat.MagicAccess,1),Companion:new(GearStat.ArcaneDamage,16)),
-        new("lion-seal","amulet","Lion Seal","Relic",new(GearStat.FuryAccess,1),Companion:new(GearStat.HitRestore,1)),
+        new("moon-dial","ring","Moon Dial","Relic",new(GearStat.ManaCapacity,16),Companion:new(GearStat.ArcaneDamage,16)),
+        new("lion-seal","amulet","Lion Seal","Relic",new(GearStat.FuryConversion,1),Companion:new(GearStat.HitRestore,1)),
         new("cinder-pearl","orb","Cinder Pearl","Relic",new(GearStat.AilmentDamage,18),Companion:new(GearStat.Duration,12)),
         new("pilgrim-bell","belt","Pilgrim Bell","Relic",new(GearStat.KillRestore,3),Companion:new(GearStat.Speed,5)),
         new("twin-fangs","gloves","Twin Fangs","Relic",new(GearStat.Pierce,2),Companion:new(GearStat.OnHitHeal,1)),
@@ -580,7 +584,7 @@ public sealed record Inscription(string Id, string BaseId, string Name, string K
         new("smolder","heavy","Smoldering Husk","Curse",new(GearStat.BarrierBonus,75),Penalty:new(GearStat.Speed,-9),Boss:"Ashforged Colossus"),
         new("afterlife","orb","Afterlife","Relic",new(GearStat.StackDamage,5),Boss:"Eternal Hollow",Companion:new(GearStat.KillHealFlat,5)),
         new("black-choir","staff","Black Choir","Unique",new(GearStat.SummonDamage,32),Boss:"Eternal Hollow",Companion:new(GearStat.Blades,2)),
-        new("kiln-eye","ring","Eye of the Kiln","Relic",new(GearStat.ForgeAccess,1),Boss:"Ashen Sovereign",Companion:new(GearStat.Area,18)),
+        new("kiln-eye","ring","Eye of the Kiln","Relic",new(GearStat.ForgeConversion,1),Boss:"Ashen Sovereign",Companion:new(GearStat.Area,18)),
         new("white-ember","wand","White Ember","Unique",new(GearStat.Shots,2),Boss:"Ashen Sovereign",Companion:new(GearStat.AilmentDamage,20)),
         new("storm","staff","Stormweaver","Unique",new(GearStat.Chains,2)),
         new("phantom","boots","Phantom's Step","Unique",new(GearStat.Evasion,12)),

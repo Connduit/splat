@@ -120,12 +120,12 @@ interaction remain future work. Branch names alone do not confer extra mechanics
 
 ## Cross-class investment
 
-- Spark → Arcane Initiation grants 48 Mana with 4/s or +16 native Mana. Sun Stone also unlocks the same additional Mana pool. Two sources still give one pool.
-- Edge → Inner Rage grants 50 Rage, starting at 15, with 8 on weapon contact and 5 on hurt. Warrior gains 2 more Rage on weapon contact. Continue to Fury Infusion to convert Mana projectiles to Rage at 90% cost.
+- Spark → Arcane Initiation grants 48 Mana with 4/s or +16 native Mana. Sun Stone adds 20 capacity and 2/s to existing Mana. Starwell explicitly grants access.
+- Edge → Inner Rage grants 50 Rage, starting at zero, with 8 on weapon contact and 5 on hurt. Warrior gains 2 more Rage on weapon contact. Continue to Fury Infusion to convert Mana projectiles to Rage at 90% cost.
 - Heart → Quick Blood grants 36 Energy with 9/s or +8 native Energy. Whirlwind uses Energy at 110%. Rogue retains Flurry at 80%.
 - Rogue tier five improves Combo Point capacity, duration and generation. Rogue paths and Archmage gain finisher damage in the third branch. Paladin Devotion tier five (Prayer) improves Faith alongside its recovery bonus. Shelter also grants a four-second barrier every third successful weapon attack.
 - Efficiency applies before conversion. Refunds return at most the paid cost minus one. Chain Lightning's former refund node now reduces cooldown because the skill is free.
-- Fury support is a temporary run upgrade converting Mana projectiles at 85% Rage cost. Spellbreaker's Oath is a level 8 main-hand sword with Arcane Fury. Fire spells cost 75% in Rage and gain 1% damage per two Strength. The sword uses normal item qualities and drops. Equip it with a Rage source.
+- Fury support is a temporary run upgrade converting Mana projectiles at 85% Rage cost. Spellbreaker's Oath is a level 8 main-hand sword with Arcane Fury. Fire spells cost 75% in Rage and gain 1% damage per two Strength. The sword uses normal item qualities and drops. Both effects require Rage and access to Mana or an eligible Fury Infusion projectile.
 - Only the highest priority conversion applies. The sword beats support, followed by Fury Infusion, Quick Blood and starter conversions. Round up once. Unavailable destinations block casting.
 
 These values are provisional. The existing point budgets and path restrictions still apply.

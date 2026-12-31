@@ -159,6 +159,12 @@ public partial class ProfileTest : Node
             Check(label.GetThemeFont("font").GetStringSize(label.Text,fontSize:label.GetThemeFontSize("font_size")).X<=label.Size.X,
                 "clipped stat "+label.Text);
         view._Input(statsKey);
+        var inventoryKey=new InputEventKey { PhysicalKeycode=Key.I,Pressed=true };
+        view._Input(inventoryKey);
+        var inventoryPanel=view.GetChild<ColorRect>(0);
+        Check(inventoryPanel.GetChildren().OfType<Panel>().Count(p=>p.Size==new Vector2(640,720))==2 &&
+            inventoryPanel.GetChildren().OfType<ItemSlot>().Count(c=>c.Size==Vector2.One*Ui.PackSize)==20,"inventory shortcut matches trade panes");
+        view._Input(inventoryKey);
         view.QueueFree();
         string snapshot=System.Text.Json.JsonSerializer.Serialize(local.Capture());
         for (int defense=0;defense<3;defense++)
@@ -733,25 +739,26 @@ public partial class ProfileTest : Node
             Check(skills.Pool("Mana")==null && !Cast(3) && skills.Resource.Current==50,"Rage alone cannot pay for Blizzard");
             Wear("amulet",GearSlot.Amulet);
             Tick(6);
+            Check(skills.Pool("Mana")==null && !Cast(3) && !Cast(1),"Sun Stone cannot unlock Mana");
+            Check(h.Train("spark") && h.Train("arcane-initiation"),"mana unlock");
+            skills.RefreshPools();
+            Tick(4);
+            Check(skills.Pool("Mana") is { Maximum:68, Current:24 },"Sun Stone improves unlocked Mana");
             var cursor=new Vector2(-160,80);
             skills.Step(origin,Vector2.Right,1<<3,0,cursor);
             Check(skills.Fields.Any(f=>f.Anchor==cursor) && skills.Pool("Mana")!.Current==0,
-                "Blizzard spends 24 Sun Stone Mana at the cursor instead of the nearby enemy");
-            Tick(4);
-            Check(Cast(1) && skills.Pool("Mana")!.Current==0,"item mana");
-            slots.Tick(1);
-            Check(pack.Unequip(GearSlot.Amulet) && !Cast(1) && skills.Pool("Mana")==null,"remove mana");
-            Check(h.Train("spark") && h.Train("arcane-initiation"),"mana unlock");
-            skills.RefreshPools();
+                "Blizzard spends 24 Mana at the cursor instead of the nearby enemy");
+            Check(pack.Unequip(GearSlot.Amulet) && skills.Pool("Mana") is { Maximum:48, Current:0 },"remove bonus only");
             Tick(4);
             Check(Cast(1) && skills.Pool("Mana")!.Current==0,"talent mana");
             slots.Equip(4,SkillCatalog.Nova);
             skills.Pool("Mana")!.SetCurrent(26);
             Check(Cast(4) && skills.Pool("Mana")!.Current==12,"Frost Nova uses unlocked Mana");
             slots.Tick(1);
+            Wear("amulet",GearSlot.Amulet);
             Check(h.RefundTalents(pack,["arcane-initiation"]),"refund mana");
             skills.RefreshPools();
-            Check(!Cast(1) && h.Unlocked.Contains("fireball"),"disable only");
+            Check(skills.Pool("Mana")==null && !Cast(1) && h.Unlocked.Contains("fireball"),"refund removes Mana despite necklace");
             Check(h.Train("edge") && h.Train("open-fury") && h.Train("fury-infusion"),"conversion talent");
             skills.RefreshPools();
             Check(!Cast(3) && skills.PaymentFor(blizzard).Fuel=="Mana","Fury Infusion excludes Blizzard");

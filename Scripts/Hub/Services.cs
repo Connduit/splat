@@ -65,7 +65,7 @@ public partial class GameShell
         };
         if (trade)
         {
-            Ui.PanelTitle(_panel,32,564,"Inventory",21,h.Class);
+            Ui.InventoryHeader(_panel,pack,32);
             Ui.PanelTitle(_panel,660,580,title,
                 _page==Service.Forge ? 22 : _page==Service.Stash ? 21 : 17);
             if (_page!=Service.Stash) Ui.Caption(_panel,310,30,286,$"{pack.Gold} gold     {pack.Iron} iron     {pack.Dust} dust",16,Ui.Brass,HorizontalAlignment.Right);
@@ -85,7 +85,7 @@ public partial class GameShell
         if (currency) Ui.Caption(_panel,32,340,564,Short(_message),15,Ui.Brass);
         else Wrap(42, trade ? 482 : 658, 560, Short(_message), "f4cd91");
         // With swapped sides the first frame is the player's inventory.
-        if (trade) Ui.Pair(_panel,640,scale:.84f,swapSides:true);
+        if (trade) Ui.InventoryPair(_panel,swapSides:true);
         if (_page==Service.Skills) Ui.Pair(_panel,698);
     }
 
@@ -374,10 +374,11 @@ public partial class GameShell
             if (_supports)
             {
                 var pick=_preview;
+                var resources=new ResourcePlan(Account.Pack);
                 foreach (var rule in SupportRule.All.OrderBy(r=>r.Id.ToString()))
                 {
                     bool known=h.Unlocked.Contains(pick.Id);
-                    bool fits=rule.Fits(pick) && (ResourcePlan.Transfer(rule.Id) is not {} transfer || preview.Pool(transfer.To)!=null);
+                    bool fits=rule.Fits(pick) && (ResourcePlan.Transfer(rule.Id) is not {} transfer || resources.CanConvert(pick) && preview.Pool(transfer.To)!=null);
                     bool selected=h.Attached(pick.Id)==rule.Id;
                     string name=System.Text.RegularExpressions.Regex.Replace(rule.Id.ToString(),"([a-z])([A-Z])","$1 $2");
                     string tags=rule.Tags==0 ? "Paid skills" : rule.Tags.ToString();
@@ -870,9 +871,6 @@ public partial class GameShell
             Button(1000,20,110,"Items",()=>Tab(false),selected:!_currencyTab);
             Button(1118,20,122,"Currency",()=>Tab(true),selected:_currencyTab);
         }
-        static string Space(Loadout bag) => $"{bag.Capacity-bag.Room}/{bag.Capacity}";
-        Ui.Caption(_panel,32,91,400,Account.Hero.Name+"    ·    "+Account.Hero.Class.Name,16,Ui.Paper);
-        Ui.Caption(_panel,440,91,156,Space(pack)+" slots",15,Ui.Muted,HorizontalAlignment.Right);
         _vaultCells.Clear();
         Grid(pack,false,32,0);
         if (_page==Service.Stash && _currencyTab) { CurrencyTab(); return; }

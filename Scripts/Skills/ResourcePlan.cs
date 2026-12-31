@@ -31,7 +31,10 @@ public sealed class ResourcePlan
     private readonly List<Conversion> _rules = new();
     private readonly Loadout _pack;
     private readonly int _discount;
-    private readonly bool _requiresManaUnlock;
+    private readonly bool _infused;
+    internal bool HasPool(string fuel) => _pack.Character?.Resource.Name==fuel || Extras.Exists(r=>r.Name==fuel);
+    internal bool CanConvert(SkillDefinition skill) => HasPool(skill.Fuel) ||
+        (_infused && skill.Fuel=="Mana" && skill.Tags.HasFlag(SkillTags.Projectile));
 
     public ResourcePlan(Loadout pack)
     {
@@ -39,28 +42,33 @@ public sealed class ResourcePlan
         if (pack.Character is not {} h) return;
         var bonuses = pack.Bonuses();
         _discount = h.PowerTotal(Power.Thrift)+Math.Min(3,bonuses[GearStat.Efficiency]);
-        if (bonuses[GearStat.WildAccess]>0)
+        // Only explicit unique effects can grant a pool through equipment.
+        if (h.Resource.Name!="Mana" && (bonuses[GearStat.MagicAccess]>0 || h.PowerTotal(Power.MagicPool)>0))
+        {
+            int max=Magic.Capacity+bonuses[GearStat.ManaCapacity];
+            Extras.Add(Magic with { Capacity=max, Start=max, Regen=Magic.Regen+bonuses[GearStat.ManaRecovery] });
+        }
+        if (h.Resource.Name!="Rage" && (bonuses[GearStat.FuryAccess]>0 || bonuses[GearStat.ForgeAccess]>0 ||
+            h.PowerTotal(Power.FuryPool)>0 || h.PathId=="battlemage")) Extras.Add(Fury);
+        if (h.Resource.Name!="Energy" && h.PowerTotal(Power.EnergyPool)>0) Extras.Add(Agility);
+        _infused=h.PowerTotal(Power.Infuse)>0;
+        if (bonuses[GearStat.WildAccess]>0 && HasPool("Mana") && HasPool("Energy"))
             _rules.Add(new("Sapwake","Mana","Energy",110,46,SkillTags.Summon));
-        if (bonuses[GearStat.ForgeAccess]>0)
+        if (bonuses[GearStat.ForgeAccess]>0 || bonuses[GearStat.ForgeConversion]>0 && HasPool("Mana") && HasPool("Rage"))
             _rules.Add(new("Kiln","Mana","Rage",95,46,SkillTags.Area,StrengthPercent:50));
-        if (bonuses[GearStat.FuryAccess]>0)
+        if (bonuses[GearStat.FuryAccess]>0 || bonuses[GearStat.FuryConversion]>0 && HasPool("Mana") && HasPool("Rage"))
             _rules.Add(new("Scripture","Mana","Rage",90,45,SkillTags.Projectile));
-        if (h.Resource.Name!="Mana" && (bonuses[GearStat.MagicAccess]>0 || h.PowerTotal(Power.MagicPool)>0 || pack.Worn(GearSlot.Amulet)?.Definition.Id=="amulet"))
-            Extras.Add(Magic);
-        if (h.Resource.Name!="Rage" && (bonuses[GearStat.FuryAccess]>0 || bonuses[GearStat.ForgeAccess]>0 || h.PowerTotal(Power.FuryPool)>0 || h.PathId=="battlemage")) Extras.Add(Fury);
-        if (h.Resource.Name!="Energy" && (bonuses[GearStat.WildAccess]>0 || h.PowerTotal(Power.EnergyPool)>0)) Extras.Add(Agility);
-        bool infused=h.PowerTotal(Power.Infuse)>0;
-        _requiresManaUnlock=h.Class.Id=="warrior" && h.Resource.Name!="Mana" && !Extras.Contains(Magic) && !infused;
-        if (infused)
+        if (_infused)
             _rules.Add(new("Fury Infusion","Mana","Rage",90,30,SkillTags.Projectile));
         if (h.ClassId!="rogue" && h.PowerTotal(Power.EnergyPool)>0)
             _rules.Add(new("Quick Blood","Rage","Energy",110,20,SkillTags.Area,"whirlwind"));
-        _rules.Add(new("Arcane Fury","Mana","Rage",75,50,SkillTags.Damage,Element:DamageType.Fire,Main:"oath",StrengthPercent:50));
+        if ((HasPool("Mana") || _infused) && HasPool("Rage")) _rules.Add(new("Arcane Fury","Mana","Rage",75,50,SkillTags.Damage,Element:DamageType.Fire,Main:"oath",StrengthPercent:50));
+        // Class discounts still require investment in the skill's native resource.
         switch (h.Class.Id)
         {
-            case "rogue": _rules.Add(new("Quick Sweep","Rage","Energy",80,10,SkillTags.Area,"whirlwind")); break;
-            case "ranger": _rules.Add(new("Fire arrows","Mana","Energy",125,10,SkillTags.Projectile,"fireball")); break;
-            case "paladin": _rules.Add(new("Holy sweep","Rage","Mana",120,10,SkillTags.Area,"whirlwind")); break;
+            case "rogue" when HasPool("Rage"): _rules.Add(new("Quick Sweep","Rage","Energy",80,10,SkillTags.Area,"whirlwind")); break;
+            case "ranger" when HasPool("Mana"): _rules.Add(new("Fire arrows","Mana","Energy",125,10,SkillTags.Projectile,"fireball")); break;
+            case "paladin" when HasPool("Rage"): _rules.Add(new("Holy sweep","Rage","Mana",120,10,SkillTags.Area,"whirlwind")); break;
         }
     }
 
@@ -82,11 +90,9 @@ public sealed class ResourcePlan
         if (skill.Cost == 0) return new(skill.Fuel,0,0);
         var attached=_pack.Character?.Attached(skill.Id);
         var best = Transfer(attached) ?? (support ? Support : null);
-        if (best!=null && !best.Fits(skill,_pack)) best=null;
+        if (best!=null && (!best.Fits(skill,_pack) || !CanConvert(skill))) best=null;
         foreach (var rule in _rules)
-            if (rule.Fits(skill,_pack) && (best == null || rule.Priority > best.Priority)) best = rule;
-        // A support, run upgrade or weapon cannot grant a Warrior access on its own.
-        if (_requiresManaUnlock && skill.Fuel=="Mana") best=null;
+            if (rule.Fits(skill,_pack) && (rule.Main==null || CanConvert(skill)) && (best == null || rule.Priority > best.Priority)) best = rule;
         int cost = Math.Max(1,skill.Cost-_discount-(attached==global::Support.Efficiency ? 2 : 0));
         string fuel=skill.Fuel=="Primary" ? _pack.Character?.Resource.Name ?? "Mana" : skill.Fuel;
         return new(best?.To ?? fuel,Math.Max(1,(cost*(best?.Percent ?? 100)+99)/100),
@@ -142,10 +148,12 @@ public sealed partial class SkillSystem
         _plan = new(_equipment);
         foreach (var rule in new[]{ResourcePlan.Magic,ResourcePlan.Fury,ResourcePlan.Agility})
         {
-            if (!_plan.Extras.Contains(rule)) _extra.Remove(rule.Name);
-            else if (!_extra.ContainsKey(rule.Name))
+            var active=_plan.Extras.Find(r=>r.Name==rule.Name);
+            if (active==null) _extra.Remove(rule.Name);
+            else if (_extra.TryGetValue(rule.Name,out var pool)) pool.Resize(active.Capacity);
+            else
             {
-                var pool = new ResourcePool(rule.Capacity);
+                pool=new ResourcePool(active.Capacity);
                 pool.SetCurrent(0);
                 _extra.Add(rule.Name,pool);
             }

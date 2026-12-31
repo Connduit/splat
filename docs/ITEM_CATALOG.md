@@ -40,8 +40,8 @@ Spellbreaker's Oath is both a base and a unique. It has one discovery entry. Oth
 | Treads | Armor | 1 |  | +7% Speed | +4 Armor | Foot armor |
 | Sash | Accessory | 1 |  | +30 Health | +3 Strength | Waist accessory |
 | Signet | Accessory | 1 |  | +2% crit chance | +8 capacity | Fits either ring slot |
-| Spellbreaker's Oath | Weapon | 8 |  | +3 weapon damage | +4 Strength | Arcane Fury • Main hand converts fire spells to 75% Rage cost. Each 2 Strength adds 1% fire spell damage. |
-| Sun Stone | Accessory | 1 |  | +20 capacity | +2 recovery/s | Also unlocks 48 Mana and 4/s for non-Mana heroes |
+| Spellbreaker's Oath | Weapon | 8 |  | +3 weapon damage | +4 Strength | Arcane Fury • Main hand converts eligible fire spells to 75% Rage cost. Each 2 Strength adds 1% fire spell damage. |
+| Sun Stone | Accessory | 1 |  | +20 maximum Mana | +2 Mana/s | Requires an existing Mana pool |
 | Thorn Iron Sword | Weapon | 5 | 4 Strength | +2 weapon damage | +2 life per weapon contact | One-handed cleave |
 | Tempest Iron Sword | Weapon | 12 | 8 Intelligence | +2 weapon damage | +1 Chains | One-handed cleave |
 | Viper Ash Bow | Weapon | 5 | 4 Willpower | +2 weapon damage | +16% status damage | Two-handed projectile |
@@ -81,7 +81,7 @@ Spellbreaker's Oath is both a base and a unique. It has one discovery entry. Oth
 | Bastion Tower Shield | Shield | 5 | 4 Vitality | +32 Armor | +6% block chance | Heavy guard |
 | Sanctuary Tower Shield | Shield | 12 | 8 Vitality | +32 Armor | +28 shield skill barrier | Heavy guard |
 | Scholar Grimoire | Offhand | 5 | 4 Wisdom | +14 capacity | +1 cost reduction | Spell recovery |
-| Herald Grimoire | Offhand | 12 | 8 Strength | +14 capacity | +1 Rage pool + projectile Mana → 90% Rage | Spell recovery |
+| Herald Grimoire | Offhand | 12 | 8 Strength | +14 capacity | Mana projectiles → 90% Rage (requires both pools) | Spell recovery |
 | Rift Glass Orb | Offhand | 5 | +4 Intelligence | +8% elemental damage | +15% arcane damage | Elemental focus |
 | Prism Glass Orb | Offhand | 12 | +8 Intelligence | +8% elemental damage | +1 Chains | Elemental focus |
 | Falcon Quiver | Offhand | 5 | +4 Dexterity | +8% projectile damage | +1 Pierce | Bow or crossbow only |
@@ -91,7 +91,7 @@ Spellbreaker's Oath is both a base and a unique. It has one discovery entry. Oth
 | Chain Sword Knot | Offhand | 5 | +4 Vitality | +7% attack speed | +5% block chance | Fits a sword only |
 | Frenzy Sword Knot | Offhand | 12 | +8 Dexterity | +7% attack speed | +12% attack speed | Fits a sword only |
 | Wisp Silk Coat | Armor | 5 | 4 Dexterity | +6 Armor | +5% evade chance | Light chest |
-| Spectral Silk Coat | Armor | 12 | 8 Wisdom | +6 Armor | +1 Mana pool access | Light chest |
+| Spectral Silk Coat | Armor | 12 | 8 Wisdom | +6 Armor | +16 maximum Mana (requires Mana) | Light chest |
 | Scout Brigandine | Armor | 5 | 4 Dexterity | +15 Armor | +24 pickup radius | Medium chest |
 | Venom Brigandine | Armor | 12 | 8 Willpower | +15 Armor | +24% status damage | Medium chest |
 | Chapel Iron Plate | Armor | 5 | 4 Wisdom | +35 Armor | +16% holy damage | Heavy chest |
@@ -106,8 +106,8 @@ Spellbreaker's Oath is both a base and a unique. It has one discovery entry. Oth
 | Forge Sash | Accessory | 12 | 8 Vitality | +30 Health | +22 shield skill barrier | Waist accessory |
 | Moth Signet | Accessory | 5 | +4 Willpower | +2% crit chance | +12% skill duration | Fits either ring slot |
 | Hive Signet | Accessory | 12 | +8 Willpower | +2% crit chance | +20% summon damage | Fits either ring slot |
-| Spiral Sun Stone | Accessory | 5 | 4 Strength | +20 capacity | +1 Blades | Faceted pendant |
-| Hollow Sun Stone | Accessory | 12 | 8 Wisdom | +20 capacity | +4% damage per spent secondary stack | Faceted pendant |
+| Spiral Sun Stone | Accessory | 5 | 4 Strength | +20 maximum Mana | +1 Blades | Faceted pendant |
+| Hollow Sun Stone | Accessory | 12 | 8 Wisdom | +20 maximum Mana | +4% damage per spent secondary stack | Faceted pendant |
 
 ## Unique
 
@@ -226,9 +226,9 @@ An unlinked skill has no manually selected support. Its equipment support change
 
 | Item | Base | Effect | Source |
 |---|---|---|---|
-| Conduit Claws | gloves | Conduit   2: +28 capacity  /  3: +1 Mana pool access | Drops or attunement |
-| Conduit Cord | belt | Conduit   2: +28 capacity  /  3: +1 Mana pool access | Drops or attunement |
-| Conduit Pendant | amulet | Conduit   2: +28 capacity  /  3: +1 Mana pool access | Drops or attunement |
+| Conduit Claws | gloves | Conduit   2: +28 capacity  /  3: +16 maximum Mana (requires Mana) | Drops or attunement |
+| Conduit Cord | belt | Conduit   2: +28 capacity  /  3: +16 maximum Mana (requires Mana) | Drops or attunement |
+| Conduit Pendant | amulet | Conduit   2: +28 capacity  /  3: +16 maximum Mana (requires Mana) | Drops or attunement |
 | Covenant Guard | shield | Iron Covenant   2: +35 Armor  /  3: +12% block chance | Drops or attunement |
 | Covenant Helm | helm | Iron Covenant   2: +35 Armor  /  3: +12% block chance | Drops or attunement |
 | Covenant Plate | heavy | Iron Covenant   2: +35 Armor  /  3: +12% block chance | Drops or attunement |
@@ -272,17 +272,17 @@ An unlinked skill has no manually selected support. Its equipment support change
 | Cinder Pearl | orb | +18% status damage   •   +12% skill duration | Drops or attunement |
 | Echo of the Fallen | amulet | +1 Blades | Drops or attunement |
 | Ember Rose | amulet | +1 Shots   •   +1 cost reduction | Drops or attunement |
-| Eye of the Kiln | ring | +1 Rage pool, Mana areas → 95% Rage (+1% per 2 Strength)   •   +18% Area | Ashen Sovereign |
+| Eye of the Kiln | ring | Requires both pools, Mana areas → 95% Rage (+1% per 2 Strength)   •   +18% Area | Ashen Sovereign |
 | Heart of the Storm | amulet | +1 Chains | Drops or attunement |
 | Lantern of Mercy | book | +24 shield skill barrier   •   +3 life per kill | Drops or attunement |
 | Last Watch | shield | +8% block chance   •   +30% weapon damage for 2s after blocking | Drops or attunement |
-| Lion Seal | amulet | +1 Rage pool + projectile Mana → 90% Rage   •   +1 resource per weapon contact | Drops or attunement |
+| Lion Seal | amulet | Mana projectiles → 90% Rage (requires both pools)   •   +1 resource per weapon contact | Drops or attunement |
 | Marrow Wheel | ring | +1 Blades   •   +12% melee damage | Drops or attunement |
-| Moon Dial | ring | +1 Mana pool access   •   +16% arcane damage | Drops or attunement |
+| Moon Dial | ring | +16 maximum Mana (requires Mana)   •   +16% arcane damage | Drops or attunement |
 | Nest of Crows | helm | +20% summon damage   •   +2% damage per spent secondary stack | Drops or attunement |
 | Pilgrim Bell | belt | +3 resource per kill (0.2s gate)   •   +5% Speed | Drops or attunement |
 | Quiet Compass | boots | +36 pickup radius   •   +5% evade chance | Drops or attunement |
-| Sapwake | amulet | +1 Energy pool, Mana summons → 110% Energy   •   +18% summon damage | Rootbound Warden |
+| Sapwake | amulet | Requires both pools, Mana summons → 110% Energy   •   +18% summon damage | Rootbound Warden |
 | Tide Glass | orb | +1 Chains   •   +20% status duration | Drops or attunement |
 | Twin Fangs | gloves | +2 Pierce   •   +1 life per weapon contact | Drops or attunement |
 
@@ -344,7 +344,7 @@ An unlinked skill has no manually selected support. Its equipment support change
 | Name | Order and base | Additional effect |
 |---|---|---|
 | Sundering | Fell → Fang  •  Rare+ Weapon Lv 9+ | +22% melee damage |
-| Low Tide | Lake → Dew  •  Rare+ Offhand Lv 9+ | +1 Mana pool access |
+| Low Tide | Lake → Dew  •  Rare+ Offhand Lv 9+ | +16 maximum Mana (requires Mana) |
 | First Rain | Dew → Lake  •  Rare+ Armor Lv 9+ | +2 cost reduction |
 | Quiet Burial | Veil → Brood  •  Rare+ Armor Lv 9+ | +3 resource per kill (0.2s gate) |
 | Spirit Host | Brood → Veil  •  Rare+ Offhand Lv 9+ | +27% summon damage |
@@ -358,7 +358,7 @@ An unlinked skill has no manually selected support. Its equipment support change
 | Mourning Wind | Gale → Rush  •  Rare+ Armor Lv 9+ | +1 Blades |
 | Chapel Fog | Mist → Hush  •  Rare+ Armor Lv 9+ | +7% evade chance |
 | Far Bank | Basin → Mire  •  Rare+ Offhand Lv 9+ | +22% skill duration |
-| Blood Script | Eye → Fell  •  Rare+ Offhand Lv 9+ | +1 Rage pool + projectile Mana → 90% Rage |
+| Blood Script | Eye → Fell  •  Rare+ Offhand Lv 9+ | Mana projectiles → 90% Rage (requires both pools) |
 
 ## v0.7.3 additions
 

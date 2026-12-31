@@ -301,10 +301,12 @@ public partial class DungeonTest : Node
             var director=mode.Run.Director;
             director.Step(180,defense.Simulation,defense.Spawner,mode.Actor.Position);
             Check(defense.Simulation.TryGet(director.GuardianId,out var ruler),"assault");
+            mode.Run.Drops.Add(new(900,900),mode.Run.Required);
             defense.Combat.Strike(ruler,new(0,DamageType.Physical,9999,0,1),default);
             defense._PhysicsProcess(15);
             defense._PhysicsProcess(.016);
             Check(mode.Run.State==RunState.Victory,"bell survived");
+            Check(mode.Run.Drops.Active.Count==0 && mode.Run.Level>1 && mode.Run.Pending==0,"victory collects distant XP without draft");
             var loot=new WorldLoot(83){ Region=region };
             var hunt=Factions.Bind(DungeonDefinition.Create(defense.Hollow,DungeonType.Hunt) with { Region=region });
             loot.Reward(EnemyRank.Guardian,default,1,hunt.Pool[EnemyRank.Guardian].Boss!.Reward);
@@ -330,6 +332,11 @@ public partial class DungeonTest : Node
             delve._PhysicsProcess(15);
             delve._PhysicsProcess(.016);
             Check(mode.Run.AtLanding && mode.Run.CanBank==(floor==2),"landing "+floor);
+            mode.Run.Drops.Add(mode.Actor.Position, mode.Run.Required);
+            delve._PhysicsProcess(.016);
+            Check(mode.Run.State==RunState.UpgradeSelection,"landing XP still levels");
+            while (mode.Run.State==RunState.UpgradeSelection)
+                Check(mode.Run.Choose(mode.Run.Choices,0),"landing upgrade");
             void Press(Key key) => mode._Input(new InputEventKey { Keycode=key, PhysicalKeycode=key, Pressed=true });
             mode.Actor.Position=Vector2.Zero;
             Press(Key.Enter);

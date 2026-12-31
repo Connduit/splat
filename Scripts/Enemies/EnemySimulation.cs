@@ -14,6 +14,15 @@ public enum EnemyState { Pursuing, Holding }
 
 public struct Enemy
 {
+    // Positions are at the feet. Cover the torso and head at the rendered scale.
+    internal const int HitCircles = 4;
+    internal readonly (Vector2 Center, float Radius) HitCircle(int index)
+    {
+        if (index == 0) return (Position, 13);
+        float scale = HollowView.SizeOf(HollowView.Row(this));
+        return (Position + Vector2.Up * (7 * index * scale), 10 * scale + 3);
+    }
+
     public long Id;
     public EnemyDefinition Type;
     public Vector2 Position;
@@ -62,6 +71,24 @@ public sealed class EnemySimulation(int capacity, CryptBounds bounds)
         foreach (int i in _near)
             if (_enemies[i].Position.DistanceSquaredTo(center) <= radius * radius)
                 results.Add(_enemies[i].Id);
+    }
+
+    internal void QueryBodies(Vector2 center, float radius, List<long> results)
+    {
+        results.Clear();
+        // The highest circle reaches 31 scaled pixels plus 3 pixels of shot tolerance.
+        _grid.Query(center, radius + 31 * HollowView.SizeOf(10) + 3, _near);
+        foreach (int i in _near)
+        {
+            ref readonly var enemy = ref _enemies[i];
+            for (int j = 0; j < Enemy.HitCircles; j++)
+            {
+                var (point, size) = enemy.HitCircle(j);
+                if (point.DistanceSquaredTo(center) > (radius + size) * (radius + size)) continue;
+                results.Add(enemy.Id);
+                break;
+            }
+        }
     }
 
     internal Contract? Challenge { get; set; }

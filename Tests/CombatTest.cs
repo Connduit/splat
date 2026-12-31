@@ -163,6 +163,22 @@ public partial class CombatTest : Node
             combat.Shots.Count == 0, "pierce once per target");
 
         Reset();
+        foreach (var (rank, height) in new[] { (EnemyRank.Common, 24), (EnemyRank.Elite, 52), (EnemyRank.Guardian, 82) })
+        {
+            Check(enemies.TrySpawn(new("Target", 0, 100, Rank: rank), new(96, height), default), "body target");
+            combat.Step(attack, bow, .2f);
+            Check(combat.Dealt == 12, "bow hits upper body once " + rank);
+            Reset();
+        }
+        Check(enemies.TrySpawn(new("Guardian", 0, 100, Rank: EnemyRank.Guardian), new(96, 110), default), "high miss");
+        combat.Step(attack, bow, .2f);
+        Check(combat.Dealt == 0, "shot clears guardian head");
+        Reset();
+        Check(enemies.TrySpawn(new("Guardian", 0, 100, Rank: EnemyRank.Guardian), new(96, 74), default), "blast target");
+        combat.Launch(default, Vector2.Right, new(DamageType.Fire, 300, 1000, 1, 10), new(0, DamageType.Fire, 20, 0, 1));
+        combat.Step(attack with { Attack = false }, bow, .2f);
+        Check(combat.Dealt == 20, "small spell blast hits guardian once at impact");
+        Reset();
         Spawn(80,hp:12);
         Spawn(90, 40,12);
         combat.Step(attack, Weapon.Staff, .2f);

@@ -29,6 +29,14 @@ public sealed class ExperienceDrops
         _drops[nearest] = drop with { Value = drop.Value + value };
     }
 
+    internal int CollectAll()
+    {
+        int xp = 0;
+        foreach (var drop in _drops) xp += drop.Value;
+        Clear();
+        return xp;
+    }
+
     public int Collect(Vector2 player, float delta)
     {
         int xp = 0;

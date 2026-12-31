@@ -184,11 +184,12 @@ public sealed partial class SkillSystem
     private StatusPayload Status(StatusDefinition status, SkillModifiers modifiers) =>
         new(status, Payload(status.Type, status.Power, modifiers with { Damage=modifiers.Damage+_player.Gear.Percent(GearStat.AilmentDamage) }), status.Duration * (1 + modifiers.Duration + modifiers.StatusDuration));
 
-    private bool Nearest(Vector2 center, float range, out Enemy best)
+    private bool Nearest(Vector2 center, float range, out Enemy best, bool overlap = false)
     {
         best = default;
         float distance = float.PositiveInfinity;
-        _enemies.QueryRadius(center, range, _near);
+        if (overlap) _enemies.QueryBodies(center, range, _near);
+        else _enemies.QueryRadius(center, range, _near);
         foreach (long id in _near)
         {
             if (_visited.Contains(id) || !_enemies.TryGet(id, out var enemy) || enemy.Body.Dead) continue;
@@ -601,7 +602,7 @@ public sealed partial class SkillSystem
             if (field.Elapsed < field.NextPulse) return true;
             field.NextPulse = field.Elapsed + .1f;
             _visited.Clear();
-            if (!Nearest(origin, field.Radius * .65f, out _)) return true;
+            if (!Nearest(origin, field.Radius * .65f, out _, overlap: true)) return true;
             _combat.Area(origin, field.Radius, Vector2.Right, Mathf.Pi, field.Damage, field.Status);
             Ring?.Invoke(origin, field.Radius, Colors.OrangeRed);
             return false;
@@ -621,7 +622,7 @@ public sealed partial class SkillSystem
         for (int i = 0; i < effect.Count; i++)
         {
             var point = field.Blade(i);
-            _enemies.QueryRadius(point, 19, _near);
+            _enemies.QueryBodies(point, 6, _near);
             foreach (var id in _near)
             {
                 if (field.NextHit.GetValueOrDefault(id) > field.Elapsed ||

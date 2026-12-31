@@ -100,7 +100,8 @@ public sealed partial class CombatSystem(EnemySimulation enemies, CryptBounds bo
     internal bool Area(Vector2 origin, float radius, Vector2 aim, float halfArc, Damage payload, StatusPayload? status = null)
     {
         bool connected = false;
-        enemies.QueryRadius(origin, radius, _near);
+        if (halfArc >= Mathf.Pi) enemies.QueryBodies(origin, radius, _near);
+        else enemies.QueryRadius(origin, radius, _near);
         foreach (long id in _near)
         {
             if (!enemies.TryGet(id, out var enemy)) continue;
@@ -161,19 +162,24 @@ public sealed partial class CombatSystem(EnemySimulation enemies, CryptBounds bo
             return;
         }
         _contacts.Clear();
-        const float radius = 13;
-        enemies.QueryRadius((start + end) / 2, travel / 2 + radius, _near);
+        enemies.QueryBodies((start + end) / 2, travel / 2, _near);
         foreach (long id in _near)
         {
             if (!enemies.TryGet(id, out var enemy) || enemy.Body.Dead || shot.Pierced?.Contains(id) == true) continue;
-            // First intersection of the swept segment with the enemy's hit circle.
-            var offset = enemy.Position - start;
-            float along = offset.Dot(shot.Direction);
-            float square = radius * radius - (offset.LengthSquared() - along * along);
-            if (square < 0) continue;
-            float reach = Mathf.Sqrt(square);
-            float entry = Mathf.Max(0, along - reach);
-            if (along + reach < 0 || entry > limit || bounds.Trace(start, enemy.Position) < 1) continue;
+            // Resolve only the earliest contact across the whole silhouette.
+            float entry = float.PositiveInfinity;
+            for (int j = 0; j < Enemy.HitCircles; j++)
+            {
+                var (center, radius) = enemy.HitCircle(j);
+                var offset = center - start;
+                float along = offset.Dot(shot.Direction);
+                float across = offset.Cross(shot.Direction);
+                float square = radius * radius - across * across;
+                if (square < 0) continue;
+                float reach = Mathf.Sqrt(square);
+                if (along + reach >= 0) entry = Mathf.Min(entry, Mathf.Max(0, along - reach));
+            }
+            if (entry > limit || bounds.Trace(start, enemy.Position) < 1) continue;
             _contacts.Add((entry, id));
         }
 

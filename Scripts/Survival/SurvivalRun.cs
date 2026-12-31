@@ -164,6 +164,7 @@ public sealed class SurvivalRun
         if (!_body.Dead && (Definition.Type==DungeonType.Delve || CurrentPlan?.Endless==true) && Director.Won)
         {
             if (!AtLanding) { AtLanding=true; FloorsCleared++; }
+            CollectExperience(Drops.Collect(position,delta));
             return;
         }
         if (_body.Dead || Bell<=0 || Director.Won)
@@ -174,12 +175,18 @@ public sealed class SurvivalRun
         _healing += Upgrades.Regen * delta;
         _body.Heal((int)_healing);
         _healing -= (int)_healing;
-        int collected = Drops.Collect(position,delta);
-        if (collected>0) ExperienceCollected?.Invoke();
-        Grant(collected);
+        CollectExperience(Drops.Collect(position,delta));
     }
 
-    public void Grant(int amount)
+    private void CollectExperience(int collected, bool ending = false)
+    {
+        if (collected>0) ExperienceCollected?.Invoke();
+        Grant(collected, ending);
+    }
+
+    public void Grant(int amount) => Grant(amount, ending: false);
+
+    private void Grant(int amount, bool ending)
     {
         if (Definition.Type==DungeonType.Expedition || State != RunState.Active || amount <= 0) return;
         if (Meter!=null) Meter.Experience+=amount;
@@ -189,7 +196,7 @@ public sealed class SurvivalRun
             Experience -= Required;
             Level++;
             Leveled?.Invoke();
-            Pending++;
+            if (!ending) Pending++;
         }
         if (Pending > 0) Offer();
     }
@@ -213,6 +220,8 @@ public sealed class SurvivalRun
     public void Finish(bool victory)
     {
         if (State != RunState.Active) return;
+        // Victory pauses the arena immediately. Credit remaining orbs without opening a draft.
+        if (victory) CollectExperience(Drops.CollectAll(), ending: true);
         State = victory ? RunState.Victory : RunState.Defeat;
         Outcome = State;
     }

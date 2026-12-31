@@ -225,7 +225,7 @@ public static class ItemCatalog
         new("book","Grimoire","Spell recovery",ItemCategory.Offhand,GearSlot.Off,new(GearStat.Mana,14),new(GearStat.Cooldown,5)),
         new("orb","Glass Orb","Elemental focus",ItemCategory.Offhand,GearSlot.Off,new(GearStat.ElementalDamage,8),new(GearStat.Area,5)),
         new("quiver","Quiver","Bow or crossbow only",ItemCategory.Offhand,GearSlot.Off,new(GearStat.ProjectileDamage,8),new(GearStat.AttackSpeed,4),RequiresMain:WeaponCategory.Bow),
-        new("shield", "Buckler", "Requires a one-handed weapon", ItemCategory.Shield, GearSlot.Off,
+        new("shield", "Buckler", "Fits an empty hand or a one-handed weapon", ItemCategory.Shield, GearSlot.Off,
             new(GearStat.Armor, 20), new(GearStat.Health, 15)),
         new("guard", "Sword Knot", "Fits a sword only", ItemCategory.Offhand, GearSlot.Off,
             new(GearStat.AttackSpeed, 7), new(GearStat.PhysicalDamage, 8), RequiresMain: WeaponCategory.Sword),

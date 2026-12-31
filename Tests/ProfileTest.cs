@@ -33,9 +33,35 @@ public partial class ProfileTest : Node
             "released owned item returns once and replacement stays secure");
     }
 
+    private static void CheckSoloOffhand()
+    {
+        var profile = new Profile("Solo", calling: Calling.Find("mage"));
+        var gear = profile.Pack;
+        Item Gear(string id) => ItemGenerator.Fixed(ItemCatalog.Items.Single(i => i.Id == id));
+        var shield = Gear("shield");
+        Check(gear.Add(shield) && !gear.Equip(0, GearSlot.Off), "staff blocks shield");
+        Check(gear.Unequip(GearSlot.Main) && gear.Equip(0, GearSlot.Off), "standalone shield");
+        Check(!Loadout.Fits(null, Gear("guard")) && !Loadout.Fits(null, Gear("quiver")) &&
+            Loadout.Fits(null, Gear("book")), "standalone accessories");
+        Check(gear.Add(Gear("wand")) && gear.Equip(0, GearSlot.Main) &&
+            gear.UnequipTo(GearSlot.Main, 0) && gear.Worn(GearSlot.Off)==shield &&
+            gear.Equip(0, GearSlot.Main) && gear.Unequip(GearSlot.Main) &&
+            gear.Worn(GearSlot.Off)==shield, "drag and double-click preserve offhand");
+        profile = Profile.Restore(profile.Capture());
+        var id = Guid.NewGuid();
+        var run = profile.Begin(id);
+        var vault = new SessionVault();
+        vault.Begin(run, 1);
+        Check(run.Worn(GearSlot.Off)?.Id == shield.Id &&
+            profile.Commit(vault.Finish(id, run, ExitReason.Completed)!, 0, false) >= 0 &&
+            profile.Pack.Worn(GearSlot.Main)==null && profile.Pack.Worn(GearSlot.Off)?.Id == shield.Id,
+            "standalone shield survives save and dungeon");
+    }
+
     private void HavenChecks()
     {
         CheckSecureRewards();
+        CheckSoloOffhand();
         var legacy=new Profile("Old pack",calling:Calling.Find("mage"));
         var ring=ItemGenerator.Fixed(ItemCatalog.Items.Single(i=>i.Id=="ring"));
         legacy.Pack.Add(ring);

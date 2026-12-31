@@ -186,8 +186,8 @@ public sealed partial class Loadout
         Equip(Array.FindIndex(_bag, i => i is { Starter: true } && i.Definition.Weapon == weapon), GearSlot.Main);
 
     internal static bool Fits(Weapon? main, Item off) =>
-        main != null && (!main.TwoHanded || off.Definition.RequiresMain == WeaponCategory.Bow) && off.Definition.Weapon?.TwoHanded != true &&
-        (off.Definition.RequiresMain == null || off.Definition.RequiresMain == main.Category);
+        (main?.TwoHanded != true || off.Definition.RequiresMain == WeaponCategory.Bow) && off.Definition.Weapon?.TwoHanded != true &&
+        (off.Definition.RequiresMain == null || off.Definition.RequiresMain == main?.Category);
 
     public bool Equip(int index, GearSlot slot, bool preview = false)
     {
@@ -223,8 +223,8 @@ public sealed partial class Loadout
 
     public bool Unequip(GearSlot slot)
     {
-        // An offhand cannot stay equipped without its main hand.
-        if (slot==GearSlot.Main && Worn(slot)!=null && Worn(GearSlot.Off)!=null)
+        // Only weapon-specific accessories need to leave with the main hand.
+        if (slot==GearSlot.Main && Worn(slot)!=null && Worn(GearSlot.Off) is {} off && !Fits(null, off))
         {
             if (Room<2 || !UnequipTo(GearSlot.Off,Free)) return false;
         }
@@ -236,7 +236,7 @@ public sealed partial class Loadout
         if (_closed || (uint)index >= Capacity || Worn(slot) is not {} item) return false;
         if (StackAt(index)>=0) return false;
         if (At(index)!=null) return Equip(index,slot,preview);
-        if (slot==GearSlot.Main && Worn(GearSlot.Off)!=null) return false;
+        if (slot==GearSlot.Main && Worn(GearSlot.Off) is {} off && !Fits(null, off)) return false;
         if (preview) return true;
         _worn.Remove(slot);
         _bag[index] = item;

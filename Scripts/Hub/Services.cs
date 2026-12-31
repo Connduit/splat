@@ -82,8 +82,8 @@ public partial class GameShell
             case Service.Debug: Development(); break;
         }
         bool currency=_page==Service.Stash && _currencyTab;
-        if (currency) Ui.Caption(_panel,32,340,564,Short(_message),15,Ui.Brass);
-        else Wrap(42, trade ? 482 : 658, 560, Short(_message), "f4cd91");
+        if (currency) Ui.Caption(_panel,32,399,564,Short(_message),15,Ui.Brass);
+        else Wrap(42, trade ? (_page==Service.Stash ? 530 : 492) : 658, 560, Short(_message), "f4cd91");
         // With swapped sides the first frame is the player's inventory.
         if (trade) Ui.InventoryPair(_panel,swapSides:true);
         if (_page==Service.Skills) Ui.Pair(_panel,698);
@@ -221,7 +221,7 @@ public partial class GameShell
         Text(674,156,"Training",26,Ui.Brass);
         Text(674,206,$"{h.PassivePoints} general points    •    {h.Points} specialization points");
         Text(674,261,$"Health   {body.Maximum}     •     Armor   {body.Stats.Armor.Value}",18);
-        Text(674,303,$"{h.Resource.Name}   {h.Resource.Maximum(g[GearStat.Mana])}     •     Recovery   {h.Resource.Regen+g[GearStat.ManaRegen]}/s",18);
+        Text(674,303,$"{h.Resource.Name}   {h.Resource.Maximum(g[GearStat.Mana])}     •     Recovery   {h.Resource.Recovery(h.Resource.Maximum(g[GearStat.Mana]))+g[GearStat.ManaRegen]:0.##}/s",18);
         Text(674,345,$"{h.Points} specialization points",18,Ui.Jade);
         Text(674,403,$"Primary at level {h.Class.PrimaryLevel}    •    Secondary at level {h.Class.SecondaryLevel}\nSocketed skills earn mastery from monster XP.");
         Text(674,481,$"Refunds cost {h.Price} gold per point. Free before level {Hero.PaidLevel}.",16,Ui.Jade);
@@ -568,18 +568,18 @@ public partial class GameShell
             var result = pack.Bulk(action,stash,destination:item=>Account.Destination(item,_stashPage));
             Change(result.Count>0,storing ? $"Stashed {quantity}" : $"{quantity}    •    Received {reward}");
         }
-        var bulk=Button(32,342,564,label+"    ·    "+summary,()=>
+        var bulk=Button(32,385,564,label+"    ·    "+summary,()=>
         {
             if (storing) Apply();
             else Confirm($"{action} {quantity}?",
                 $"You will receive {reward}.\n\nAll eligible items in your pack will be permanently removed,\nincluding rare and upgraded gear. Equipped, starter, locked and\nfavorite items stay with you.",Apply);
         },quote.Count>0);
         if (quote.Count>0) Ui.Primary(bulk);
-        Ui.Rule(_panel,32,404,564);
+        Ui.Rule(_panel,32,433,564);
         if (_page==Service.Forge && pack.At(_selected) is {} gear)
-            Ui.Caption(_panel,32,420,564,$"{gear.Base}    ·    {gear.Rolls.Count} affixes    ·    {gear.Sockets} sockets",15,Ui.Jade);
-        else if (_page==Service.Stash) TransferAllButtons(32,396,277,false);
-        else Text(32,420,"Bulk actions leave equipped gear in place.",15,Ui.Muted);
+            Ui.Caption(_panel,32,440,564,$"{gear.Base}    ·    {gear.Rolls.Count} affixes    ·    {gear.Sockets} sockets",15,Ui.Jade);
+        else if (_page==Service.Stash) TransferAllButtons(32,435,277,false);
+        else Text(32,440,"Bulk actions leave equipped gear in place.",15,Ui.Muted);
     }
 
     private void Filters()
@@ -875,10 +875,10 @@ public partial class GameShell
         Grid(pack,false,32,0);
         if (_page==Service.Stash && _currencyTab) { CurrencyTab(); return; }
         BulkAction(pack);
-        Button(32,288,178,"Sort Pack",()=>{ pack.Sort(); Change(true); });
+        Button(32,337,178,"Sort Pack",()=>{ pack.Sort(); Change(true); });
         bool canClaim=Account.Overflow.Count>0 && pack.Free>=0;
-        Button(220,288,183,$"Claim One ({Account.Overflow.Count})",()=>Change(Account.Claim()),canClaim);
-        Button(413,288,183,"Claim All",()=>{
+        Button(220,337,183,$"Claim One ({Account.Overflow.Count})",()=>Change(Account.Claim()),canClaim);
+        Button(413,337,183,"Claim All",()=>{
             int claimed=0;
             while (Account.Claim()) claimed++;
             Change(claimed>0,$"Claimed {claimed}   ·   {Account.Overflow.Count} pending");
@@ -898,7 +898,7 @@ public partial class GameShell
                 _minimum = (Quality)(((int)_minimum+1)%ItemCatalog.Qualities.Count);
                 Render();
             });
-            Text(32,445,"Double-click for auto-routing. Drag for exact placement.",15,Ui.Muted);
+            Text(32,488,"Double-click for auto-routing. Drag for exact placement.",15,Ui.Muted);
             Ui.Rule(_panel,660,404,564);
             Button(660,422,277,"Loot Filters   /   "+Account.Hero.Filter.Name,Filters);
             Button(947,422,277,"Collections",EquipmentCatalog);
@@ -907,7 +907,7 @@ public partial class GameShell
         var chosen = pack.At(_selected);
         if (_page == Service.Merchant)
         {
-            Text(32,445,$"Available gold   {pack.ShoppingGold:N0}   ·   Inventory first, then stash.",15,Ui.Muted);
+            Text(32,465,$"Available gold   {pack.ShoppingGold:N0}   ·   Inventory first, then stash.",15,Ui.Muted);
             if (_buyback.TryPeek(out var last))
             {
                 // The first click restores one item. Ignore the second click if it lands on the next sale.
@@ -957,7 +957,7 @@ public partial class GameShell
             else Ui.Caption(_panel,660,299,580,"Select gear from your pack to see its sale price.",18,Ui.Muted,HorizontalAlignment.Center);
             return;
         }
-        Text(32,445,"Double-click an item to review recycling.",15,Ui.Muted);
+        Text(32,465,"Double-click an item to review recycling.",15,Ui.Muted);
         var recipe = Commerce.Temper;
         Forge(pack,chosen);
         Ui.Rule(_panel,32,526,564);
@@ -1003,8 +1003,9 @@ public partial class GameShell
     {
         var selected=_fromStash==stash ? bag.At(_selected) : null;
         const string hint="Hover to inspect gear and compare equipped items.";
-        var caption=Ui.Inspection(_panel,x,241,564,selected,hint);
-        for (int i = 0; i < 20; i++)
+        var caption=Ui.Inspection(_panel,x,stash ? 241 : 298,564,selected,hint);
+        int count=stash ? 20 : bag.Capacity;
+        for (int i = 0; i < count; i++)
         {
             int index = i + page * 20;
             if (index >= bag.Capacity) break;

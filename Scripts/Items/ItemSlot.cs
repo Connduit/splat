@@ -22,6 +22,7 @@ public partial class ItemSlot : Button
         return action;
     }
 
+    internal bool SecureTarget { get; set; }
     private Loadout? _bag;
     private int _index;
     private int _stack=-1;
@@ -53,6 +54,8 @@ public partial class ItemSlot : Button
         if (data.VariantType!=Variant.Type.Object || data.AsGodotObject() is not ItemSlot from ||
             from==this || from.GetParent()!=GetParent() || _bag==null || from._bag is not {} source ||
             from.Current!=from.Item || Current!=Item || _bag.StackAt(_index)!=_stack) return false;
+        if (SecureTarget)
+            return source==_bag && from._worn==null && (preview ? source.CanProtect(from._index) : source.Protect(from._index));
         if (from.Item==null)
             return from._stack>=0 && source==_bag && _worn==null && source.StackAt(from._index)==from._stack &&
                 (preview || source.Move(from._index,_index));

@@ -146,7 +146,7 @@ public partial class DungeonTest : Node
     private static void Ownership()
     {
         var vault = new SessionVault();
-        var gear = new Loadout();
+        var gear = new Loadout(20);
         var generator = new ItemGenerator(17);
         vault.Begin(gear, 1);
         for (int i = 0; i < 18; i++) Check(gear.Add(generator.Generate(1, ItemCategory.Shield)!), "pack");
@@ -156,7 +156,7 @@ public partial class DungeonTest : Node
         var id = Guid.NewGuid();
         Check(vault.Finish(id, gear, ExitReason.Extracted)!.Extracted.Count == 18 &&
             vault.Finish(id, gear, ExitReason.Extracted) == null && vault.Gold == 10, "one settlement");
-        gear = new();
+        gear = new(20);
         vault.Begin(gear, 1);
         Check(vault.Count == 10 && vault.Rotate(gear, 2) && gear.At(2) == first &&
             !gear.Salvage(2, first) && !gear.Protect(2) && gear.Equip(2, GearSlot.Off), "overflow and owned");

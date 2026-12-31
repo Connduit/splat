@@ -102,7 +102,7 @@ public static partial class TalentGraph
         Effect("Smaller",PowerUp,-20,"−20% damage",10);
         Effect("Delay",Power.Recast,-10,"+10% base cooldown",11);
         Effect("Narrow",Radius,-15,"−15% radius",14);
-        Effect("Arcane",MagicPool,1,"Unlock 48 Mana, 2/s or +16 native Mana",2);
+        Effect("Arcane",MagicPool,1,"Unlock 48 Mana, 2%/s or +16 native Mana",2);
         Effect("Anger",FuryPool,1,"Unlock 50 Rage (+8 hit, +5 hurt) or +2 Rage on weapon hit if native",0);
         Effect("Agile",EnergyPool,1,"Unlock 36 Energy, 9/s or +8 native Energy. Whirlwind uses 110% Energy (Rogue keeps 80%)",3);
         Effect("Infuse",Infuse,1,"Mana projectiles use 90% cost in Rage",10);

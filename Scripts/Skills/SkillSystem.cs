@@ -19,7 +19,7 @@ public sealed partial class SkillSystem
     public const int BaseMana = 100;
     public ResourcePool Resource { get; } = new(BaseMana);
     public ResourcePool Mana => Pool("Mana") ?? throw new InvalidOperationException("No Mana pool");
-    public float RegenPerSecond { get; set; } = 2;
+    public float RegenPerSecond => Rule.Recovery(Resource.Maximum);
     public bool Defeated => _player.Dead;
     internal bool RequireSockets { get; init; }
     public bool Training { get; set; } = true;

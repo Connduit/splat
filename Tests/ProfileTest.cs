@@ -7,17 +7,27 @@ public partial class ProfileTest : Node
 {
     private void HavenChecks()
     {
+        var legacy=new Profile("Old pack",calling:Calling.Find("mage"));
+        var ring=ItemGenerator.Fixed(ItemCatalog.Items.Single(i=>i.Id=="ring"));
+        legacy.Pack.Add(ring);
+        legacy.Pack.Collect(15,0);
+        Check(legacy.Pack.Move(29,19),"legacy currency setup");
+        var snapshot20=legacy.Capture();
+        var expanded=Profile.Restore(snapshot20 with {Pack=snapshot20.Pack with {
+            Bag=snapshot20.Pack.Bag[..20],StackCells=snapshot20.Pack.StackCells![..20] }});
+        Check(expanded.Pack.Capacity==30 && expanded.Pack.At(0)?.Id==ring.Id &&
+            expanded.Pack.StackAt(19)==0 && expanded.Pack.Gold==15,"expand pack in place");
         var old=new Profile("Haven",20,Calling.Find("warrior"));
         old.Pack.Collect(80,6);
         var slots=new Profile("Purse",calling:Calling.Find("warrior"));
         slots.Pack.Collect(80,6);
         var bag=slots.Pack;
-        Check(bag.Room==18 && bag.StackAt(19)==0 && bag.StackAt(18)==2,"gold and iron stacks");
-        Check(bag.Move(19,1) && bag.StackAt(1)==0 && bag.Free==0,"drag gold");
+        Check(bag.Room==28 && bag.StackAt(29)==0 && bag.StackAt(28)==2,"gold and iron stacks");
+        Check(bag.Move(29,1) && bag.StackAt(1)==0 && bag.Free==0,"drag gold");
         slots=Profile.Restore(slots.Capture());
         bag=slots.Pack;
-        Check(bag.StackAt(1)==0 && bag.Room==18,"stack position round trip");
-        Check(slots.MoveAllCurrency(true)==2 && bag.Room==20,"empty stacks release cells");
+        Check(bag.StackAt(1)==0 && bag.Room==28,"stack position round trip");
+        Check(slots.MoveAllCurrency(true)==2 && bag.Room==30,"empty stacks release cells");
         while (bag.Room>1) Check(bag.Add(ItemGenerator.Fixed(ItemCatalog.Items[0])),"fill pack");
         var drops=new WorldLoot(1);
         drops.Reward(EnemyRank.Common,default,1,new(0,1,1));
@@ -28,16 +38,16 @@ public partial class ProfileTest : Node
             bag.Gold==81 && slots.Stash.Stock(0)==6,"full pack merges only existing stacks");
         Check(slots.MoveCurrency(0,81,true) && drops.Pickup(default,bag) && bag.Iron==1 &&
             drops.Drops.Length==0 && bag.Free<0,"released cell accepts remaining currency");
-        Check(bag.Move(19,0) && bag.StackAt(0)==2 && bag.At(19)!=null,"swap gear and stack");
+        Check(bag.Move(29,0) && bag.StackAt(0)==2 && bag.At(29)!=null,"swap gear and stack");
         bag.Sort();
-        Check(bag.StackAt(19)==2 && bag.Room==0,"sort preserves stacks");
+        Check(bag.StackAt(29)==2 && bag.Room==0,"sort preserves stacks");
         var full=slots.Capture();
         var legacyStacks=Profile.Restore(full with {Pack=full.Pack with {StackCells=null,Dust=7}});
         Check(legacyStacks.Pack.Room==0 && legacyStacks.Pack.Dust+legacyStacks.Stash.Dust==7 &&
             legacyStacks.Pack.Iron+legacyStacks.Stash.Stock(0)==7,"legacy excess banked without loss");
         var rareStack=new ItemGenerator(17).Generate(10,quality:Quality.Rare)!;
-        Check(slots.MoveStock(0,1,true) && bag.Add(rareStack) && !bag.Salvage(19,rareStack) &&
-            bag.At(19)==rareStack && bag.Dust==0,"recycling requires room for new stacks");
+        Check(slots.MoveStock(0,1,true) && bag.Add(rareStack) && !bag.Salvage(29,rareStack) &&
+            bag.At(29)==rareStack && bag.Dust==0,"recycling requires room for new stacks");
         var initial=old.Capture();
         var materials=new int[Loadout.Materials.Length];
         materials[1]=4;
@@ -165,7 +175,7 @@ public partial class ProfileTest : Node
         view._Input(inventoryKey);
         var inventoryPanel=view.GetChild<ColorRect>(0);
         Check(inventoryPanel.GetChildren().OfType<Panel>().Count(p=>p.Size==new Vector2(640,720))==2 &&
-            inventoryPanel.GetChildren().OfType<ItemSlot>().Count(c=>c.Size==Vector2.One*Ui.PackSize)==20,"inventory shortcut matches trade panes");
+            inventoryPanel.GetChildren().OfType<ItemSlot>().Count(c=>c.Size==Vector2.One*Ui.PackSize)==30,"inventory shortcut matches trade panes");
         view._Input(inventoryKey);
         view.QueueFree();
         string snapshot=System.Text.Json.JsonSerializer.Serialize(local.Capture());
@@ -673,7 +683,9 @@ public partial class ProfileTest : Node
             Check(skills.Stacks != null,"base secondary "+c.Id);
             string native = c.Id switch { "warrior"=>"Rage", "rogue" or "ranger"=>"Energy", _=>"Mana" };
             Check(skills.Rule.Name==native && skills.ExtraPools.Count==0,"native "+c.Id);
-            if (native=="Mana") Check(skills.RegenPerSecond==2,"base Mana recovery "+c.Id);
+            int percent=c.Id switch { "warrior"=>0,"rogue"=>36,"ranger"=>24,_=>2 };
+            Check(Mathf.IsEqualApprox(skills.RegenPerSecond,skills.Resource.Maximum*percent/100f) &&
+                skills.Rule.Recovery(200)==2*percent,"percentage recovery "+c.Id);
             Check(Profile.Restore(account.Capture() with { Version=4 }).Hero.Resource.Name==native,"v4 mapping");
             Check(sim.TrySpawn(new("test",0,50000),new(70,0),origin),"charge target");
             for (int i=0;i<3;i++)
@@ -762,14 +774,14 @@ public partial class ProfileTest : Node
             Check(skills.Pool("Mana")==null && !Cast(3) && !Cast(1),"Sun Stone cannot unlock Mana");
             Check(h.Train("spark") && h.Train("arcane-initiation"),"mana unlock");
             skills.RefreshPools();
-            Tick(6);
+            Tick(7.2f);
             Check(skills.Pool("Mana") is { Maximum:68, Current:24 },"Sun Stone improves unlocked Mana");
             var cursor=new Vector2(-160,80);
             skills.Step(origin,Vector2.Right,1<<3,0,cursor);
             Check(skills.Fields.Any(f=>f.Anchor==cursor) && skills.Pool("Mana")!.Current==0,
                 "Blizzard spends 24 Mana at the cursor instead of the nearby enemy");
             Check(pack.Unequip(GearSlot.Amulet) && skills.Pool("Mana") is { Maximum:48, Current:0 },"remove bonus only");
-            Tick(8);
+            Tick(16.7f);
             Check(Cast(1) && skills.Pool("Mana")!.Current==0,"talent mana");
             slots.Equip(4,SkillCatalog.Nova);
             skills.Pool("Mana")!.SetCurrent(26);
@@ -988,7 +1000,8 @@ public partial class ProfileTest : Node
         var id = Guid.NewGuid();
         var run = account.Begin(id);
         var vault = new SessionVault();
-        vault.Begin(run, 1);
+        vault.Begin(run, 0);
+        Check(run.SecureCapacity==1,"minimum secure capacity");
         run.Boost(new(GearStat.Vitality, 6));
         Check(run.Bonuses()[GearStat.Health] == account.Pack.Bonuses()[GearStat.Health] + 30, "temporary attribute");
         var safe = ItemGenerator.Fixed(ItemCatalog.Items.First());

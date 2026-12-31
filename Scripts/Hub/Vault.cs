@@ -58,7 +58,7 @@ public partial class GameShell
         Text(962,126,name,19,Ui.Brass);
         Text(962,155,$"Vault   {stored:N0}",15,Ui.Jade);
         Text(962,179,$"Pack   {held:N0}",15,Ui.Muted);
-        TransferAllButtons(32,287,277,false);
+        TransferAllButtons(32,337,277,false);
         Text(962,220,"Quantity",16,Ui.Muted);
         int depositLimit=Math.Max(0,Math.Min(held,100000000-stored));
         int withdrawLimit=pack.FitsStack(_currencySlot) ? Math.Max(0,Math.Min(stored,100000000-held)) : 0;

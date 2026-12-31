@@ -82,7 +82,7 @@ public sealed partial class Loadout
         _prize = item;
     }
     private bool _closed;
-    public int SecureCapacity { get; private set; }
+    public int SecureCapacity { get; private set; } = 1;
     public bool InDungeon { get; private set; }
     public IReadOnlyList<Item> Secure => _secure.AsReadOnly();
     public bool Owned(Item item) => item.Starter || _owned.Contains(item);
@@ -92,7 +92,7 @@ public sealed partial class Loadout
 
     internal void Begin(int slots)
     {
-        SecureCapacity = Math.Max(0, slots);
+        SecureCapacity = Math.Max(1, slots);
         InDungeon = true;
         _owned.UnionWith(Carried());
     }
@@ -116,10 +116,13 @@ public sealed partial class Loadout
         return item;
     }
 
+    internal bool CanProtect(int index) => InDungeon && !_closed && _secure.Count<SecureCapacity &&
+        At(index) is {} item && !Owned(item) && (item.Definition.Category & ItemCategory.Equipment)!=0;
+
     public bool Protect(int index)
     {
-        if (_secure.Count >= SecureCapacity || At(index) is not { } item || Owned(item) ||
-            (item.Definition.Category & ItemCategory.Equipment) == 0) return false;
+        if (!CanProtect(index)) return false;
+        var item=At(index)!;
         _bag[index] = null;
         _secure.Add(item);
         return true;

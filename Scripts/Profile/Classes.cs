@@ -5,11 +5,12 @@ using System.Text.Json.Serialization;
 using static GearStat;
 
 public sealed record ResourceRule(string Name, string Short, string Color, int Capacity, int Start,
-    int Regen, int OnWeapon = 0, int OnHurt = 0, int OnKill = 0, int OnHeal = 0,
-    int IdleDecay = 0, int IdleRecovery = 0, float DecayDelay = 4, float GainInterval = .15f)
+    int RecoveryPercent, int OnWeapon = 0, int OnHurt = 0, int OnKill = 0, int OnHeal = 0,
+    int IdleDecay = 0, int IdleRecovery = 0, float DecayDelay = 4, float GainInterval = .15f, int FlatRecovery = 0)
 {
     public int Maximum(int manaBonus) => Name=="Rage" ? Capacity : Capacity+manaBonus;
-    public string Sources => $"{Regen}/s base" +
+    public float Recovery(int maximum) => maximum*RecoveryPercent/100f + FlatRecovery;
+    public string Sources => $"{RecoveryPercent}%/s base" +
         (OnWeapon > 0 ? $"   +{OnWeapon} weapon hit" : "") +
         (OnHurt > 0 ? $"   +{OnHurt} hurt" : "") +
         (OnKill > 0 ? $"   +{OnKill} kill" : "") +
@@ -32,10 +33,10 @@ public sealed record Calling(string Id, string Name, string Description, int Ico
             new("Mana","MP","26549c",115,115,2),"staff","fireball","nova",
             new(Resistance,12),new(ElementalDamage,12),SkillTags.Status),
         new("rogue","Rogue","Fast critical strikes and mobile burst",3,[2,6,1,2,1,2],265,18,
-            new("Energy","EN","826422",50,50,19),"dagger","flurry","venom",
+            new("Energy","EN","826422",50,50,36),"dagger","flurry","venom",
             new(Speed,12),new(CritChance,6),SkillTags.Damage),
         new("ranger","Ranger","Precise volleys and battlefield control",1,[3,6,2,2,2,1],280,19,
-            new("Energy","EN","826422",65,65,16),"bow","piercing","rain",
+            new("Energy","EN","826422",65,65,24),"bow","piercing","rain",
             new(CritChance,8),new(AttackSpeed,12),SkillTags.Projectile),
         new("necromancer","Necromancer","Turn fallen enemies into fuel for undead minions",13,[1,2,5,3,4,1],275,16,
             new("Mana","MP","26549c",105,105,2),"staff","bolt","skeleton",

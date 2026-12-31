@@ -73,7 +73,8 @@ public sealed partial class Loadout
     public Weapon Main { get; private set; } = Weapon.Sword;
     public event Action<GearBonuses>? Changed;
 
-    public Loadout(int capacity = 20, bool starters = true)
+    public const int PackCapacity = 30;
+    public Loadout(int capacity = PackCapacity, bool starters = true)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(capacity, 2);
         _bag = new Item[capacity];

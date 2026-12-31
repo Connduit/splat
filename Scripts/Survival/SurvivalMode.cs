@@ -176,7 +176,7 @@ public partial class SurvivalMode : Node
         AddChild(_crypt);
         _arena = enemies;
         _crypt.AddChild(new RunPortals { Mode=this });
-        if (Game != null && definition.Layout==null) Vault.Begin(player.Gear, 1);
+        if (Game != null && definition.Layout==null) Vault.Begin(player.Gear, definition.Exit.SecureSlots);
         _arena.PrepareRun(actualSeed, definition, Vault, runId);
         _trip = _arena.Expedition;
         Run = _arena.Run!;

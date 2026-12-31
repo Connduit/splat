@@ -77,7 +77,7 @@ public sealed record DungeonDefinition(string Id, string Name, DungeonType Type,
         }.AsReadOnly();
         if (type is DungeonType.Survival or DungeonType.Siege or DungeonType.Delve)
             return new(type==DungeonType.Survival ? "crypt" : type.ToString().ToLowerInvariant(), RouteCard.Get(type).Name, type, "Crypt", null, pool, encounters, [], 1,
-                new(.025f, .28f, .06f), new(0, 0, false, false), new(0, 0, 0));
+                new(.025f, .28f, .06f), new(0, 1, false, false), new(0, 0, 0));
         if (type==DungeonType.Hunt)
             return new("hunt","Royal Hunt",type,"Slate",Rooms with { Count=6, Branch=false },pool,
                 new Dictionary<RoomKind,Encounter>

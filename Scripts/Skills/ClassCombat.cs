@@ -42,7 +42,6 @@ public sealed partial class SkillSystem
         ConfigureTalents(hero);
         RefreshSkeletonCap();
         _souls = new float[3+PowerOf(Power.Pack)];
-        RegenPerSecond = Rule.Regen;
         Resource.Reset(Rule.Maximum(_player.Gear[GearStat.Mana]));
         Resource.SetCurrent(Rule.Start == Rule.Capacity ? Resource.Maximum : Rule.Start);
         _combat.Specialist = this;

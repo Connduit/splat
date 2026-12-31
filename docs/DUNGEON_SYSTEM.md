@@ -9,7 +9,7 @@
 | Siege | Survive 180 seconds, keep the bell above zero and kill the ruler | Automatic on success. Destruction counts as defeat |
 | Expedition | Eleven rooms. Take the seal and choose between safety and more treasure | X after the seal, F after captain and final clear, 3 s |
 
-Stand at the center and interact and confirm to start a room exit. Stepping away cancels it. Death and abandonment preserve owned gear and one secured find through the existing vault rules. Success commits carried finds. Pick up ground drops before leaving. A delve is one run with one settlement. Floor transitions discard enemies, shots, skill effects, loose XP and ground loot while carrying the character, pack and upgrades forward. LandingInterval controls banking. Spawn density, ruler strength, hazard cadence and reward bonuses have caps. Floor scaling stops at 20 increments, with equipment level bonus capped at eight.
+Stand at the center and interact and confirm to start a room exit. Stepping away cancels it. Every character has 30 bag slots and one additional secure slot in dungeons. Drag newly found equipment onto the shield in inventory or select it and click the shield. Click a protected item to release it. Death and abandonment preserve owned gear and the secured find. Success commits carried finds. Pick up ground drops before leaving. A delve is one run with one settlement. Floor transitions discard enemies, shots, skill effects, loose XP and ground loot while carrying the character, pack and upgrades forward. LandingInterval controls banking. Spawn density, ruler strength, hazard cadence and reward bonuses have caps. Floor scaling stops at 20 increments, with equipment level bonus capped at eight.
 
 ## Layout and pressure
 

@@ -16,7 +16,7 @@ public partial class InventoryView : CanvasLayer
     private int _selected = -1, _category, _quality, _page;
     private bool _character, _advanced;
     private string _message = "", _query = "";
-    private const int PageSize = 20;
+    private const int PageSize = Loadout.PackCapacity;
 
     public override void _Ready()
     {
@@ -271,7 +271,7 @@ public partial class InventoryView : CanvasLayer
             search.TextChanged+=Filter;
         }
         const string hint="Double-click to equip or drag to a matching slot.";
-        var inspect=Ui.Inspection(_panel,672,241,564,selected,hint);
+        var inspect=Ui.Inspection(_panel,672,298,564,selected,hint);
         for (int n = 0; n < PageSize; n++)
         {
             int index = n + _page * PageSize;
@@ -321,11 +321,11 @@ public partial class InventoryView : CanvasLayer
         }
         if (!Gear.InDungeon && selected is { Starter:false })
         {
-            Button(Arena==null ? 754 : 926,288,116,selected.Favorite ? "Unfavorite" : "Favorite",()=>{ selected.Favorite=!selected.Favorite; Changed(); });
-            Button(Arena==null ? 878 : 1050,288,110,selected.Locked ? "Unlock" : "Lock",()=>{ selected.Locked=!selected.Locked; Changed(); });
+            Button(Arena==null ? 754 : 926,337,116,selected.Favorite ? "Unfavorite" : "Favorite",()=>{ selected.Favorite=!selected.Favorite; Changed(); });
+            Button(Arena==null ? 878 : 1050,337,110,selected.Locked ? "Unlock" : "Lock",()=>{ selected.Locked=!selected.Locked; Changed(); });
         }
-        Button(672, 288, 72, "Sort", () => { Gear.Sort(); Reset(); Changed(); });
-        if (Arena != null) Button(754, 288, 164, $"Ground ≥ {Arena.Loot.Minimum}", () =>
+        Button(672, 337, 72, "Sort", () => { Gear.Sort(); Reset(); Changed(); });
+        if (Arena != null) Button(754, 337, 164, $"Ground ≥ {Arena.Loot.Minimum}", () =>
         {
             Arena.Loot.Minimum = (Quality)(((int)Arena.Loot.Minimum + 1) % ItemCatalog.Qualities.Count);
             Reset();
@@ -333,32 +333,35 @@ public partial class InventoryView : CanvasLayer
         if (Gear.Capacity > PageSize)
             Button(1136, 396, 100, "Next Page", () => _page = (_page + 1) % ((Gear.Capacity + PageSize - 1) / PageSize));
         if (!Gear.InDungeon) Filter(_query);
-        Ui.Rule(_panel,672,342,564);
+        Ui.Rule(_panel,672,391,564);
         Ui.Caption(_panel,32,660,564,_message,13,Ui.Brass).TooltipText=_message;
         if (Gear.InDungeon)
         {
-            Text(672, 353, $"!   At risk {Gear.RiskCount} + gold and iron    •    Secure {Gear.Secure.Count}/{Gear.SecureCapacity}", 15);
-            if (selected != null && !Gear.Owned(selected))
-                Button(1001, 390, 235, "Protect Selected Item", () =>
-                    Reset(Gear.Protect(_selected) ? "Protected" : "Secure space full"));
-            if (selected is { Starter: false } && Gear.Owned(selected) && Arena?.Expedition is { Stored: > 0 } trip)
-                Button(1001, 390, 235, $"Swap with next stored item ({trip.Stored})", () =>
-                    Reset(trip.Rotate(_selected) ? "Vault swap complete" : "Cannot swap"));
-            if (Gear.Secure.Count > 0)
+            _safeIndex=Gear.Secure.Count==0 ? 0 : _safeIndex%Gear.Secure.Count;
+            var safe=Gear.Secure.Count==0 ? null : Gear.Secure[_safeIndex];
+            var secure=Button(672,405,Ui.PackSize,"",()=>{
+                if (safe!=null) Reset(Gear.Release(_safeIndex) ? "Returned to pack at risk" : "Pack full");
+                else Reset(Gear.Protect(_selected) ? "Protected" : "Select newly found equipment first.");
+            },safe,emptyIcon:Art.Glyph("shield"),height:Ui.PackSize);
+            if (safe==null)
             {
-                _safeIndex %= Gear.Secure.Count;
-                var safe = Gear.Secure[_safeIndex];
-                Button(672, 390, 182, $"Release  {safe.Definition.Name}", () =>
-                    Reset(Gear.Release(_safeIndex) ? "Returned to pack at risk" : "Pack full"), safe);
-                if (Gear.Secure.Count > 1) Button(860, 390, 61, "Next", () => _safeIndex++);
+                secure.TooltipText="Drag newly found gear here to keep it on death.";
+                secure.SecureTarget=true;
+                secure.EnableDrag(Gear,Dropped);
             }
+            Ui.Caption(_panel,738,404,498,$"Secure   {Gear.Secure.Count}/{Gear.SecureCapacity}     ·     {Gear.RiskCount} gear at risk",15,Ui.Jade);
+            Ui.Caption(_panel,738,430,498,safe==null ? "Drag loot here or select it and click the shield." :
+                "Kept on death. Click to release.",14,Ui.Paper);
+            if (Gear.Secure.Count>1) Button(1160,404,76,"Next",()=>_safeIndex++);
+            if (selected is { Starter: false } && Gear.Owned(selected) && Arena?.Expedition is { Stored: > 0 } trip)
+                Button(998,337,238,$"Swap stored item ({trip.Stored})",()=>Reset(trip.Rotate(_selected) ? "Vault swap complete" : "Cannot swap"));
         }
         if (Arena != null && Arena.Run == null) { Ui.Window(_panel); Training(); return; }
         if ((selected ?? Gear.Worn(GearSlot.Main)) is {} focus)
         {
-            Ui.Rule(_panel,672,448,564);
-            Ui.Caption(_panel,672,460,564,selected==null ? "MAIN HAND" : "SELECTED ITEM",14,Ui.Brass);
-            var details=new ScrollContainer { Position=new(672,490), Size=new(564,198),
+            Ui.Rule(_panel,672,470,564);
+            Ui.Caption(_panel,672,482,564,selected==null ? "MAIN HAND" : "SELECTED ITEM",14,Ui.Brass);
+            var details=new ScrollContainer { Position=new(672,512), Size=new(564,176),
                 HorizontalScrollMode=ScrollContainer.ScrollMode.Disabled };
             _panel.AddChild(details);
             var description=new Label { Text=Describe(focus,Gear),CustomMinimumSize=new(538,0),
@@ -432,7 +435,7 @@ public partial class InventoryView : CanvasLayer
             ("Health",$"{body.Health} / {body.Maximum}",red),
             ("Energy shield",$"{body.Shield} / {body.MaxShield}",blue),
             (rule?.Name ?? "Mana",$"{current} / {mana}",resourceTint),
-            ("Resource recovery",$"{(rule?.Regen ?? 10)+g[GearStat.ManaRegen]}/s",resourceTint),
+            ("Resource recovery",$"{(rule?.Recovery(mana) ?? mana*.02f)+g[GearStat.ManaRegen]:0.##}/s",resourceTint),
             ("Barrier",$"{body.Barrier}",Ui.Jade),
             ("Cooldown reduction",$"{Math.Min(.9f,g.Percent(GearStat.Cooldown)+(Arena?.Run?.Upgrades.Bonuses.CooldownReduction ?? 0)):P0}",violet),
             ("Run skill damage",$"{Arena?.Run?.Upgrades.Bonuses.Damage ?? 0:+0%;-0%;0%}",violet));
@@ -440,7 +443,7 @@ public partial class InventoryView : CanvasLayer
         if (hero != null)
         {
             var charge = ChargeRule.For(hero);
-            string extras = string.Join("   ",new ResourcePlan(Gear).Extras.Select(r=>$"{r.Name} {r.Capacity} "+(r.OnWeapon>0 ? $"+{r.OnWeapon} hit / +{r.OnHurt} hurt" : $"+{r.Regen}/s")));
+            string extras = string.Join("   ",new ResourcePlan(Gear).Extras.Select(r=>$"{r.Name} {r.Capacity} "+(r.OnWeapon>0 ? $"+{r.OnWeapon} hit / +{r.OnHurt} hurt" : $"+{r.Recovery(r.Capacity):0.##}/s")));
             if (charge != null)
             {
                 string spend = hero.Class.Id=="rogue" ? "Execution spends all" : "Manual casts spend 3+";

@@ -26,7 +26,7 @@ public sealed class ResourcePlan
 {
     public static readonly ResourceRule Magic = new("Mana","MP","26549c",48,48,2);
     public static readonly ResourceRule Fury = new("Rage","RG","ab4926",50,0,0,8,5,IdleDecay:3);
-    public static readonly ResourceRule Agility = new("Energy","EN","826422",36,36,9);
+    public static readonly ResourceRule Agility = new("Energy","EN","826422",36,36,25);
     public readonly List<ResourceRule> Extras = new();
     private readonly List<Conversion> _rules = new();
     private readonly Loadout _pack;
@@ -46,7 +46,7 @@ public sealed class ResourcePlan
         if (h.Resource.Name!="Mana" && (bonuses[GearStat.MagicAccess]>0 || h.PowerTotal(Power.MagicPool)>0))
         {
             int max=Magic.Capacity+bonuses[GearStat.ManaCapacity];
-            Extras.Add(Magic with { Capacity=max, Start=max, Regen=Magic.Regen+bonuses[GearStat.ManaRecovery] });
+            Extras.Add(Magic with { Capacity=max, Start=max, FlatRecovery=bonuses[GearStat.ManaRecovery] });
         }
         if (h.Resource.Name!="Rage" && (bonuses[GearStat.FuryAccess]>0 || bonuses[GearStat.ForgeAccess]>0 ||
             h.PowerTotal(Power.FuryPool)>0 || h.PathId=="battlemage")) Extras.Add(Fury);
@@ -133,7 +133,7 @@ public sealed partial class SkillSystem
         foreach (var rule in _plan.Extras)
         {
             var pool = _extra[rule.Name];
-            pool.Regenerate(rule.Regen,delta);
+            pool.Regenerate(rule.Recovery(pool.Maximum),delta);
             if (rule.IdleDecay==0 || _combatTime>0 || PowerOf(Power.NoDecay)>0) continue;
             _extraDecay += rule.IdleDecay*delta;
             pool.SetCurrent(pool.Current-(int)_extraDecay);

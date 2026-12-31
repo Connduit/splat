@@ -59,7 +59,8 @@ public sealed partial class Loadout
         if (data.Bag.Length is < 2 or > 500 || (hero == null && data.Worn.Count != 0))
             throw new InvalidDataException("Invalid pack");
         if (data.Dust<0) throw new InvalidDataException("Invalid dust");
-        var gear = new Loadout(data.Bag.Length, false) { Dust=data.Dust, Character = hero, Level = hero?.Level ?? 1 };
+        int capacity=hero!=null && data.Bag.Length==20 ? PackCapacity : data.Bag.Length;
+        var gear = new Loadout(capacity, false) { Dust=data.Dust, Character = hero, Level = hero?.Level ?? 1 };
         if (data.Vendor is {} vendor)
         {
             if (vendor.Length!=Commerce.Stock.Length || vendor.Distinct().Count()!=vendor.Length ||
@@ -85,7 +86,11 @@ public sealed partial class Loadout
             item.Owner = gear;
             gear._bag[i] = item;
         }
-        if (hero!=null && data.StackCells?.Length==gear.Capacity) gear._stacks=data.StackCells.ToArray();
+        if (hero!=null && data.StackCells?.Length==data.Bag.Length)
+        {
+            gear._stacks=new int[capacity];
+            data.StackCells.CopyTo(gear._stacks,0);
+        }
         return gear;
     }
 }

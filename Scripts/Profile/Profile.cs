@@ -104,7 +104,7 @@ public sealed record StoredPack(PackData Pack, int Gold, int Iron);
 
 public sealed partial class Profile
 {
-    public const int Version = 16;
+    public const int Version = 17;
     public WorldRecord World { get; private set; } = new();
     public Guid Id { get; private init; } = Guid.NewGuid();
     private Loadout? _selected;
@@ -339,8 +339,8 @@ public sealed partial class Profile
         profile.Stash.Collect(data.StashGold,0);
         profile.PrepareTabs(data.Tabs);
         profile.History.Validate();
-        // Preserve gem levels and fractional progress from the original XP curve.
-        int xpScale=data.Version<16 ? 10 : 1;
+        // Preserve gem levels and fractional progress from earlier XP curves.
+        int xpScale=data.Version switch { <16 => 50, 16 => 5, _ => 1 };
         foreach (var hero in data.Characters)
         {
             if (hero.DisabledAutos==null || hero.SkillXp==null || hero.SkillHosts==null || hero.Clears==null ||

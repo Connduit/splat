@@ -71,7 +71,7 @@ public sealed partial class Hero
     public HashSet<string> Clears { get; set; } = new();
     public bool UsesSkillProgression { get; set; }
     public const int SkillCap=11;
-    public static int XpFor(int level) => 100*level*(level-1);
+    public static int XpFor(int level) => 500*level*(level-1);
     public int SkillLevel(string id)
     {
         int level=1;

@@ -847,8 +847,13 @@ public partial class ProfileTest : Node
         var old=new Profile("Gem",calling:Calling.Find("mage"));
         old.Hero.SkillXp["fireball"]=25;
         var migrated=Profile.Restore(old.Capture() with {Version=15});
-        Check(migrated.Hero.SkillProgress("fireball")=="Lv 2   ·   50/400 XP" &&
-            Profile.Restore(migrated.Capture()).Hero.SkillXp["fireball"]==250,"gem migration runs once");
+        Check(migrated.Hero.SkillProgress("fireball")=="Lv 2   ·   250/2000 XP" &&
+            Profile.Restore(migrated.Capture()).Hero.SkillXp["fireball"]==1250,"gem migration runs once");
+        var previousCurve=new Profile("Previous curve",calling:Calling.Find("mage"));
+        previousCurve.Hero.SkillXp["fireball"]=250;
+        var upgraded=Profile.Restore(previousCurve.Capture() with {Version=16});
+        Check(upgraded.Hero.SkillProgress("fireball")==migrated.Hero.SkillProgress("fireball") &&
+            Hero.XpFor(2)==1000 && Hero.XpFor(Hero.SkillCap)==55000,"preserve v16 gem progress on slower curve");
         var veteran=new Profile("Veteran",calling:Calling.Find("mage"));
         veteran.Hero.SkillXp["fireball"]=1100;
         var fire=TalentGraph.SkillRoots["fireball"];

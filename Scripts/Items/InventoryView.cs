@@ -265,7 +265,7 @@ public partial class InventoryView : CanvasLayer
         }
         if (!Gear.InDungeon)
         {
-            var search=new LineEdit { Position=new(751,293),Size=new(490,40),ClearButtonEnabled=true,
+            var search=new LineEdit { Position=new(672,404),Size=new(564,40),ClearButtonEnabled=true,
                 Text=_query,PlaceholderText="Search gear, affixes or materials" };
             _panel.AddChild(search);
             search.TextChanged+=Filter;

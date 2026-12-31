@@ -174,6 +174,9 @@ public partial class ProfileTest : Node
         var inventoryKey=new InputEventKey { PhysicalKeycode=Key.I,Pressed=true };
         view._Input(inventoryKey);
         var inventoryPanel=view.GetChild<ColorRect>(0);
+        var search=inventoryPanel.GetChildren().OfType<LineEdit>().Single();
+        var hint=inventoryPanel.GetChildren().OfType<Label>().Single(l=>l.Text.StartsWith("Double-click to equip"));
+        Check(search.Position.Y>=hint.GetRect().End.Y && search.GetRect().End.Y<=470,"empty inventory search clears hint and details");
         Check(inventoryPanel.GetChildren().OfType<Panel>().Count(p=>p.Size==new Vector2(640,720))==2 &&
             inventoryPanel.GetChildren().OfType<ItemSlot>().Count(c=>c.Size==Vector2.One*Ui.PackSize)==30,"inventory shortcut matches trade panes");
         view._Input(inventoryKey);

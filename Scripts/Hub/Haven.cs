@@ -56,21 +56,10 @@ public partial class Haven : Crypt
         foreach (var station in Stations)
         {
             var marker = new Node2D { Position = station.Position };
-            int glyph = station.Page switch
-            {
-                Service.Gate => 23,
-                Service.Stash => 21,
-                Service.Merchant => 17,
-                Service.Forge => 22,
-                Service.Alchemist => Art.Glyph("orb"),
-                Service.Stylist => Art.Glyph("helm"),
-                Service.Archive => Art.Glyph("book"),
-                _ => 20
-            };
             Art.Glow(this, station.Position, new Color("ff98407a"), 210);
             int job=station.Page switch {
                 Service.Stylist=>0, Service.Archive=>1, Service.Alchemist=>2,
-                Service.Merchant=>3, Service.Forge=>4, Service.Gate=>5, _=>-1
+                Service.Merchant=>3, Service.Forge=>4, _=>-1
             };
             if (job>=0)
             {
@@ -113,7 +102,7 @@ public partial class Haven : Crypt
                     bool near=Actor.Position.DistanceSquaredTo(station.Position)<=8100;
                     int frame=near ? 3 : (int)(Time.GetTicksMsec()/240+(ulong)job)%8;
                     if (frame>3) frame%=2;
-                    marker.DrawTextureRectRegion(Art.Actors,new(job==5 ? 24 : -32,-66,64,80),
+                    marker.DrawTextureRectRegion(Art.Actors,new(-32,-66,64,80),
                         new(frame*32,(83+job)*40,32,40));
                 }
                 int top = station.Page is Service.Merchant or Service.Forge or Service.Stylist or Service.Archive or Service.Alchemist ? -126 : -80;

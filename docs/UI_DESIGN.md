@@ -65,13 +65,12 @@ drop leaves both items in place. The existing click controls still work.
 Double-click pack items to equip them. Double-click in either stash grid to
 transfer to the first open cell on the opposite side. At the merchant, double-click
 stock to buy or a pack item to sell. Buy back individual sales in reverse order
-at the sale price during that visit. Double-clicking at the forge previews
-recycling and requires confirmation.
+at the sale price during that visit. Double-clicking eligible gear at the forge recycles it immediately.
 
 The merchant offers Sell all, the forge offers Recycle all and the stash offers
 Stash all. These actions cover the whole pack, excluding worn equipment. Highlight settings do not filter transfers. Unstash all draws from all pages and stops when the pack fills. A partial stash
 transfer fills empty cells in order. Bulk sales and recycling preview the total
-payout and require confirmation, including for rare and upgraded items.
+payout. Only bulk sales require confirmation. Recycling includes eligible rare and upgraded items.
 
 ## Hover information
 

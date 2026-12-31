@@ -570,7 +570,7 @@ public partial class GameShell
         }
         var bulk=Button(32,385,564,label+"    ·    "+summary,()=>
         {
-            if (storing) Apply();
+            if (action!=Loadout.Batch.Sell) Apply();
             else Confirm($"{action} {quantity}?",
                 $"You will receive {reward}.\n\nAll eligible items in your pack will be permanently removed,\nincluding rare and upgraded gear. Equipped, starter, locked and\nfavorite items stay with you.",Apply);
         },quote.Count>0);
@@ -629,11 +629,8 @@ public partial class GameShell
         Field(7,"Open socket",f.Socket,new[]{false,true},v=>f.Socket=v);
         Button(286,376,344,f.Highlight ? "Highlight matches" : "Hide other drops",()=>Edit(()=>f.Highlight=!f.Highlight));
         Button(642,376,344,f.Notify ? "Sound on matches" : "Silent",()=>Edit(()=>f.Notify=!f.Notify));
-        Button(286,435,700,f.Recycle ? "Auto-recycle ON   /   Disable" : "Auto-recycle off   /   Configure",()=>{
-            if (f.Recycle) Edit(()=>f.Recycle=false);
-            else Confirm("Enable auto-recycling?", "At the blacksmith, destroy newly extracted Common and\nUncommon pack items outside this filter for iron.\nSpecial, protected and modified gear is excluded.",
-                ()=>Edit(()=>f.Recycle=true));
-        });
+        Button(286,435,700,f.Recycle ? "Auto-recycle ON   /   Disable" : "Auto-recycle OFF   /   Enable",
+            ()=>Edit(()=>f.Recycle=!f.Recycle));
         Text(286,506,"All rules must match. Hold Alt to reveal hidden drops.\nTier 4 accepts items without affixes unless an affix is selected.\nAuto-recycling applies only to fresh, ordinary low-tier drops at the forge.",16,Ui.Muted);
         Ui.Window(_panel);
     }
@@ -957,7 +954,7 @@ public partial class GameShell
             else Ui.Caption(_panel,660,299,580,"Select gear from your pack to see its sale price.",18,Ui.Muted,HorizontalAlignment.Center);
             return;
         }
-        Text(32,465,"Double-click an item to review recycling.",15,Ui.Muted);
+        Text(32,465,"Double-click to recycle immediately. Lock gear to protect it.",15,Ui.Muted);
         var recipe = Commerce.Temper;
         Forge(pack,chosen);
         Ui.Rule(_panel,32,526,564);
@@ -980,7 +977,6 @@ public partial class GameShell
             Ui.Caption(_panel,660,660,580,"Select pack gear to temper or salvage.    ·    Pack first, then Stash",15);
             return;
         }
-        string description = InventoryView.Describe(chosen);
 
         string preview = chosen.Upgrade >= recipe.Limit ? "Maximum rank" :
             $"{chosen.Base}   →   {chosen.Base with { Value = chosen.Base.Value + recipe.Increase }}";
@@ -990,7 +986,7 @@ public partial class GameShell
         string salvage = $"Salvage    /    +{ItemCatalog.Qualities[(int)chosen.Quality].Salvage} iron"+(chosen.Quality>=Quality.Rare ? "   +1 dust" : "");
         if (Loadout.EssenceTier(chosen)>0) salvage+=" +1 "+Loadout.Materials[Loadout.EssenceTier(chosen)];
         if (Loadout.YieldTier(chosen)>0) salvage+=" +1 "+Loadout.Materials[Loadout.YieldTier(chosen)];
-        Button(954,651,286,pack.FitsSalvage(chosen) ? "Salvage Selected" : "Free space for salvage",()=>Confirm(salvage,description,()=>Change(pack.Salvage(_selected,chosen),"Salvaged")),!chosen.Locked && !chosen.Favorite && pack.FitsSalvage(chosen)).TooltipText=salvage;
+        Button(954,651,286,pack.FitsSalvage(chosen) ? "Salvage Selected" : "Free space for salvage",()=>Change(pack.Salvage(_selected,chosen),"Salvaged"),!chosen.Locked && !chosen.Favorite && pack.FitsSalvage(chosen)).TooltipText=salvage;
     }
 
     private void OrbApplied(string message)
@@ -1061,8 +1057,7 @@ public partial class GameShell
                     }
                     else if (_page==Service.Merchant) SellOne(bag,index,item);
                     else if (_page==Service.Forge && !item.Locked && !item.Favorite)
-                        Confirm($"Recycle {item.Name} for {ItemCatalog.Qualities[(int)item.Quality].Salvage} iron?",
-                            InventoryView.Describe(item),()=>Change(bag.Salvage(index,item),"Salvaged"));
+                        Change(bag.Salvage(index,item),"Salvaged");
                 };
             if (_page==Service.Stash && item!=null) _vaultCells.Add((cell,item));
         }

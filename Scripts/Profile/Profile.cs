@@ -253,7 +253,7 @@ public sealed partial class Profile
         int remaining = -Hero.Experience;
         for (int level = Hero.Level; level < Hero.Rules.Cap; level++) remaining += Hero.Rules.Required(level);
         int percent=run?.Definition.Region.ExperiencePercent(Hero.Level,run.CurrentPlan?.LevelBonus ?? 0) ?? 100;
-        int xp = Math.Min(remaining, Hero.Rules.Earned(Hero.Level,result.Reason,kills,hard,trip?.Conquered==true)*percent/100);
+        int xp = Math.Min(remaining, Hero.Rules.Earned(Hero.Level,result.Reason,run?.TotalExperience ?? 0,hard,trip?.Conquered==true)*percent/100);
         bool atCap=Hero.Level==Hero.Rules.Cap;
         Grant(xp);
         if (run!=null)

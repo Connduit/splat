@@ -75,4 +75,10 @@ Shield absorbs damage after mitigation before health and does not regenerate.
 
 See [tier and access rules](ENDGAME.md) and [cap mastery](MASTERY_SYSTEM.md). The gate shows available tiers by activity. The Talent Atlas records personal bests separately from account renown. [Builds](BUILD_LOADOUTS.md) preserve item IDs and point allocations without banking currency or consumables.
 
-See [v0.8.1](V081.md) for the permanent completion bonus after level 10, trial XP and projected clears to each path unlock.
+## Permanent character XP
+
+The results screen converts all run XP, including XP spent on temporary levels and orbs collected at victory. Expeditions count monster XP directly without granting temporary levels.
+
+Completion converts 25% and extraction converts 20%. Hard and contract runs double the converted amount. A conquered trial adds 20%. Once the payout reaches the current character level’s full XP requirement, only 10% of the excess counts, up to a total of 150% of that requirement. Death converts 5% up to 25% of the level requirement. Abandoning grants zero. The existing overlevel penalty applies after these limits.
+
+For example, a level 1 character needs 100 XP. Completing a normal run with 200, 800 or 2,400 run XP awards 50, 110 or 150 permanent XP respectively.

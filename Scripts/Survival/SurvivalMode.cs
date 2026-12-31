@@ -415,7 +415,7 @@ public partial class SurvivalMode : Node
             foreach (var skill in learned) hero.Unlocked.Add(skill.Id);
             if (learned.Length > 0) Text("Permanently Learned   •   "+string.Join(", ",learned.Select(s=>s.Name)),15);
         }
-        Text($"+{xp} permanent XP    •    {hero.Name}    Level {hero.Level}", 18);
+        Text($"{Run.TotalExperience:N0} run XP   →   +{xp:N0} permanent XP    •    {hero.Name}    Level {hero.Level}", 18);
         if (before < hero.Class.PrimaryLevel && hero.Level >= hero.Class.PrimaryLevel)
             Text("Primary specialization unlocked in Haven!",17);
         else if (before < hero.Class.SecondaryLevel && hero.Level >= hero.Class.SecondaryLevel)

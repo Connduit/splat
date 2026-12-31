@@ -63,7 +63,7 @@ public partial class SurvivalTest : Node
                     run.Grant(run.Cost(1) + run.Cost(2) + 4);
                     Check(player.Body.Health==player.Body.Maximum && arena.Skills.Resource.Current==arena.Skills.Resource.Maximum,"level restores health and resource");
                     _pausedAt = run.Director.Elapsed;
-                    Check(run.Pending == 2 && run.Level == 3 && run.Experience == 4, "overflow");
+                    Check(run.Pending == 2 && run.Level == 3 && run.Experience == 4 && run.TotalExperience == run.Cost(1)+run.Cost(2)+4, "overflow");
                     break;
                 case 6:
                     Check(GetTree().Paused && run.Director.Elapsed == _pausedAt, "simulation pause");

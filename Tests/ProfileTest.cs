@@ -1053,7 +1053,7 @@ public partial class ProfileTest : Node
         run.Collect(80, 6);
         Check(store.Read()!.Pack.Gold == before, "interruption");
         var death = vault.Finish(id, run, ExitReason.Death)!;
-        Check(account.Commit(death, 50, false) == 25 && account.Commit(death, 50, false) < 0 &&
+        Check(account.Commit(death, 50, false) == 0 && account.Commit(death, 50, false) < 0 &&
             account.Pack.Secure.Single().Id == safe.Id && account.Pack.At(2)==null && account.Pack.Gold == before, "death eligibility");
         var second = Guid.NewGuid();
         var clone = account.Begin(second);
@@ -1061,7 +1061,7 @@ public partial class ProfileTest : Node
         vault.Begin(clone, 1);
         Check(clone.Secure.Single().Id==safe.Id,"secure survives next entry");
         clone.Collect(32, 4);
-        Check(account.Commit(vault.Finish(second, clone, ExitReason.Extracted)!, 8, false) == 108 &&
+        Check(account.Commit(vault.Finish(second, clone, ExitReason.Extracted)!, 8, false) == 0 &&
             store.Save(account), "success");
         account = store.Read()!;
         Check(account.Pack.Secure.Single().Id==safe.Id && account.Pack.Release(0),"secure survives reload and releases");
@@ -1116,7 +1116,15 @@ public partial class ProfileTest : Node
         Check(Profile.Restore(old81.Capture()).Hero.Journey.Seals[Province.Crypt.Sovereign]==3,"saved seals");
         for(int level=1;level<Hero.Rules.Cap;level++)
             Check(Hero.Rules.Required(level+1)>Hero.Rules.Required(level) &&
-                Hero.Rules.Earned(level,ExitReason.Death,100,true,true)==25,"xp curve");
+                Hero.Rules.Earned(level,ExitReason.Death,100,true,true)==5,"xp curve");
+        var rules = Hero.Rules;
+        Check(rules.Earned(1,ExitReason.Completed,0,true,true)==0 &&
+            rules.Earned(1,ExitReason.Completed,200,false,false)==50 &&
+            rules.Earned(1,ExitReason.Completed,800,false,false)==110 &&
+            rules.Earned(1,ExitReason.Completed,100000,false,false)==150 &&
+            rules.Earned(1,ExitReason.Extracted,200,true,true)==96 &&
+            rules.Earned(1,ExitReason.Death,100000,true,true)==25 &&
+            rules.Earned(1,ExitReason.Abandoned,100000,true,true)==0,"run XP conversion and caps");
         GD.Print("PASS 81 legacy journey, saved seals and XP curve");
         var seeds=new Random(676);
         var seen=new System.Collections.Generic.HashSet<string>();

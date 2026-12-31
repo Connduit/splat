@@ -8,23 +8,22 @@ public sealed record Passive(string Id, string Name, string Description, Bonus B
 
 public sealed record LevelRules(int Cap = 100, int First = 100, int Growth = 40, int Attributes = 1, int Passives = 1)
 {
-    // Keep the saved level thresholds. Reward successful clears more as the curve steepens.
-    public const int PacingStart=10,PerLevel=5,TrialBonus=40;
-    public int Earned(int level,ExitReason reason,int kills,bool hard,bool trial)
-    {
-        int basis=Reward(reason,kills,hard);
-        if (reason is not (ExitReason.Completed or ExitReason.Extracted)) return basis;
-        int extra=Math.Max(0,level-PacingStart)*PerLevel;
-        return basis+(reason==ExitReason.Completed ? extra : extra/2)+(trial ? TrialBonus : 0);
-    }
     public int Required(int level) => First + (level - 1) * Growth;
-    public int Reward(ExitReason reason, int kills, bool hard) => reason switch
+
+    public int Earned(int level, ExitReason reason, long runXp, bool hard, bool trial)
     {
-        ExitReason.Completed => (200 + Math.Clamp(kills, 0, 100)) * (hard ? 2 : 1),
-        ExitReason.Extracted => (100 + Math.Clamp(kills, 0, 100)) * (hard ? 2 : 1),
-        ExitReason.Death => Math.Clamp(kills, 0, 25),
-        _ => 0
-    };
+        if (runXp <= 0 || level >= Cap) return 0;
+        int cost = Required(level);
+        if (reason == ExitReason.Death) return (int)Math.Min(cost / 4, runXp / 20);
+        if (reason is not (ExitReason.Completed or ExitReason.Extracted)) return 0;
+
+        // Ease into the cap so long clears still reward collecting more orbs.
+        decimal converted = runXp * (reason == ExitReason.Completed ? .25m : .20m);
+        if (hard) converted *= 2;
+        if (trial) converted *= 1.2m;
+        if (converted > cost) converted = cost + (converted - cost) / 10;
+        return (int)Math.Min(cost * 1.5m, converted);
+    }
 }
 
 public sealed partial class Hero

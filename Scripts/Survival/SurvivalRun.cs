@@ -40,6 +40,8 @@ public sealed class SurvivalRun
             Encounters[key]=Encounters.GetValueOrDefault(key)+(hit.Killed ? 1 : 0);
     }
     public int Level { get; private set; } = 1;
+    // Settlement reads this after room cleanup resets the temporary level.
+    public long TotalExperience { get; private set; }
     public int Experience { get; private set; }
     public int Pending { get; private set; }
     public int FloorsCleared { get; internal set; }
@@ -155,7 +157,9 @@ public sealed class SurvivalRun
                 if (id!=null && gear.Socketed(id)) hero.GrantSkillXp(id,enemy.Type.Experience);
         if (enemy.Type.Rank==EnemyRank.Guardian) RulersSlain++;
         Director.Killed(enemy.Id);
-        if (Definition.Type!=DungeonType.Expedition) Drops.Add(enemy.Position, enemy.Type.Experience);
+        if (Definition.Type == DungeonType.Expedition)
+            TotalExperience += Math.Max(0, enemy.Type.Experience);
+        else Drops.Add(enemy.Position, enemy.Type.Experience);
     }
 
     public void AfterCombat(Vector2 position, float delta)
@@ -189,6 +193,7 @@ public sealed class SurvivalRun
     private void Grant(int amount, bool ending)
     {
         if (Definition.Type==DungeonType.Expedition || State != RunState.Active || amount <= 0) return;
+        TotalExperience += amount;
         if (Meter!=null) Meter.Experience+=amount;
         Experience += amount;
         while (Experience >= Required)

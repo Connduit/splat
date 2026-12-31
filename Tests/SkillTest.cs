@@ -421,9 +421,9 @@ public partial class SkillTest : Node
             var bash=SkillCatalog.All.Single(s=>s.Id=="shield-bash");
             Check(gear.Equip(0,GearSlot.Main) && casting.MouseSlot<0 &&
                 casting.Unavailable(SkillCatalog.Fireball,casting.PaymentFor(SkillCatalog.Fireball))=="Not socketed","removed socket");
-            expedition.Kill(new Enemy { Id=2,Type=mob });
+            expedition.Kill(new Enemy { Id=2,Type=mob with { Experience=495 } });
             Check(mage.Hero.SkillXp["fireball"]==1004,"unequipped skills earn no XP");
-            Check(mage.Commit(vault.Finish(runId,gear,ExitReason.Extracted)!,2,false,expedition)==102 &&
+            Check(mage.Commit(vault.Finish(runId,gear,ExitReason.Extracted)!,2,false,expedition)==100 &&
                 mage.Hero.Level==2 && mage.Hero.AttributePoints==1 &&
                 Profile.Restore(mage.Capture()).Pack.Worn(GearSlot.Main)!.Definition.Id=="sword","persist weapon swap");
             var hero=mage.Hero;

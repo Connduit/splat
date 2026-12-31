@@ -91,4 +91,4 @@ Gold, dust and all thirteen crafting materials use the same balances as the pack
 - Stash Items uses Deposit All and Withdraw All across equipment tabs. Highlights do not restrict transfers. Items that do not fit stay in place.
 - Stash Currency moves all eligible balances, including gold and dust. Alchemist moves crafting materials only. Excess stays at the source when a stack reaches its limit.
 - Merchant Sell All requires confirmation. Blacksmith Recycle All applies immediately. Equipped, starter, locked and favorite gear is excluded. Other rare and upgraded gear is eligible.
-- Claim All fills available pack slots from pending rewards in order. Claim One takes only the next reward.
+- Only the Merchant shows claim buttons, and only while rewards are pending. Claim All fills available pack slots from pending rewards in order. Claim One takes only the next reward.

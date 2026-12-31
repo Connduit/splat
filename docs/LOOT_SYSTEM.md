@@ -76,7 +76,7 @@ The shared pool includes 100 bases. Normal inscription rolls start at item level
 
 Attunement rolls first. An eligible pinnacle prize follows. If neither wins, a named ruler has a 25% chance to replace its equipment roll with one of its two exclusive rewards, equally weighted and at least Rare. This adds no extra drops. The [catalog](ITEM_CATALOG.md) lists the five bosses. Existing arena, ground pickup, secure storage and settlement rules still apply. Boss rewards salvage according to actual item level and quality.
 
-Stash → Equipment Catalog opens the profile collection. Search names or sources, filter by category, recorded rarity and discovery status. Unseen effects stay hidden. A run item must reach permanent storage through successful settlement or protection. Haven purchases and crafts count on save. Selling, salvaging or deleting a character preserves recorded entries. Existing inventories are scanned when loading older saves. Lost historical copies cannot be inferred.
+Open Collections in the Haven Archive. Search names or sources, filter by category, recorded rarity and discovery status. Unseen effects stay hidden. A run item must reach permanent storage through successful settlement or protection. Haven purchases and crafts count on save. Selling, salvaging or deleting a character preserves recorded entries. Existing inventories are scanned when loading older saves. Lost historical copies cannot be inferred.
 
 The filter classification field now includes Boss, Rune and Runeword. SkillDamage matches any individual skill suffix. Hold Tab while hovering for modifier types and roll ranges.
 
@@ -88,7 +88,7 @@ Gold, dust and all thirteen crafting materials use the same balances as the pack
 
 ### Bulk actions in Haven
 
-- Stash Items uses Deposit All and Withdraw All across equipment tabs. Highlights do not restrict transfers. Items that do not fit stay in place.
+- On Items, Deposit All stores equipment and currency together. Withdraw All moves equipment. On Currency, both buttons move only currency stacks. Highlights do not restrict transfers. Items that do not fit stay in place.
 - Stash Currency moves all eligible balances, including gold and dust. Alchemist moves crafting materials only. Excess stays at the source when a stack reaches its limit.
 - Merchant Sell All requires confirmation. Blacksmith Recycle All applies immediately. Equipped, starter, locked and favorite gear is excluded. Other rare and upgraded gear is eligible.
 - Only the Merchant shows claim buttons, and only while rewards are pending. Claim All fills available pack slots from pending rewards in order. Claim One takes only the next reward.

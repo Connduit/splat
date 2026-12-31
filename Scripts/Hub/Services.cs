@@ -551,22 +551,20 @@ public partial class GameShell
     {
         var action = _page switch
         {
-            Service.Stash => Loadout.Batch.Stash,
             Service.Merchant => Loadout.Batch.Sell,
             Service.Forge => Loadout.Batch.Recycle,
             _ => throw new InvalidOperationException("Unknown item service")
         };
         var stash = Account.Stash;
         var quote = pack.Bulk(action,stash,preview:true);
-        string label = action==Loadout.Batch.Stash ? "Deposit All" : action+" All";
+        string label = action+" All";
         string reward = quote.Reward+(action==Loadout.Batch.Sell ? " gold" : " iron");
-        bool storing = action==Loadout.Batch.Stash;
         string quantity = quote.Count==1 ? "1 item" : $"{quote.Count} items";
-        string summary = storing ? quantity : $"{quantity}    /    {reward}";
+        string summary = $"{quantity}    /    {reward}";
         void Apply()
         {
-            var result = pack.Bulk(action,stash,destination:item=>Account.Destination(item,_stashPage));
-            Change(result.Count>0,storing ? $"Stashed {quantity}" : $"{quantity}    •    Received {reward}");
+            var result = pack.Bulk(action,stash);
+            Change(result.Count>0, $"{quantity}    •    Received {reward}");
         }
         var bulk=Button(32,385,564,label+"    ·    "+summary,()=>
         {
@@ -578,7 +576,6 @@ public partial class GameShell
         Ui.Rule(_panel,32,433,564);
         if (_page==Service.Forge && pack.At(_selected) is {} gear)
             Ui.Caption(_panel,32,440,564,$"{gear.Base}    ·    {gear.Rolls.Count} affixes    ·    {gear.Sockets} sockets",15,Ui.Jade);
-        else if (_page==Service.Stash) TransferAllButtons(32,435,277,false);
         else Text(32,440,"Bulk actions leave equipped gear in place.",15,Ui.Muted);
     }
 
@@ -871,7 +868,19 @@ public partial class GameShell
         _vaultCells.Clear();
         Grid(pack,false,32,0);
         if (_page==Service.Stash && _currencyTab) { CurrencyTab(); return; }
-        BulkAction(pack);
+        if (_page == Service.Stash)
+        {
+            var available = Account.DepositAll(_stashPage, preview:true);
+            var deposit = Button(32,385,564,"Deposit All",()=>{
+                var moved = Account.DepositAll(_stashPage);
+                Change(moved != default, $"Deposited {moved.Items} items and {moved.Stacks} currency stacks");
+            },available != default);
+            deposit.TooltipText = $"Store {available.Items} items and {available.Stacks} currency stacks. Equipped and secure gear stays with you.";
+            if (available != default) Ui.Primary(deposit);
+            Ui.Rule(_panel,32,433,564);
+            Text(32,440,"Includes equipment, currency and crafting materials.",15,Ui.Muted);
+        }
+        else BulkAction(pack);
         Button(32,337,178,"Sort Pack",()=>{ pack.Sort(); Change(true); });
         if (_page == Service.Merchant && Account.Overflow.Count > 0)
         {
@@ -901,8 +910,7 @@ public partial class GameShell
             });
             Text(32,488,"Double-click for auto-routing. Drag for exact placement.",15,Ui.Muted);
             Ui.Rule(_panel,660,404,564);
-            Button(660,422,277,"Loot Filters   /   "+Account.Hero.Filter.Name,Filters);
-            Button(947,422,277,"Collections",EquipmentCatalog);
+            Button(660,422,564,"Loot Filters   /   "+Account.Hero.Filter.Name,Filters);
             return;
         }
         var chosen = pack.At(_selected);

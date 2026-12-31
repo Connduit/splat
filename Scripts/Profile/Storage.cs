@@ -49,6 +49,13 @@ public sealed partial class Profile
         }
     }
 
+    internal (int Items, int Stacks) DepositAll(int page, bool preview=false)
+    {
+        if (Running || !HasCharacters) return default;
+        int items = Pack.Bulk(Loadout.Batch.Stash, Stash, preview, item => Destination(item, page)).Count;
+        return (items, MoveAllCurrency(true, preview:preview));
+    }
+
     internal int MoveAllCurrency(bool deposit,bool materialsOnly=false,bool preview=false)
     {
         if (Running || !HasCharacters) return 0;

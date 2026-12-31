@@ -72,6 +72,9 @@ public partial class ProfileTest : Node
             Bag=snapshot20.Pack.Bag[..20],StackCells=snapshot20.Pack.StackCells![..20] }});
         Check(expanded.Pack.Capacity==30 && expanded.Pack.At(0)?.Id==ring.Id &&
             expanded.Pack.StackAt(19)==0 && expanded.Pack.Gold==15,"expand pack in place");
+        Check(legacy.DepositAll(0,preview:true)==(1,1) && legacy.Pack.Gold==15 &&
+            legacy.DepositAll(0)==(1,1) && legacy.Stash.Gold==15 && legacy.Stash.Items().Contains(ring) &&
+            legacy.DepositAll(0)==(0,0),"one deposit stores equipment and currency");
         var old=new Profile("Haven",20,Calling.Find("warrior"));
         old.Pack.Collect(80,6);
         var slots=new Profile("Purse",calling:Calling.Find("warrior"));

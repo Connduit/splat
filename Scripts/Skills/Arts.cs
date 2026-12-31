@@ -38,7 +38,7 @@ internal static class Arts
                 Sweep=>Targeting.Direction, Pulse when !auto=>Targeting.Self,
                 EffectKind.Projectile when !auto=>Targeting.Direction, _=>Targeting.Nearest
             };
-            if (id=="blizzard") target=Targeting.Cursor;
+            if (id is "blizzard" or "starfall-basin" or "briar-snare") target=Targeting.Cursor;
             float range=e.Kind switch { Sweep or Pulse=>e.Radius, EffectKind.Orbit=>190, EffectKind.Projectile=>630, _=>410 };
             string action=e.Kind switch
             {
@@ -153,5 +153,25 @@ internal static class Arts
         yield return A("censer-mist","Censer Mist",37,18,4,Zone(Pulse,10,Holy,135,Burn,2,.5f));
         yield return M("bell-of-mercy","Bell of Mercy",40,23,3,Jump(30,Holy,6,154,Stagger));
         yield return A("twin-vigils","Twin Vigils",44,20,5,Pet(13,Holy,2,75,.9f,230,Chill));
+
+        // Append new skills so existing catalog indices stay stable.
+        school="Warrior";
+        yield return M("fault-line","Fault Line",9,15,1.6f,Shot(32,Physical,1,7,460,Stagger));
+        yield return A("forge-wolves","Forge Wolves",23,18,5,Pet(14,Fire,2,64,1.1f,260,Burn));
+        school="Mage";
+        yield return M("starfall-basin","Starfall Basin",15,19,3.2f,Zone(Ground,16,Arcane,128,Smoke,2,.5f,.35f));
+        yield return A("rime-needle","Rime Needle",8,11,1.8f,Shot(17,Cold,2,3,870,Chill));
+        school="Rogue";
+        yield return M("night-toll","Night Toll",12,15,1.6f,Drain(33,Shadow,10,Rot));
+        yield return A("glass-hornets","Glass Hornets",26,16,4,Pet(7,toxin,3,62,.8f,330,venom));
+        school="Ranger";
+        yield return M("briar-snare","Briar Snare",11,17,2.6f,Zone(Trap,48,toxin,132,Smoke,7,delay:.28f));
+        yield return A("sunburst-arrow","Sunburst Arrow",21,15,2.4f,Shot(31,Fire,1,1,720,Burn,108));
+        school="Necromancer";
+        yield return M("marrow-scythe","Marrow Scythe",8,13,1.1f,Zone(Sweep,19,Shadow,138,Rot,.42f,.21f));
+        yield return A("grave-current","Grave Current",24,17,3,Jump(21,Cold,5,152,Chill));
+        school="Paladin";
+        yield return M("dawnwheel","Dawnwheel",18,20,4,Wheel(12,Holy,3,84,5,.42f,Judgment));
+        yield return A("oath-tithe","Oath Tithe",12,12,4,Drain(24,Holy,8,Judgment));
     }
 }

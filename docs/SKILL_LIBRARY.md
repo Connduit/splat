@@ -42,6 +42,8 @@ Search by name, description, school, resource or tag. Check one or more categori
 | Glacier Break | Manual | 22 Rage | 3 | Direction 181 | Cold | Damage, Area, Status, Melee | 37 | Cut a forward arc • Cold • freeze |
 | Iron Avalanche | Automatic | 16 Rage | 3 | Nearest 410 | Physical | Damage, Area, Duration | 40 | Strike the nearest foe's location • Physical |
 | Furnace Breath | Manual | 20 Rage | 2 | Direction 194 | Fire | Damage, Area, Duration, Status, Melee | 44 | Cut a forward arc • Fire • burn |
+| Fault Line | Manual | 15 Rage | 1.6 | Direction 630 | Physical | Damage, Projectile, Status | 9 | Stagger enemies in a piercing line. |
+| Forge Wolves | Automatic | 18 Rage | 5 | Nearest 410 | Fire | Damage, Summon, Status | 23 | Summon up to two wolves that burn enemies. |
 
 ## Mage
 
@@ -67,6 +69,8 @@ Search by name, description, school, resource or tag. Check one or more categori
 | Rime Spirit | Automatic | 18 Mana | 5 | Nearest 410 | Cold | Damage, Status, Summon | 37 | Call an ally at 245 reach • Cold • chill |
 | Prism Fracture | Manual | 22 Mana | 2 | Nearest 410 | Arcane | Damage, Chain, Status | 40 | Arc between distinct foes • Arcane • smoke |
 | Thunderstorm | Automatic | 25 Mana | 5 | Nearest 410 | Lightning | Damage, Area, Duration | 44 | Strike the nearest foe's location • Lightning |
+| Starfall Basin | Manual | 19 Mana | 3.2 | Cursor 410 | Arcane | Damage, Area, Duration, Status | 15 | Pulse arcane damage and smoke at the cursor. |
+| Rime Needle | Automatic | 11 Mana | 1.8 | Nearest 630 | Cold | Damage, Projectile, Status | 8 | Fire two piercing shots that chill. |
 
 ## Rogue
 
@@ -92,6 +96,8 @@ Search by name, description, school, resource or tag. Check one or more categori
 | Night Bat | Automatic | 17 Energy | 5 | Nearest 410 | Shadow | Damage, Status, Summon | 37 | Call an ally at 66 reach • Shadow • rot |
 | Dusk Reaper | Manual | 21 Energy | 2 | Direction 134 | Shadow | Damage, Area, Duration, Melee | 40 | Cut a forward arc • Shadow |
 | Frost Wire | Automatic | 19 Energy | 3 | Nearest 410 | Cold | Damage, Chain, Status | 44 | Arc between distinct foes • Cold • freeze |
+| Night Toll | Manual | 15 Energy | 1.6 | Nearest 410 | Shadow | Damage, Healing, Status | 12 | Inflict rot and drain up to 10 life. |
+| Glass Hornets | Automatic | 16 Energy | 4 | Nearest 410 | Poison | Damage, Summon, Status | 26 | Call up to three venomous hornets. |
 
 ## Ranger
 
@@ -117,6 +123,8 @@ Search by name, description, school, resource or tag. Check one or more categori
 | Ember Hawks | Automatic | 18 Energy | 5 | Nearest 410 | Fire | Damage, Status, Summon | 37 | Call an ally at 124 reach • Fire • burn |
 | Bramble Lash | Manual | 17 Energy | 1.6 | Direction 225 | Physical | Damage, Area, Status, Melee | 40 | Cut a forward arc • Physical • smoke |
 | Flare Volley | Automatic | 20 Energy | 3 | Nearest 630 | Fire | Damage, Area, Projectile, Status | 44 | Launch explosive shots • Fire • burn |
+| Briar Snare | Manual | 17 Energy | 2.6 | Cursor 410 | Poison | Damage, Trap, Area, Duration, Status | 11 | Plant a proximity trap that releases smoke. |
+| Sunburst Arrow | Automatic | 15 Energy | 2.4 | Nearest 630 | Fire | Damage, Projectile, Area, Status | 21 | Ignite enemies in a blast on impact. |
 
 ## Necromancer
 
@@ -142,6 +150,8 @@ Search by name, description, school, resource or tag. Check one or more categori
 | Bile Leech | Automatic | 13 Mana | 2 | Nearest 410 | Poison | Damage, Healing, Status | 37 | Steal half the damage as life (max 9) • Poison • poison |
 | Funeral Pyre | Manual | 24 Mana | 4 | Nearest 410 | Fire | Damage, Area, Duration, Status | 40 | Strike the nearest foe's location • Fire • rot |
 | Carrion Swarm | Automatic | 14 Mana | 3 | Nearest 410 | Poison | Damage, Status, Summon | 44 | Call an ally at 52 reach • Poison • poison |
+| Marrow Scythe | Manual | 13 Mana | 1.1 | Direction 138 | Shadow | Damage, Area, Duration, Melee, Status | 8 | Sweep twice and apply rot. |
+| Grave Current | Automatic | 17 Mana | 3 | Nearest 410 | Cold | Damage, Chain, Status | 24 | Chain chilling damage between foes. |
 
 ## Paladin
 
@@ -167,6 +177,8 @@ Search by name, description, school, resource or tag. Check one or more categori
 | Censer Mist | Automatic | 18 Mana | 4 | Nearest 135 | Holy | Damage, Area, Duration, Status | 37 | Pulse around yourself • Holy • burn |
 | Bell of Mercy | Manual | 23 Mana | 3 | Nearest 410 | Holy | Damage, Chain, Status | 40 | Arc between distinct foes • Holy • stagger |
 | Twin Vigils | Automatic | 20 Mana | 5 | Nearest 410 | Holy | Damage, Status, Summon | 44 | Call an ally at 75 reach • Holy • chill |
+| Dawnwheel | Manual | 20 Mana | 4 | Nearest 190 | Holy | Damage, Orbit, Area, Duration, Status | 18 | Surround yourself with three blades that apply judgment. |
+| Oath Tithe | Automatic | 12 Mana | 4 | Nearest 410 | Holy | Damage, Healing, Status | 12 | Apply judgment and drain up to 8 life. |
 
 ## Unlocks and payments
 
@@ -175,8 +187,14 @@ Search by name, description, school, resource or tag. Check one or more categori
 - Equipping a rare or better main weapon outside a dungeon teaches Arrow Volley (bow), Arcane Lance (staff), Shadowstep (dagger) or Earthshatter (other). Learning is permanent.
 - Elites roll a one-in-eight tome drop. Walk over it and finish or extract. Each tome teaches the highest-level missing skill after XP settles. Death and abandonment lose tomes. They use a separate counter and cannot occupy the secure slot.
 - Run cards increase ranks up to five and offer Economy (one less primary resource per stack), Fury support, damage, cooldown, projectile, area, status and orbit upgrades. Run ranks do not enter character saves. Ranks remove five percentage points of base cooldown each. Summons also gain 10% damage per rank on future spawns.
-- The 84 expansion skills reserve eight units on automatic casts. Older abilities retain their own reserves. Primary costs follow [the existing conversion rules](CLASSES.md). Execution requires Rogue Combo Points and spends all of them. All other skills spend Mana, Rage or Energy. Corpse Burst still requires an existing corpse.
+- The 96 expansion skills reserve eight units on automatic casts. Older abilities retain their own reserves. Primary costs follow [the existing conversion rules](CLASSES.md). Execution requires Rogue Combo Points and spends all of them. All other skills spend Mana, Rage or Energy. Corpse Burst still requires an existing corpse.
 - K previews immediate power before mitigation, critical strikes and target-specific effects. Damage uses base attack plus effect power, elemental or physical bonuses, then compatible skill, area, melee, summon and trap bonuses. Holy Strike adds the main weapon minimum. Arcane uses mean elemental resistance. Healing and protection use their own flat amounts. Cooldown reduction caps at 90%. Favorite subtracts ten percentage points.
+
+## Additional supports and temporary upgrades
+
+Crosswind adds two faster projectiles at reduced damage. Arc Compression adds three chain targets at shorter range. Racing Orbit spins blades faster in a tighter circle. Deep Roots enlarges traps and delays arming. Twin Stroke repeats a single sweep at reduced damage per hit. Lifebond raises drain damage and healing capacity at the cost of a longer cooldown.
+
+Temporary upgrades still offer three choices. Last Light rewards fighting below half health and High Tide rewards keeping the skill’s resource above half. Measured Force trades manual cooldown for damage. Clockwork shortens automatic cooldowns. Wild March, Quick Fuse, Storm Path and Undertow improve summons, traps, chains and projectiles respectively. Keen Eye increases critical damage and Weatherproof raises elemental resistances. If fewer than three regular choices remain, repeatable health, shield or damage upgrades fill the gaps.
 
 ## Mastery and interactions
 

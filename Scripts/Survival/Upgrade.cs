@@ -28,6 +28,16 @@ public sealed record Upgrade(string Id, string Name, string Description, Upgrade
             new("rewind","Rewind","Charge spends trim all cooldowns by 0.2s per stack, up to 1.2s.",UpgradeCategory.Skill,1,1,Quality.Epic,Excludes:"offering"),
             new("binary","Binary Orbit","Blade Orbit doubles rotation speed and gains 20% radius",UpgradeCategory.Skill,1,1,Quality.Epic,SkillTags.Orbit,Prerequisite:"rank-orbit"),
             new("infuse","Fury Support","Mana projectiles use Rage at 85% cost this run",UpgradeCategory.Skill,1,1,Quality.Rare,SkillTags.Projectile),
+            new("last-light","Last Light","+40% skill damage below half HP",UpgradeCategory.Skill,1,1,Quality.Rare,SkillTags.Damage),
+            new("high-tide","High Tide","+20% skill damage above half of the paying resource",UpgradeCategory.Skill,1,1,Quality.Rare,SkillTags.Damage),
+            new("hand-cast","Measured Force","+25% manual skill damage, +10% cooldown",UpgradeCategory.Skill,1,2,Quality.Rare,SkillTags.Damage),
+            new("clockwork","Clockwork","Automatic skills recharge 12% faster",UpgradeCategory.Skill,1,2),
+            new("wild-march","Wild March","+25% summon damage and +30% movement for new allies",UpgradeCategory.Skill,1,2,Quality.Rare,SkillTags.Summon),
+            new("quick-fuse","Quick Fuse","Traps arm twice as fast and gain 20% radius",UpgradeCategory.Skill,1,1,Quality.Rare,SkillTags.Trap),
+            new("storm-path","Storm Path","+40% jump range for chains",UpgradeCategory.Skill,1,2,Quality.Common,SkillTags.Chain),
+            new("undertow","Undertow","+30% projectile speed and +10% projectile damage",UpgradeCategory.Skill,1,2,Quality.Common,SkillTags.Projectile),
+            new("keen-eye","Keen Eye","+35 percentage points to critical damage",UpgradeCategory.Stat,.35f,3,Quality.Rare),
+            new("weatherproof","Weatherproof","+6 points of fire, cold and lightning resistance",UpgradeCategory.Stat,.06f,3),
             new("vigor", "Vigor", "+6 Vitality for this run", UpgradeCategory.Stat, 6),
             new("ward", "Ember Ward", "+45 energy shield capacity and charge", UpgradeCategory.Stat, 45, 3, Quality.Rare),
             new("life", "Iron Heart", "+50 maximum HP and heal 50", UpgradeCategory.Stat, 50),
@@ -173,6 +183,12 @@ public sealed class RunUpgrades
             return def.Tags.HasFlag(SkillTags.Damage) && Links.Any(l=>l.Skills.Length>1 &&
                 Array.IndexOf(l.Targets,def)>=0 && Progress(l)==l.Needed && l.Skills.All(Usable));
         var support=Gear?.Character?.Attached(def.Id);
+        if (item.Id=="hand-cast" && def.Activation!=Activation.Manual ||
+            item.Id=="clockwork" && def.Activation!=Activation.Automatic ||
+            item.Id=="high-tide" && def.Cost==0 ||
+            item.Id=="quick-fuse" && def.Effect.Kind!=EffectKind.Trap ||
+            item.Id=="undertow" && def.Effect.Kind!=EffectKind.Projectile ||
+            item.Id=="storm-path" && (def.Effect.Kind!=EffectKind.Chain || support is Support.Grounding or Support.StaticLeap)) return false;
         if (item.Id=="jump" && support is Support.Grounding or Support.StaticLeap ||
             item.Id=="split" && support==Support.Rail ||
             item.Id=="area" && support==Support.Needle) return false;
@@ -253,8 +269,13 @@ public sealed class RunUpgrades
             total -= OfferWeight(pool[index]);
             pool.RemoveAt(index);
         }
-        if (count>0 && choices.Count==0)
+        // Long runs can exhaust the capped pool. Keep three distinct, usable choices.
+        if (choices.Count<Math.Min(count,3))
             choices.Add(new("reserve","Last Reserve","+25 maximum HP and heal 25",UpgradeCategory.Stat,25,int.MaxValue));
+        if (choices.Count<Math.Min(count,3))
+            choices.Add(new("reserve-ward","Rekindle","+20 energy shield capacity and charge",UpgradeCategory.Stat,20,int.MaxValue));
+        if (choices.Count<Math.Min(count,3))
+            choices.Add(new("reserve-power","Steady Hand","+5% damage to attacks and skills",UpgradeCategory.Stat,.05f,int.MaxValue));
         return choices;
     }
 
@@ -267,6 +288,7 @@ public sealed class RunUpgrades
         switch (item.Id)
         {
             case "inscribe" or "shelter" or "relay" or "safe-link" or "surge-link" or "offering" or "return" or "rewind" or "reclaim":
+            case "last-light" or "high-tide" or "hand-cast" or "clockwork" or "wild-march" or "quick-fuse" or "storm-path" or "undertow":
             case "resonance":
             case "binary":
             case "economy":
@@ -276,6 +298,11 @@ public sealed class RunUpgrades
                     if (_slots[i] is { } skill && skill.Definition.Id==id[5..]) skill.Rank++;
                 break;
             case "vigor": Gear!.Boost(new(GearStat.Vitality, (int)value)); break;
+            case "keen-eye": _body.UpdateStats(stats with { CritMultiplier=stats.CritMultiplier.Value+value }); break;
+            case "weatherproof":
+                _body.UpdateStats(stats with { Fire=stats.Fire.Value+value,Cold=stats.Cold.Value+value,Lightning=stats.Lightning.Value+value });
+                break;
+            case "reserve-ward":
             case "ward": _body.AddWard((int)value); break;
             case "reserve":
             case "life":
@@ -283,6 +310,7 @@ public sealed class RunUpgrades
                 _body.Heal((int)value);
                 break;
             case "move": _body.UpdateStats(stats with { MoveSpeed = Increase(stats.MoveSpeed) }); break;
+            case "reserve-power":
             case "power":
             case "glass": _body.UpdateStats(stats with { Damage = Increase(stats.Damage) }); break;
             case "haste": _body.UpdateStats(stats with { AttackSpeed = Increase(stats.AttackSpeed) }); break;

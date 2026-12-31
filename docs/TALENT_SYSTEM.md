@@ -139,7 +139,7 @@ cast. Rank gates, synergy requirements and the single cost conversion remain.
 
 ## v0.7.1 patterns
 
-There are 1,080 skill nodes in 120 nine-node trees. Each learned skill has its own budget, with one point per gem level gained through level 9. The eight-point cap counts each mutually exclusive pair once. Previously allocated ranks above the cap stay active until refunded. The first two endpoints are mutually exclusive. The third can be combined with either. Prerequisites, costs and refunds still use the same graph. The original six retain the bespoke endpoints above.
+There are 1,188 skill nodes in 132 nine-node trees. Each learned skill has its own budget, with one point per gem level gained through level 9. The eight-point cap counts each mutually exclusive pair once. Previously allocated ranks above the cap stay active until refunded. The first two endpoints are mutually exclusive. The third can be combined with either. Prerequisites, costs and refunds still use the same graph. The original six retain the bespoke endpoints above.
 
 | Rhythm endpoint | Base effect | Trade-off |
 |---|---|---|

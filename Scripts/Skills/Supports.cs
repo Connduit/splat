@@ -17,7 +17,7 @@ public enum Support
     Scatter, Rail, Grounding, DenseWeb,
     StaticLeap, Quickstep, Broadside, Backdraft,
     Detonation, Quake, HairTrigger, SiegeMine,
-    InnerRing, OuterRing, BloodDraw, Flash, ProtectiveCasting, QuickBlood, Spellsteel, SpiritArrows, Contagion, Executioner, GuardedStrike
+    InnerRing, OuterRing, BloodDraw, Flash, ProtectiveCasting, QuickBlood, Spellsteel, SpiritArrows, Contagion, Executioner, GuardedStrike, Crosswind, ArcCompression, RacingOrbit, DeepRoots, TwinStroke, Lifebond
 }
 
 public sealed record SupportRule(Support Id,string Description,SkillTags Tags=0,EffectKind? Kind=null)
@@ -89,6 +89,12 @@ public sealed record SupportRule(Support Id,string Description,SkillTags Tags=0,
         new(Support.InnerRing,"Half radius, twice as frequent hits, -25% damage",SkillTags.Orbit,EffectKind.Orbit),
         new(Support.OuterRing,"+60% radius and double speed, -14% damage",SkillTags.Orbit,EffectKind.Orbit),
         new(Support.BloodDraw,"Double heal cap, -12% damage",SkillTags.Healing,EffectKind.Drain),
+        new(Support.Crosswind,"+2 shots, +30% speed, −30% damage",SkillTags.Projectile,EffectKind.Projectile),
+        new(Support.ArcCompression,"+3 chain targets, −35% jump range",SkillTags.Chain,EffectKind.Chain),
+        new(Support.RacingOrbit,"+75% rotation speed, −20% radius",SkillTags.Orbit,EffectKind.Orbit),
+        new(Support.DeepRoots,"+50% trap radius, +0.6s arming delay",SkillTags.Trap,EffectKind.Trap),
+        new(Support.TwinStroke,"Strike again after 0.18s, −35% damage",SkillTags.Melee,EffectKind.Sweep),
+        new(Support.Lifebond,"+8 drain healing cap, +20% damage, +25% cooldown",SkillTags.Healing,EffectKind.Drain),
         new(Support.Flash,"One instant pulse, +80% damage",SkillTags.Area,EffectKind.Pulse)
     ];
 
@@ -98,6 +104,7 @@ public sealed record SupportRule(Support Id,string Description,SkillTags Tags=0,
         if ((skill.Tags & Tags)!=Tags || Kind!=null && Kind!=e.Kind) return false;
         return Id switch
         {
+            Support.TwinStroke => e.Duration==0,
             Support.QuickBlood => skill.Fuel=="Mana" && skill.Cost>0,
             Support.Spellsteel => skill.Fuel=="Rage" && skill.Cost>0,
             Support.SpiritArrows => skill.Fuel=="Energy" && skill.Cost>0,
@@ -145,6 +152,24 @@ public sealed record SupportRule(Support Id,string Description,SkillTags Tags=0,
     {
         switch (support)
         {
+            case Support.Crosswind:
+                e=e with { Speed=e.Speed*1.3f };
+                m=m with { ExtraShots=m.ExtraShots+2,Damage=m.Damage-.3f }; break;
+            case Support.ArcCompression:
+                e=e with { ChainRange=e.ChainRange*.65f };
+                m=m with { ExtraChains=m.ExtraChains+3 }; break;
+            case Support.RacingOrbit:
+                e=e with { Speed=e.Speed*1.75f };
+                m=m with { Area=m.Area-.2f }; break;
+            case Support.DeepRoots:
+                e=e with { Delay=e.Delay+.6f };
+                m=m with { Area=m.Area+.5f }; break;
+            case Support.TwinStroke:
+                e=e with { Duration=.35f,Interval=.18f };
+                m=m with { Damage=m.Damage-.35f }; break;
+            case Support.Lifebond:
+                e=e with { Count=e.Count+8 };
+                m=m with { Damage=m.Damage+.2f,CooldownReduction=m.CooldownReduction-.25f }; break;
             case Support.RimeBinding:
                 e=e with { Status=StatusDefinition.Chill };
                 m=m with { Damage=m.Damage-0.15f }; break;

@@ -294,6 +294,42 @@ public sealed partial class SkillSystem
         bool shatter = false, volley = false;
         if (Build is { } build)
         {
+            if (def.Tags.HasFlag(SkillTags.Damage))
+            {
+                float gain=0;
+                if (_player.Health*2<_player.Maximum) gain+=.4f*build.Stacks("last-light");
+                if (price.Amount>0 && Pool(price.Fuel) is {} pool && pool.Current*2>pool.Maximum)
+                    gain+=.2f*build.Stacks("high-tide");
+                if (def.Activation==Activation.Manual)
+                {
+                    int force=build.Stacks("hand-cast");
+                    gain+=.25f*force;
+                    mod=mod with { CooldownReduction=mod.CooldownReduction-.1f*force };
+                }
+                switch (effect.Kind)
+                {
+                    case EffectKind.Summon:
+                        int hunt=build.Stacks("wild-march");
+                        effect=effect with { Speed=effect.Speed*(1+.3f*hunt) };
+                        gain+=.25f*hunt;
+                        break;
+                    case EffectKind.Trap when build.Stacks("quick-fuse")>0:
+                        effect=effect with { Delay=effect.Delay*.5f };
+                        mod=mod with { Area=mod.Area+.2f };
+                        break;
+                    case EffectKind.Chain:
+                        effect=effect with { ChainRange=effect.ChainRange*(1+.4f*build.Stacks("storm-path")) };
+                        break;
+                    case EffectKind.Projectile:
+                        int current=build.Stacks("undertow");
+                        effect=effect with { Speed=effect.Speed*(1+.3f*current) };
+                        gain+=.1f*current;
+                        break;
+                }
+                mod=mod with { Damage=mod.Damage+gain };
+            }
+            if (def.Activation==Activation.Automatic)
+                mod=mod with { CooldownReduction=Math.Min(.9f,mod.CooldownReduction+.12f*build.Stacks("clockwork")) };
             bool resonance = build.Stacks("resonance")>0;
             foreach (var rule in build.Links)
             {

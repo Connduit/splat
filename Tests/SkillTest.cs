@@ -126,7 +126,7 @@ public partial class SkillTest : Node
 
     private static void Library()
     {
-        Check(SkillCatalog.All.Count >= 120,"skill count");
+        Check(SkillCatalog.All.Count >= 132,"skill count");
         Check(SkillCatalog.All.All(d=>d.Cost>0 || d.RequiredStack!=null),"every ability spends a resource");
         foreach (var def in SkillCatalog.All)
         {

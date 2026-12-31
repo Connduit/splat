@@ -174,6 +174,23 @@ public partial class SurvivalTest : Node
         for (int i = 0; i < 5; i++) Check(upgrades.Apply(Find("life")), "life stack");
         Check(!upgrades.Apply(Find("life")) && body.Maximum == 550, "stack limit");
 
+        var exhausted = new RunUpgrades(3, new Combatant(0, new(300, 240, 4, 1)), new SkillLoadout(0, 0), new ExperienceDrops());
+        for (int i = 0; i < 200; i++)
+        {
+            var offer = exhausted.Draw(3);
+            Check(offer.Count == 3 && offer.Distinct().Count() == 3 && exhausted.Apply(offer[0]), "three choices through exhaustion");
+        }
+        Check(exhausted.Stacks("reserve") > 0, "reserve after capped upgrades");
+
+        var variety=new RunUpgrades(49,body,slots,drops);
+        Check(variety.Draw(3).Distinct().Count()==3 && !variety.Eligible(Find("quick-fuse")) &&
+            !variety.Eligible(Find("wild-march")) && variety.Apply(Find("undertow")) &&
+            variety.Apply(Find("clockwork")) && variety.Apply(Find("hand-cast")),"run offer compatibility");
+        skills.Build=variety;
+        var shot=skills.Resolve(slots[0]!,skills.PaymentFor(SkillCatalog.Fireball));
+        Check(shot.Effect.Speed>SkillCatalog.Fireball.Effect.Speed && shot.Modifiers.Damage>=.34f &&
+            shot.Modifiers.CooldownReduction<0,"volley and manual trade-off");
+        Check(skills.Resolve(slots[4]!,skills.PaymentFor(slots[4]!.Definition)).Modifiers.CooldownReduction>=.12f,"automatic tempo");
         var replay=new SurvivalRun(9,body,slots,new("Hollow",0,10));
         Check(replay.Upgrades.Apply(Find("rank-fireball")) && slots[0]!.Rank==2,"temporary rank");
         slots.Equip(0,null);

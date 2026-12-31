@@ -259,6 +259,8 @@ public partial class SurvivalMode : Node
         _hud.Text = $"{Run.Definition.Type}   •   {difficulty}   •   {stage}\n{objective}     •     {Run.Kills} slain";
         if (_trip != null) ExpeditionHud(_trip);
         if (_trip!=null) _hud.Text=difficulty+"  •  "+_hud.Text;
+        if (Run.State==RunState.Active && _arena.EntryRemaining>0)
+            _clock.Text=$"Move or wait {Math.Ceiling(_arena.EntryRemaining)}s";
         if (_arena.DebugVisible) _inspect.GetParent<Control>().Hide();
         if (_inspect.GetParent<Control>().Visible)
         {

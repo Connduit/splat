@@ -21,9 +21,18 @@ public partial class EnemyArena : Node2D
     private Weapon? _original, _enhanced;
     private int _upgradeCount = -1;
 
+    public double EntryRemaining { get; private set; }
+    private Vector2 _entryPosition;
+    private void BeginEntry()
+    {
+        _entryPosition=_player.Position;
+        EntryRemaining=15;
+    }
+
     public Exploration? Expedition { get; private set; }
     public void PrepareRun(int seed, DungeonDefinition? definition = null, SessionVault? vault = null, System.Guid? runId = null)
     {
+        BeginEntry();
         Spawner.Seed(seed);
         Loot = new(seed ^ 0x2849) { Filter=_player.Gear.Character?.Filter };
         _player.Gear.Level = _player.Gear.Character?.Level ?? 1;
@@ -294,12 +303,24 @@ public partial class EnemyArena : Node2D
         Simulation.Challenge=Loot.Challenge=_player.Body.Challenge=run.CurrentPlan;
         Spawner.Seed(unchecked(run.Seed+run.FloorsCleared*7919));
         _player.Position=new(0,96);
+        BeginEntry();
         return true;
     }
 
     public override void _PhysicsProcess(double delta)
     {
         if (Run != null && Run.State != RunState.Active) return;
+        if (EntryRemaining>0)
+        {
+            if (_player.Position.IsEqualApprox(_entryPosition))
+            {
+                double wait=System.Math.Min(delta,EntryRemaining);
+                EntryRemaining-=wait;
+                delta-=wait;
+                if (delta<=0) return;
+            }
+            EntryRemaining=0;
+        }
         long start = Stopwatch.GetTimestamp();
         var target = _player.Position;
         if (!Paused)

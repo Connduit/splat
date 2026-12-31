@@ -44,6 +44,11 @@ public partial class SurvivalTest : Node
                     Check(run.State == RunState.Active && !GetTree().Paused, "start");
                     arena.Skills.Automatic = false;
                     var player = _mode.GetNode<Player>("Crypt/Player");
+                    arena._PhysicsProcess(10);
+                    Check(arena.EntryRemaining>0 && arena.Simulation.Count==0 && run.Director.Elapsed==0,"entry holds waves and clock");
+                    player.Position+=Vector2.Right;
+                    arena._PhysicsProcess(.016);
+                    Check(arena.EntryRemaining==0 && run.Director.Elapsed>0,"move starts instance");
                     var shield = ItemGenerator.Fixed(ItemCatalog.Items.Single(d => d.Id == "shield"));
                     Check(arena.Loot.Place(shield, player.Position), "run drop");
                     Press(Key.Space);
@@ -78,6 +83,9 @@ public partial class SurvivalTest : Node
                         run.Upgrades.History.Count == 0 && run.Drops.Active.Count == 0 &&
                         arena.Combat.Shots.Count == 0 && arena.Skills.Mana.Current == 100 &&
                         arena.Skills.Slots[0]!.Remaining == 0 && arena.Simulation.Count <= 6, "restart");
+                    Check(arena.EntryRemaining>0,"restart renews entry delay");
+                    arena._PhysicsProcess(arena.EntryRemaining+.01);
+                    Check(arena.EntryRemaining==0 && run.Director.Elapsed>0 && run.Director.Elapsed<.02,"timeout starts without catch-up");
                     run.Director.Step(600, arena.Simulation, arena.Spawner, Vector2.Zero);
                     Check(!run.Director.Won && run.Director.GuardianId > 0, "guardian required");
                     Press(Key.Backslash);
@@ -87,6 +95,7 @@ public partial class SurvivalTest : Node
                     Press(Key.Enter);
                     break;
                 case 13:
+                    arena._PhysicsProcess(15);
                     _mode.GetNode<Player>("Crypt/Player").Body.Receive(new(99, DamageType.Fire, 999, 0, 1), 1);
                     break;
                 case 15:

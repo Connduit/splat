@@ -302,6 +302,7 @@ public partial class DungeonTest : Node
             director.Step(180,defense.Simulation,defense.Spawner,mode.Actor.Position);
             Check(defense.Simulation.TryGet(director.GuardianId,out var ruler),"assault");
             defense.Combat.Strike(ruler,new(0,DamageType.Physical,9999,0,1),default);
+            defense._PhysicsProcess(15);
             defense._PhysicsProcess(.016);
             Check(mode.Run.State==RunState.Victory,"bell survived");
             var loot=new WorldLoot(83){ Region=region };
@@ -312,6 +313,7 @@ public partial class DungeonTest : Node
         mode.NewRun(true,DungeonType.Siege,54);
         var siege=mode.GetNode<EnemyArena>("Crypt/Enemies");
         Check(siege.Simulation.TrySpawn(siege.Hollow,default,mode.Actor.Position),"raider");
+        siege._PhysicsProcess(15);
         siege._PhysicsProcess(.016);
         Check(mode.Run.Bell<450,"bell damaged");
         mode.Run.HitBell(450);
@@ -325,6 +327,7 @@ public partial class DungeonTest : Node
             director.Step(51,delve.Simulation,delve.Spawner,mode.Actor.Position);
             Check(delve.Simulation.TryGet(director.GuardianId,out var boss),"floor boss");
             delve.Combat.Strike(boss,new(0,DamageType.Physical,9999,0,1),default);
+            delve._PhysicsProcess(15);
             delve._PhysicsProcess(.016);
             Check(mode.Run.AtLanding && mode.Run.CanBank==(floor==2),"landing "+floor);
             void Press(Key key) => mode._Input(new InputEventKey { Keycode=key, PhysicalKeycode=key, Pressed=true });

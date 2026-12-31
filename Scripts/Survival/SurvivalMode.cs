@@ -375,7 +375,7 @@ public partial class SurvivalMode : Node
                 foreach (var (orb,count) in result.OrbFinds)
                     list.AddChild(new Label { Text=$"{orb.Name}   ×{count}",Modulate=new(Ui.Brass) });
             foreach (var item in items)
-                list.AddChild(new Label { Text = $"{item.Quality}   {item.Definition.Name}", Modulate = LootView.Tint(item) });
+                list.AddChild(new Label { Text = (item.Id == result.MerchantPrize ? "Claim at Merchant\n" : "") + $"{item.Quality}   {item.Definition.Name}", Modulate = LootView.Tint(item) });
         }
         Column("Retained",result.Extracted,Ui.Jade,$"{result.Gold} gold   {result.Iron} iron",result.Retained);
         Column("Protected",result.Protected,Ui.Brass,"Secure slots");

@@ -265,7 +265,19 @@ public partial class InventoryView : CanvasLayer
         }
         if (!Gear.InDungeon)
         {
-            var search=new LineEdit { Position=new(672,404),Size=new(564,40),ClearButtonEnabled=true,
+            if (Hub != null)
+            {
+                var held = Gear.Secure.FirstOrDefault();
+                Ui.Caption(_panel,672,410,78,"Secure",14,Ui.Jade);
+                Button(750,404,Ui.PackSize,"",()=>{
+                    if (held == null) return;
+                    if (!Gear.Release(0)) { Reset("Inventory full"); return; }
+                    Reset("Moved to inventory");
+                    Changed();
+                },held,emptyIcon:Art.Glyph("shield"),height:Ui.PackSize).TooltipText =
+                    held == null ? "Protect a dungeon find here during a run." : "Click to move to inventory.";
+            }
+            var search=new LineEdit { Position=new(Hub==null ? 672 : 810,404),Size=new(Hub==null ? 564 : 426,40),ClearButtonEnabled=true,
                 Text=_query,PlaceholderText="Search gear, affixes or materials" };
             _panel.AddChild(search);
             search.TextChanged+=Filter;
@@ -340,7 +352,7 @@ public partial class InventoryView : CanvasLayer
             _safeIndex=Gear.Secure.Count==0 ? 0 : _safeIndex%Gear.Secure.Count;
             var safe=Gear.Secure.Count==0 ? null : Gear.Secure[_safeIndex];
             var secure=Button(672,405,Ui.PackSize,"",()=>{
-                if (safe!=null) Reset(Gear.Release(_safeIndex) ? "Returned to pack at risk" : "Pack full");
+                if (safe!=null) Reset(Gear.Release(_safeIndex) ? Gear.Owned(safe) ? "Returned to inventory" : "Returned to pack at risk" : "Pack full");
                 else Reset(Gear.Protect(_selected) ? "Protected" : "Select newly found equipment first.");
             },safe,emptyIcon:Art.Glyph("shield"),height:Ui.PackSize);
             if (safe==null)

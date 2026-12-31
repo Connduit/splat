@@ -5,8 +5,37 @@ using System.Linq;
 
 public partial class ProfileTest : Node
 {
+    private static void CheckSecureRewards()
+    {
+        var rewards = new Profile("Rewards",calling:Calling.Find("mage"));
+        var runId = Guid.NewGuid();
+        var gear = rewards.Begin(runId);
+        var vault = new SessionVault();
+        vault.Begin(gear,1);
+        Item Ring() => ItemGenerator.Fixed(ItemCatalog.Items.Single(i=>i.Id=="ring"));
+        var prize = Ring();
+        var held = Ring();
+        gear.Award(prize);
+        Check(gear.Add(held) && gear.Protect(0),"protect alongside prize");
+        Check(rewards.Commit(vault.Finish(runId,gear,ExitReason.Completed)!,0,false)>=0,"win with empty bag");
+        rewards = Profile.Restore(rewards.Capture());
+        Check(rewards.Pack.Free==0 && rewards.Pack.Secure.Single().Id==held.Id &&
+            rewards.Overflow.Single().Id==prize.Id && rewards.Claim() && !rewards.Claim() &&
+            rewards.Pack.At(0)?.Id==prize.Id,"merchant holds prize despite empty bag");
+        runId = Guid.NewGuid();
+        gear = rewards.Begin(runId);
+        vault = new SessionVault();
+        vault.Begin(gear,1);
+        var replacement = Ring();
+        Check(gear.Release(0) && gear.Add(replacement) && gear.Protect(2),"replace persistent secure item");
+        Check(rewards.Commit(vault.Finish(runId,gear,ExitReason.Death)!,0,false)>=0 &&
+            rewards.Pack.Secure.Single().Id==replacement.Id && rewards.Pack.At(1)?.Id==held.Id,
+            "released owned item returns once and replacement stays secure");
+    }
+
     private void HavenChecks()
     {
+        CheckSecureRewards();
         var legacy=new Profile("Old pack",calling:Calling.Find("mage"));
         var ring=ItemGenerator.Fixed(ItemCatalog.Items.Single(i=>i.Id=="ring"));
         legacy.Pack.Add(ring);
@@ -1025,15 +1054,17 @@ public partial class ProfileTest : Node
         Check(store.Read()!.Pack.Gold == before, "interruption");
         var death = vault.Finish(id, run, ExitReason.Death)!;
         Check(account.Commit(death, 50, false) == 25 && account.Commit(death, 50, false) < 0 &&
-            account.Pack.At(2)!.Id == safe.Id && account.Pack.Gold == before, "death eligibility");
+            account.Pack.Secure.Single().Id == safe.Id && account.Pack.At(2)==null && account.Pack.Gold == before, "death eligibility");
         var second = Guid.NewGuid();
         var clone = account.Begin(second);
         vault = new();
         vault.Begin(clone, 1);
+        Check(clone.Secure.Single().Id==safe.Id,"secure survives next entry");
         clone.Collect(32, 4);
         Check(account.Commit(vault.Finish(second, clone, ExitReason.Extracted)!, 8, false) == 108 &&
             store.Save(account), "success");
         account = store.Read()!;
+        Check(account.Pack.Secure.Single().Id==safe.Id && account.Pack.Release(0),"secure survives reload and releases");
         Check(account.Pack.Gold == before + 32 && account.Commit(death, 1, false) == -1, "restart protection");
         var data = account.Capture();
         var old=Profile.Restore(data with { Version=8,World=null });

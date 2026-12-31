@@ -39,7 +39,7 @@ Extract or complete the dungeon to keep new finds. Death or abandonment
 loses only the orbs found on that run. The results screen lists them under
 Retained or Lost. See [crafting](CRAFTING.md) for how to use them.
 
-Arena guardian prizes use the existing direct settlement path. Delve
+Claim automatic arena guardian equipment at the Haven Merchant after victory. The Merchant holds unclaimed gear across saves, even with space in your inventory. Delve
 prizes, room drops and optional event rewards land on the ground and
 must be picked up before leaving. Named gear can appear on eligible Uncommon or higher bases
 from level 3. Rare and better drops have a 25% socket chance.
@@ -48,7 +48,7 @@ from level 3. Rare and better drops have a 25% socket chance.
 
 Begin copies permanent gear and its IDs into a disposable run. No selling,
 smithing or stash deposit is available there. Death and abandonment keep
-secure rewards. Success also commits extracted equipment and balances.
+the secured item in its character’s secure slot. It stays there across runs and saves until you click it in Inventory to move it to a free bag slot. Success also commits extracted equipment and balances.
 The original pack survives temporary swaps. Settlement checks the run ID
 and item IDs and uses stash and pending overflow if the pack fills.
 

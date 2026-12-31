@@ -873,13 +873,17 @@ public partial class GameShell
         if (_page==Service.Stash && _currencyTab) { CurrencyTab(); return; }
         BulkAction(pack);
         Button(32,337,178,"Sort Pack",()=>{ pack.Sort(); Change(true); });
-        bool canClaim=Account.Overflow.Count>0 && pack.Free>=0;
-        Button(220,337,183,$"Claim One ({Account.Overflow.Count})",()=>Change(Account.Claim()),canClaim);
-        Button(413,337,183,"Claim All",()=>{
-            int claimed=0;
-            while (Account.Claim()) claimed++;
-            Change(claimed>0,$"Claimed {claimed}   ·   {Account.Overflow.Count} pending");
-        },canClaim).TooltipText="Claim pending rewards until the pack is full.";
+        if (_page == Service.Merchant && Account.Overflow.Count > 0)
+        {
+            bool space = pack.Free >= 0;
+            Button(220,337,183,$"Claim One ({Account.Overflow.Count})",()=>Change(Account.Claim()),space)
+                .TooltipText = space ? $"Collect {Account.Overflow[0].Definition.Name}" : "Free an inventory slot first.";
+            Button(413,337,183,"Claim All",()=>{
+                int claimed=0;
+                while (Account.Claim()) claimed++;
+                Change(claimed>0,$"Claimed {claimed}   ·   {Account.Overflow.Count} pending");
+            },space).TooltipText="Collect guardian rewards and overflow items until your inventory is full.";
+        }
         if (_page == Service.Stash)
         {
             VaultControls();

@@ -8,6 +8,8 @@ public sealed record RewardResult(Guid RunId, ExitReason Reason, IReadOnlyList<I
 {
     internal IReadOnlyDictionary<ForgeOrb,int> OrbFinds { get; init; } = new Dictionary<ForgeOrb,int>();
     internal IReadOnlyDictionary<GearSlot,Guid>? Equipped { get; init; }
+    internal Guid? MerchantPrize { get; init; }
+    internal Guid[]? SecureIds { get; init; }
     internal bool Retained => Reason is ExitReason.Completed or ExitReason.Extracted;
 }
 
@@ -75,8 +77,7 @@ public sealed partial class Loadout
     private Item? _prize;
     internal void Award(Item item)
     {
-        if (Add(item)) return;
-        // A full pack still settles the single arena prize through normal overflow.
+        // Arena victory pauses immediately. The Merchant holds this prize until claimed.
         if (_prize != null || item.Owner != null || !InDungeon) throw new InvalidOperationException();
         item.Owner = this;
         _prize = item;
@@ -87,14 +88,14 @@ public sealed partial class Loadout
     public IReadOnlyList<Item> Secure => _secure.AsReadOnly();
     public bool Owned(Item item) => item.Starter || _owned.Contains(item);
     public int RiskCount => Carried().Count(i => !Owned(i));
-    internal IEnumerable<Item> Items() => Carried();
+    internal IEnumerable<Item> Items() => Carried().Concat(_secure);
     private IEnumerable<Item> Carried() => _bag.OfType<Item>().Concat(_worn.Values);
 
     internal void Begin(int slots)
     {
         SecureCapacity = Math.Max(1, slots);
         InDungeon = true;
-        _owned.UnionWith(Carried());
+        _owned.UnionWith(Items());
     }
 
     internal void Borrow(Item item, SessionVault vault)
@@ -136,6 +137,22 @@ public sealed partial class Loadout
         return true;
     }
 
+    // Keep the permanent instance when an existing secure item is released during a run.
+    internal Item[] RestoreSecure(Guid[]? slots, Item[] finds)
+    {
+        if (slots == null) return finds;
+        var released = _secure.Where(i => !slots.Contains(i.Id)).ToArray();
+        foreach (var item in released) item.Owner = null;
+        var held = _secure.Concat(finds).Where(i => slots.Contains(i.Id)).ToDictionary(i => i.Id);
+        _secure.Clear();
+        foreach (var id in slots)
+        {
+            held[id].Owner = this;
+            _secure.Add(held[id]);
+        }
+        return released.Concat(finds.Where(i => !held.ContainsKey(i.Id))).ToArray();
+    }
+
     // Reconcile the run's item IDs with the permanent instances. Never import temporary stats.
     internal Item[] RestoreEquipment(RewardResult result,Item[] finds)
     {
@@ -175,7 +192,7 @@ public sealed partial class Loadout
     {
         bool success = reason is ExitReason.Completed or ExitReason.Extracted;
         var risk = Carried().Append(_prize).OfType<Item>().Where(i => !Owned(i)).ToArray();
-        var safe = _secure.ToArray();
+        var safe = _secure.Where(i => !Owned(i)).ToArray();
         foreach (var item in Carried().Append(_prize).OfType<Item>().Concat(safe))
         {
             if (item.Starter || !(success || Owned(item) || _secure.Contains(item))) continue;
@@ -184,7 +201,8 @@ public sealed partial class Loadout
         }
         var result = new RewardResult(id, reason, success ? risk : [], safe, success ? [] : risk,
             success ? Gold : 0, success ? Iron : 0, success ? 0 : Gold, success ? 0 : Iron)
-            { OrbFinds=new Dictionary<ForgeOrb,int>(_orbFinds), Equipped=_worn.ToDictionary(p=>p.Key,p=>p.Value.Id) };
+            { MerchantPrize=success ? _prize?.Id : null, SecureIds=_secure.Select(i=>i.Id).ToArray(),
+              OrbFinds=new Dictionary<ForgeOrb,int>(_orbFinds), Equipped=_worn.ToDictionary(p=>p.Key,p=>p.Value.Id) };
         foreach (var (orb,count) in _orbFinds) _stock[orb.Tier]-=count;
         _orbFinds.Clear();
         _prize = null;

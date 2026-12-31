@@ -47,12 +47,12 @@ public sealed record ItemData(Guid Id, string Definition, int Level, Quality Qua
     }
 }
 
-public sealed record PackData(ItemData?[] Bag, Dictionary<GearSlot, ItemData> Worn, int Dust=0, int[]? Stock=null, string[]? Vendor=null,int[]? StackCells=null);
+public sealed record PackData(ItemData?[] Bag, Dictionary<GearSlot, ItemData> Worn, int Dust=0, int[]? Stock=null, string[]? Vendor=null,int[]? StackCells=null, ItemData[]? Secure=null);
 
 public sealed partial class Loadout
 {
     internal PackData Capture() => new(_bag.Select(i => i == null ? null : ItemData.Capture(i)).ToArray(),
-        _worn.ToDictionary(x => x.Key, x => ItemData.Capture(x.Value)),Dust,_stock.ToArray(),_vendor.ToArray(),StackCells()?.ToArray());
+        _worn.ToDictionary(x => x.Key, x => ItemData.Capture(x.Value)),Dust,_stock.ToArray(),_vendor.ToArray(),StackCells()?.ToArray(), _secure.Select(ItemData.Capture).ToArray());
 
     internal static Loadout Restore(PackData data, Hero? hero, HashSet<Guid> ids)
     {
@@ -61,6 +61,18 @@ public sealed partial class Loadout
         if (data.Dust<0) throw new InvalidDataException("Invalid dust");
         int capacity=hero!=null && data.Bag.Length==20 ? PackCapacity : data.Bag.Length;
         var gear = new Loadout(capacity, false) { Dust=data.Dust, Character = hero, Level = hero?.Level ?? 1 };
+        if (data.Secure is { Length: > 0 } secure)
+        {
+            if (hero == null || secure.Length > gear.SecureCapacity) throw new InvalidDataException("Invalid secure slots");
+            foreach (var saved in secure)
+            {
+                var item = saved.Restore(ids);
+                if (item.Starter || (item.Definition.Category & ItemCategory.Equipment)==0)
+                    throw new InvalidDataException("Invalid secure item");
+                item.Owner = gear;
+                gear._secure.Add(item);
+            }
+        }
         if (data.Vendor is {} vendor)
         {
             if (vendor.Length!=Commerce.Stock.Length || vendor.Distinct().Count()!=vendor.Length ||
@@ -205,6 +217,9 @@ public sealed partial class Profile
         var rewards = result.Extracted.Concat(result.Protected).ToArray();
         if (rewards.Any(i => i.Starter || i.Salvaged || !ids.Add(i.Id))) return -1;
         var copies = rewards.Select(i => ItemData.Capture(i).Restore(new())).ToArray();
+        if (result.SecureIds is {} slots && (slots.Length > Pack.SecureCapacity ||
+            slots.Distinct().Count()!=slots.Length || slots.Any(id => !Pack.Secure.Concat(result.Protected).Any(i=>i.Id==id)))) return -1;
+        copies=Pack.RestoreSecure(result.SecureIds,copies);
         copies=Pack.RestoreEquipment(result,copies);
         // Starter items cannot be sent to the shared stash or overflow.
         foreach (var starter in copies.Where(i=>i.Starter))
@@ -216,6 +231,12 @@ public sealed partial class Profile
         BankExcess(Pack);
         foreach (var item in copies.Where(i=>!i.Starter))
         {
+            if (item.Id == result.MerchantPrize)
+            {
+                item.Owner = this;
+                Overflow.Add(item);
+                continue;
+            }
             if (Pack.Add(item))
             {
                 item.PendingRecycle=Hero.Filter.Junk(item) && result.Extracted.Any(r=>r.Id==item.Id);

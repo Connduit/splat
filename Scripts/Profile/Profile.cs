@@ -134,7 +134,6 @@ public sealed partial class Profile
         var pack = new Loadout(starters: calling == null) { Character = hero };
         if (calling == null) pack = Loadout.Restore(pack.Capture(), hero, new());
         pack.ForgeProfile=this;
-        pack.Collect(80, 6);
         if (calling == null) { pack.SocketDefaults(); return pack; }
         hero.Unlocked.Clear();
         hero.EquipClassPair();

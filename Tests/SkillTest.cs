@@ -382,6 +382,7 @@ public partial class SkillTest : Node
             foreach (var rule in SupportRule.All)
                 Check(SkillCatalog.All.Any(rule.Fits),"eligible skill for "+rule.Id);
             var mage=new Profile("Arcanist",calling:Calling.Find("mage"));
+            mage.Pack.Collect(80,0);
             Check(mage.Hero.Attach("fireball",Support.Multishot),"attach multishot");
             var zone=new CryptBounds(10);
             var foes=new EnemySimulation(3,zone);
@@ -471,6 +472,8 @@ public partial class SkillTest : Node
         skills.Mana.SetCurrent(0);
         Check(!Cast(0) && slots[0]!.Remaining == 0, "insufficient mana");
         Tick(2);
+        Check(skills.Mana.Current==4,"two Mana per second");
+        Tick(8);
         Check(skills.Mana.Current == 20 && Cast(0) && skills.Mana.Current == 4, "regen and cost");
         Check(slots.Equip(2, SkillCatalog.Fireball) && slots[0] == null, "move skill");
         skills.Mana.SetCurrent(100);

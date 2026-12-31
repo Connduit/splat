@@ -61,16 +61,16 @@ public partial class BattleHud : Control
         return Glass[tint] = ImageTexture.CreateFromImage(image);
     }
 
-    private static ImageTexture? _shieldGlass;
+    private static ImageTexture? _shieldGlass, _barrierGlass;
 
-    // The shield occupies the gap between two offset spheres inside the health glass.
-    private static ImageTexture ShieldGlass()
+    // Opposing crescents keep both defenses visible inside the resource orb.
+    private static ImageTexture WardGlass(bool barrier)
     {
-        if (_shieldGlass!=null) return _shieldGlass;
+        if ((barrier ? _barrierGlass : _shieldGlass) is {} cached) return cached;
         using var image=Image.CreateEmpty(112,112,false,Image.Format.Rgba8);
-        var deep=new Color("2359a5db");
-        var frost=new Color("84dfffee");
-        var edge=new Color("dcfaff");
+        var deep=new Color(barrier ? "a55916db" : "2359a5db");
+        var frost=new Color(barrier ? "ffcf64ee" : "84dfffee");
+        var edge=new Color(barrier ? "fff6ce" : "dcfaff");
         for (int y=0;y<112;y++)
         for (int x=0;x<112;x++)
         {
@@ -83,9 +83,12 @@ public partial class BattleHud : Control
             var color=deep.Lerp(frost,Mathf.Clamp(.16f+.22f*mist+.8f*glow,0,1));
             color=color.Lerp(edge,Mathf.Exp(-Mathf.Min(rim,seam)*.65f));
             color.A*=Mathf.Min(1,Mathf.Min(rim,seam));
-            image.SetPixel(x,y,color);
+            image.SetPixel(barrier ? 111-x : x,y,color);
         }
-        return _shieldGlass=ImageTexture.CreateFromImage(image);
+        var texture=ImageTexture.CreateFromImage(image);
+        if (barrier) _barrierGlass=texture;
+        else _shieldGlass=texture;
+        return texture;
     }
 
     private void Jewel(Vector2 p, float size, Color tint)
@@ -94,7 +97,7 @@ public partial class BattleHud : Control
             p+Vector2.Down*size, p+Vector2.Left*size],tint);
     }
 
-    private void Orb(int x, string name, int value, int maximum, string tint, Charges? stacks=null, float shield=0)
+    private void Orb(int x, string name, int value, int maximum, string tint, Charges? stacks=null, Combatant? wards=null)
     {
         Vector2 center = new(x,43);
         DrawCircle(center,69,Ink);
@@ -110,10 +113,16 @@ public partial class BattleHud : Control
             float half = Mathf.Sqrt(height*(112-height));
             if (half > 0) DrawLine(new(x-half,99-height),new(x+half,99-height),new Color(tint).Lightened(.55f),2);
         }
-        if (shield>0)
+        void Crescent(int current,int capacity,bool barrier)
         {
-            int fill=Mathf.Clamp(Mathf.CeilToInt(112*shield),1,112);
-            DrawTextureRectRegion(ShieldGlass(),new(x-56,99-fill,112,fill),new(0,112-fill,112,fill));
+            if (current<=0) return;
+            int fill=Mathf.Clamp(Mathf.CeilToInt(112f*current/Mathf.Max(1,capacity)),4,112);
+            DrawTextureRectRegion(WardGlass(barrier),new(x-56,99-fill,112,fill),new(0,112-fill,112,fill));
+        }
+        if (wards!=null)
+        {
+            Crescent(wards.Shield,wards.MaxShield,false);
+            Crescent(wards.Barrier,wards.MaxBarrier,true);
         }
         DrawArc(center,49,3.55f,4.66f,30,new Color("ffffff59"),3,true);
         DrawArc(center,51,.65f,1.8f,30,new Color("ffffff2a"),2,true);
@@ -260,9 +269,8 @@ public partial class BattleHud : Control
         DrawStyleBox(_panel,new(111,-5,1026,117));
         DrawLine(new(170,-3),new(1078,-3),Gold);
         DrawLine(new(170,110),new(1078,110),Bronze);
-        Orb(116,"Health",body.Health,body.Maximum,"cf122f",shield:(float)body.Shield/Mathf.Max(1,body.MaxShield));
-        Orb(1132,skills.Rule.Name,skills.Resource.Current,skills.Resource.Maximum,skills.Rule.Color,skills.Stacks);
-        if (body.Barrier>0) Caption(550,-48,180,$"Barrier  {body.Barrier}",Colors.Gold);
+        Orb(116,"Health",body.Health,body.Maximum,"cf122f");
+        Orb(1132,skills.Rule.Name,skills.Resource.Current,skills.Resource.Maximum,skills.Rule.Color,skills.Stacks,body);
         if (run != null || hero != null)
         {
             DrawRect(new(198,89,852,18),Ink);

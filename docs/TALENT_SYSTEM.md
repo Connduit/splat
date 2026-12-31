@@ -120,7 +120,7 @@ interaction remain future work. Branch names alone do not confer extra mechanics
 
 ## Cross-class investment
 
-- Spark → Arcane Initiation grants 48 Mana with 4/s or +16 native Mana. Sun Stone adds 20 capacity and 2/s to existing Mana. Starwell explicitly grants access.
+- Spark → Arcane Initiation grants 48 Mana with 2/s or +16 native Mana. Sun Stone adds 20 capacity and 2/s to existing Mana. Starwell explicitly grants access.
 - Edge → Inner Rage grants 50 Rage, starting at zero, with 8 on weapon contact and 5 on hurt. Warrior gains 2 more Rage on weapon contact. Continue to Fury Infusion to convert Mana projectiles to Rage at 90% cost.
 - Heart → Quick Blood grants 36 Energy with 9/s or +8 native Energy. Whirlwind uses Energy at 110%. Rogue retains Flurry at 80%.
 - Rogue tier five improves Combo Point capacity, duration and generation. Rogue paths and Archmage gain finisher damage in the third branch. Paladin Devotion tier five (Prayer) improves Faith alongside its recovery bonus. Shelter also grants a four-second barrier every third successful weapon attack.

@@ -10,7 +10,7 @@ public sealed class WeaponContact
 
 public sealed partial class SkillSystem
 {
-    public ResourceRule Rule { get; private set; } = new("Mana","MP","26549c",100,100,10);
+    public ResourceRule Rule { get; private set; } = new("Mana","MP","26549c",100,100,2);
     private Loadout? _equipment;
     private PathRule? _path;
     private string? PathId => _path?.Id;

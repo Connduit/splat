@@ -38,7 +38,13 @@ public sealed class Combatant
     public CharacterStats Stats { get; private set; }
     private readonly ResourcePool _health;
     public float SpeedFactor { get; internal set; } = 1;
-    public int Barrier { get; internal set; }
+    private int _barrier;
+    public int MaxBarrier { get; private set; }
+    public int Barrier
+    {
+        get => _barrier;
+        internal set => MaxBarrier = _barrier = value;
+    }
     public int Shield { get; private set; }
     public int MaxShield { get; private set; }
     internal void AddWard(int amount)
@@ -99,7 +105,7 @@ public sealed class Combatant
         raw *= 1 - Math.Clamp(Stats.Resistance(damage.Type)-damage.Penetration, 0, .8f);
         int amount = (int)Math.Clamp(MathF.Round(raw), Id == 0 && raw > 0 ? 1 : 0, Health + Shield + Barrier);
         int blocked = Math.Min(Barrier,amount);
-        Barrier -= blocked;
+        _barrier -= blocked; // Damage drains the current grant without rescaling its HUD fill.
         amount -= blocked;
         int absorbed = Math.Min(Shield, amount);
         Shield -= absorbed;

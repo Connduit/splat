@@ -29,7 +29,7 @@ public sealed record Calling(string Id, string Name, string Description, int Ico
             new("Rage","RG","ab4926",90,0,0,10,8,IdleDecay:4),"sword","cleave","orbit",
             new(PhysicalDamage,12),new(GearStat.Health,35),SkillTags.Area),
         new("mage","Mage","Ranged spells and elemental defenses",2,[1,1,6,2,5,3],260,12,
-            new("Mana","MP","26549c",115,115,10),"staff","fireball","nova",
+            new("Mana","MP","26549c",115,115,2),"staff","fireball","nova",
             new(Resistance,12),new(ElementalDamage,12),SkillTags.Status),
         new("rogue","Rogue","Fast critical strikes and mobile burst",3,[2,6,1,2,1,2],265,18,
             new("Energy","EN","826422",50,50,19),"dagger","flurry","venom",
@@ -38,10 +38,10 @@ public sealed record Calling(string Id, string Name, string Description, int Ico
             new("Energy","EN","826422",65,65,16),"bow","piercing","rain",
             new(CritChance,8),new(AttackSpeed,12),SkillTags.Projectile),
         new("necromancer","Necromancer","Turn fallen enemies into fuel for undead minions",13,[1,2,5,3,4,1],275,16,
-            new("Mana","MP","26549c",105,105,8),"staff","bolt","skeleton",
+            new("Mana","MP","26549c",105,105,2),"staff","bolt","skeleton",
             new(ElementalDamage,10),new(AreaDamage,15),SkillTags.Duration),
         new("paladin","Paladin","Shielded melee with restorative magic",4,[4,1,2,5,3,1],310,28,
-            new("Mana","MP","26549c",95,95,8),"sword","strike","aura",
+            new("Mana","MP","26549c",95,95,2),"sword","strike","aura",
             new(Resistance,8),new(GearStat.Armor,22),SkillTags.Healing,Offhand:"shield")
     ];
     public static Calling Find(string id) => All.Single(c => c.Id == id);
@@ -84,7 +84,7 @@ public sealed partial class Hero
     [JsonIgnore] public Calling Class => Calling.Find(ClassId ?? "mage");
     [JsonIgnore] public PathRule? Path => Class.Paths.SingleOrDefault(p => p.Id == PathId);
     [JsonIgnore] public PathRule? Secondary => Class.Paths.SingleOrDefault(p => p.Id == SecondaryId);
-    [JsonIgnore] public ResourceRule Resource => Legacy ? new("Mana","MP","26549c",100,100,10) : Class.Resource;
+    [JsonIgnore] public ResourceRule Resource => Legacy ? new("Mana","MP","26549c",100,100,2) : Class.Resource;
     public bool ChoosePath(string id, bool secondary = false)
     {
         if (!Class.Paths.Any(p => p.Id == id) || PathId == id || SecondaryId == id) return false;

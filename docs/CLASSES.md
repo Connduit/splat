@@ -2,6 +2,8 @@
 
 ## Starting balance
 
+New characters start with an empty bag and their class gear equipped. Mana regenerates at 2 per second before bonuses. Willpower adds 1 per point to primary resource recovery.
+
 All classes have 240 base movement, 15% base crit chance,
 2× critical damage, and access to all weapon types. These are initial tuning
 values. The totals below include attributes, innate bonuses and equipped gear.
@@ -24,11 +26,11 @@ All six classes use one secondary meter. At three or more charges a successful m
 | Class | Primary start / max | Recovery/s | Secondary | Cap | Delay | Gain |
 |---|---|---:|---|---:|---|---|
 | Warrior | Rage 30 / 93 | 0 | Momentum | 5 | 5s | Weapon contact, sweep, damage taken or moving in combat |
-| Mage | Mana 130 / 130 | 13 | Arcane Charges | 4 | 7s | Fire, cold, lightning or arcane casts and critical weapon hits. Archmage gains on all paid casts with cap 6 and delay 9s |
+| Mage | Mana 130 / 130 | 5 | Arcane Charges | 4 | 7s | Fire, cold, lightning or arcane casts and critical weapon hits. Archmage gains on all paid casts with cap 6 and delay 9s |
 | Rogue | Energy 53 / 53 | 21 | Combo Points | 5 | 6s | Weapon hits, traps or native poison status casts |
 | Ranger | Energy 71 / 71 | 17 | Focus | 5 | 6s | Weapon hits, traps, summons or holding position in combat |
-| Necromancer | Mana 117 / 117 | 9 | Essence | 6 | 8s | Kills, corpse skills, drains, summons and native rot. Death Knight also gains on contact |
-| Paladin | Mana 104 / 104 | 9 | Faith | 3 | 6s | Weapon hits, blocks, healing, shields or holy casts. Prayer raises cap to 5 and delay to 10s |
+| Necromancer | Mana 117 / 117 | 3 | Essence | 6 | 8s | Kills, corpse skills, drains, summons and native rot. Death Knight also gains on contact |
+| Paladin | Mana 104 / 104 | 3 | Faith | 3 | 6s | Weapon hits, blocks, healing, shields or holy casts. Prayer raises cap to 5 and delay to 10s |
 
 Movement and stationary gains require 1.25 continuous seconds. Base gain intervals in table order are 0.45, 0.45, 0.1, 0.6, 0.35 and 0.6 seconds. Archmage uses 0.3 and Prayer uses 0.4. Casting checks the base skill for generation and spending, so damage conversions do not change the class gate.
 

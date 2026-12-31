@@ -12,6 +12,12 @@ public partial class CombatTest : Node
     {
         try
         {
+            var hero=new Combatant(0,new CharacterStats(100,100,1,1)) { Barrier=30 };
+            hero.AddWard(20);
+            hero.Receive(new Damage(1,DamageType.Physical,15,0,1),1);
+            Check(hero.Barrier==15 && hero.MaxBarrier==30 && hero.Shield==20,"independent barrier fill");
+            hero.Receive(new Damage(1,DamageType.Physical,25,0,1),1);
+            Check(hero.Barrier==0 && hero.Shield==10 && hero.MaxShield==20 && hero.Health==100,"shield after barrier");
             CheckDamage();
             CheckAttacks();
             CheckBoss();

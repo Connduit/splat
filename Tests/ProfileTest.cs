@@ -8,7 +8,9 @@ public partial class ProfileTest : Node
     private void HavenChecks()
     {
         var old=new Profile("Haven",20,Calling.Find("warrior"));
+        old.Pack.Collect(80,6);
         var slots=new Profile("Purse",calling:Calling.Find("warrior"));
+        slots.Pack.Collect(80,6);
         var bag=slots.Pack;
         Check(bag.Room==18 && bag.StackAt(19)==0 && bag.StackAt(18)==2,"gold and iron stacks");
         Check(bag.Move(19,1) && bag.StackAt(1)==0 && bag.Free==0,"drag gold");
@@ -234,6 +236,7 @@ public partial class ProfileTest : Node
     private void OrbClicks()
     {
         var profile=new Profile("Orbs",calling:Calling.All[0]);
+        profile.Pack.Collect(80,6);
         while (profile.Hero.Level<5) profile.Grant(Hero.Rules.Required(profile.Hero.Level));
         var pack=profile.Pack;
         var flux=Smithing.Orb(Method.Reforge)!;
@@ -283,6 +286,7 @@ public partial class ProfileTest : Node
     private static void ForgePayments()
     {
         var profile=new Profile("Forge",calling:Calling.All[0]);
+        profile.Pack.Collect(80,6);
         var legacy=profile.Capture();
         profile=Profile.Restore(legacy with { Pack=legacy.Pack with { Stock=new int[13] } });
         var flux=Smithing.Orb(Method.Reforge)!;
@@ -291,6 +295,7 @@ public partial class ProfileTest : Node
         profile=Profile.Restore(profile.Capture());
         Check(profile.MoveStock(flux.Tier,1,false) && profile.Pack.Stock(flux.Tier)==1,"orb saved and withdrawn");
         profile=new Profile("Forge",calling:Calling.All[0]);
+        profile.Pack.Collect(80,6);
         var bag=profile.Pack;
         var sword=ItemGenerator.Fixed(ItemCatalog.Items.Single(d=>d.Id=="sword"));
         Check(bag.Add(sword) && profile.MoveCurrency(0,75,true) && profile.MoveStock(0,5,true),"split funding");
@@ -354,6 +359,7 @@ public partial class ProfileTest : Node
         foreach (bool sell in new[]{true,false})
         {
             var owner=new Profile("Arms",calling:Calling.All[0]);
+            owner.Pack.Collect(80,6);
             var bag=owner.Pack;
             if (bag.Worn(GearSlot.Off)!=null) bag.Unequip(GearSlot.Off);
             int weaponSlot=bag.Free;
@@ -366,6 +372,7 @@ public partial class ProfileTest : Node
             Check(Profile.Restore(owner.Capture()).Pack.Main.Id==Weapon.Unarmed.Id,"unarmed reload");
         }
         var shopper=new Profile("Buyer",calling:Calling.All[0]);
+        shopper.Pack.Collect(80,6);
         var wallet=shopper.Pack;
         var initial=wallet.Vendor.ToArray();
         int startGold=wallet.Gold;
@@ -540,6 +547,8 @@ public partial class ProfileTest : Node
         foreach (var c in Calling.All)
         {
             Check(account.Create(c.Name,c), "create "+c.Id);
+            Check(account.Pack.Room==account.Pack.Capacity,"empty new roster bag");
+            account.Pack.Collect(80,0);
             var h = account.Hero;
             Check(account.Pack.Free==0 && account.Pack.Items().Count(i=>i.Definition.Weapon!=null)==1 &&
                 h.Skills[0] == c.ManualSkill && h.Skills[4] == c.AutoSkill &&
@@ -564,7 +573,7 @@ public partial class ProfileTest : Node
             }
         }
         Check(account.Characters.Count() == 7 && account.Select(first) && account.Hero.Level == 1 &&
-            account.Hero.Path == null && account.Pack.Gold == 80,"roster independence");
+            account.Hero.Path == null && account.Pack.Gold == 0,"roster independence");
         Check(account.Delete(first) && !account.Select(first) && store.Save(account) &&
             store.Read()!.Characters.Count() == 6, "delete and restore");
         account.Begin(Guid.NewGuid());
@@ -586,6 +595,7 @@ public partial class ProfileTest : Node
                 _=>Calling.All[0]
             };
             var profile=new Profile("Route",calling:c);
+            profile.Pack.Collect(80,0);
             var h=profile.Hero;
             profile.Grant(int.MaxValue);
             if (first.Kind==TreeKind.Skill) h.SkillXp[first.Tree]=Hero.XpFor(Hero.SkillCap);
@@ -614,6 +624,7 @@ public partial class ProfileTest : Node
         Check(restored.Path==null && restored.PreviousPaths.Contains("berserker.root") &&
             restored.Rank("edge")==1 && restored.Rank("warrior.training")==1 && restored.Points==2,"v3 credits");
         var build=new Profile("Limits",calling:Calling.All[0]);
+        build.Pack.Collect(80,0);
         build.Grant(int.MaxValue);
         var w=build.Hero;
         Check(w.ChoosePath("berserker") && w.ChoosePath("juggernaut",true),"dual selection");
@@ -638,6 +649,8 @@ public partial class ProfileTest : Node
         {
             var account = new Profile("Pools",calling:c);
             var pack = account.Pack;
+            Check(pack.Room==pack.Capacity && pack.Worn(GearSlot.Main)!=null,"empty starting bag "+c.Id);
+            pack.Collect(80,0);
             var h = account.Hero;
             account.Grant(int.MaxValue);
             var bounds = new CryptBounds(10);
@@ -654,6 +667,7 @@ public partial class ProfileTest : Node
             Check(skills.Stacks != null,"base secondary "+c.Id);
             string native = c.Id switch { "warrior"=>"Rage", "rogue" or "ranger"=>"Energy", _=>"Mana" };
             Check(skills.Rule.Name==native && skills.ExtraPools.Count==0,"native "+c.Id);
+            if (native=="Mana") Check(skills.RegenPerSecond==2,"base Mana recovery "+c.Id);
             Check(Profile.Restore(account.Capture() with { Version=4 }).Hero.Resource.Name==native,"v4 mapping");
             Check(sim.TrySpawn(new("test",0,50000),new(70,0),origin),"charge target");
             for (int i=0;i<3;i++)
@@ -742,14 +756,14 @@ public partial class ProfileTest : Node
             Check(skills.Pool("Mana")==null && !Cast(3) && !Cast(1),"Sun Stone cannot unlock Mana");
             Check(h.Train("spark") && h.Train("arcane-initiation"),"mana unlock");
             skills.RefreshPools();
-            Tick(4);
+            Tick(6);
             Check(skills.Pool("Mana") is { Maximum:68, Current:24 },"Sun Stone improves unlocked Mana");
             var cursor=new Vector2(-160,80);
             skills.Step(origin,Vector2.Right,1<<3,0,cursor);
             Check(skills.Fields.Any(f=>f.Anchor==cursor) && skills.Pool("Mana")!.Current==0,
                 "Blizzard spends 24 Mana at the cursor instead of the nearby enemy");
             Check(pack.Unequip(GearSlot.Amulet) && skills.Pool("Mana") is { Maximum:48, Current:0 },"remove bonus only");
-            Tick(4);
+            Tick(8);
             Check(Cast(1) && skills.Pool("Mana")!.Current==0,"talent mana");
             slots.Equip(4,SkillCatalog.Nova);
             skills.Pool("Mana")!.SetCurrent(26);
@@ -775,6 +789,7 @@ public partial class ProfileTest : Node
     private static void TalentChecks()
     {
         var profile = new Profile("Atlas",calling:Calling.Find("warrior"));
+        profile.Pack.Collect(80,6);
         var h = profile.Hero;
         profile.Grant(int.MaxValue);
         Check(h.Level==100 && h.PassivePoints==99 && h.Points==21,"permanent budgets");
@@ -908,6 +923,7 @@ public partial class ProfileTest : Node
     {
         var store = new ProfileStore(Path.Combine(Path.GetTempPath(), $"splat-{Guid.NewGuid()}"));
         var account = new Profile("Tester", 2);
+        account.Pack.Collect(80,6);
         Check(store.Save(account, true) && !store.Save(new("Other"), true), "never overwrite");
         string v4 = File.ReadAllText(store.Path).Replace($"\"Version\": {Profile.Version}","\"Version\": 4");
         File.WriteAllText(store.Path,v4);

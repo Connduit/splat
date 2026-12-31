@@ -24,7 +24,7 @@ public readonly record struct Payment(string Fuel, int Amount, int Reserve, Conv
 // Compile once per loadout change. Only the winning rule may replace a native cost.
 public sealed class ResourcePlan
 {
-    public static readonly ResourceRule Magic = new("Mana","MP","26549c",48,48,4);
+    public static readonly ResourceRule Magic = new("Mana","MP","26549c",48,48,2);
     public static readonly ResourceRule Fury = new("Rage","RG","ab4926",50,0,0,8,5,IdleDecay:3);
     public static readonly ResourceRule Agility = new("Energy","EN","826422",36,36,9);
     public readonly List<ResourceRule> Extras = new();

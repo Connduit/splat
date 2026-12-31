@@ -63,7 +63,7 @@ public static class SkillCatalog
         Fuel: "Mana", Reserve: 12, School: "Mage", UnlockLevel: 4);
 
     public static readonly SkillDefinition Aura = new("aura", "Healing Aura", "Restore lost health.",
-        Activation.Automatic, Targeting.Self, 1.8f, 10, 0, SkillTags.Healing, new(EffectKind.Heal, 22), Reserve: 16,
+        Activation.Automatic, Targeting.Self, 3.5f, 10, 0, SkillTags.Healing, new(EffectKind.Heal, 16), Reserve: 16,
         School: "Paladin", UnlockLevel: 5);
 
     public static readonly SkillDefinition Cleave = new("cleave", "Cleave", "Sweep a frontal arc.",

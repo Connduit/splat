@@ -148,7 +148,7 @@ Search by name, description, school, resource or tag. Check one or more categori
 | Skill | Cast | Native cost | CD | Target | Damage | Tags | Level | Effect |
 |---|---|---|---|---|---|---|---|---|
 | Holy Strike | Manual | 9 Mana | 0.35 | Direction 105 | Holy | Damage, Area, Melee | 13 | Smite in an arc with your weapon. |
-| Healing Aura | Automatic | 10 Mana | 1.8 | Self 0 | Utility | Healing | 5 | Restore lost health. |
+| Healing Aura | Automatic | 10 Mana | 3.5 | Self 0 | Utility | Healing | 5 | Restore 16 base HP when injured. |
 | Divine Judgment | Manual | 22 Mana | 3 | Nearest 400 | Holy | Damage, Area | 32 | Smite the nearest group with holy light. |
 | Divine Shield | Manual | 24 Mana | 8 | Self 0 | Utility | Defense, Duration | 33 | Absorb damage for a limited time. |
 | Consecration | Automatic | 20 Mana | 5 | Nearest 128 | Holy | Damage, Area, Duration | 34 | Sanctify the ground beneath you. |

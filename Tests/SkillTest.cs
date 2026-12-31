@@ -532,7 +532,11 @@ public partial class SkillTest : Node
         player.Receive(new(10, DamageType.Fire, 50, 0, 1), 1);
         skills.Automatic = true;
         Tick(.2f);
-        Check(player.Health == 72, "automatic heal");
+        Check(player.Health == 66, "automatic heal restores 16 HP");
+        Tick(3);
+        Check(player.Health == 66, "Healing Aura still cooling down");
+        Tick(.51f);
+        Check(player.Health == 82, "Healing Aura repeats after 3.5 seconds");
         player.Receive(new(10, DamageType.Fire, 100, 0, 1), 1);
         Tick(5);
         Check(player.Dead && !Cast(1), "no revival or casts after defeat");

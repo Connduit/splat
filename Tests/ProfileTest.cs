@@ -598,7 +598,13 @@ public partial class ProfileTest : Node
             profile.Pack.Collect(80,0);
             var h=profile.Hero;
             profile.Grant(int.MaxValue);
-            if (first.Kind==TreeKind.Skill) h.SkillXp[first.Tree]=Hero.XpFor(Hero.SkillCap);
+            if (first.Kind==TreeKind.Skill)
+            {
+                h.GrantSkillXp(first.Tree,int.MaxValue);
+                Check(h.SkillLevel(first.Tree)==11 && h.Available(first)==8,"compatible mastery cap "+first.Tree);
+                h.ExtraMastery[first.Tree]=50;
+                Check(h.Available(first)==8,"bonus mastery capped");
+            }
             if (first.Kind==TreeKind.Path)
             {
                 Check(h.ChoosePath(first.Tree),"choose "+first.Tree);
@@ -816,6 +822,18 @@ public partial class ProfileTest : Node
         Check(skills.Fields.Any(f=>f.Anchor!=null),"persistent impact");
         var loaded=Profile.Restore(profile.Capture()).Hero;
         Check(loaded.Rank("fireball.Burning.3")==1 && loaded.Points==2,"saved talents");
+        var old=new Profile("Gem",calling:Calling.Find("mage"));
+        old.Hero.SkillXp["fireball"]=25;
+        var migrated=Profile.Restore(old.Capture() with {Version=15});
+        Check(migrated.Hero.SkillProgress("fireball")=="Lv 2   ·   50/400 XP" &&
+            Profile.Restore(migrated.Capture()).Hero.SkillXp["fireball"]==250,"gem migration runs once");
+        var veteran=new Profile("Veteran",calling:Calling.Find("mage"));
+        veteran.Hero.SkillXp["fireball"]=1100;
+        var fire=TalentGraph.SkillRoots["fireball"];
+        foreach (var node in TalentGraph.Nodes.Values.Where(n=>n.Tree=="fireball" && n.Shape!=NodeKind.Keystone))
+            veteran.Hero.Ranks[node.Id]=node.MaxRank;
+        var saved=Profile.Restore(veteran.Capture() with {Version=15}).Hero;
+        Check(saved.Spent(TreeKind.Skill,"fireball")==9 && saved.Available(fire)==0,"preserve previously allocated ranks");
         GD.Print($"PASS {TalentGraph.Nodes.Count} talent definitions, budgets, exclusion, refunds and Inferno");
     }
 

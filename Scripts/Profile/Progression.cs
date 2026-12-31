@@ -69,7 +69,7 @@ public sealed partial class Hero
     public HashSet<string> Clears { get; set; } = new();
     public bool UsesSkillProgression { get; set; }
     public const int SkillCap=11;
-    public static int XpFor(int level) => 10*level*(level-1);
+    public static int XpFor(int level) => 100*level*(level-1);
     public int SkillLevel(string id)
     {
         int level=1;
@@ -80,12 +80,12 @@ public sealed partial class Hero
     {
         int level=SkillLevel(id);
         return $"Lv {level}   ·   "+(level==SkillCap ? "Max" :
-            $"{SkillXp.GetValueOrDefault(id)-XpFor(level)}/{20*level} XP");
+            $"{SkillXp.GetValueOrDefault(id)-XpFor(level)}/{XpFor(level+1)-XpFor(level)} XP");
     }
     internal void GrantSkillXp(string id,int xp)
     {
         if (xp>0 && Unlocked.Contains(id))
-            SkillXp[id]=Math.Min(XpFor(SkillCap),SkillXp.GetValueOrDefault(id)+xp);
+            SkillXp[id]=(int)Math.Min(XpFor(SkillCap),(long)SkillXp.GetValueOrDefault(id)+xp);
     }
 
     public void Grant(int amount)

@@ -399,13 +399,13 @@ public partial class SkillTest : Node
             var vault=new SessionVault();
             vault.Begin(gear,1);
             mage.Hero.MouseSkill="fireball";
-            mage.Hero.SkillXp["fireball"]=19;
+            mage.Hero.SkillXp["fireball"]=199;
             casting.Configure(gear);
             Check(casting.MouseSlot==0 && mage.Hero.SkillLevel("fireball")==1,"starter socket and mouse binding");
             Check(casting.TryCast(0,Vector2.Zero,Vector2.Right) && battle.Shots.Count==3,"supported cast");
             Check(mage.Hero.Attach("fireball",Support.FuryInfusion) &&
                 casting.PaymentFor(SkillCatalog.Fireball).Fuel=="Rage","support payment");
-            Check(mage.Hero.SkillXp["fireball"]==19,"casting does not grant mastery");
+            Check(mage.Hero.SkillXp["fireball"]==199,"casting does not grant mastery");
             var mob=new EnemyDefinition("Training enemy",1,10,Experience:5);
             var expedition=new SurvivalRun(99,caster,casting.Slots,mob,DungeonDefinition.Create(mob,DungeonType.Expedition),runId);
             expedition.Upgrades.Gear=gear;
@@ -414,12 +414,12 @@ public partial class SkillTest : Node
             expedition.Grant(1000);
             Check(expedition.Level==1 && expedition.Pending==0 && mage.Hero.SkillXp["nova"]==5,"no temporary levels and passive skill XP");
             Check(mage.Hero.SkillLevel("fireball")==2 && mage.Hero.Available(TalentGraph.SkillRoots["fireball"])==1 &&
-                !casting.TryCast(0,default,Vector2.Right) && mage.Hero.SkillXp["fireball"]==24,"monster mastery and cooldown");
+                !casting.TryCast(0,default,Vector2.Right) && mage.Hero.SkillXp["fireball"]==204,"monster mastery and cooldown");
             var bash=SkillCatalog.All.Single(s=>s.Id=="shield-bash");
             Check(gear.Equip(0,GearSlot.Main) && casting.MouseSlot<0 &&
                 casting.Unavailable(SkillCatalog.Fireball,casting.PaymentFor(SkillCatalog.Fireball))=="Not socketed","removed socket");
             expedition.Kill(new Enemy { Id=2,Type=mob });
-            Check(mage.Hero.SkillXp["fireball"]==24,"unequipped skills earn no XP");
+            Check(mage.Hero.SkillXp["fireball"]==204,"unequipped skills earn no XP");
             Check(mage.Commit(vault.Finish(runId,gear,ExitReason.Extracted)!,2,false,expedition)==102 &&
                 mage.Hero.Level==2 && mage.Hero.AttributePoints==1 &&
                 Profile.Restore(mage.Capture()).Pack.Worn(GearSlot.Main)!.Definition.Id=="sword","persist weapon swap");

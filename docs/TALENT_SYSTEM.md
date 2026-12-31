@@ -6,20 +6,19 @@ trees depend on the starting class. Run upgrades expire independently.
 
 ## Current tuning
 
-These numbers are provisional. The separation of general, specialization and individual
-skill budgets is intentional. Permanent levels fund all three. Using a skill has no XP grind.
+Character levels fund general and specialization talents. Each equipped skill earns its own XP from monster kills.
 
-| Permanent level | Shared and class combined | Both paths combined | Each unlocked skill |
-|---|---:|---:|---:|
-| 20 | 19 | 1 | 2 |
-| 50 | 49 | 8 | 5 |
-| 100 | 99 | 21 | 10 |
+| Permanent level | Shared and class combined | Both paths combined |
+|---|---:|---:|
+| 20 | 19 | 1 |
+| 50 | 49 | 8 |
+| 100 | 99 | 21 |
 
 Gain one general point per level after 1. Choose a primary at 20 for its immediate
 [innate bonus and combat mechanic](CLASSES.md). Gain one path point at 20 and every
 four levels thereafter. At 40 choose a different path within the class. Only its
 first two tiers are available, capped at four points total, without its innate or keystones.
-Each skill catches up to floor(level / 10) when unlocked.
+
 
 Minor, major and notable nodes cost one point per rank. Some have two ranks.
 Follow any incoming route with at least one allocated rank. Cross-links can bypass
@@ -140,7 +139,7 @@ cast. Rank gates, synergy requirements and the single cost conversion remain.
 
 ## v0.7.1 patterns
 
-There are 1,080 skill nodes in 120 nine-node trees. Each learned skill has its own budget, with one point every ten permanent levels plus earned mastery. The first two endpoints are mutually exclusive. The third can be combined with either. Prerequisites, costs and refunds still use the same graph. The original six retain the bespoke endpoints above.
+There are 1,080 skill nodes in 120 nine-node trees. Each learned skill has its own budget, with one point per gem level gained through level 9. The eight-point cap counts each mutually exclusive pair once. Previously allocated ranks above the cap stay active until refunded. The first two endpoints are mutually exclusive. The third can be combined with either. Prerequisites, costs and refunds still use the same graph. The original six retain the bespoke endpoints above.
 
 | Rhythm endpoint | Base effect | Trade-off |
 |---|---|---|

@@ -147,7 +147,7 @@ public partial class GameShell
             var current=SkillCatalog.All.Single(s=>s.Id==n.Tree);
             Button(26,74,210,"Browse skills",()=>BrowseMastery(h));
             Ui.Caption(_panel,254,82,304,current.Name,19,Ui.Brass);
-            Ui.Caption(_panel,562,84,160,h.SkillProgress(n.Tree),15,Ui.Jade);
+            Ui.Caption(_panel,556,84,170,h.SkillProgress(n.Tree),14,Ui.Jade);
             Ui.Caption(_panel,728,84,96,"Equipped",15);
             int x=828;
             foreach (var id in EquippedSkills(h))
@@ -224,7 +224,7 @@ public partial class GameShell
         detail+="\nRequires   "+requires;
         if (n.Investment>0) detail+=$" + {n.Investment} earlier branch points";
         if (n.Exclusion!=null) detail+="\nExcludes   "+nodes.Single(p=>p!=n && p.Exclusion==n.Exclusion).Name;
-        if (n.Kind==TreeKind.Skill) detail+="\n"+h.SkillProgress(n.Tree)+"   ·   +1 mastery per level";
+        if (n.Kind==TreeKind.Skill) detail+=$"\n{h.SkillProgress(n.Tree)}   ·   Mastery cap {TalentGraph.MasteryCaps[n.Tree]}";
         foreach (var link in Synergy.Resonances(h.Class).Append(Synergy.Signature(h.Class)))
             if (link.Condition?.Passive == n.Id)
                 detail+="\n"+link.Name+"   •   "+string.Join(" + ",link.Skills.Select(s=>s.Name))+

@@ -22,6 +22,11 @@ public static partial class TalentGraph
     internal static readonly IReadOnlyDictionary<string,Talent> SkillRoots = Nodes.Values
         .Where(n=>n.Kind==TreeKind.Skill).GroupBy(n=>n.Tree).ToDictionary(g=>g.Key,g=>g.First());
 
+    // Each mutually exclusive set contributes one reachable node to the budget.
+    internal static readonly IReadOnlyDictionary<string,int> MasteryCaps = Nodes.Values
+        .Where(n=>n.Kind==TreeKind.Skill).GroupBy(n=>n.Tree)
+        .ToDictionary(g=>g.Key,g=>g.Select(n=>n.Exclusion ?? n.Id).Distinct().Count());
+
     public static void Validate(IEnumerable<Talent> definitions)
     {
         var all = definitions.ToDictionary(n => n.Id);
@@ -63,11 +68,19 @@ public sealed partial class Hero
     [JsonIgnore] public IEnumerable<Talent> Active => Ranks.Keys.Select(id => TalentGraph.Nodes[id]);
     public int Spent(TreeKind kind, string? tree = null) => Active.Where(n => n.Kind == kind &&
         (tree == null || n.Tree == tree)).Sum(n => n.Cost * Rank(n.Id));
+    private int AvailableMastery(string id)
+    {
+        int spent=Spent(TreeKind.Skill,id);
+        if (!Unlocked.Contains(id)) return -spent;
+        int earned=SkillLevel(id)-1+ExtraMastery.GetValueOrDefault(id);
+        // Existing allocations above the cap remain valid until refunded.
+        return Math.Min(earned-spent,Math.Max(0,TalentGraph.MasteryCaps[id]-spent));
+    }
+
     public int Available(Talent n) => n.Kind switch
     {
         TreeKind.Path => Points,
-        TreeKind.Skill => (Unlocked.Contains(n.Tree) ? SkillLevel(n.Tree)-1 : 0)
-            + ExtraMastery.GetValueOrDefault(n.Tree) - Spent(TreeKind.Skill,n.Tree),
+        TreeKind.Skill => AvailableMastery(n.Tree),
         _ => PassivePoints
     };
 

@@ -24,25 +24,26 @@ public sealed record Calling(string Id, string Name, string Description, int Ico
     Bonus Innate, Bonus Training, SkillTags Tags, int PrimaryLevel = 20, int SecondaryLevel = 40, int Portrait = 0, string? Offhand = null)
 {
     public IEnumerable<PathRule> Paths => PathRule.All.Where(p => p.ClassId == Id);
+    public const int StartingCapacity = 50;
     public static readonly Calling[] All =
     [
         new("warrior","Warrior","Close-range cleaves and sustained aggression",0,[6,2,1,5,1,0],330,35,
-            new("Rage","RG","ab4926",90,0,0,10,8,IdleDecay:4),"sword","cleave","orbit",
+            new("Rage","RG","ab4926",StartingCapacity,0,0,10,8,IdleDecay:4),"sword","cleave","orbit",
             new(PhysicalDamage,12),new(GearStat.Health,35),SkillTags.Area),
         new("mage","Mage","Ranged spells and elemental defenses",2,[1,1,6,2,5,3],260,12,
-            new("Mana","MP","26549c",115,115,2),"staff","fireball","nova",
+            new("Mana","MP","26549c",StartingCapacity,StartingCapacity,2),"staff","fireball","nova",
             new(Resistance,12),new(ElementalDamage,12),SkillTags.Status),
         new("rogue","Rogue","Fast critical strikes and mobile burst",3,[2,6,1,2,1,2],265,18,
-            new("Energy","EN","826422",50,50,36),"dagger","flurry","venom",
+            new("Energy","EN","826422",StartingCapacity,StartingCapacity,36),"dagger","flurry","venom",
             new(Speed,12),new(CritChance,6),SkillTags.Damage),
         new("ranger","Ranger","Precise volleys and battlefield control",1,[3,6,2,2,2,1],280,19,
-            new("Energy","EN","826422",65,65,24),"bow","piercing","rain",
+            new("Energy","EN","826422",StartingCapacity,StartingCapacity,24),"bow","piercing","rain",
             new(CritChance,8),new(AttackSpeed,12),SkillTags.Projectile),
         new("necromancer","Necromancer","Turn fallen enemies into fuel for undead minions",13,[1,2,5,3,4,1],275,16,
-            new("Mana","MP","26549c",105,105,2),"staff","bolt","skeleton",
+            new("Mana","MP","26549c",StartingCapacity,StartingCapacity,2),"staff","bolt","skeleton",
             new(ElementalDamage,10),new(AreaDamage,15),SkillTags.Duration),
         new("paladin","Paladin","Shielded melee with restorative magic",4,[4,1,2,5,3,1],310,28,
-            new("Mana","MP","26549c",95,95,2),"sword","strike","aura",
+            new("Mana","MP","26549c",StartingCapacity,StartingCapacity,2),"sword","strike","aura",
             new(Resistance,8),new(GearStat.Armor,22),SkillTags.Healing,Offhand:"shield")
     ];
     public static Calling Find(string id) => All.Single(c => c.Id == id);

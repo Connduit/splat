@@ -51,7 +51,9 @@ public sealed class GearBonuses
         _values[(int)AttackSpeed] += this[Dexterity];
         _values[(int)ElementalDamage] += this[Intelligence];
         _values[(int)Health] += this[Vitality] * 5;
-        _values[(int)Mana] += this[Wisdom] * 3;
+        // Class starting capacity already includes innate Wisdom.
+        int innateWisdom = hero.Legacy ? 0 : hero.Class.Attributes[Array.IndexOf(Hero.Primary,Wisdom)];
+        _values[(int)Mana] += (this[Wisdom]-innateWisdom) * 3;
         _values[(int)ManaRegen] += this[Willpower];
     }
 

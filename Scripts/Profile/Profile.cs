@@ -343,7 +343,7 @@ public sealed partial class Profile
         int xpScale=data.Version<16 ? 10 : 1;
         foreach (var hero in data.Characters)
         {
-            if (hero.SkillXp==null || hero.SkillHosts==null || hero.Clears==null ||
+            if (hero.DisabledAutos==null || hero.SkillXp==null || hero.SkillHosts==null || hero.Clears==null ||
                 hero.SkillXp.Any(p=>!hero.Unlocked.Contains(p.Key) || p.Value<0 || p.Value>Hero.XpFor(Hero.SkillCap)/xpScale))
                 throw new InvalidDataException("Invalid skill progress");
             if (xpScale!=1)

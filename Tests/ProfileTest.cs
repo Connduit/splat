@@ -669,6 +669,13 @@ public partial class ProfileTest : Node
             var account = new Profile("Pools",calling:c);
             var pack = account.Pack;
             Check(pack.Room==pack.Capacity && pack.Worn(GearSlot.Main)!=null,"empty starting bag "+c.Id);
+            Check(c.Resource.Maximum(pack.Bonuses()[GearStat.Mana])==50 &&
+                c.Resource.Start==(c.Id=="warrior" ? 0 : 50),"starting pool "+c.Id);
+            var starter=account.Hero.CreateSlots();
+            var costs=new ResourcePlan(pack);
+            var automatic=costs.Resolve(starter[4]!.Definition);
+            Check(costs.Resolve(starter[0]!.Definition).Amount+automatic.Amount+automatic.Reserve<=50,
+                "starter pair fits a full pool "+c.Id);
             pack.Collect(80,0);
             var h = account.Hero;
             account.Grant(int.MaxValue);

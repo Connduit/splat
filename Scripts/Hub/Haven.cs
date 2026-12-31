@@ -18,6 +18,11 @@ public partial class Haven : Crypt
         var combat = new CombatSystem(enemies,Bounds,actor.Body);
         var skills = new SkillSystem(enemies,combat,actor.Body,actor.Gear.Character!.CreateSlots()) { RequireSockets=true };
         skills.Configure(actor.Gear);
+        if (actor.Gear.Character.LevelRefillPending)
+        {
+            skills.RefillOnLevel();
+            actor.Gear.Character.LevelRefillPending=false;
+        }
         Hud ??= BattleHud.Attach(this,actor,skills);
         Hud.Skills = skills;
         Hud.QueueRedraw();

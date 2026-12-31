@@ -24,6 +24,25 @@ public sealed partial class SkillSystem
     internal bool RequireSockets { get; init; }
     public bool Training { get; set; } = true;
     public bool Automatic { get; set; } = true;
+    private readonly HashSet<string> _localDisabled = new();
+    private HashSet<string> DisabledAutos => _equipment?.Character?.DisabledAutos ?? _localDisabled;
+    internal bool AutoOff(SkillDefinition def) => def.Activation==Activation.Automatic && DisabledAutos.Contains(def.Id);
+
+    internal bool ToggleAuto(int slot)
+    {
+        if (slot<Slots.ManualCount || slot>=Slots.Count || Slots[slot] is not {} skill) return false;
+        string id=skill.Definition.Id;
+        if (!DisabledAutos.Remove(id)) DisabledAutos.Add(id);
+        return true;
+    }
+
+    internal void RefillOnLevel()
+    {
+        if (_player.Dead) return;
+        _player.Restore();
+        Resource.SetCurrent(Resource.Maximum);
+        foreach (var pool in ExtraPools.Values) pool.SetCurrent(pool.Maximum);
+    }
     public bool Venom { get; set; }
     public SkillTriggers Triggers { get; } = new();
     public StatusSystem Statuses { get; }
@@ -428,6 +447,7 @@ public sealed partial class SkillSystem
         if (_player.Dead || slot < 0 || slot >= Slots.Count || Slots[slot] is not { } skill ||
             skill.Remaining > .00001f) return false;
         var def = skill.Definition;
+        if (AutoOff(def)) return false;
         var price = PaymentFor(def);
         var wallet = Pool(price.Fuel);
         if (Unavailable(def,price)!=null) return false;

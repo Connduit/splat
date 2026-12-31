@@ -151,10 +151,10 @@ public partial class SkillTest : Node
             skills.Configure(profile.Pack);
             if (skills.Rule.Name=="Rage")
             {
-                Check(skills.Resource.Current==0 && skills.Rule.Maximum(1000)==90,"Rage starts empty with fixed cap");
+                Check(skills.Resource.Current==0 && skills.Rule.Maximum(1000)==50,"Rage starts empty with fixed cap");
                 skills.Resource.Recover(1000);
-                Check(skills.Resource.Current==90,"Rage cannot overflow");
-                skills.Resource.SetCurrent(60);
+                Check(skills.Resource.Current==50,"Rage cannot overflow");
+                skills.Resource.SetCurrent(45);
             }
             var origin = Vector2.Zero;
             skills.Reposition += p => origin=p;
@@ -217,6 +217,7 @@ public partial class SkillTest : Node
                     for (int i=1; i<=3; i++)
                     {
                         Check(skills.SkeletonStatus(def)==$"{i}/3","skeleton count");
+                        skills.Resource.Recover(12); // Isolate the summon cap from Mana reserve.
                         slots.Tick(4);
                         Check(Cast()==(i<3),"skeleton limit");
                     }
@@ -328,8 +329,10 @@ public partial class SkillTest : Node
         slots.Equip(1,ice);
         Check(skills.TryCast(1,Vector2.Zero,Vector2.Right) && combat.Shots.Count==4 &&
             combat.Shots.Skip(1).All(p=>p.Spec.Blast==75 && p.Spec.MaxHits==1),"Crossfire and Shrapnel");
+        h.DisabledAutos.Add("nova");
         h.Unlocked.Remove("blizzard");
         var saved=Profile.Restore(profile.Capture()).Hero;
+        Check(saved.DisabledAutos.Contains("nova"),"saved automatic preferences");
         Check(saved.Attached(ice.Id)==Support.Shrapnel && saved.Rank("ice-lance.Rhythm.3")==1 &&
             saved.Skills[1]==ice.Id && saved.Unlocked.Contains("blizzard"),"expanded save and level catch-up");
         // Direct hits can propagate once. Secondary applications never call Strike.
@@ -535,6 +538,9 @@ public partial class SkillTest : Node
         Reset();
         player.Receive(new(10, DamageType.Fire, 50, 0, 1), 1);
         skills.Automatic = true;
+        Check(!skills.ToggleAuto(0) && skills.ToggleAuto(7),"toggle automatic slots only");
+        Tick(.2f);
+        Check(player.Health==50 && skills.Mana.Current==100 && slots[7]!.Remaining==0 && skills.ToggleAuto(7),"disabled aura stays slotted and idle");
         Tick(.2f);
         Check(player.Health == 66, "automatic heal restores 16 HP");
         Tick(3);

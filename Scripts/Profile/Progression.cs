@@ -65,6 +65,8 @@ public sealed partial class Hero
     [JsonPropertyName("SkillUses")] // Preserve existing mastery progress.
     public Dictionary<string,int> SkillXp { get; set; } = new();
     public Dictionary<string,Guid> SkillHosts { get; set; } = new();
+    public HashSet<string> DisabledAutos { get; set; } = new();
+    [JsonIgnore] internal bool LevelRefillPending { get; set; }
     public string? MouseSkill { get; set; }
     public HashSet<string> Clears { get; set; } = new();
     public bool UsesSkillProgression { get; set; }
@@ -95,6 +97,7 @@ public sealed partial class Hero
         while (Level < Rules.Cap && total >= Rules.Required(Level))
         {
             total -= Rules.Required(Level++);
+            LevelRefillPending=true;
             AttributePoints += Rules.Attributes;
             PassivePoints += Rules.Passives;
         }

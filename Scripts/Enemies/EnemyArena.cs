@@ -51,6 +51,7 @@ public partial class EnemyArena : Node2D
         Run.ExperienceCollected += () => Sound.Play(Cue.Experience);
         Run.Leveled += () =>
         {
+            Skills.RefillOnLevel();
             Sound.Play(Cue.Level);
             _feedback.Ring(_player.Position, 75, Colors.Gold);
         };

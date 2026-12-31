@@ -58,7 +58,10 @@ public partial class SurvivalTest : Node
                     Check(GetTree().Paused && _mode.Run == run, "inventory blocks restart");
                     Press(Key.I);
                     for (int level = 1; level < 30; level++) Check(run.Cost(level + 1) > run.Cost(level), "XP curve");
+                    player.Body.Receive(new(1,DamageType.Fire,40,0,1),1);
+                    arena.Skills.Resource.SetCurrent(0);
                     run.Grant(run.Cost(1) + run.Cost(2) + 4);
+                    Check(player.Body.Health==player.Body.Maximum && arena.Skills.Resource.Current==arena.Skills.Resource.Maximum,"level restores health and resource");
                     _pausedAt = run.Director.Elapsed;
                     Check(run.Pending == 2 && run.Level == 3 && run.Experience == 4, "overflow");
                     break;

@@ -4,7 +4,7 @@ Use K to choose a compatible slot in Haven or inspect a running build. N opens t
 
 Weapons have two skill sockets and other worn items have one each. These are separate from rune sockets. Choose a specific item in K or use automatic placement. Removing the item disables its skills until you re-equip it or move the skills in Haven. Shield Bash also needs an equipped shield.
 
-In Haven and dungeons, the HUD picker lists only skills socketed in worn gear. Click the attack tile to bind a socketed manual skill to LMB. It shares the skill’s normal slot and cooldown. Choose × to restore the basic attack. Basic attacks deal 40% of their former damage and still generate resources on hit. Warriors start at zero Rage with a fixed cap of 90.
+In Haven and dungeons, the HUD picker lists only skills socketed in worn gear. Right-click an automatic skill to toggle it per character. Disabled skills stay socketed and retain cooldowns. Click the attack tile to bind a socketed manual skill to LMB. It shares the skill’s normal slot and cooldown. Choose × to restore the basic attack. Basic attacks deal 40% of their former damage and still generate resources on hit. Warriors start at zero Rage with a fixed cap of 50.
 
 Each monster kill grants its XP to every skill socketed in worn gear, including automatic skills. Level 2 requires 200 XP. Each subsequent level costs 200 more, reaching level 11 at 11,000 total XP. Levels 2–9 each grant one mastery point up to the eight-point budget. Every level gained adds 5% damage to damaging skills. Casting and practice in Haven grant no progress.
 

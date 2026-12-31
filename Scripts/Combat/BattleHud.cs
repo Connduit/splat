@@ -154,7 +154,7 @@ public partial class BattleHud : Control
 
     public override void _Input(InputEvent input)
     {
-        if (input is not InputEventMouseButton { Pressed:true, ButtonIndex:MouseButton.Left } click ||
+        if (input is not InputEventMouseButton { Pressed:true, ButtonIndex:MouseButton.Left or MouseButton.Right } click ||
             GetTree().CurrentScene is not GameShell game || GetTree().Paused && game.PickingSlot<0) return;
         var mouse = GetGlobalTransformWithCanvas().AffineInverse()*click.Position;
         var slots = Skills.Slots;
@@ -163,6 +163,16 @@ public partial class BattleHud : Control
             if (i!=8 && i>=slots.Count) continue;
             int x = SlotX(i,slots.ManualCount);
             if (!new Rect2(x,0,78,83).HasPoint(mouse)) continue;
+            if (click.ButtonIndex==MouseButton.Right)
+            {
+                if (!GetTree().Paused && Skills.ToggleAuto(i))
+                {
+                    if (Arena==null) game.Save();
+                    QueueRedraw();
+                    GetViewport().SetInputAsHandled();
+                }
+                return;
+            }
             int center = Mathf.RoundToInt((GetGlobalTransformWithCanvas()*new Vector2(x+39,0)).X);
             if (game.PickingSlot==i) return; // Outside click closes the picker.
             game.PickSkill(i,center);
@@ -177,7 +187,7 @@ public partial class BattleHud : Control
     {
         var def = skill.Definition;
         var price = Skills.PaymentFor(def);
-        string state = skill.Remaining > 0 ? $"{skill.Remaining:F1}s remaining" :
+        string state = Skills.AutoOff(def) ? "Off" : skill.Remaining > 0 ? $"{skill.Remaining:F1}s remaining" :
             Skills.SkeletonStatus(def) ?? Skills.Unavailable(def,price) ?? (skill.Waiting ? "Waiting for target" : "Ready");
         bool expanded=Input.IsKeyPressed(Key.Shift);
         var font=ThemeDB.FallbackFont;
@@ -203,6 +213,8 @@ public partial class BattleHud : Control
         }
         string level=Actor.Gear.Character is {} owner ? $"Lv {owner.SkillLevel(def.Id)}" : $"Rank {skill.Rank}";
         Add($"{def.Name} • {def.Activation} • {level}",Ui.Brass,16);
+        if (def.Activation==Activation.Automatic)
+            Add(Skills.AutoOff(def) ? "Right-click to enable" : "Right-click to disable",Ui.Brass,13);
         bool blocked=Skills.Unavailable(def,price)!=null;
         Add(def.RequiredStack==null ? $"{price.Summary(def)} • {state}" : blocked ? "Unavailable" : state,
             blocked ? "ff9381" : Ui.Jade);
@@ -328,7 +340,7 @@ public partial class BattleHud : Control
             else if (reason!=null && reason.Length>10)
                 reason = price.Reserve>0 && skills.Pool(price.Fuel)?.Current>=price.Amount ?
                     $"Keep {price.Reserve}" : price.Label;
-            bool off = auto && !skills.Automatic;
+            bool off = auto && (!skills.Automatic || skills.AutoOff(def));
             string detail = off ? "Off" : skills.SkeletonStatus(def) ?? (low ? reason! : skill.Waiting ? "Waiting" :
                 price.Amount > 0 ? price.Label : skill.Remaining > 0 ? "Recast" : "Ready");
             Tile(x,Art.Glyph(def.Id),key,detail,skill.Remaining,skill.LastCooldown,low || off,auto);

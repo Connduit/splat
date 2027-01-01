@@ -372,14 +372,15 @@ public partial class BattleHud : Control
             int x=(harmful ? ResourceX : HealthX)-18;
             int step=harmful ? -39 : 39;
             // Charge stones reach y=-29 above the resource orb. Wrap away from the HUD.
-            int bottom=-33;
-            for (int row=0;row<2;row++)
+            const int bottom=-33;
+            // Keep untimed icons anchored and append countdowns in the same bar.
+            int index=0;
+            for (int pass=0;pass<2;pass++)
             {
-                bool permanent=row==0;
-                int index=0;
+                bool timed=pass==1;
                 foreach (var effect in _effects)
                 {
-                    if (effect.Harmful!=harmful || effect.Permanent!=permanent) continue;
+                    if (effect.Harmful!=harmful || (effect.Seconds>0)!=timed) continue;
                     int y=bottom-36-index/8*40;
                     int left=x+index%8*step;
                     index++;
@@ -401,7 +402,6 @@ public partial class BattleHud : Control
                     if (focused) { hover=effect; hoverX=left+18; }
                     top=Mathf.Min(top,y);
                 }
-                bottom-=((index+7)/8)*40;
             }
         }
         if (hover is not {} info) return;

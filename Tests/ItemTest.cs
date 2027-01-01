@@ -407,8 +407,8 @@ public partial class ItemTest : Node
             body.Maximum == 330 && body.Health == 300, "no free healing");
         Check(upgrades.Apply(Upgrade.Pool.Single(u => u.Id == "life")), "upgrade with gear");
         for (int i = 0; i < 25; i++)
-            Check(gear.Unequip(GearSlot.Belt) && body.Maximum == 350 && gear.Equip(2, GearSlot.Belt)
-                && body.Maximum == 380, "independent health layers");
+            Check(gear.Unequip(GearSlot.Belt) && body.Maximum == 330 && gear.Equip(2, GearSlot.Belt)
+                && body.Maximum == 360, "independent health layers");
         Check(gear.Add(Fixed("amulet")) && gear.Equip(2, GearSlot.Amulet) &&
             skills.Mana.Maximum == 120 && skills.Mana.Current == 100, "mana capacity");
         skills.Mana.Recover(20);

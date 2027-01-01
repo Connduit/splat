@@ -36,39 +36,39 @@ public sealed record Upgrade(string Id, string Name, string Description, Upgrade
             new("rewind","Rewind","Charge spends trim all cooldowns by 0.2s per stack, up to 1.2s.",UpgradeCategory.Skill,1,1,Quality.Epic,Excludes:"offering"),
             new("binary","Binary Orbit","Blade Orbit doubles rotation speed and gains 20% radius",UpgradeCategory.Skill,1,1,Quality.Epic,SkillTags.Orbit,Prerequisite:"rank-orbit"),
             new("infuse","Fury Support","Mana projectiles use Rage at 85% cost this run",UpgradeCategory.Skill,1,1,Quality.Rare,SkillTags.Projectile),
-            new("last-light","Last Light","+40% skill damage below half HP",UpgradeCategory.Skill,1,1,Quality.Rare,SkillTags.Damage),
-            new("high-tide","High Tide","+20% skill damage above half of the paying resource",UpgradeCategory.Skill,1,1,Quality.Rare,SkillTags.Damage),
+            new("last-light","Last Light","+25% skill damage below half HP",UpgradeCategory.Skill,1,1,Quality.Rare,SkillTags.Damage),
+            new("high-tide","High Tide","+12% skill damage above half of the paying resource",UpgradeCategory.Skill,1,1,Quality.Rare,SkillTags.Damage),
             new("hand-cast","Measured Force","+25% manual skill damage, +10% cooldown",UpgradeCategory.Skill,1,2,Quality.Rare,SkillTags.Damage),
-            new("clockwork","Clockwork","Automatic skills recharge 12% faster",UpgradeCategory.Skill,1,2),
+            new("clockwork","Clockwork","Automatic skills gain 7% cooldown reduction",UpgradeCategory.Skill,1,2),
             new("wild-march","Wild March","+25% summon damage and +30% movement for new allies",UpgradeCategory.Skill,1,2,Quality.Rare,SkillTags.Summon),
             new("quick-fuse","Quick Fuse","Traps arm twice as fast and gain 20% radius",UpgradeCategory.Skill,1,1,Quality.Rare,SkillTags.Trap),
             new("storm-path","Storm Path","+40% jump range for chains",UpgradeCategory.Skill,1,2,Quality.Common,SkillTags.Chain),
             new("undertow","Undertow","+30% projectile speed and +10% projectile damage",UpgradeCategory.Skill,1,2,Quality.Common,SkillTags.Projectile),
-            new("keen-eye","Keen Eye","+35 percentage points to critical damage",UpgradeCategory.Stat,.35f,3,Quality.Rare),
-            new("weatherproof","Weatherproof","+6 points of fire, cold and lightning resistance",UpgradeCategory.Stat,.06f,3),
-            new("vigor", "Vigor", "+6 Vitality for this run", UpgradeCategory.Stat, 6),
-            new("ward", "Ember Ward", "+45 energy shield capacity and charge", UpgradeCategory.Stat, 45, 3, Quality.Rare),
-            new("life", "Iron Heart", "+50 maximum HP and heal 50", UpgradeCategory.Stat, 50),
+            new("keen-eye","Keen Eye","+20 percentage points to critical damage",UpgradeCategory.Stat,.2f,3,Quality.Rare),
+            new("weatherproof","Weatherproof","+4 points of fire, cold and lightning resistance",UpgradeCategory.Stat,.04f,3),
+            new("vigor", "Vigor", "+4 Vitality for this run", UpgradeCategory.Stat, 4),
+            new("ward", "Ember Ward", "+30 energy shield capacity and charge", UpgradeCategory.Stat, 30, 3, Quality.Rare),
+            new("life", "Iron Heart", "+30 maximum HP and heal 30", UpgradeCategory.Stat, 30),
             new("move", "Fleet Feet", "+8% movement speed", UpgradeCategory.Stat, .08f),
-            new("power", "Might", "+15% damage to attacks and skills", UpgradeCategory.Stat, .15f),
-            new("haste", "Quick Hands", "+12% attack speed", UpgradeCategory.Stat, .12f),
-            new("crit", "Precision", "+5 percentage points to crit chance", UpgradeCategory.Stat, .05f, 5, Quality.Rare),
-            new("guard", "Stone Skin", "+6 points of physical resistance", UpgradeCategory.Stat, .06f),
-            new("regen", "Second Wind", "Regenerate 2 HP per second", UpgradeCategory.Stat, 2, 5, Quality.Rare),
+            new("power", "Might", "+9% damage to attacks and skills", UpgradeCategory.Stat, .09f),
+            new("haste", "Quick Hands", "+8% attack speed", UpgradeCategory.Stat, .08f),
+            new("crit", "Precision", "+3 percentage points to crit chance", UpgradeCategory.Stat, .03f, 5, Quality.Rare),
+            new("guard", "Stone Skin", "+4 points of physical resistance", UpgradeCategory.Stat, .04f),
+            new("regen", "Second Wind", "Regenerate 1 HP per second", UpgradeCategory.Stat, 1, 5, Quality.Rare),
             new("magnet", "Lodestone", "+30 pickup and attraction range", UpgradeCategory.Stat, 30),
-            new("magic", "Surge", "+20% skill damage", UpgradeCategory.Skill, .2f, Requires: SkillTags.Damage),
-            new("tempo", "Fast Casting", "Reduce base skill cooldowns by 10%", UpgradeCategory.Skill, .1f),
-            new("area", "Expanse", "+15% skill radius", UpgradeCategory.Skill, .15f, Requires: SkillTags.Area),
-            new("split", "Fork", "+1 projectile per skill volley", UpgradeCategory.Skill, 1, 3, Quality.Epic, SkillTags.Projectile),
-            new("jump", "Conductor", "+2 chain targets", UpgradeCategory.Skill, 2, 4, Quality.Rare, SkillTags.Chain),
-            new("blade", "Satellite", "+1 orbiting blade", UpgradeCategory.Skill, 1, 4, Quality.Epic, SkillTags.Orbit),
+            new("magic", "Surge", "+12% skill damage", UpgradeCategory.Skill, .12f, Requires: SkillTags.Damage),
+            new("tempo", "Fast Casting", "Reduce base skill cooldowns by 6%", UpgradeCategory.Skill, .06f),
+            new("area", "Expanse", "+10% skill radius", UpgradeCategory.Skill, .1f, Requires: SkillTags.Area),
+            new("split", "Fork", "+1 projectile per skill volley", UpgradeCategory.Skill, 1, 2, Quality.Epic, SkillTags.Projectile),
+            new("jump", "Conductor", "+1 chain target", UpgradeCategory.Skill, 1, 4, Quality.Rare, SkillTags.Chain),
+            new("blade", "Satellite", "+1 orbiting blade", UpgradeCategory.Skill, 1, 3, Quality.Epic, SkillTags.Orbit),
             new("linger", "Lingering Touch", "+30% status duration", UpgradeCategory.Skill, .3f, Requires: SkillTags.Status),
-            new("edge", "Honed Edge", "+5 weapon damage", UpgradeCategory.Weapon, 5),
-            new("fury", "Flurry", "+15% weapon attack rate", UpgradeCategory.Weapon, .15f),
+            new("edge", "Honed Edge", "+3 weapon damage", UpgradeCategory.Weapon, 3),
+            new("fury", "Flurry", "+10% weapon attack rate", UpgradeCategory.Weapon, .1f),
             new("reach", "Long Reach", "+15% weapon range", UpgradeCategory.Weapon, .15f),
-            new("glass", "Glass Cannon", "+35% damage, excludes Bastion", UpgradeCategory.Stat, .35f, 1,
+            new("glass", "Glass Cannon", "+25% damage, excludes Bastion", UpgradeCategory.Stat, .25f, 1,
                 Quality.Epic, Prerequisite: "power", Excludes: "bastion"),
-            new("bastion", "Bastion", "+20 armor, excludes Glass cannon", UpgradeCategory.Stat, 20, 1,
+            new("bastion", "Bastion", "+14 armor, excludes Glass cannon", UpgradeCategory.Stat, 14, 1,
                 Quality.Epic, Prerequisite: "guard", Excludes: "glass")
         };
         items.Add(new("resonance","Harmonic Echo","Active skill pairs grant their targets 15% damage and 10% cooldown reduction once per skill",
@@ -223,7 +223,7 @@ public sealed class RunUpgrades
             if (cost<=1+Stacks(item)) return false;
         }
         if (item.Id=="tempo" && _body.Gear.Percent(GearStat.Cooldown)+skill.Modifiers.CooldownReduction+
-            .1f*Stacks(item)+.05f*(skill.Rank-1)+
+            item.Value*Stacks(item)+.05f*(skill.Rank-1)+
             (support.Contains(Support.RapidRecovery) ? .15f : 0)>=.9f) return false;
         return Usable(def);
     }
@@ -290,11 +290,11 @@ public sealed class RunUpgrades
         }
         // Long runs can exhaust the capped pool. Keep three distinct, usable choices.
         if (choices.Count<Math.Min(count,3))
-            choices.Add(new("reserve","Last Reserve","+25 maximum HP and heal 25",UpgradeCategory.Stat,25,int.MaxValue));
+            choices.Add(new("reserve","Last Reserve","+15 maximum HP and heal 15",UpgradeCategory.Stat,15,int.MaxValue));
         if (choices.Count<Math.Min(count,3))
-            choices.Add(new("reserve-ward","Rekindle","+20 energy shield capacity and charge",UpgradeCategory.Stat,20,int.MaxValue));
+            choices.Add(new("reserve-ward","Rekindle","+12 energy shield capacity and charge",UpgradeCategory.Stat,12,int.MaxValue));
         if (choices.Count<Math.Min(count,3))
-            choices.Add(new("reserve-power","Steady Hand","+5% damage to attacks and skills",UpgradeCategory.Stat,.05f,int.MaxValue));
+            choices.Add(new("reserve-power","Steady Hand","+3% damage to attacks and skills",UpgradeCategory.Stat,.03f,int.MaxValue));
         return choices;
     }
 

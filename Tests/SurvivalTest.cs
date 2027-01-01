@@ -169,14 +169,20 @@ public partial class SurvivalTest : Node
             skills.Fields[0].Status?.Definition == StatusDefinition.Chill, "Winter Gale chills on contact");
         slots.Equip(6, null);
         Check(Fireball() == 0, "convergence deactivates");
-        Check(upgrades.Apply(Find("ward")) && body.Shield == 45, "ward");
+        Check(upgrades.Apply(Find("ward")) && body.Shield == 30, "ward");
         body.Receive(new Damage(1, DamageType.Fire, 55, 0, 1), 1);
-        Check(body.Health == 290 && body.Shield == 0 && body.MaxShield == 45, "ward overflow");
+        Check(body.Health == 275 && body.Shield == 0 && body.MaxShield == 30, "ward overflow");
         Check(!upgrades.Eligible(Find("glass")) && upgrades.Apply(Find("power")) &&
             upgrades.Apply(Find("glass")) && upgrades.Apply(Find("guard")) &&
             !upgrades.Eligible(Find("bastion")), "prerequisites and exclusions");
         for (int i = 0; i < 5; i++) Check(upgrades.Apply(Find("life")), "life stack");
-        Check(!upgrades.Apply(Find("life")) && body.Maximum == 550, "stack limit");
+        Check(!upgrades.Apply(Find("life")) && body.Maximum == 450, "stack limit");
+
+        for (int i=0;i<5;i++)
+            Check(upgrades.Apply(Find("magic")) && upgrades.Apply(Find("tempo")), "stack skill upgrades");
+        Check(Mathf.IsEqualApprox(upgrades.Bonuses.Damage,.6f) &&
+            Mathf.IsEqualApprox(upgrades.Bonuses.CooldownReduction,.3f) &&
+            !upgrades.Eligible(Find("magic")) && !upgrades.Eligible(Find("tempo")), "run damage and cooldown caps");
 
         var exhausted = new RunUpgrades(3, new Combatant(0, new(300, 240, 4, 1)), new SkillLoadout(0, 0), new ExperienceDrops());
         for (int i = 0; i < 200; i++)
@@ -194,7 +200,7 @@ public partial class SurvivalTest : Node
         var shot=skills.Resolve(slots[0]!,skills.PaymentFor(SkillCatalog.Fireball));
         Check(shot.Effect.Speed>SkillCatalog.Fireball.Effect.Speed && shot.Modifiers.Damage>=.34f &&
             shot.Modifiers.CooldownReduction<0,"volley and manual trade-off");
-        Check(skills.Resolve(slots[4]!,skills.PaymentFor(slots[4]!.Definition)).Modifiers.CooldownReduction>=.12f,"automatic tempo");
+        Check(skills.Resolve(slots[4]!,skills.PaymentFor(slots[4]!.Definition)).Modifiers.CooldownReduction>=.07f,"automatic tempo");
         var replay=new SurvivalRun(9,body,slots,new("Hollow",0,10));
         Check(replay.Upgrades.Apply(Find("rank-fireball")) && slots[0]!.Rank==2,"temporary rank");
         slots.Equip(0,null);

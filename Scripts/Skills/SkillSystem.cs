@@ -304,9 +304,9 @@ public sealed partial class SkillSystem
             if (def.Tags.HasFlag(SkillTags.Damage))
             {
                 float gain=0;
-                if (_player.Health*2<_player.Maximum) gain+=.4f*build.Stacks("last-light");
+                if (_player.Health*2<_player.Maximum) gain+=.25f*build.Stacks("last-light");
                 if (price.Amount>0 && Pool(price.Fuel) is {} pool && pool.Current*2>pool.Maximum)
-                    gain+=.2f*build.Stacks("high-tide");
+                    gain+=.12f*build.Stacks("high-tide");
                 if (def.Activation==Activation.Manual)
                 {
                     int force=build.Stacks("hand-cast");
@@ -336,7 +336,7 @@ public sealed partial class SkillSystem
                 mod=mod with { Damage=mod.Damage+gain };
             }
             if (def.Activation==Activation.Automatic)
-                mod=mod with { CooldownReduction=Math.Min(.9f,mod.CooldownReduction+.12f*build.Stacks("clockwork")) };
+                mod=mod with { CooldownReduction=Math.Min(.9f,mod.CooldownReduction+.07f*build.Stacks("clockwork")) };
             bool resonance = build.Stacks("resonance")>0;
             foreach (var rule in build.Links)
             {

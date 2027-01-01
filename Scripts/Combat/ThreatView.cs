@@ -3,7 +3,6 @@ using Godot;
 public partial class ThreatView : Node2D
 {
     public CombatSystem Combat = null!;
-    public Player Actor = null!;
     private float _pain;
 
     public override void _Ready()
@@ -30,7 +29,6 @@ public partial class ThreatView : Node2D
     public override void _Draw()
     {
         var danger = new Color("ff5348");
-        if (_pain>0) DrawArc(Actor.Position,17,0,Mathf.Tau,32,danger,4);
         foreach (var field in Combat.Remnants) DrawRemnant(field);
         foreach (var warning in Combat.Warnings)
         {

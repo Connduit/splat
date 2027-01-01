@@ -201,7 +201,7 @@ public partial class EnemyArena : Node2D
         _bar.AddThemeStyleboxOverride("background", Art.Frame("160f20"));
         _bar.AddThemeStyleboxOverride("fill", Art.Frame("b33749", "ffd481"));
         _boss.AddThemeStyleboxOverride("normal", Art.Frame("21152eee"));
-        AddChild(new ThreatView { Combat = Combat, Actor = _player });
+        AddChild(new ThreatView { Combat = Combat });
         AddChild(new LootView { Arena = this, Player = _player, Hint = hint, ZIndex = Depth.Loot });
         AddChild(new InventoryView { Arena = this, Player = _player });
         Skills.Cast += (_,effect) =>

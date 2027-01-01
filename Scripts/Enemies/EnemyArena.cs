@@ -354,7 +354,7 @@ public partial class EnemyArena : Node2D
         Expedition?.Step((float)delta);
         bool landing=Run?.AtLanding==true;
         Run?.AfterCombat(target, (float)delta);
-        if (!landing && Run?.AtLanding==true)
+        if (!landing && Run?.AtLanding==true && Run.Definition.Type!=DungeonType.Delve)
         {
             Simulation.Clear();
             Combat.Clear(false);

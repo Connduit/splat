@@ -43,7 +43,7 @@ public sealed record RouteCard(DungeonType Type, string Name, string Aim, string
     public static readonly RouteCard[] All = [
         new(DungeonType.Survival,"Survival","Endure the waves and slay the ruler.","Automatic victory after time and boss kill."),
         new(DungeonType.Exploration,"Exploration","Find the seal and defeat the captain and ruler.","Clear one battle for X or complete at F."),
-        new(DungeonType.Delve,"Endless Delve","Clear each floor. Keep run upgrades as you descend.","Use the descent portal. Extract every second floor."),
+        new(DungeonType.Delve,"Endless Delve","Survive 50s per floor. Remaining enemies keep fighting.","Use the descent portal. Extract every second floor."),
         new(DungeonType.Hunt,"Boss Hunt","Break the ward, defeat the captain and hunt the ruler.","No early gate. Complete at F."),
         new(DungeonType.Siege,"Siege","Defend the bell for three minutes and kill the ruler.","Both you and the bell must survive."),
         new(DungeonType.Expedition,"Expedition","Steal the seal. Extra caches raise pressure.","Escape at X with the seal or risk the final fight.")

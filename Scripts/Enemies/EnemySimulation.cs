@@ -49,6 +49,7 @@ public sealed class EnemySimulation(int capacity, CryptBounds bounds)
     public bool Siege { get; set; }
     public bool Raiding(in Enemy enemy) => Siege && enemy.Type.Role==Role.Melee &&
         enemy.Type.Boss==null && enemy.Id%3!=0;
+    internal bool SpawnsClosed { get; set; }
     public float MaxAttackRange { get; private set; }
     public int Capacity => _enemies.Length;
     public int Count { get; private set; }
@@ -94,7 +95,7 @@ public sealed class EnemySimulation(int capacity, CryptBounds bounds)
     internal Contract? Challenge { get; set; }
     public bool TrySpawn(EnemyDefinition type, Vector2 point, Vector2 player)
     {
-        if (Count == capacity || !bounds.Contains(point)) return false;
+        if (SpawnsClosed || Count == capacity || !bounds.Contains(point)) return false;
         _grid.Query(point, Spacing, _near);
         foreach (int i in _near)
             if (point.DistanceSquaredTo(_enemies[i].Position) < Spacing * Spacing) return false;
@@ -185,6 +186,7 @@ public sealed class EnemySimulation(int capacity, CryptBounds bounds)
         System.Array.Clear(_enemies, 0, Count);
         Count = 0;
         MaxAttackRange = 0;
+        SpawnsClosed = false;
         _indices.Clear();
         _grid.Clear();
     }

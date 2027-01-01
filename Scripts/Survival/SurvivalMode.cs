@@ -252,6 +252,7 @@ public partial class SurvivalMode : Node
         };
         if (Run.Definition.Type==DungeonType.Siege && !director.FinalPhase) objective="Protect the bell";
         if (Run.CurrentPlan?.Endless==true) stage=$"Abyssal round {Run.Depth}";
+        if (Run.Definition.Type==DungeonType.Delve) objective="Survive until the portals open";
         if (Run.AtLanding) objective="Blue portal • Descend"+(Run.CanBank ? "   •   Gold portal • Extract" : "");
         string difficulty=Run.CurrentPlan is {} plan ? $"Tier {plan.Tier}" : Hard ? "Veteran" : ShortSurvival ? "Easy" : "Standard";
         _zone.Text=Region.Name;

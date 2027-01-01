@@ -168,10 +168,13 @@ public sealed class SurvivalRun
         if (!_body.Dead && (Definition.Type==DungeonType.Delve || CurrentPlan?.Endless==true) && Director.Won)
         {
             if (!AtLanding) { AtLanding=true; FloorsCleared++; }
-            CollectExperience(Drops.Collect(position,delta));
-            return;
+            if (Definition.Type!=DungeonType.Delve)
+            {
+                CollectExperience(Drops.Collect(position,delta));
+                return;
+            }
         }
-        if (_body.Dead || Bell<=0 || Director.Won)
+        else if (_body.Dead || Bell<=0 || Director.Won)
         {
             Finish(!_body.Dead && Bell>0);
             return;

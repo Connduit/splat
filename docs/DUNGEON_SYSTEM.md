@@ -4,7 +4,7 @@
 | --- | --- | --- |
 | Survival | Endure 300 seconds on Easy or 600 on Classic and kill the ruler | Automatic after both conditions |
 | Exploration | Eight rooms. Find X, clear combat, take the seal, kill the captain and clear F | X after a battle or F after all goals, 2 s |
-| Delve | Survive 50 seconds per floor and kill its ruler from second 30 | Interact at blue to descend. Gold banks at even landings |
+| Delve | Survive 50 seconds per floor. Spawning stops at 50s. Surviving enemies and the ruler keep fighting until killed or left behind | Interact at blue to descend. Gold banks at even landings |
 | Hunt | Six rooms. Kill the captain and take the seal, or clear combat instead of collecting the seal in Woods. Clear F | Only F, 1 s |
 | Siege | Survive 180 seconds, keep the bell above zero and kill the ruler | Automatic on success. Destruction counts as defeat |
 | Expedition | Eleven rooms. Take the seal and choose between safety and more treasure | X after the seal, F after captain and final clear, 3 s |

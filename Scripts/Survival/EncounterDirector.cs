@@ -41,7 +41,7 @@ public sealed class EncounterDirector
     public bool FinalPhase => Index == _phases.Count - 1;
     public long GuardianId { get; private set; }
     public bool Slain { get; private set; }
-    public bool Won => Slain && Elapsed >= Duration;
+    public bool Won => Elapsed >= Duration && (Format == DungeonType.Delve || Slain);
     public EnemyDefinition Guardian { get; internal set; } = new("Hollow King", 76, 1800, 20, 420, 1, 150, EnemyRank.Guardian, Boss: BossPlan.King);
 
     public EncounterDirector(int seed, EnemyDefinition common, IReadOnlyList<Phase>? phases = null, int duration = 600)
@@ -66,6 +66,13 @@ public sealed class EncounterDirector
         {
             Index++;
             _nextWave = _nextElite = Elapsed;
+        }
+        if (Format == DungeonType.Delve && Elapsed >= Duration)
+        {
+            Elapsed = Duration;
+            // Also block reinforcements and revivals from enemies still fighting.
+            sim.SpawnsClosed = true;
+            return;
         }
         var phase = Current;
         int limit = Math.Min(sim.Capacity, phase.Limit);

@@ -326,10 +326,23 @@ public partial class DungeonTest : Node
         for (int floor=1;floor<=2;floor++)
         {
             var director=mode.Run.Director;
-            director.Step(51,delve.Simulation,delve.Spawner,mode.Actor.Position);
+            director.Step(30,delve.Simulation,delve.Spawner,mode.Actor.Position);
             Check(delve.Simulation.TryGet(director.GuardianId,out var boss),"floor boss");
-            delve.Combat.Strike(boss,new(0,DamageType.Physical,9999,0,1),default);
+            if (floor==2) delve.Combat.Strike(boss,new(0,DamageType.Physical,9999,0,1),default);
             delve._PhysicsProcess(15);
+            director.Step(19.5f,delve.Simulation,delve.Spawner,mode.Actor.Position);
+            delve._PhysicsProcess(.25);
+            Check(!mode.Run.AtLanding && !delve.Simulation.SpawnsClosed,"portals wait for timer");
+            int survivors=delve.Simulation.Count;
+            delve._PhysicsProcess(.25);
+            Check(survivors>0 && delve.Simulation.Count==survivors && mode.Run.AtLanding &&
+                delve.Simulation.SpawnsClosed && !delve.Simulation.TrySpawn(delve.Hollow,default,mode.Actor.Position),
+                "survivors stay and spawning ends at 50s");
+            if (floor==1)
+            {
+                Check(delve.Simulation.TryGet(boss.Id,out var live) && !live.Body.Dead,"portal with living guardian");
+                delve.Combat.Strike(live,new(0,DamageType.Physical,9999,0,1),default);
+            }
             delve._PhysicsProcess(.016);
             Check(mode.Run.AtLanding && mode.Run.CanBank==(floor==2),"landing "+floor);
             mode.Run.Drops.Add(mode.Actor.Position, mode.Run.Required);
@@ -349,7 +362,7 @@ public partial class DungeonTest : Node
                 Check(mode.Run.State==RunState.Active,"locked bank");
                 mode.Actor.Position=RunPortals.Down;
                 Press(Key.Space);
-                Check(!mode.Run.AtLanding && mode.Run.Depth==2,"descent");
+                Check(!mode.Run.AtLanding && mode.Run.Depth==2 && !delve.Simulation.SpawnsClosed && delve.Simulation.Count==0,"descent");
             }
         }
         Check(mode.Run.State==RunState.Victory,"delve bank");

@@ -600,6 +600,22 @@ public partial class ProfileTest : Node
             hands.Equip(0,GearSlot.Off) && hands.Add(Fixed("greatsword")) && hands.Equip(0,GearSlot.Main) &&
             hands.Worn(GearSlot.Off)==null && !hands.Equip(1,GearSlot.Off),"compatible quiver and automatic stow");
         var curse=Named(Inscription.All.Single(i=>i.Id=="hollow"));
+        var wearer=new Profile("Effects",calling:Calling.Find("warrior"));
+        var gear=wearer.Pack;
+        gear.Level=20;
+        var bounds=new CryptBounds(16);
+        var sim=new EnemySimulation(1,bounds);
+        var body=new Combatant(0,new(300,240,0,1));
+        var hudSkills=new SkillSystem(sim,new CombatSystem(sim,bounds,body),body);
+        hudSkills.Configure(gear);
+        var effects=new System.Collections.Generic.List<SkillSystem.EffectIcon>();
+        Check(gear.Add(Named(curse.Mark!)) && gear.Equip(0,GearSlot.Helmet),"equip curse for effects");
+        hudSkills.ActiveEffects(effects);
+        Check(effects.Exists(e=>e.Permanent && e.Harmful) && effects.Exists(e=>e.Permanent && !e.Harmful),"persistent effect lanes");
+        gear.Unequip(GearSlot.Helmet);
+        effects.Clear();
+        hudSkills.ActiveEffects(effects);
+        Check(!effects.Exists(e=>e.Harmful),"removed curse disappears");
         Check(hands.Add(curse) && hands.Equip(2,GearSlot.Helmet) && hands.Bonuses()[GearStat.Speed]==-15 &&
             hands.Unequip(GearSlot.Helmet) && hands.Bonuses()[GearStat.Speed]==0,"curse removal");
         GD.Print("PASS v7 archive, quiver compatibility and curse removal");

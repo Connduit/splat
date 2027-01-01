@@ -68,6 +68,8 @@ public sealed partial class CombatSystem
 
     private readonly List<long> _allies = new();
     private float _slow, _immunity;
+    internal float SlowRemaining => _slow;
+    internal float SlowImmunity => _immunity;
 
     internal void Slow(float factor,float duration)
     {
@@ -178,6 +180,7 @@ public sealed partial class CombatSystem
                     "woods"=>Pattern.Fan, "depths"=>Pattern.Ring, "ice"=>Pattern.Wall,
                     "abyss"=>Pattern.Cross, _=>Pattern.Slam };
         }
+        int firstWarning=_warnings.Count;
         bool composite=move is Pattern.Wall or Pattern.Ranks or Pattern.Orbit or Pattern.Cross or Pattern.Ring;
         if (composite)
         {
@@ -210,6 +213,14 @@ public sealed partial class CombatSystem
                     radius,delay,delay));
             }
         }
+        // Compress only this cast's pattern, keeping its stagger and windup in sync.
+        for (int i=firstWarning;i<_warnings.Count;i++)
+        {
+            var warning=_warnings[i];
+            float delay=enemies.WindupTime(warning.Duration);
+            _warnings[i]=warning with { Duration=delay, Left=delay };
+        }
+        duration=enemies.WindupTime(duration);
         enemies.CommitAttack(enemy.Id, duration);
         _warnings.Add(new(enemy.Id, move, enemy.Position, move == Pattern.Slam ? enemy.Position : playerPosition,
             radius, duration, duration));
@@ -242,7 +253,7 @@ public sealed partial class CombatSystem
                 var volley = spread > 0 ? new HashSet<long>() : null;
                 for (int j = -spread; j <= spread; j++)
                     Launch(w.Origin, w.Origin.DirectionTo(w.Target).Rotated(j * .33f),
-                        new(damage.Type, 540, 260, 2.1f, 0), damage, hostile: true, volley: volley);
+                        new(damage.Type, 540, 260*enemies.AttackTempo, 2.1f, 0), damage, hostile: true, volley: volley);
             }
             else if (target.DistanceTo(w.Target) <= w.Radius && Visible(w.Target, target))
                 Hurt(damage, target);
@@ -294,6 +305,23 @@ public sealed partial class CombatSystem
         if (burst>0 && !player.Dead) Hazard(DamageType.Fire,burst,target);
     }
 
+    internal float PoisonRemaining { get; private set; }
+    internal int PoisonDamage { get; private set; }
+    private float _nextPoison;
+
+    private void StepPoison(Vector2 point,float delta)
+    {
+        if (PoisonRemaining<=0) return;
+        _nextPoison-=Mathf.Min(delta,PoisonRemaining);
+        PoisonRemaining=Mathf.Max(0,PoisonRemaining-delta);
+        while (_nextPoison<=.00001f && !player.Dead)
+        {
+            _nextPoison+=.5f;
+            Hurt(new(-1,DamageType.Poison,PoisonDamage,0,1,Periodic:true),point);
+        }
+        if (PoisonRemaining==0) PoisonDamage=0;
+    }
+
     internal void Hazard(DamageType type,int amount,Vector2 target) =>
         Hurt(new(-1,type,amount,0,1),target);
 
@@ -301,7 +329,7 @@ public sealed partial class CombatSystem
 
     private void Hurt(Damage damage, Vector2 point)
     {
-        if (Specialist != null && Specialist.Defend(ref damage)) return;
+        if (!damage.Periodic && Specialist != null && Specialist.Defend(ref damage)) return;
         int shield=player.Shield, barrier=player.Barrier;
         int wards=shield+barrier;
         if (player.Receive(damage, System.Random.Shared.NextSingle()) is Hit hit)
@@ -314,6 +342,13 @@ public sealed partial class CombatSystem
             player.Records?.Add("Absorbed",absorbed);
             if (hit.Amount>0 && enemies.TryGet(damage.Source,out var source))
             {
+                // Only a penetrating hit applies venom. Refresh without delaying the next tick.
+                if (source.Venomous && hit.Amount>absorbed && !player.Dead)
+                {
+                    if (PoisonRemaining<=0) _nextPoison=.5f;
+                    PoisonRemaining=3;
+                    PoisonDamage=Mathf.Max(PoisonDamage,Mathf.CeilToInt(source.Body.Stats.Damage.Value*.1f));
+                }
                 switch (source.Type.Tactic)
                 {
                     case Tactic.Drain: source.Body.Heal(hit.Amount/2+1); break;

@@ -25,7 +25,7 @@ public struct Enemy
     }
 
     internal DeathEffect OnDeath;
-    internal bool Frenzy, Swift;
+    internal bool Frenzy, Swift, Venomous;
     internal readonly bool Enraged => (Frenzy || Type.Tactic==Tactic.Rage) && Body.Health*2<Body.Maximum;
     internal string? Traits;
     public long Id;
@@ -100,6 +100,10 @@ public sealed class EnemySimulation(int capacity, CryptBounds bounds)
     private Random? _traitRoll;
     private int _difficulty;
 
+    // Level includes province, contract bonuses and depth. Keep lower zones unchanged.
+    internal float AttackTempo => 1 + Math.Clamp(_difficulty-1,0,50)*.01f;
+    internal float WindupTime(float seconds) => Mathf.Max(.4f,seconds/AttackTempo);
+
     internal void StartTraits(int seed,int level)
     {
         _traitRoll=new Random(seed ^ 0x631fa);
@@ -113,13 +117,14 @@ public sealed class EnemySimulation(int capacity, CryptBounds bounds)
         if (!rare && _traitRoll.Next(100)>=Math.Min(12,1+_difficulty/5)) return;
         int rolls=rare ? 1+(_difficulty>=22 ? 1 : 0)+(_difficulty>=45 ? 1 : 0) : 1;
         // Draw without replacement. Innate tactics already supply their own effect.
-        Span<int> pool=stackalloc int[5];
+        Span<int> pool=stackalloc int[6];
         int count=0;
         if (enemy.Type.Tactic!=Tactic.Ward) pool[count++]=0;
         if (enemy.Type.Tactic!=Tactic.Rage) pool[count++]=1;
         pool[count++]=2;
         pool[count++]=3;
         if (_difficulty>=(rare ? 13 : 33)) pool[count++]=4;
+        if (_difficulty>=(rare ? 13 : 22)) pool[count++]=5;
         for (int n=0;n<rolls;n++)
         {
             int index=_traitRoll.Next(count);
@@ -140,11 +145,15 @@ public sealed class EnemySimulation(int capacity, CryptBounds bounds)
                 case 3:
                     enemy.Swift=true;
                     break;
+                case 5:
+                    enemy.Venomous=true;
+                    break;
                 case 4:
                     enemy.OnDeath=_difficulty>=22 && _traitRoll.Next(3)==0 ? DeathEffect.Volatile : DeathEffect.Decay;
                     break;
             }
         }
+        if (enemy.Venomous) enemy.Traits=enemy.Traits==null ? "Venomous" : "Venomous · "+enemy.Traits;
         if (enemy.OnDeath!=DeathEffect.None)
             enemy.Traits=enemy.Traits==null ? enemy.OnDeath.ToString() : $"{enemy.OnDeath} · {enemy.Traits}";
         if (enemy.Swift) enemy.Traits=enemy.Traits==null ? "Swift" : "Swift · "+enemy.Traits;
@@ -183,8 +192,8 @@ public sealed class EnemySimulation(int capacity, CryptBounds bounds)
         ref var e = ref _enemies[_indices[id]];
         e.Windup = duration;
         e.Turn++;
-        if (e.Type.Boss==null) e.Cooldown=Mathf.Max(e.Cooldown,duration+.55f);
-        if (e.Type.Boss is { } boss) e.Cooldown = boss.Phases[e.Phase].Interval * (e.Enraged ? .8f : 1);
+        if (e.Type.Boss==null) e.Cooldown=Mathf.Max(e.Cooldown,duration+.55f/AttackTempo);
+        if (e.Type.Boss is { } boss) e.Cooldown = boss.Phases[e.Phase].Interval * (e.Enraged ? .8f : 1) / AttackTempo;
     }
 
     internal void Rally(long id)
@@ -209,7 +218,7 @@ public sealed class EnemySimulation(int capacity, CryptBounds bounds)
         if (enemy.Body.SpeedFactor == 0 && enemy.Type.Boss==null || enemy.Windup > 0 || enemy.Cooldown > .00001f || rate <= 0 || enemy.Body.Dead) return false;
         if (enemy.Enraged) rate*=1.6f;
         if (enemy.RallyTime>0) rate*=1.25f;
-        enemy.Cooldown = 1 / rate;
+        enemy.Cooldown = 1 / (rate * AttackTempo);
         return true;
     }
 

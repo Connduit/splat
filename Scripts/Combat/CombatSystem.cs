@@ -42,6 +42,8 @@ public sealed partial class CombatSystem(EnemySimulation enemies, CryptBounds bo
         _warnings.Clear();
         _remnants.Clear();
         _decayCooldown=0;
+        PoisonRemaining=_nextPoison=0;
+        PoisonDamage=0;
         player.SpeedFactor=1;
         _slow=_immunity=0;
         if (resetDamage) Dealt = 0;
@@ -83,6 +85,8 @@ public sealed partial class CombatSystem(EnemySimulation enemies, CryptBounds bo
         _dead.Clear();
         if (!enemyAttacks || player.Dead) return;
 
+        StepPoison(command.Origin,delta);
+        if (player.Dead) return;
         StepRemnants(command.Origin,delta);
         if (player.Dead) return;
         ResolveWarnings(command.Origin, delta);

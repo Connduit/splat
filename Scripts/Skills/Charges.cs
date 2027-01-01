@@ -52,7 +52,11 @@ public sealed class Charges(ChargeRule rule)
 
 public sealed partial class SkillSystem
 {
-    internal readonly record struct EffectIcon(int Glyph,string Name,string Description,float Seconds=0,int Count=1,bool Harmful=false);
+    internal readonly record struct EffectIcon(int Glyph,string Name,string Description,float Seconds=0,int Count=1,bool Harmful=false,
+        bool Permanent=false,string Until="Until consumed");
+    private static readonly GearSlot[] EffectSlots=Enum.GetValues<GearSlot>();
+    private readonly System.Collections.Generic.HashSet<Collection> _shownSets=new();
+    private readonly System.Collections.Generic.HashSet<string> _shownUpgrades=new();
     internal void ActiveEffects(System.Collections.Generic.List<EffectIcon> list)
     {
         if (_imprintUntil>_time && _imprint!=null) list.Add(new(0,"Inscribed weapon",_imprint.Hint,_imprintUntil-_time));
@@ -66,7 +70,53 @@ public sealed partial class SkillSystem
             list.Add(new(3,"Combo",$"+{_momentum*PowerOf(Power.Combo)}% attack speed",_chainTime,_momentum));
         if (_riposteTime>0 && PowerOf(Power.Return)>0)
             list.Add(new(0,"Riposte",$"+{PowerOf(Power.Return)}% attack damage",_riposteTime));
-        if (_player.SpeedFactor<1) list.Add(new(14,"Slowed",$"Movement reduced by {1-_player.SpeedFactor:P0}",Harmful:true));
+        if (_evading>0) list.Add(new(8,"Evading","Avoid incoming hits",_evading));
+        if (_combat.PoisonRemaining>0)
+            list.Add(new(14,"Poisoned",$"{_combat.PoisonDamage} poison damage every 0.5s before resistance",
+                _combat.PoisonRemaining,Harmful:true));
+        if (_combat.SlowRemaining>0 && _player.SpeedFactor<1)
+            list.Add(new(14,"Slowed",$"Movement reduced by {1-_player.SpeedFactor:P0}",_combat.SlowRemaining,Harmful:true));
+        if (_combat.SlowImmunity>0)
+            list.Add(new(8,"Slow immunity","Prevents additional slows",_combat.SlowImmunity));
+
+        if (_equipment?.Character is {} hero)
+        {
+            if (!hero.Legacy) list.Add(new(hero.Class.Icon,hero.Class.Name,hero.Class.Innate.Describe(hero.Resource),Permanent:true));
+            if (hero.Path is {} path) list.Add(new(path.Icon,path.Name,path.Innate.Describe(hero.Resource)+" · "+path.Effect,Permanent:true));
+            _shownSets.Clear();
+            foreach (var slot in EffectSlots)
+            {
+                if (_equipment.Worn(slot) is not {} item) continue;
+                int glyph=Art.Glyph(item.Definition.Id);
+                if (item.Word is {} word)
+                    list.Add(new(glyph,word.Name,word.Effect.Describe(hero.Resource),Permanent:true));
+                if (item.Mark is not {} mark) continue;
+                if (mark.Set is {} set)
+                {
+                    if (!_shownSets.Add(set)) continue;
+                    int count=_equipment.SetCount(set);
+                    if (count>=2) list.Add(new(glyph,set.Name,set.Pair.Describe(hero.Resource)+
+                        (count>=3 ? " · "+set.Trio.Describe(hero.Resource) : ""),Count:count,Permanent:true));
+                    continue;
+                }
+                list.Add(new(glyph,mark.Name,mark.Effect.Describe(hero.Resource)+
+                    (mark.Companion is {} bonus ? " · "+bonus.Describe(hero.Resource) : ""),Permanent:true));
+                if (mark.Kind=="Curse")
+                    list.Add(new(glyph,mark.Name,mark.Drawback.Describe(hero.Resource),Harmful:true,Permanent:true));
+            }
+        }
+
+        if (_player.Challenge is {} plan)
+            foreach (var mod in plan.Active)
+                if (mod.Group=="player") list.Add(new(9,mod.Name,mod.Description,Harmful:true,Until:"This run"));
+        if (Build is not {} build) return;
+        _shownUpgrades.Clear();
+        foreach (var upgrade in build.History)
+            if (_shownUpgrades.Add(upgrade.Id))
+                list.Add(new(upgrade.Glyph,upgrade.Name,upgrade.Description,Count:build.Stacks(upgrade),Until:"This run"));
+        foreach (var link in build.Links)
+            if (build.Progress(link)==link.Needed)
+                list.Add(new(Art.Glyph(link.Skills[0].Id),link.Name,link.Description,Until:"While linked"));
     }
 
     public Charges? Stacks { get; private set; }

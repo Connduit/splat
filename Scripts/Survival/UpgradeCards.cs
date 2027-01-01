@@ -37,13 +37,7 @@ public partial class SurvivalMode
                 button.AddChild(label);
             }
 
-            int glyph = item.Id.StartsWith("rank-") ? Art.Glyph(item.Id[5..]) : item.Id switch
-            {
-                "guard" or "ward" or "bastion" => 4,
-                "life" or "regen" or "vigor" => 15,
-                "move" or "haste" => 8,
-                _ => item.Category == UpgradeCategory.Weapon ? 0 : 16
-            };
+            int glyph = item.Glyph;
             button.AddChild(new TextureRect
             {
                 Texture = Art.Icon(glyph), Position = new(18,18), Size = new(48,48),

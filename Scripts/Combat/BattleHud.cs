@@ -293,6 +293,9 @@ public partial class BattleHud : Control
         }
         else Caption(198,103,852,body.Dead ? "Defeated   •   H revive" : "Training",Colors.Wheat);
 
+        if (GameShell.ShowEffects && picking<0 && (run==null || run.State==RunState.Active))
+            DrawEffects(mouse);
+
         void Tile(int x,int glyph,string binding,string detail,float left,float period,bool blocked,bool auto=false)
         {
             DrawStyleBox(_panel,new(x,0,78,83));
@@ -349,35 +352,71 @@ public partial class BattleHud : Control
         }
         if (picking>=0)
             DrawRect(new(SlotX(picking,slots.ManualCount),0,78,83),Gold,false,3);
-        if (!GameShell.ShowEffects || picking>=0 || run==null || run.State!=RunState.Active) return;
+    }
+
+    private static readonly Color Positive=new("70e4c2"), Negative=new("ff887b");
+    private void DrawEffects(Vector2 mouse)
+    {
         _effects.Clear();
-        skills.ActiveEffects(_effects);
-        if (run.Upgrades.Regen>0) _effects.Add(new(15,"Second Wind",$"+{run.Upgrades.Regen} health per second"));
-        foreach (var link in run.Upgrades.Links)
-            if (run.Upgrades.Progress(link)==link.Needed) _effects.Add(new(Art.Glyph(link.Skills[0].Id),link.Name,link.Description));
-        if (run.CurrentPlan is {} contract)
-            foreach (var mod in contract.Active)
-                if (mod.Group=="player") _effects.Add(new(9,mod.Name,mod.Description,Harmful:true));
-        int left=624-_effects.Count*20;
-        for (int i=0;i<_effects.Count;i++)
+        Skills.ActiveEffects(_effects);
+        if (_effects.Count==0) return;
+        SkillSystem.EffectIcon? hover=null;
+        int hoverX=0, top=-10;
+        // Leave the center clear for the extraction cast bar.
+        for (int side=0;side<2;side++)
         {
-            var effect=_effects[i];
-            int x=left+i*40;
-            var rect=new Rect2(x,-42,36,36);
-            var tint=effect.Harmful ? Colors.Salmon : Colors.Aquamarine;
-            DrawRect(rect,Ink);
-            DrawTextureRect(Art.Icon(effect.Glyph),new(x+6,-40,24,24),false);
-            DrawRect(rect,tint,false,2);
-            if (effect.Count>1 || effect.Harmful) Caption(x,-26,12,effect.Harmful ? "−" : effect.Count.ToString(),tint,14);
-            if (effect.Seconds>0) Caption(x,-9,36,$"{effect.Seconds:0.0}",Colors.White,12);
-            if (!rect.HasPoint(mouse)) continue;
-            string details=effect.Name+(effect.Count>1 ? $"   ×{effect.Count}" : "")+
-                (effect.Seconds>0 ? $"   •   {effect.Seconds:0.0}s" : "");
-            int width=Mathf.Max(300,(int)ThemeDB.FallbackFont.GetStringSize(effect.Description,fontSize:15).X+28);
-            int start=Mathf.Clamp(x-width/2,0,1248-width);
-            DrawStyleBox(_tooltip,new(start,-156,width,73));
-            Caption(start,-128,width,details,tint,17);
-            Caption(start,-101,width,effect.Description,Colors.White,15);
+            bool harmful=side==1;
+            var tint=harmful ? Negative : Positive;
+            int x=harmful ? 816 : 48;
+            int bottom=-12;
+            for (int row=0;row<2;row++)
+            {
+                bool permanent=row==0;
+                int index=0;
+                foreach (var effect in _effects)
+                {
+                    if (effect.Harmful!=harmful || effect.Permanent!=permanent) continue;
+                    int y=bottom-36-index/8*40;
+                    if (index==0)
+                    {
+                        DrawRect(new(x,y,72,36),new Color("101724ed"));
+                        DrawRect(new(x,y,2,36),tint);
+                        Caption(x+2,y+15,70,harmful ? "DEBUFFS" : "BUFFS",tint,12);
+                        Caption(x+2,y+30,70,permanent ? "Permanent" : "Temporary",Colors.LightGray,11);
+                    }
+                    int left=x+76+index%8*39;
+                    index++;
+                    var rect=new Rect2(left,y,36,36);
+                    bool focused=rect.HasPoint(mouse);
+                    DrawRect(rect,Ink);
+                    DrawTextureRect(Art.Icon(effect.Glyph),new(left+4,y+4,28,28),false);
+                    if (effect.Seconds>0)
+                    {
+                        DrawRect(new(left+1,y+20,34,15),new Color("070b12ee"));
+                        Caption(left,y+33,36,$"{Mathf.Ceil(effect.Seconds*10)/10:0.#}s",Colors.White,12);
+                    }
+                    if (effect.Count>1)
+                    {
+                        DrawRect(new(left+16,y,20,15),Ink);
+                        Caption(left+16,y+13,20,effect.Count.ToString(),tint,12);
+                    }
+                    DrawRect(rect,focused ? Colors.White : tint,false,focused ? 2 : 1);
+                    if (focused) { hover=effect; hoverX=left+18; }
+                    top=Mathf.Min(top,y);
+                }
+                bottom-=((index+7)/8)*40;
+            }
         }
+        if (hover is not {} info) return;
+        string duration=info.Permanent ? "Permanent" : info.Seconds>0 ? $"{Mathf.Ceil(info.Seconds*10)/10:0.#}s" : info.Until;
+        string title=info.Name+(info.Count>1 ? $" ×{info.Count}" : "")+"   ·   "+duration;
+        var font=ThemeDB.FallbackFont;
+        int width=Mathf.Clamp((int)font.GetStringSize(title,fontSize:16).X+32,340,500);
+        int height=(int)font.GetMultilineStringSize(info.Description,HorizontalAlignment.Center,width-24,14).Y+50;
+        int start=Mathf.Clamp(hoverX-width/2,60,1188-width);
+        int y0=top-height-8;
+        DrawStyleBox(_tooltip,new(start,y0,width,height));
+        Caption(start,y0+23,width,title,info.Harmful ? Negative : Positive,16);
+        DrawMultilineString(font,new(start+12,y0+44),info.Description,HorizontalAlignment.Center,width-24,14,modulate:Colors.White);
     }
 }

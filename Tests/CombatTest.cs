@@ -27,6 +27,8 @@ public partial class CombatTest : Node
             CheckFactions();
             CheckTraits();
             CheckRemnants();
+            CheckTempo();
+            CheckVenom();
             GD.Print("PASS stats, mitigation, healing, death, arc, cooldowns, swept shots, piercing, blast and cover");
             GetTree().Quit();
         }
@@ -34,6 +36,58 @@ public partial class CombatTest : Node
         {
             GD.PushError(error.ToString());
             GetTree().Quit(1);
+        }
+    }
+
+    private static void CheckVenom()
+    {
+        var bounds=new CryptBounds(16);
+        var sim=new EnemySimulation(1,bounds);
+        sim.StartTraits(19,46);
+        var player=new Combatant(0,new(300,240,0,1,Poison:.5f));
+        var combat=new CombatSystem(sim,bounds,player);
+        for (int i=0;i<100;i++)
+        {
+            sim.Clear();
+            Check(sim.TrySpawn(new("Adder",0,50,20,Rank:EnemyRank.Elite),new(30,0),default),"venom spawn");
+            if (sim.Active[0].Venomous) break;
+        }
+        void Step(float dt) => combat.Step(new(default,Vector2.Right,false),Weapon.Sword,dt);
+        player.Barrier=20;
+        Step(.01f);
+        Check(player.Health==300 && combat.PoisonRemaining==0,"barrier prevents poison");
+        sim.Step(default,1);
+        Step(.01f);
+        Check(player.Health==280 && combat.PoisonRemaining==3,"venom applies on hit");
+        sim.Step(default,1);
+        Step(.25f);
+        Check(combat.PoisonDamage==2 && combat.PoisonRemaining==3,"venom refresh");
+        sim.Clear();
+        Step(.25f);
+        Check(player.Health==259,"poison ticks through resistance after source removal");
+        Step(2.75f);
+        Check(player.Health==254 && combat.PoisonRemaining==0,"poison expires");
+    }
+
+    private static void CheckTempo()
+    {
+        float previous=2;
+        foreach (int level in new[]{1,6,13,22,33,46,100})
+        {
+            var bounds=new CryptBounds(16);
+            var sim=new EnemySimulation(1,bounds);
+            sim.StartTraits(43,level);
+            var player=new Combatant(0,new(300,240,0,1));
+            var combat=new CombatSystem(sim,bounds,player);
+            Check(sim.TrySpawn(new("Archer",90,50,AttackRange:400,Role:Role.Archer),new(180,0),default),"archer spawn");
+            var idle=new AttackCommand(default,Vector2.Right,false);
+            combat.Step(idle,Weapon.Sword,.01f);
+            float delay=combat.Warnings[0].Duration;
+            Check(delay<previous && delay>=.4f && delay==sim.Active[0].Windup && (level!=1 || delay==.6f),"zone windup");
+            Check(Mathf.IsEqualApprox(sim.Active[0].Cooldown,1.15f/sim.AttackTempo),"attack recovery");
+            combat.Step(idle,Weapon.Sword,delay);
+            Check(combat.Shots.Count==1 && combat.Shots[0].Spec.Speed==260*sim.AttackTempo,"bolt speed");
+            previous=delay;
         }
     }
 
@@ -86,7 +140,8 @@ public partial class CombatTest : Node
                 sim.Clear();
                 Check(sim.TrySpawn(elite,new(60,0),default),"trait spawn");
                 var e=sim.Active[0];
-                int count=(e.Frenzy?1:0)+(e.Swift?1:0)+(e.Body.Shield>0?1:0)+(e.Body.ResistantTo!=null?1:0)+(e.OnDeath!=DeathEffect.None?1:0);
+                Check(level>=13 || !e.Venomous,"no early venom");
+                int count=(e.Venomous?1:0)+(e.Frenzy?1:0)+(e.Swift?1:0)+(e.Body.Shield>0?1:0)+(e.Body.ResistantTo!=null?1:0)+(e.OnDeath!=DeathEffect.None?1:0);
                 Check(count==(level==1?0:level==6?1:level==22?2:3),"elite trait progression");
                 if (level!=45) continue;
                 swift|=e.Swift;
@@ -127,8 +182,16 @@ public partial class CombatTest : Node
         combat.Slow(.5f,1);
         combat.Slow(.1f,4);
         Check(player.SpeedFactor==.5f,"control immunity");
+        var hudSkills=new SkillSystem(sim,combat,player);
+        var effects=new System.Collections.Generic.List<SkillSystem.EffectIcon>();
+        hudSkills.ActiveEffects(effects);
+        Check(effects.Exists(e=>e.Harmful && !e.Permanent && e.Seconds==1) &&
+            effects.Exists(e=>!e.Harmful && !e.Permanent && e.Seconds==4),"simultaneous timed buff and debuff");
         combat.Step(idle,Weapon.Sword,1.1f);
         Check(player.SpeedFactor==1,"control release");
+        effects.Clear();
+        hudSkills.ActiveEffects(effects);
+        Check(!effects.Exists(e=>e.Harmful) && effects.Exists(e=>e.Seconds>2),"slow expires before immunity");
         var names=new System.Collections.Generic.HashSet<string>();
         for (int roll=0;roll<Factions.Rolls;roll++)
         {

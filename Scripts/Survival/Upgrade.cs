@@ -9,6 +9,14 @@ public sealed record Upgrade(string Id, string Name, string Description, Upgrade
     string? Prerequisite = null, string? Excludes = null,
     string Icon = "res://icon.svg")
 {
+    internal int Glyph => Id.StartsWith("rank-") ? Art.Glyph(Id[5..]) : Id switch
+    {
+        "guard" or "ward" or "bastion" => 4,
+        "life" or "regen" or "vigor" => 15,
+        "move" or "haste" => 8,
+        _ => Category == UpgradeCategory.Weapon ? 0 : 16
+    };
+
     public int Weight => Rarity switch { Quality.Common => 10, Quality.Rare => 6, _ => 4 };
 
     public static IReadOnlyList<Upgrade> Pool { get; } = Build();

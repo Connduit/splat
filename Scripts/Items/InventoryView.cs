@@ -426,7 +426,7 @@ public partial class InventoryView : CanvasLayer
         int mana = Arena?.Skills.Resource.Maximum ?? rule?.Maximum(g[GearStat.Mana]) ?? SkillSystem.BaseMana+g[GearStat.Mana];
         var hero = Gear.Character;
         Text(40,25, hero == null ? "Training character" : $"{hero.Name}   /   {hero.Archetype}    •    Level {hero.Level}",25,Colors.Wheat);
-        Text(40,82,$"{hero?.AttributePoints ?? 0} attribute points    •    {hero?.PassivePoints ?? 0} passive points    •    {hero?.Mastery.Free ?? 0} mastery points",17);
+        Text(40,82,$"{hero?.AttributePoints ?? 0} attribute points    •    {hero?.PassivePoints ?? 0} shared    •    {hero?.ClassPoints ?? 0} class    •    {hero?.Mastery.Free ?? 0} mastery points",17);
         if (hero != null)
         {
             Text(728,82,hero.Level >= Hero.Rules.Cap ? "Maximum level" : $"Permanent XP   {hero.Experience} / {Hero.Rules.Required(hero.Level)}",16,Colors.Wheat);

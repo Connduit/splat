@@ -45,6 +45,7 @@ public sealed class SurvivalRun
     public int Experience { get; private set; }
     public int Pending { get; private set; }
     public int FloorsCleared { get; internal set; }
+    internal readonly HashSet<string> GuardiansSlain = new();
     public int RulersSlain { get; internal set; }
     public int Kills { get; private set; }
     public int ChoiceCount { get; set; } = 3;
@@ -155,7 +156,12 @@ public sealed class SurvivalRun
         if (enemy.Type.Experience>0 && Upgrades.Gear is { InDungeon:true, Character:{} hero } gear)
             foreach (var id in hero.Skills)
                 if (id!=null && gear.Socketed(id)) hero.GrantSkillXp(id,enemy.Type.Experience);
-        if (enemy.Type.Rank==EnemyRank.Guardian) RulersSlain++;
+        if (enemy.Type.Rank==EnemyRank.Guardian)
+        {
+            RulersSlain++;
+            if (Bestiary.Key(Definition.Region,enemy.Type.Name) is {} key && Bestiary.Guardians.Contains(key))
+                GuardiansSlain.Add(key);
+        }
         Director.Killed(enemy.Id);
         if (Definition.Type == DungeonType.Expedition)
             TotalExperience += Math.Max(0, enemy.Type.Experience);

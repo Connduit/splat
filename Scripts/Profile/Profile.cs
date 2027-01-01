@@ -135,7 +135,7 @@ public sealed record StoredPack(PackData Pack, int Gold, int Iron);
 
 public sealed partial class Profile
 {
-    public const int Version = 19;
+    public const int Version = 20;
     public WorldRecord World { get; private set; } = new();
     public Guid Id { get; private init; } = Guid.NewGuid();
     private Loadout? _selected;
@@ -395,6 +395,7 @@ public sealed partial class Profile
                     hero.ExtraMastery[id]=Math.Min(10000,hero.ExtraMastery.GetValueOrDefault(id)+hero.Level/10);
                 hero.UsesSkillProgression=true;
             }
+            if (data.Version<20) hero.SplitTalentPools();
             Validate(hero);
             hero.ValidateStyle();
             if (migratePair) hero.MigrateClassPair();

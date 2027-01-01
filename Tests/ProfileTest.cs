@@ -286,6 +286,7 @@ public partial class ProfileTest : Node
         {
             Run();
             Resources();
+            TalentPools();
             TalentChecks();
             BranchChecks();
             Classes();
@@ -912,13 +913,47 @@ public partial class ProfileTest : Node
         GD.Print("PASS native pools, charges, reserve, unlock, removal, conversion priority and v4 mapping");
     }
 
+    private static void TalentPools()
+    {
+        var profile=new Profile("Pools",calling:Calling.Find("warrior"));
+        var h=profile.Hero;
+        profile.Grant(Hero.Rules.Required(1));
+        Check(h.PassivePoints==1 && h.ClassPoints==0 && !h.Train("warrior.training"),"shared cannot fund class");
+        profile.Grant(Hero.Rules.Required(2));
+        Check(h.ClassPoints==1 && h.Train("warrior.training") && h.PassivePoints==2 &&
+            h.Train("edge") && h.PassivePoints==1 && h.ClassPoints==0,"separate level budgets");
+        Check(h.RefundTalents(profile.Pack,["warrior.training"]) && h.ClassPoints==1 && h.PassivePoints==1 &&
+            h.RefundTalents(profile.Pack,["edge"]) && h.ClassPoints==1 && h.PassivePoints==2,"independent refunds");
+
+        // Simulate a level-three v19 build with both general points in class nodes.
+        h.PassivePoints=0;
+        h.Ranks.Add("warrior.Might.1",1);
+        h.Ranks.Add("warrior.Might.2",1);
+        var migrated=Profile.Restore(profile.Capture() with {Version=19});
+        Check(migrated.Hero.ClassPoints==0 && migrated.Hero.PassivePoints==2 &&
+            migrated.Hero.Spent(TreeKind.Class)==2,"preserve existing class ranks");
+        for (int i=0;i<2;i++)
+        {
+            var run=new SurvivalRun(42+i,new Combatant(0,new(300,240,4,1)),migrated.Hero.CreateSlots(),new("Hollow",1,1));
+            var guardian=Bestiary.All.First(e=>e.Region==run.Definition.Region && e.Enemy.Rank==EnemyRank.Guardian);
+            migrated.Begin(run.Id);
+            run.Start();
+            run.Kill(new Enemy { Id=1,Type=guardian.Enemy });
+            Check(migrated.Commit(new(run.Id,ExitReason.Completed,[],[],[],0,0,0,0),1,false,run)>=0,"guardian settlement");
+            migrated=Profile.Restore(migrated.Capture());
+            Check(migrated.Hero.ClassPoints==1 && migrated.Hero.GuardianKills.Count==1 &&
+                migrated.Hero.PassivePoints==2,"first kill only, no repeated migration");
+        }
+        GD.Print("PASS separate talent pools, refunds, legacy ranks and first guardian kills");
+    }
+
     private static void TalentChecks()
     {
         var profile = new Profile("Atlas",calling:Calling.Find("warrior"));
         profile.Pack.Collect(80,6);
         var h = profile.Hero;
         profile.Grant(int.MaxValue);
-        Check(h.Level==100 && h.PassivePoints==99 && h.Points==21,"permanent budgets");
+        Check(h.Level==100 && h.PassivePoints==99 && h.ClassPoints==33 && h.Points==21,"permanent budgets");
         Check(h.ChoosePath("berserker") && h.ChoosePath("juggernaut",true),"paths");
         Check(!h.Train("warrior.Might.3") && h.Train("warrior.Might.1") &&
             h.Train("warrior.Might.2") && h.Train("warrior.Might.2") && !h.Train("warrior.Might.2"),"rank limit");

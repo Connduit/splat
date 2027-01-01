@@ -37,11 +37,10 @@ public sealed record SavedBuild(string Name, string? Primary, string? Secondary,
             + h.Mastery.Ranks.Sum(p => Math.Max(0, p.Value - Mastery.GetValueOrDefault(p.Key)));
         fee = refunded * h.Price;
         if (data.Gold < fee) throw new InvalidDataException($"Need {fee} gold for refunds.");
-        int General() => h.Spent(TreeKind.Shared) + h.Spent(TreeKind.Class);
-        int budget = h.PassivePoints + General();
+        int budget = h.PassivePoints + h.Spent(TreeKind.Shared);
         h.Ranks.Clear();
         foreach (var pair in Talents) h.Ranks.Add(pair.Key, pair.Value);
-        h.PassivePoints = budget - General();
+        h.PassivePoints = budget - h.Spent(TreeKind.Shared);
         h.Mastery.Ranks = new(Mastery);
         Array.Copy(Skills, h.Skills, Skills.Length);
         h.Favored = Favored;

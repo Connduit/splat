@@ -389,6 +389,7 @@ public partial class SurvivalMode : Node
         _settled = true;
         int before = Game.Account.Hero.Level;
         var hero = Game.Account.Hero;
+        int guardiansBefore=hero.GuardianKills.Count;
         int masteryBefore=hero.Mastery.Experience;
         int previous=hero.Journey.Open(Run.Definition.Type);
         int xp = Game.Account.Commit(result,Run.Kills,Hard || Challenge!=null,Run,_trip);
@@ -416,6 +417,8 @@ public partial class SurvivalMode : Node
             foreach (var skill in learned) hero.Unlocked.Add(skill.Id);
             if (learned.Length > 0) Text("Permanently Learned   •   "+string.Join(", ",learned.Select(s=>s.Name)),15);
         }
+        int firstKills=hero.GuardianKills.Count-guardiansBefore;
+        if (firstKills>0) Text($"First guardian kills   •   +{firstKills} class point{(firstKills==1 ? "" : "s")}",16);
         Text($"{Run.TotalExperience:N0} run XP   →   +{xp:N0} permanent XP    •    {hero.Name}    Level {hero.Level}", 18);
         if (before < hero.Class.PrimaryLevel && hero.Level >= hero.Class.PrimaryLevel)
             Text("Primary specialization unlocked in Haven!",17);

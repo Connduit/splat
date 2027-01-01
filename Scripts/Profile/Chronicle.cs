@@ -103,6 +103,7 @@ public sealed partial class Profile
             ExitReason.Death=>"Deaths",_=>"Abandoned" });
         log.Activity=$"{run?.Definition.Region.Name} · {result.Reason}";
         if (run==null) return;
+        Hero.GuardianKills.UnionWith(run.GuardiansSlain);
         log.Merge(run.Tally);
         int tier=run.CurrentPlan?.Tier ?? (hard ? 2 : 1);
         if (result.Reason==ExitReason.Completed) log.Best("Best tier",tier);

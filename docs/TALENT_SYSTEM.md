@@ -6,15 +6,20 @@ trees depend on the starting class. Run upgrades expire independently.
 
 ## Current tuning
 
-Character levels fund general and specialization talents. Each equipped skill earns its own XP from monster kills.
+Shared, class and specialization talents have independent budgets. Each equipped skill earns its own XP from monster kills.
 
-| Permanent level | Shared and class combined | Both paths combined |
-|---|---:|---:|
-| 20 | 19 | 1 |
-| 50 | 49 | 8 |
-| 100 | 99 | 21 |
+| Permanent level | Shared | Class before guardian bonuses | Both paths combined |
+|---|---:|---:|---:|
+| 20 | 19 | 6 | 1 |
+| 50 | 49 | 16 | 8 |
+| 100 | 99 | 33 | 21 |
 
-Gain one general point per level after 1. Choose a primary at 20 for its immediate
+Gain one shared point per level after 1 and one class point at levels 3, 6, 9 and so on.
+Each character also earns one class point for the first unassisted kill of each distinct
+guardian. Repeating a guardian at a higher difficulty gives no additional points.
+Refunds return points to the original tree’s pool.
+
+Choose a primary at 20 for its immediate
 [innate bonus and combat mechanic](CLASSES.md). Gain one path point at 20 and every
 four levels thereafter. At 40 choose a different path within the class. Only its
 first two tiers are available, capped at four points total, without its innate or keystones.

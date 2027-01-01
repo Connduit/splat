@@ -260,8 +260,8 @@ public partial class BattleHud : Control
         string level = run != null ? $"RUN LEVEL {run.Level}" : hero != null ? $"LEVEL {hero.Level}" : "Training";
         string progress = run?.Definition.Type==DungeonType.Expedition ? $"EXPEDITION   ·   Zone level {run.Definition.Region.Level}" : capped ? $"{level}   MAX" : $"{level}   {xp} / {required} XP";
 
-        if (Actor.Gear.Character is {} owner && owner.PassivePoints>0)
-            progress+=$"     ◆  {owner.PassivePoints} passive";
+        if (Actor.Gear.Character is {} owner && owner.PassivePoints+owner.ClassPoints>0)
+            progress+=$"     ◆  {owner.PassivePoints} shared   {owner.ClassPoints} class";
         int picking = (GetTree().CurrentScene as GameShell)?.PickingSlot ?? -1;
         if (picking<0 && GetTree().Paused && (hero != null || run != null))
         {

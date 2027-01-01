@@ -25,7 +25,11 @@ BattleHud draws brass rings around two globes and crops a cached liquid texture 
 
 ## Haven training
 
-Press N for the Talent Atlas. Training is the attribute tab alongside Shared, class, Specializations and Skill mastery. Esc returns from a path preview to the cards. From the cards, Esc closes the atlas and resumes play. Preview paths from the selection cards before choosing.
+Press N for the Talent Atlas. Shared talents earn one point per level after level 1. Class talents earn one point every three levels and one for each distinct guardian first defeated by that character in an unassisted run. Guardian credit starts with save version 20 because earlier kill records were account-wide. Skill mastery points come from each gem’s monster XP. Reset Tree refunds only the displayed tree.
+
+Existing characters recover their previous class spending as shared points. If class spending already exceeds the level allowance, the character keeps that higher allowance until the level progression catches up. Guardian bonuses stack with either allowance.
+
+Training is the attribute tab alongside Shared, class, Specializations and Skill mastery. Esc returns from a path preview to the cards. From the cards, Esc closes the atlas and resumes play. Preview paths from the selection cards before choosing.
 The top label describes the tree or innate. The side panel keeps the budget,
 selected rank, effect, requirements and available transactions together.
 Click a node to inspect it. Allocation is a separate action. Hover for quick

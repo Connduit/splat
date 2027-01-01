@@ -207,7 +207,7 @@ public partial class GameShell
     {
         string xp = h.Level >= Hero.Rules.Cap ? "MAX" : $"{h.Experience}/{Hero.Rules.Required(h.Level)} XP";
         if (_mode!=null) Text(673,92,"Preview only. Train in Haven.",16,Ui.Brass);
-        Text(42, 87, $"{xp}    •    {h.AttributePoints} attribute points    •    {h.PassivePoints} passive points", 17);
+        Text(42, 87, $"{xp}    •    {h.AttributePoints} attribute points    •    {h.PassivePoints} shared   •   {h.ClassPoints} class", 17);
         var body = (_haven?.Actor ?? _mode!.Actor).Body;
         var g = body.Gear;
         string[] effects = ["1% physical", "1% attack speed", "1% elemental", "5 health", h.Resource.Name=="Rage" ? $"Rage capped at {h.Resource.Capacity}" : $"3 Maximum {h.Resource.Name}", "1 recovery/s"];
@@ -224,7 +224,7 @@ public partial class GameShell
         if (dependent!=null) refund.TooltipText=$"Unequip {dependent.Name} before refunding its required attributes.";
         Ui.Surface(_panel,652,128,604,462);
         Text(674,156,"Training",26,Ui.Brass);
-        Text(674,206,$"{h.PassivePoints} general points    •    {h.Points} specialization points");
+        Text(674,206,$"{h.PassivePoints} shared   •   {h.ClassPoints} class   •   {h.Points} specialization");
         Text(674,261,$"Health   {body.Maximum}     •     Armor   {body.Stats.Armor.Value}",18);
         Text(674,303,$"{h.Resource.Name}   {h.Resource.Maximum(g[GearStat.Mana])}     •     Recovery   {h.Resource.Recovery(h.Resource.Maximum(g[GearStat.Mana]))+g[GearStat.ManaRegen]:0.##}/s",18);
         Text(674,345,$"{h.Points} specialization points",18,Ui.Jade);
@@ -1127,7 +1127,7 @@ public partial class GameShell
             });
         Button(42, 298, 300, "+500 permanent XP", () => { Account.Grant(500); Change(true); });
         Button(360, 298, 300, "+5 attribute points", () => { h.AttributePoints += 5; Change(true); });
-        Button(678, 298, 300, "+5 passive points", () => { h.PassivePoints += 5; Change(true); });
+        Button(678, 298, 300, "+5 shared points", () => { h.PassivePoints += 5; Change(true); });
         Button(42, 355, 300, "Unlock Skills", () => { h.Unlocked.UnionWith(SkillCatalog.All.Select(s => s.Id)); Change(true); });
         Button(360, 355, 300, "+500 gold and 50 iron", () => { Account.Pack.Collect(500,50); Change(true); });
         Button(678, 355, 300, "Generate Equipment", () => Change(Account.Pack.Add(_generator.Generate(h.Level)!)));

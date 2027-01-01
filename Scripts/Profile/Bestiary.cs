@@ -4,6 +4,7 @@ using System.Linq;
 internal sealed record Bestiary(string Id,Province Region,EnemyDefinition Enemy)
 {
     internal static readonly Bestiary[] All=Catalog().ToArray();
+    internal static readonly HashSet<string> Guardians=All.Where(e=>e.Enemy.Rank==EnemyRank.Guardian).Select(e=>e.Id).ToHashSet();
     private static readonly Dictionary<(string,string),string> Index=All.ToDictionary(e=>(e.Region.Id,e.Enemy.Name),e=>e.Id);
     internal static string? Key(Province region,string name)=>Index.GetValueOrDefault((region.Id,name));
 

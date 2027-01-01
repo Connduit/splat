@@ -254,7 +254,7 @@ public partial class GameShell : Node
     {
         _haven!.RefreshLoadout();
         var h=Account.Hero;
-        int available=h.PassivePoints+h.AttributePoints+h.Mastery.Free+SkillPoints(h)+
+        int available=h.PassivePoints+h.ClassPoints+h.AttributePoints+h.Mastery.Free+SkillPoints(h)+
             (h.Level>=h.Class.PrimaryLevel ? h.Points : 0);
         _pointHint=available>0 ? $"Talent Atlas   ·   {available} unspent" : "";
         _hint.QueueRedraw();

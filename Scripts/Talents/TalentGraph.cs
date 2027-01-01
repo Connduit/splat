@@ -61,6 +61,19 @@ public sealed partial class Hero
     public int PathCredit { get; set; }
     [JsonIgnore] public int Points => Math.Max(PathCredit,Level < Class.PrimaryLevel ? 0 :
         1 + (Level-Class.PrimaryLevel)/PathInterval) + ExtraPoints - Spent(TreeKind.Path);
+    public HashSet<string> GuardianKills { get; init; } = new();
+    [JsonInclude] public int LegacyClassFloor { get; private set; }
+    [JsonIgnore] public int ClassPoints => Math.Max(Level/3,LegacyClassFloor) + GuardianKills.Count - Spent(TreeKind.Class);
+
+    internal void SplitTalentPools()
+    {
+        if (Ranks.Keys.Any(id=>!TalentGraph.Nodes.ContainsKey(id))) throw new System.IO.InvalidDataException("Unknown talent");
+        int spent=Spent(TreeKind.Class);
+        PassivePoints+=spent;
+        // Preserve pre-split builds without stacking a second level allowance on top.
+        if (spent>Level/3) LegacyClassFloor=spent;
+    }
+
     [JsonIgnore] public int Price => Level < PaidLevel ? 0 : 2;
     public int PowerTotal(Power type) => Active.Where(n=>n.Kind!=TreeKind.Skill)
         .Sum(n=>n.Effects.Where(e=>e.Type==type).Sum(e=>e.Amount)*Rank(n.Id));
@@ -81,6 +94,7 @@ public sealed partial class Hero
     {
         TreeKind.Path => Points,
         TreeKind.Skill => AvailableMastery(n.Tree),
+        TreeKind.Class => ClassPoints,
         _ => PassivePoints
     };
 
@@ -115,7 +129,7 @@ public sealed partial class Hero
     public bool Train(string id)
     {
         if (!TalentGraph.Nodes.TryGetValue(id,out var n) || Lock(n) != null) return false;
-        if (n.Kind is TreeKind.Class or TreeKind.Shared) PassivePoints -= n.Cost;
+        if (n.Kind == TreeKind.Shared) PassivePoints -= n.Cost;
         Ranks[id] = Rank(id)+1;
         if (id == Class.Id+".training")
             Unlocked.Add(Class.Id switch
@@ -132,7 +146,7 @@ public sealed partial class Hero
     {
         if (pack.Character != this || pack.InDungeon || ids.Length == 0 && !clearPaths) return false;
         var next = new Dictionary<string,int>(Ranks);
-        int general = 0, cost = clearPaths ? 5 : 0;
+        int shared = 0, cost = clearPaths ? 5 : 0;
         foreach (string id in ids.Distinct())
         {
             if (!next.Remove(id,out int rank)) return false;
@@ -140,7 +154,7 @@ public sealed partial class Hero
             if (oneRank && rank > 1) next[id] = rank-1;
             int points = (oneRank ? 1 : rank)*n.Cost;
             cost += points;
-            if (n.Kind is TreeKind.Shared or TreeKind.Class) general += points;
+            if (n.Kind == TreeKind.Shared) shared += points;
         }
         if (next.Keys.Select(id => TalentGraph.Nodes[id]).Any(n =>
             clearPaths && n.Kind == TreeKind.Path || Blocked(n,next) != null)) return false;
@@ -148,12 +162,13 @@ public sealed partial class Hero
         if (preview) return true;
         pack.Collect(-cost*Price,0);
         Ranks = next;
-        PassivePoints += general;
+        PassivePoints += shared;
         if (clearPaths) PathId = SecondaryId = null;
         return true;
     }
 
-    internal bool ValidRanks() => Ranks.All(x => TalentGraph.Nodes.TryGetValue(x.Key,out var n)
+    internal bool ValidRanks() => LegacyClassFloor is >=0 and <=100 && GuardianKills!=null &&
+        GuardianKills.All(Bestiary.Guardians.Contains) && Ranks.All(x => TalentGraph.Nodes.TryGetValue(x.Key,out var n)
         && x.Value > 0 && x.Value <= n.MaxRank) && ExtraMastery.All(pair =>
             SkillCatalog.All.Any(s => s.Id == pair.Key) && pair.Value is >= 0 and <= 10000) &&
         PathCredit is >= 0 and <= 100 && ExtraPoints is >= 0 and <= 10000 && Points >= 0 &&

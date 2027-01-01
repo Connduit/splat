@@ -39,7 +39,7 @@ public partial class GameShell
         var pack=Account.Pack;
         var stash=Account.Stash;
         Text(660,91,"Shared currency",17,Ui.Jade);
-        Ui.Caption(_panel,860,91,364,"Select a stack to transfer",15,Ui.Muted,HorizontalAlignment.Right);
+        Ui.Caption(_panel,860,91,364,"Double-click a stack to transfer",15,Ui.Muted,HorizontalAlignment.Right);
         for (int i=0;i<Ui.CurrencyNames.Length;i++)
         {
             int slot=i;
@@ -50,7 +50,11 @@ public partial class GameShell
             });
             cell.Size=new(44,44);
             Ui.StackSlot(cell,slot,stash.Currency(slot),slot==_currencySlot);
-            if (stash.Currency(slot)>0) cell.EnableOrb(_panel,pack,slot,OrbApplied);
+            if (stash.Currency(slot)>0)
+            {
+                cell.EnableOrb(_panel,pack,slot,OrbApplied);
+                cell.QuickAction=()=>Change(Account.MoveCurrency(slot,stash.Currency(slot),false),"Stack withdrawn");
+            }
         }
         int held=pack.Currency(_currencySlot), stored=stash.Currency(_currencySlot);
         string name=Ui.CurrencyNames[_currencySlot];
@@ -59,28 +63,7 @@ public partial class GameShell
         Text(962,155,$"Vault   {stored:N0}",15,Ui.Jade);
         Text(962,179,$"Pack   {held:N0}",15,Ui.Muted);
         TransferAllButtons(32,337,277,false);
-        Text(962,220,"Quantity",16,Ui.Muted);
-        int depositLimit=Math.Max(0,Math.Min(held,Loadout.CurrencyLimit(_currencySlot)-stored));
-        int withdrawLimit=pack.FitsStack(_currencySlot) ? Math.Max(0,Math.Min(stored,Loadout.CurrencyLimit(_currencySlot)-held)) : 0;
-        if (!pack.FitsStack(_currencySlot) && stored>0) Text(962,261,"Free a pack slot first.",15,"ffaf95");
-        var quantity=new SpinBox { Position=new(1050,210),Size=new(174,42),MinValue=1,
-            MaxValue=Math.Max(1,Math.Max(depositLimit,withdrawLimit)),Value=1 };
-        _panel.AddChild(quantity);
-        void Move(bool deposit,int? all=null)
-        {
-            quantity.Apply();
-            int n=all ?? (int)quantity.Value;
-            if (!Account.MoveCurrency(_currencySlot,n,deposit)) return;
-            Sound.Play(Cue.Trade);
-            _message=$"{(deposit ? "Deposited" : "Withdrew")} {n:N0} {name}";
-            Save();
-            Render();
-        }
-        var put=Button(660,309,119,"Deposit",()=>Move(true),depositLimit>0);
-        Button(785,309,153,"Deposit max",()=>Move(true,depositLimit),depositLimit>0).TooltipText="Deposit maximum";
-        var take=Button(950,309,120,"Withdraw",()=>Move(false),withdrawLimit>0);
-        Button(1076,309,148,"Withdraw max",()=>Move(false,withdrawLimit),withdrawLimit>0).TooltipText="Withdraw maximum";
-        quantity.ValueChanged+=n=>{ put.Disabled=n>depositLimit; take.Disabled=n>withdrawLimit; };
+        if (!pack.FitsStack(_currencySlot) && stored>0) Text(962,220,"Free a pack slot first.",15,"ffaf95");
     }
 
 

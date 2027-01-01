@@ -367,8 +367,9 @@ public partial class BattleHud : Control
         {
             bool harmful=side==1;
             var tint=harmful ? Negative : Positive;
-            int x=harmful ? 816 : 48;
-            int bottom=-12;
+            int x=harmful ? 892 : 48;
+            // Charge stones reach y=-29 above the resource orb. Wrap away from the HUD.
+            int bottom=-40;
             for (int row=0;row<2;row++)
             {
                 bool permanent=row==0;
@@ -377,14 +378,7 @@ public partial class BattleHud : Control
                 {
                     if (effect.Harmful!=harmful || effect.Permanent!=permanent) continue;
                     int y=bottom-36-index/8*40;
-                    if (index==0)
-                    {
-                        DrawRect(new(x,y,72,36),new Color("101724ed"));
-                        DrawRect(new(x,y,2,36),tint);
-                        Caption(x+2,y+15,70,harmful ? "DEBUFFS" : "BUFFS",tint,12);
-                        Caption(x+2,y+30,70,permanent ? "Permanent" : "Temporary",Colors.LightGray,11);
-                    }
-                    int left=x+76+index%8*39;
+                    int left=x+index%8*39;
                     index++;
                     var rect=new Rect2(left,y,36,36);
                     bool focused=rect.HasPoint(mouse);

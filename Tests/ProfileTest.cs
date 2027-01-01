@@ -64,6 +64,12 @@ public partial class ProfileTest : Node
         CheckSoloOffhand();
         var legacy=new Profile("Old pack",calling:Calling.Find("mage"));
         var ring=ItemGenerator.Fixed(ItemCatalog.Items.Single(i=>i.Id=="ring"));
+        foreach (var (callingId, label) in new[] { ("mage", "+8 Maximum Mana"), ("rogue", "+8 Maximum Energy"), ("warrior", "inactive, Rage capped at 50") })
+        {
+            var pack = new Profile("Check", calling: Calling.Find(callingId)).Pack;
+            Check(InventoryView.Describe(ring, pack).Contains(label) &&
+                InventoryView.Describe(ring, pack, true).Contains(label), "resource tooltip " + callingId);
+        }
         legacy.Pack.Add(ring);
         legacy.Pack.Collect(15,0);
         Check(legacy.Pack.Move(29,19),"legacy currency setup");

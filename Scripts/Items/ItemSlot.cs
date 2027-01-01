@@ -194,7 +194,7 @@ public partial class ItemSlot : Button
                 Color tint = i < 2 ? LootView.Tint(item) :
                     value.StartsWith("Requires Lv") && Gear != null && Gear.Level < item.Definition.RequiredLevel ||
                     value.StartsWith("Requires") && value.Contains("base") && !item.Definition.Meets(Gear?.Character) ||
-                    value.StartsWith("Curse") ||
+                    value.StartsWith("Curse") || value.Contains("inactive, Rage capped") ||
                     value.StartsWith("At risk") || value.Contains('−') ? Colors.Salmon :
                     value.StartsWith("Protected") || value.StartsWith("Implicit") || value.Contains('+') ? Colors.Aquamarine : Colors.White;
                 bool detail=value.StartsWith("  ");

@@ -29,7 +29,9 @@ public enum AffixKind { Prefix = 1, Suffix = 2 }
 public sealed record QualityRule(int Weight, int Count, int BestTier, int Salvage, string Color);
 public readonly record struct Bonus(GearStat Stat, int Value)
 {
-    public override string ToString()
+    public override string ToString() => Describe(null);
+
+    public string Describe(ResourceRule? resource)
     {
         bool percent = Stat is GearStat.WeaponReach or GearStat.FlightSpeed or GearStat.Riposte or GearStat.HighReserve or GearStat.Opening or GearStat.Merciless or GearStat.LastStand or GearStat.HexDamage
             or GearStat.SkillDamage or GearStat.Speed or GearStat.PhysicalDamage or GearStat.ElementalDamage
@@ -65,7 +67,13 @@ public readonly record struct Bonus(GearStat Stat, int Value)
             GearStat.ProjectileDamage => "projectile damage", GearStat.SummonDamage => "summon damage",
             GearStat.MeleeDamage => "melee damage", GearStat.ShadowDamage => "shadow damage",
             GearStat.ArcaneDamage => "arcane damage", GearStat.HolyDamage => "holy damage",
-            GearStat.Mana => "capacity", GearStat.ManaRegen => "recovery/s",
+            GearStat.Mana => resource?.Name switch
+            {
+                "Rage" => $"Maximum Mana or Energy (inactive, Rage capped at {resource.Capacity})",
+                null => "Maximum Mana or Energy",
+                _ => $"Maximum {resource.Name}"
+            },
+            GearStat.ManaRegen => "recovery/s",
             GearStat.AttackSpeed => "attack speed", GearStat.PhysicalDamage => "physical damage",
             GearStat.ElementalDamage => "elemental damage", GearStat.CritChance => "crit chance",
             GearStat.CritMultiplier => "crit multiplier", GearStat.AreaDamage => "area damage",
@@ -394,17 +402,15 @@ public sealed record Inscription(string Id, string BaseId, string Name, string K
     Collection? Set = null, string? Skill = null, Support Gift = Support.None,
     Bonus? Penalty = null, string? Boss = null, Bonus? Companion = null)
 {
-    public string Details
+    public string Details => Describe(null);
+    public string Describe(ResourceRule? resource)
     {
-        get
-        {
-            if (Set is {} set) return $"{set.Name}   2: {set.Pair}  /  3: {set.Trio}";
-            string text=Effect.ToString()+(Companion is {} second ? "   •   "+second : "");
-            if (Skill!=null)
-                text+=$"\nUnlinked {SkillCatalog.All.Single(s=>s.Id==Skill).Name}   •   {SupportRule.All.Single(r=>r.Id==Gift).Description}";
-            if (Kind=="Curse") text+="\nCurse   "+Drawback;
-            return text;
-        }
+        if (Set is {} set) return $"{set.Name}   2: {set.Pair.Describe(resource)}  /  3: {set.Trio.Describe(resource)}";
+        string text=Effect.Describe(resource)+(Companion is {} second ? "   •   "+second.Describe(resource) : "");
+        if (Skill!=null)
+            text+=$"\nUnlinked {SkillCatalog.All.Single(s=>s.Id==Skill).Name}   •   {SupportRule.All.Single(r=>r.Id==Gift).Description}";
+        if (Kind=="Curse") text+="\nCurse   "+Drawback.Describe(resource);
+        return text;
     }
     public Bonus Drawback => Penalty ?? new(GearStat.Speed,-15);
     private static Inscription Art(string skill,string root,string title,Support gift,GearStat stat,int value) =>

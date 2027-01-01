@@ -124,14 +124,15 @@ public partial class InventoryView : CanvasLayer
     public static string Describe(Item item, Loadout? gear = null,bool expanded=false)
     {
         var d = item.Definition;
+        var resource = gear?.Character?.Resource;
         string text = $"{item.Name}\n{item.Quality} {item.Kind}   {d.Category}   •   Lv {item.Level}\n{d.Description}";
         if (d.Weapon is { } w)
             text += $"\n{w.MinDamage+item.Base.Value}–{w.MaxDamage+item.Base.Value} {w.Type}   {w.Rate:0.#}/s";
         if (!item.Starter)
         {
             if (d.Requirement is {} req) text+=$"\nRequires {req.Value} base {req.Stat} (incl. allocated)";
-            if (d.Weapon == null) text += $"\n{item.Base}";
-            text += $"\nImplicit   {d.Implicit}";
+            if (d.Weapon == null) text += $"\n{item.Base.Describe(resource)}";
+            text += $"\nImplicit   {d.Implicit.Describe(resource)}";
             if (expanded)
             {
                 var quality=ItemCatalog.Qualities[(int)item.Quality];
@@ -139,7 +140,7 @@ public partial class InventoryView : CanvasLayer
             }
             foreach (var roll in item.Rolls)
             {
-                text += $"\nT{roll.Tier} {roll.Definition.Name}   {new Bonus(roll.Definition.Stat,roll.Value)}";
+                text += $"\nT{roll.Tier} {roll.Definition.Name}   {new Bonus(roll.Definition.Stat,roll.Value).Describe(resource)}";
                 if (!expanded) continue;
                 string range=roll.Minimum==roll.Maximum ? "Fixed" : $"Range {roll.Minimum}–{roll.Maximum}";
                 text+=$"\n  {roll.Definition.Kind}   •   {range}   •   Item level {roll.Definition.Level}+";
@@ -152,16 +153,16 @@ public partial class InventoryView : CanvasLayer
                 if (mark.Set is {} set && gear!=null)
                 {
                     int worn = gear.SetCount(set);
-                    text += $"\n{set.Name}   {worn}/3\n2   {set.Pair}  ({(worn>=2 ? "active" : "inactive")})\n3   {set.Trio}  ({(worn>=3 ? "active" : "inactive")})";
+                    text += $"\n{set.Name}   {worn}/3\n2   {set.Pair.Describe(resource)}  ({(worn>=2 ? "active" : "inactive")})\n3   {set.Trio.Describe(resource)}  ({(worn>=3 ? "active" : "inactive")})";
                 }
-                else text += "\n"+mark.Details;
+                else text += "\n"+mark.Describe(resource);
                 if (mark.Boss!=null) text+="\nSource   "+mark.Boss;
             }
             if (item.Sockets>0) text += $"\nSockets {item.Runes.Length}/{item.Sockets}   {string.Join(" → ",item.Runes.Select(Smithing.RuneName))}";
             foreach (var stat in item.Runes)
-                text += $"\n{Smithing.RuneName(stat)}   {Smithing.Runes.Single(r=>r.Stat==stat)}";
-            if (item.Word is {} word) text+=$"\n{word.Name}   •   {word.Effect}";
-            if (item.Enchant!=null) text += $"\nEnchanted   {Smithing.Enchants.Single(e=>e.Stat==item.Enchant)}";
+                text += $"\n{Smithing.RuneName(stat)}   {Smithing.Runes.Single(r=>r.Stat==stat).Describe(resource)}";
+            if (item.Word is {} word) text+=$"\n{word.Name}   •   {word.Effect.Describe(resource)}";
+            if (item.Enchant!=null) text += $"\nEnchanted   {Smithing.Enchants.Single(e=>e.Stat==item.Enchant).Describe(resource)}";
             if (item.Locked || item.Favorite) text += $"\n{(item.Locked ? "Locked" : "")} {(item.Favorite ? "Favorite" : "")}";
             if (item.Upgrade > 0) text += $"\nTempered +{item.Upgrade}";
         }

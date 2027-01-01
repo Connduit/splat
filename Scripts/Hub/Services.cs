@@ -205,7 +205,7 @@ public partial class GameShell
         Text(42, 87, $"{xp}    •    {h.AttributePoints} attribute points    •    {h.PassivePoints} passive points", 17);
         var body = (_haven?.Actor ?? _mode!.Actor).Body;
         var g = body.Gear;
-        string[] effects = ["1% physical", "1% attack speed", "1% elemental", "5 health", "3 capacity", "1 recovery/s"];
+        string[] effects = ["1% physical", "1% attack speed", "1% elemental", "5 health", h.Resource.Name=="Rage" ? $"Rage capped at {h.Resource.Capacity}" : $"3 Maximum {h.Resource.Name}", "1 recovery/s"];
         for (int i = 0; i < Hero.Primary.Length; i++)
         {
             var stat = Hero.Primary[i];

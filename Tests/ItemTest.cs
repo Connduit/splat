@@ -251,6 +251,14 @@ public partial class ItemTest : Node
         }
         Check(outcomes.SetEquals([3,4]) && lucky.Count>1 && enchants.Count==Smithing.Enchants.Length,
             "seeded rolls include tier misses, varying lucky rolls and every enchantment");
+        var mage=new Profile("Caster",calling:Calling.Find("mage"));
+        var gloves=Fixed("gloves/ember");
+        Check(mage.Pack.Add(gloves) && !mage.Pack.Equip(0,GearSlot.Gloves),"level gate still applies");
+        mage.Grant(25000);
+        Check(mage.Pack.Equip(0,GearSlot.Gloves) && !InventoryView.Describe(gloves,mage.Pack,true).Contains("base Dexterity") &&
+            Profile.Restore(mage.Capture()).Pack.Worn(GearSlot.Gloves)?.Id==gloves.Id,"caster gloves without Dexterity");
+        Check(ItemCatalog.Items.Where(d=>d.Category==ItemCategory.Armor).All(d=>
+            d.Requirement?.Stat is not (GearStat.Dexterity or GearStat.Strength)),"armor rolls cannot impose physical attribute gates");
         var warrior=new Profile("Learner",calling:Calling.Find("warrior"));
         warrior.Grant(25000);
         var restricted=Fixed("staff/solstice");

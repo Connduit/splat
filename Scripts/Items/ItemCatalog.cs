@@ -267,14 +267,14 @@ public static class ItemCatalog
     private static IReadOnlyList<ItemDefinition> Expand(ItemDefinition[] roots)
     {
         var list=new List<ItemDefinition>(roots);
-        void Branch(string id, string name, GearStat stat,int amount, GearStat attribute, int level)
+        void Branch(string id, string name, GearStat stat,int amount, GearStat? attribute, int level)
         {
             var source=Array.Find(roots,d=>d.Id==id)!;
             string key=id+"/"+name.ToLowerInvariant();
             string title=name+" "+source.Name;
             list.Add(source with {
                 Id=key, Name=title, RequiredLevel=level, Implicit=new(stat,amount),
-                Requirement=new(attribute,level==5 ? 4 : 8),
+                Requirement=attribute is {} required ? new Bonus(required,level==5 ? 4 : 8) : null,
                 Description=id=="amulet" ? "Faceted pendant" : source.Description,
                 Weapon=source.Weapon is {} w ? w with { Id=key, Name=title } : null
             });
@@ -282,7 +282,7 @@ public static class ItemCatalog
         Branch("sword","Thorn",GearStat.OnHitHeal,2,GearStat.Strength,5);
         Branch("sword","Tempest",GearStat.Chains,1,GearStat.Intelligence,12);
         Branch("bow","Viper",GearStat.AilmentDamage,16,GearStat.Willpower,5);
-        Branch("bow","Comet",GearStat.AreaDamage,19,GearStat.Strength,12);
+        Branch("bow","Comet",GearStat.AreaDamage,19,null,12);
         Branch("staff","Bone",GearStat.SummonDamage,18,GearStat.Willpower,5);
         Branch("staff","Solstice",GearStat.Duration,20,GearStat.Willpower,12);
         Branch("dagger","Raven",GearStat.CritMultiplier,20,GearStat.Dexterity,5);
@@ -294,11 +294,11 @@ public static class ItemCatalog
         Branch("hammer","Thunder",GearStat.AreaDamage,12,GearStat.Strength,5);
         Branch("hammer","Bell",GearStat.StatusDuration,30,GearStat.Willpower,12);
         Branch("rapier","Duelist",GearStat.Evasion,5,GearStat.Dexterity,5);
-        Branch("rapier","Torrent",GearStat.HitRestore,2,GearStat.Strength,12);
+        Branch("rapier","Torrent",GearStat.HitRestore,2,null,12);
         Branch("spear","Pike",GearStat.MeleeDamage,15,GearStat.Strength,5);
         Branch("spear","Gale",GearStat.AttackSpeed,12,GearStat.Dexterity,12);
         Branch("wand","Frost",GearStat.StatusDuration,18,GearStat.Willpower,5);
-        Branch("wand","Mirror",GearStat.Shots,1,GearStat.Dexterity,12);
+        Branch("wand","Mirror",GearStat.Shots,1,null,12);
         Branch("scepter","Dawn",GearStat.KillHealFlat,3,GearStat.Vitality,5);
         Branch("scepter","Choir",GearStat.SummonDamage,24,GearStat.Willpower,12);
         Branch("greatsword","Wight",GearStat.ShadowDamage,16,GearStat.Intelligence,5);
@@ -327,24 +327,24 @@ public static class ItemCatalog
         Branch("shield","Mirror",GearStat.ElementalDamage,18,GearStat.Intelligence,12);
         Branch("guard","Chain",GearStat.BlockChance,5,GearStat.Vitality,5);
         Branch("guard","Frenzy",GearStat.AttackSpeed,12,GearStat.Dexterity,12);
-        Branch("light","Wisp",GearStat.Evasion,5,GearStat.Dexterity,5);
+        Branch("light","Wisp",GearStat.Evasion,5,null,5);
         Branch("light","Spectral",GearStat.ManaCapacity,16,GearStat.Wisdom,12);
-        Branch("medium","Scout",GearStat.FindRadius,24,GearStat.Dexterity,5);
+        Branch("medium","Scout",GearStat.FindRadius,24,null,5);
         Branch("medium","Venom",GearStat.AilmentDamage,24,GearStat.Willpower,12);
         Branch("heavy","Chapel",GearStat.HolyDamage,16,GearStat.Wisdom,5);
         Branch("heavy","Tomb",GearStat.KillHealFlat,6,GearStat.Vitality,12);
-        Branch("helm","Seer",GearStat.Wisdom,5,GearStat.Intelligence,5);
-        Branch("helm","Oracle",GearStat.Cooldown,7,GearStat.Wisdom,12);
-        Branch("gloves","Claw",GearStat.CritMultiplier,16,GearStat.Dexterity,5);
-        Branch("gloves","Ember",GearStat.ProjectileDamage,20,GearStat.Dexterity,12);
-        Branch("boots","Moss",GearStat.Resistance,4,GearStat.Vitality,5);
-        Branch("boots","Shade",GearStat.Evasion,8,GearStat.Dexterity,12);
+        Branch("helm","Seer",GearStat.Wisdom,5,null,5);
+        Branch("helm","Oracle",GearStat.Cooldown,7,null,12);
+        Branch("gloves","Claw",GearStat.CritMultiplier,16,null,5);
+        Branch("gloves","Ember",GearStat.ProjectileDamage,20,null,12);
+        Branch("boots","Moss",GearStat.Resistance,4,null,5);
+        Branch("boots","Shade",GearStat.Evasion,8,null,12);
         Branch("belt","Flint",GearStat.Vitality,5,GearStat.Vitality,5);
-        Branch("belt","Forge",GearStat.BarrierBonus,22,GearStat.Vitality,12);
-        Branch("ring","Moth",GearStat.Duration,12,GearStat.Willpower,5);
+        Branch("belt","Forge",GearStat.BarrierBonus,22,null,12);
+        Branch("ring","Moth",GearStat.Duration,12,null,5);
         Branch("ring","Hive",GearStat.SummonDamage,20,GearStat.Willpower,12);
-        Branch("amulet","Spiral",GearStat.Blades,1,GearStat.Strength,5);
-        Branch("amulet","Hollow",GearStat.StackDamage,4,GearStat.Wisdom,12);
+        Branch("amulet","Spiral",GearStat.Blades,1,null,5);
+        Branch("amulet","Hollow",GearStat.StackDamage,4,null,12);
         return list.AsReadOnly();
     }
 

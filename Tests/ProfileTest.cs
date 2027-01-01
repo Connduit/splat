@@ -67,6 +67,9 @@ public partial class ProfileTest : Node
         foreach (var (callingId, label) in new[] { ("mage", "+8 Maximum Mana"), ("rogue", "+8 Maximum Energy"), ("warrior", "inactive, Rage capped at 50") })
         {
             var pack = new Profile("Check", calling: Calling.Find(callingId)).Pack;
+            Check(ring.Definition.DescribeStats(pack.Character!.Resource, ring.Base).Contains(label) &&
+                ItemCatalog.Items.Single(d=>d.Id=="book").DescribeStats(pack.Character.Resource).Contains(label.Replace("+8", "+14")),
+                "merchant and catalog resource labels " + callingId);
             Check(InventoryView.Describe(ring, pack).Contains(label) &&
                 InventoryView.Describe(ring, pack, true).Contains(label), "resource tooltip " + callingId);
         }

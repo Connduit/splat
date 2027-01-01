@@ -478,7 +478,7 @@ public partial class InventoryView : CanvasLayer
                 {
                     int amount=bonuses[stat];
                     if (amount==0) continue;
-                    var label=new Label { Text=new Bonus(stat,amount).ToString(),
+                    var label=new Label { Text=new Bonus(stat,amount).Describe(Gear.Character?.Resource ?? Arena?.Skills.Rule),
                         Modulate=new Color(amount<0 ? red : Ui.Jade) };
                     label.AddThemeFontSizeOverride("font_size",15);
                     list.AddChild(label);

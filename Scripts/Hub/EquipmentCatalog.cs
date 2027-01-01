@@ -18,26 +18,26 @@ public partial class GameShell
         return "Ruler";
     }
 
-    private static IEnumerable<Entry> Entries()
+    private static IEnumerable<Entry> Entries(ResourceRule resource)
     {
         foreach (var d in ItemCatalog.Items)
         {
             string gate=$"Lv {d.RequiredLevel}+"+(d.Requirement is {} req ? $"   •   {req.Value} base {req.Stat}" : "");
             yield return new("base/"+d.Id,d.Name,"Base",d.Id,$"{d.Category}   •   {gate}",
-                $"{d.Description}\n{d.Base}   •   {d.Implicit}");
+                $"{d.Description}\n{d.DescribeStats(resource)}");
         }
         foreach (var m in Inscription.All)
         {
             var d=ItemCatalog.Items.Single(b=>b.Id==m.BaseId);
             yield return new("mark/"+m.Id,m.Name,m.Kind,d.Id,m.Boss!=null ? OriginOf(m.Boss)+" • "+m.Boss+" • 4 seals" :
                 $"Lv {Math.Max(3,d.RequiredLevel)}+ {d.Category} drops or ruler attunement",
-                d.Name+"   •   "+d.Category+"\n"+m.Details);
+                d.Name+"   •   "+d.Category+"\n"+m.Describe(resource));
         }
         foreach (var r in Smithing.Runes)
             yield return new("rune/"+r.Stat,Smithing.RuneName(r.Stat),"Rune","orb",
-                "Forge and Insert Rune or ruler attunement",r.ToString());
+                "Forge and Insert Rune or ruler attunement",r.Describe(resource));
         foreach (var w in Smithing.Words)
-            yield return new("word/"+w.Id,w.Name,"Runeword","book","Two sockets in order   •   "+w.Recipe,w.Effect.ToString());
+            yield return new("word/"+w.Id,w.Name,"Runeword","book","Two sockets in order   •   "+w.Recipe,w.Effect.Describe(resource));
     }
 
     private void EquipmentCatalog()
@@ -55,7 +55,7 @@ public partial class GameShell
             foreach (var rune in item.Runes) owned.Add("rune/"+rune);
             if (item.Word!=null) owned.Add("word/"+item.Word.Id);
         }
-        var entries=Entries().Concat(LibraryEntries(knownKeys)).OrderBy(e=>e.Title,StringComparer.Ordinal).ToArray();
+        var entries=Entries(Account.Hero.Resource).Concat(LibraryEntries(knownKeys)).OrderBy(e=>e.Title,StringComparer.Ordinal).ToArray();
         Text(46,39,"Collections",28,Ui.Brass);
         Text(372,49,$"{entries.Count(e=>knownKeys.Contains(e.Key))} / {entries.Length} discovered",18,Ui.Jade);
         var search=new LineEdit { Position=new(46,105),Size=new(370,42),

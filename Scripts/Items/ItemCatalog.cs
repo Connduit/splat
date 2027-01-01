@@ -89,6 +89,9 @@ public sealed record ItemDefinition(string Id, string Name, string Description, 
     AffixKind Allowed = AffixKind.Prefix | AffixKind.Suffix, string Tag = "equipment",
     Bonus? Requirement = null)
 {
+    public string DescribeStats(ResourceRule resource, Bonus? adjustedBase = null) =>
+        $"{(adjustedBase ?? Base).Describe(resource)}   •   {Implicit.Describe(resource)}";
+
     public bool Meets(Hero? h,bool includeAllocated=true) => Requirement is not {} r || h==null ||
         (h.Legacy ? 1 : h.Class.Attributes[Array.IndexOf(Hero.Primary,r.Stat)]) +
         (includeAllocated ? h.Allocated.GetValueOrDefault(r.Stat) : 0)>=r.Value;

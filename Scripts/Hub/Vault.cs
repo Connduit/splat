@@ -88,7 +88,7 @@ public partial class GameShell
     {
         if (item.Quality<_minimum) return false;
         if (string.IsNullOrWhiteSpace(_vaultSearch)) return true;
-        string text=$"{item.Quality} {item.Definition.Category} {item.Kind} {item.Definition.Slots} {InventoryView.Describe(item)}";
+        string text=$"{item.Quality} {item.Definition.Category} {item.Kind} {item.Definition.Slots} {InventoryView.Describe(item,Account.Pack)}";
         return _vaultSearch.Split(' ',StringSplitOptions.RemoveEmptyEntries)
             .All(word=>text.Contains(word,StringComparison.OrdinalIgnoreCase));
     }

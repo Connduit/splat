@@ -575,7 +575,7 @@ public partial class GameShell
         if (quote.Count>0) Ui.Primary(bulk);
         Ui.Rule(_panel,32,433,564);
         if (_page==Service.Forge && pack.At(_selected) is {} gear)
-            Ui.Caption(_panel,32,440,564,$"{gear.Base}    ·    {gear.Rolls.Count} affixes    ·    {gear.Sockets} sockets",15,Ui.Jade);
+            Ui.Caption(_panel,32,440,564,$"{gear.Base.Describe(Account.Hero.Resource)}    ·    {gear.Rolls.Count} affixes    ·    {gear.Sockets} sockets",15,Ui.Jade);
         else Text(32,440,"Bulk actions leave equipped gear in place.",15,Ui.Muted);
     }
 
@@ -748,7 +748,7 @@ public partial class GameShell
             string[] choices=r.Action switch
             {
                 Method.Bind=>Smithing.Words.Select(w=>w.Name+"   /   "+w.Recipe).ToArray(),
-                Method.Inlay or Method.Recut=>Smithing.Runes.Select(b=>Smithing.RuneName(b.Stat)+"   "+b).ToArray(),
+                Method.Inlay or Method.Recut=>Smithing.Runes.Select(b=>Smithing.RuneName(b.Stat)+"   "+b.Describe(Account.Hero.Resource)).ToArray(),
                 Method.Add=>["Prefix","Suffix"],
                 _=>[]
             };
@@ -818,9 +818,9 @@ public partial class GameShell
                 Method.Bind => $"Fill both sockets   •   {Smithing.Words[choice].Recipe}",
                 Method.Recut => $"Destroy the last rune and add {Smithing.RuneName(Smithing.Runes[choice].Stat)}.",
                 Method.Reverse => "Swap installed runes. Ordered bonuses may change.",
-                Method.Inlay => $"Add rune   {Smithing.Runes[choice]}",
+                Method.Inlay => $"Add rune   {Smithing.Runes[choice].Describe(Account.Hero.Resource)}",
                 Method.Extract => $"Destroy rune   {item!.Runes[^1]}",
-                Method.Enchant => "Roll one with equal odds:\n"+string.Join("\n",Smithing.Enchants.Where(e=>e.Stat!=item!.Enchant)),
+                Method.Enchant => "Roll one with equal odds:\n"+string.Join("\n",Smithing.Enchants.Where(e=>e.Stat!=item!.Enchant).Select(e=>e.Describe(Account.Hero.Resource))),
                 Method.Cleanse => $"Remove {item!.Enchant}",
                 _ => "The base and affix are random."
             };
@@ -828,7 +828,7 @@ public partial class GameShell
                 Smithing.Prepare(item!,r.Action,target,choice,null,out var preview)==null)
             {
                 var word=preview.Restore(new()).Word;
-                effect+=$"\nRuneword   {item!.Word?.Name ?? "none"} → {word?.Name ?? "none"} {word?.Effect}";
+                effect+=$"\nRuneword   {item!.Word?.Name ?? "none"} → {word?.Name ?? "none"} {word?.Effect.Describe(Account.Hero.Resource)}";
             }
             return $"{details}\n{pack.ForgePayment(item,r,target)}\n{effect}";
         }
@@ -958,7 +958,7 @@ public partial class GameShell
             else if (chosen is { Starter:false })
             {
                 Button(660,164,580,chosen.Name,()=>{},item:chosen);
-                Wrap(665,228,563,$"{chosen.Quality} {chosen.Kind}   ·   Level {chosen.Level}   ·   {chosen.Definition.Category}\n\n{chosen.Definition.Description}\n{chosen.Base}   ·   {chosen.Definition.Implicit}",Ui.Paper,17);
+                Wrap(665,228,563,$"{chosen.Quality} {chosen.Kind}   ·   Level {chosen.Level}   ·   {chosen.Definition.Category}\n\n{chosen.Definition.Description}\n{chosen.Definition.DescribeStats(Account.Hero.Resource, chosen.Base)}",Ui.Paper,17);
                 if (chosen.Locked || chosen.Favorite) Text(660,467,"Unlock or clear favorite before selling.",15,"ffaf95");
                 string sale = $"Sell {chosen.Name} for {Commerce.Offer(chosen)} gold";
                 Button(660,516,580,sale,()=>SellOne(pack,_selected,chosen),!chosen.Locked && !chosen.Favorite);
@@ -991,7 +991,7 @@ public partial class GameShell
         }
 
         string preview = chosen.Upgrade >= recipe.Limit ? "Maximum rank" :
-            $"{chosen.Base}   →   {chosen.Base with { Value = chosen.Base.Value + recipe.Increase }}";
+            $"{chosen.Base.Describe(Account.Hero.Resource)}   →   {(chosen.Base with { Value = chosen.Base.Value + recipe.Increase }).Describe(Account.Hero.Resource)}";
 
         Button(660,651,286,$"Temper   ·   Rank {chosen.Upgrade}/{recipe.Limit}",()=>Change(pack.UpgradeItem(_selected,chosen)),
             !chosen.Locked && chosen.Upgrade < recipe.Limit && pack.Funded(chosen)).TooltipText=preview+$"\n{recipe.Gold} gold   {recipe.Iron} iron{pack.Reagent(chosen)}";

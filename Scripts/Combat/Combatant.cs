@@ -37,6 +37,8 @@ public sealed class Combatant
     public GearBonuses Gear { get; private set; } = GearBonuses.Empty;
     public CharacterStats Stats { get; private set; }
     private readonly ResourcePool _health;
+    internal DamageType? ResistantTo { get; set; }
+    internal const float ExtraResistance = .30f;
     public float SpeedFactor { get; internal set; } = 1;
     private int _barrier;
     public int MaxBarrier { get; private set; }
@@ -102,7 +104,7 @@ public sealed class Combatant
         bool critical = roll < Math.Clamp(damage.CritChance, 0, 1);
         float raw = damage.Amount.Value * (critical ? Math.Max(1, damage.CritMultiplier) : 1);
         if (damage.Type == DamageType.Physical) raw *= 100 / (100 + Math.Max(0, Stats.Armor.Value)*(Challenge?.Has("frail")==true ? .7f : 1));
-        raw *= 1 - Math.Clamp(Stats.Resistance(damage.Type)-damage.Penetration, 0, .8f);
+        raw *= 1 - Math.Clamp(Stats.Resistance(damage.Type)+(ResistantTo==damage.Type ? ExtraResistance : 0)-damage.Penetration, 0, .8f);
         int amount = (int)Math.Clamp(MathF.Round(raw), Id == 0 && raw > 0 ? 1 : 0, Health + Shield + Barrier);
         int blocked = Math.Min(Barrier,amount);
         _barrier -= blocked; // Damage drains the current grant without rescaling its HUD fill.

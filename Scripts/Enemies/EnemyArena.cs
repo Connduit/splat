@@ -28,7 +28,10 @@ public partial class EnemyArena : Node2D
         _entryPosition=_player.Position;
         EntryRemaining=15;
         // Place the opening wave without advancing the encounter clock.
-        if (Expedition == null) Run!.Director.Step(0, Simulation, Spawner, _entryPosition);
+        var run=Run!;
+        Simulation.StartTraits(unchecked(run.Seed+run.FloorsCleared*7919),
+            run.Definition.Region.Level+(run.CurrentPlan?.LevelBonus ?? 0)+run.FloorsCleared*2);
+        if (Expedition == null) run.Director.Step(0, Simulation, Spawner, _entryPosition);
     }
 
     public Exploration? Expedition { get; private set; }

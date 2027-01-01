@@ -25,6 +25,7 @@ public partial class CombatTest : Node
             CheckAttacks();
             CheckBoss();
             CheckFactions();
+            CheckTraits();
             GD.Print("PASS stats, mitigation, healing, death, arc, cooldowns, swept shots, piercing, blast and cover");
             GetTree().Quit();
         }
@@ -33,6 +34,43 @@ public partial class CombatTest : Node
             GD.PushError(error.ToString());
             GetTree().Quit(1);
         }
+    }
+
+    private static void CheckTraits()
+    {
+        var sim=new EnemySimulation(1,new CryptBounds(16));
+        var elite=new EnemyDefinition("Sentinel",80,1000,Rank:EnemyRank.Elite);
+        bool ward=false, rage=false, resist=false, swift=false;
+        foreach (int level in new[]{1,6,22,45})
+        {
+            sim.StartTraits(15,level);
+            for (int i=0;i<20;i++)
+            {
+                sim.Clear();
+                Check(sim.TrySpawn(elite,new(60,0),default),"trait spawn");
+                var e=sim.Active[0];
+                int count=(e.Frenzy?1:0)+(e.Swift?1:0)+(e.Body.Shield>0?1:0)+(e.Body.ResistantTo!=null?1:0);
+                Check(count==(level==1?0:level==6?1:level==22?2:3),"elite trait progression");
+                if (level!=45) continue;
+                swift|=e.Swift;
+                ward|=e.Body.Shield==250;
+                if (e.Body.ResistantTo is {} element)
+                {
+                    var hit=new Damage(0,element,100,0,1);
+                    Check(e.Body.Receive(hit,1)?.Amount==70 &&
+                        e.Body.Receive(hit with { Penetration=.3f },1)?.Amount==100,"typed resistance and penetration");
+                    resist=true;
+                }
+                if (e.Frenzy)
+                {
+                    Check(!e.Enraged,"healthy enemy calm");
+                    e.Body.Receive(new Damage(0,DamageType.Fire,800,0,1,Penetration:1),1);
+                    Check(e.Enraged && sim.ReadyToAttack(e.Id) && sim.Active[0].Cooldown<1,"low health frenzy");
+                    rage=true;
+                }
+            }
+        }
+        Check(ward && rage && resist && swift,"all traits rolled");
     }
 
     private static void CheckFactions()

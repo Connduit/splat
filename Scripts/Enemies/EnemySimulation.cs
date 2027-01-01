@@ -23,6 +23,9 @@ public struct Enemy
         return (Position + Vector2.Up * (7 * index * scale), 10 * scale + 3);
     }
 
+    internal bool Frenzy, Swift;
+    internal readonly bool Enraged => (Frenzy || Type.Tactic==Tactic.Rage) && Body.Health*2<Body.Maximum;
+    internal string? Traits;
     public long Id;
     public EnemyDefinition Type;
     public Vector2 Position;
@@ -92,6 +95,53 @@ public sealed class EnemySimulation(int capacity, CryptBounds bounds)
         }
     }
 
+    private Random? _traitRoll;
+    private int _difficulty;
+
+    internal void StartTraits(int seed,int level)
+    {
+        _traitRoll=new Random(seed ^ 0x631fa);
+        _difficulty=level;
+    }
+
+    private void RollTraits(ref Enemy enemy)
+    {
+        if (_traitRoll==null || _difficulty<6 && Challenge==null) return;
+        bool rare=enemy.Type.Rank is EnemyRank.Elite or EnemyRank.Guardian;
+        if (!rare && _traitRoll.Next(100)>=Math.Min(12,1+_difficulty/5)) return;
+        int rolls=rare ? 1+(_difficulty>=22 ? 1 : 0)+(_difficulty>=45 ? 1 : 0) : 1;
+        // Draw without replacement. Innate tactics already supply their own effect.
+        Span<int> pool=stackalloc int[4];
+        int count=0;
+        if (enemy.Type.Tactic!=Tactic.Ward) pool[count++]=0;
+        if (enemy.Type.Tactic!=Tactic.Rage) pool[count++]=1;
+        pool[count++]=2;
+        pool[count++]=3;
+        for (int n=0;n<rolls;n++)
+        {
+            int index=_traitRoll.Next(count);
+            int trait=pool[index];
+            pool[index]=pool[--count];
+            switch (trait)
+            {
+                case 0:
+                    enemy.Body.AddWard(Math.Max(1,enemy.Body.Maximum/4));
+                    break;
+                case 1:
+                    enemy.Frenzy=true;
+                    break;
+                case 2:
+                    enemy.Body.ResistantTo=(DamageType)_traitRoll.Next((int)DamageType.Arcane+1);
+                    enemy.Traits=$"{enemy.Body.ResistantTo} −30%";
+                    break;
+                case 3:
+                    enemy.Swift=true;
+                    break;
+            }
+        }
+        if (enemy.Swift) enemy.Traits=enemy.Traits==null ? "Swift" : "Swift · "+enemy.Traits;
+    }
+
     internal Contract? Challenge { get; set; }
     public bool TrySpawn(EnemyDefinition type, Vector2 point, Vector2 player)
     {
@@ -105,6 +155,7 @@ public sealed class EnemySimulation(int capacity, CryptBounds bounds)
         _enemies[Count] = new Enemy { Id = id, Type = type, Body = new Combatant(id, Challenge?.Scale(type) ?? type.Stats),
             Position = point, Heading = point.DirectionTo(player) };
         if (type.Tactic==Tactic.Ward) _enemies[Count].Body.AddWard(type.MaxHealth/3);
+        RollTraits(ref _enemies[Count]);
         _indices.Add(id, Count);
         _grid.Add(Count++, point);
         return true;
@@ -125,7 +176,7 @@ public sealed class EnemySimulation(int capacity, CryptBounds bounds)
         e.Windup = duration;
         e.Turn++;
         if (e.Type.Boss==null) e.Cooldown=Mathf.Max(e.Cooldown,duration+.55f);
-        if (e.Type.Boss is { } boss) e.Cooldown = boss.Phases[e.Phase].Interval;
+        if (e.Type.Boss is { } boss) e.Cooldown = boss.Phases[e.Phase].Interval * (e.Enraged ? .8f : 1);
     }
 
     internal void Rally(long id)
@@ -148,7 +199,7 @@ public sealed class EnemySimulation(int capacity, CryptBounds bounds)
         ref var enemy = ref _enemies[i];
         float rate = enemy.Body.Stats.AttackSpeed.Value;
         if (enemy.Body.SpeedFactor == 0 && enemy.Type.Boss==null || enemy.Windup > 0 || enemy.Cooldown > .00001f || rate <= 0 || enemy.Body.Dead) return false;
-        if (enemy.Type.Tactic==Tactic.Rage && enemy.Body.Health*2<enemy.Body.Maximum) rate*=1.6f;
+        if (enemy.Enraged) rate*=1.6f;
         if (enemy.RallyTime>0) rate*=1.25f;
         enemy.Cooldown = 1 / rate;
         return true;
@@ -262,7 +313,7 @@ public sealed class EnemySimulation(int capacity, CryptBounds bounds)
                 enemy.Turn = 0;
             }
             enemy.Cooldown = Mathf.Max(0, enemy.Cooldown - delta);
-            float speed = enemy.Body.Stats.MoveSpeed.Value * (enemy.Type.Boss==null ? enemy.Body.SpeedFactor : Mathf.Max(.5f,enemy.Body.SpeedFactor)) * Mathf.Max(0, 1 - _pressure[i] / 8);
+            float speed = enemy.Body.Stats.MoveSpeed.Value * (enemy.Swift ? 1.2f : 1) * (enemy.Type.Boss==null ? enemy.Body.SpeedFactor : Mathf.Max(.5f,enemy.Body.SpeedFactor)) * Mathf.Max(0, 1 - _pressure[i] / 8);
             if (enemy.RallyTime>0) speed*=1.2f;
             var velocity = enemy.Impulse + enemy.Heading * (enemy.Windup > 0 ? 0 : speed) +
                 _push[i] * SeparationStrength * (enemy.Type.Role == Role.Heavy ? .6f : 1);

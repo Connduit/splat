@@ -5,7 +5,8 @@ public partial class HollowView : Sprite2D
 {
     private Province? _faction;
     private string? _trait;
-    private bool _rallied;
+    private bool _rallied, _enraged;
+    private string? _traits;
     private float _shieldFraction;
     private int _rankRow, _phase, _sheetRow, _releaseTick;
     private EnemyDefinition? _type;
@@ -15,7 +16,13 @@ public partial class HollowView : Sprite2D
     private Pattern? _tell;
     public override void _Draw()
     {
-        if (_rallied) DrawArc(new(0,-14),18,0,Mathf.Tau,24,Colors.Orange,2);
+        if (_traits!=null)
+        {
+            float y=_rankRow==9 ? -72 : _rankRow==10 ? -64 : _trait!=null ? -59 : -43;
+            DrawString(ThemeDB.FallbackFont,new(-65,y),_traits,HorizontalAlignment.Center,130,9,Colors.LightSkyBlue);
+        }
+        if (_enraged) DrawArc(new(0,-14),18,0,Mathf.Tau,24,Colors.OrangeRed,2);
+        else if (_rallied) DrawArc(new(0,-14),18,0,Mathf.Tau,24,Colors.Orange,2);
         if (_shieldFraction>0)
         {
             DrawArc(new(0,-14),16,0,Mathf.Tau,24,Colors.LightSkyBlue,1.5f);
@@ -73,9 +80,11 @@ public partial class HollowView : Sprite2D
         int row = Row(enemy);
         string? trait=row==9 || enemy.Type.Tactic is Tactic.Guard or Tactic.Heal or Tactic.Call ? enemy.Type.Name : null;
         float fraction=ShieldFraction(enemy.Body);
-        bool rallied=enemy.RallyTime>0 || enemy.Type.Tactic==Tactic.Rage && enemy.Body.Health*2<enemy.Body.Maximum;
-        if (_phase!=enemy.Phase || _rallied!=rallied || fraction!=_shieldFraction || _rankRow!=row || tell!=_tell || trait!=_trait || _faction!=enemy.Type.Faction)
+        bool rallied=enemy.RallyTime>0;
+        if (_traits!=enemy.Traits || _enraged!=enemy.Enraged || _phase!=enemy.Phase || _rallied!=rallied || fraction!=_shieldFraction || _rankRow!=row || tell!=_tell || trait!=_trait || _faction!=enemy.Type.Faction)
         {
+            _traits=enemy.Traits;
+            _enraged=enemy.Enraged;
             _phase=enemy.Phase;
             _shieldFraction=fraction;
             _rallied=rallied;

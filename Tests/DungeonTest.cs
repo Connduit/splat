@@ -499,7 +499,7 @@ public partial class DungeonTest : Node
                     Check(arena.Combat.Warnings.Count>=3,"pinnacle warning "+region.Id+" "+arena.Combat.Warnings.Count);
                     for(int phase=1;phase<=2;phase++)
                     {
-                        arena.Combat.Strike(ruler,new(0,DamageType.Physical,ruler.Body.Maximum*.36f,0,1),default);
+                        arena.Combat.Strike(ruler,new(0,DamageType.Physical,ruler.Body.Maximum*.36f+ruler.Body.Shield+ruler.Body.Barrier,0,1,Penetration:1),default);
                         arena.Simulation.Step(player.Position,.016f);
                         Check(arena.Simulation.TryGet(ruler.Id,out var live) && live.Phase==phase,"pinnacle phases");
                     }

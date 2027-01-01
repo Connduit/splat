@@ -98,6 +98,26 @@ public partial class CrowdTest : Node
         if (++_tick == 1080) GetTree().Quit();
     }
 
+    private static void PillarPursuit()
+    {
+        var bounds=new CryptBounds(16);
+        bounds.AddPillar(default);
+        bounds.AddPillar(new(0,160));
+        var sim=new EnemySimulation(1,bounds);
+        foreach (var start in new Vector2[]{new(0,-140),new(190,0),new(-190,95),new(0,-240)})
+        {
+            var goal=start.Y==-240 ? new Vector2(0,270) : -start;
+            sim.Clear();
+            Check(sim.TrySpawn(new("Pursuer",110,100),start,goal),"pillar spawn");
+            for (int i=0;i<480;i++)
+            {
+                sim.Step(goal,1f/60);
+                Check(bounds.Contains(sim.Active[0].Position),"pillar collision");
+            }
+            Check(sim.Active[0].Position.DistanceTo(goal)<40,"pillar detour "+start+" at "+sim.Active[0].Position);
+        }
+    }
+
     public override void _PhysicsProcess(double delta)
     {
         var crypt = GetNode<Crypt>("Crypt");
@@ -120,6 +140,7 @@ public partial class CrowdTest : Node
 
             if (_tick == 0)
             {
+                PillarPursuit();
                 arena.Skills.Automatic = false; // Keep the movement benchmark population constant.
                 Check(arena.Spawner.Spawn(arena.Hollow, player, 1000) == 1000, "population");
                 Check(arena.Spawner.Spawn(arena.Hollow, player, 1) == 0, "cap");

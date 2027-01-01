@@ -268,7 +268,7 @@ public sealed class EnemySimulation(int capacity, CryptBounds bounds)
                 continue;
             }
             enemy.State = offset.LengthSquared() < stop * stop ? EnemyState.Holding : EnemyState.Pursuing;
-            enemy.Heading = enemy.State == EnemyState.Holding ? Vector2.Zero : enemy.Position.DirectionTo(bounds.Layout?.Aim(enemy.Position, target) ?? target);
+            enemy.Heading = enemy.State == EnemyState.Holding ? Vector2.Zero : enemy.Position.DirectionTo(bounds.Aim(enemy.Position,target));
             if (enemy.Type.Tactic==Tactic.Flank && offset.LengthSquared() is > 6400 and < 90000 &&
                 bounds.Trace(enemy.Position,target)>=1)
                 enemy.Heading=enemy.Heading.Rotated(enemy.Id%2==0 ? .72f : -.72f);

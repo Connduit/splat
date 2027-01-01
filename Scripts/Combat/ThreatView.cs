@@ -66,13 +66,56 @@ public partial class ThreatView : Node2D
             DrawLine(p - Vector2.Down * 14, p + Vector2.Down * 3, Colors.White, 5);
             DrawCircle(p + Vector2.Down * 11, 3, Colors.White);
         }
+        int detailed=0;
         foreach (var shot in Combat.Shots)
         {
             if (!shot.Hostile) continue;
-            var p = shot.Position;
-            DrawLine(p, p - shot.Direction * 24, danger, 5);
-            DrawRect(new Rect2(p - Vector2.One * 8, Vector2.One * 16), danger);
-            DrawRect(new Rect2(p - Vector2.One * 8, Vector2.One * 16), Colors.White, false, 2);
+            DrawBolt(shot,detailed++ < GameShell.Effects);
         }
+    }
+
+    // Local +X follows flight. The bright ridge marks the simulated impact point.
+    private static readonly Vector2[] Outline=[new(10,0),new(-7,-7),new(-4,0),new(-7,7)];
+    private static readonly Vector2[] Head=[new(8,0),new(-5,-5),new(-3,0),new(-5,5)];
+    private static readonly Vector2[] Facet=[new(6,0),new(-4,-3),new(-2,0)];
+    private static readonly Vector2[] Wake=[new(-36,0),new(-3,-5),new(3,0),new(-3,5)];
+    private static readonly Color[] Fade=[new("ff362000"),new("ff35149a"),new("ffca7cff"),new("ff35149a")];
+    private static readonly Color Rim=new("361221"), Edge=new("ff4934"), Core=new("fff6ce");
+
+    private void DrawBolt(in Projectile shot,bool detailed)
+    {
+        DrawSetTransform(shot.Position,shot.Direction.Angle());
+        var tint=EffectLook.For(shot.Spec.Type).Tint;
+        if (detailed)
+        {
+            if (GameShell.Lighting)
+                DrawTextureRect(Art.Halo,new(-24,-18,42,36),false,new Color(Edge,.7f*GameShell.Opacity));
+            float travel=Mathf.Max(0,shot.Spec.Range-shot.RangeLeft);
+            // Grow the wake from the muzzle and shed sparks along the flight path.
+            if (travel>0)
+            {
+                float angle=shot.Direction.Angle();
+                DrawSetTransform(shot.Position,angle,new(Mathf.Min(1,travel/36),1));
+                DrawPolygon(Wake,Fade);
+                DrawSetTransform(shot.Position,angle);
+                if (!Ui.Reduced)
+                    for (int i=0;i<2;i++)
+                    {
+                        float age=(travel+i*13)%26;
+                        if (age+6>travel) continue;
+                        var point=new Vector2(-6-age,(i==0 ? -1 : 1)*(2+age*.18f));
+                        DrawLine(point,point+Vector2.Right*3,new Color(tint,(1-age/26)*GameShell.Opacity),1.5f);
+                    }
+            }
+        }
+
+        // Keep the hostile silhouette readable even with effects disabled.
+        DrawLine(new(-19,0),default,Rim,4);
+        DrawLine(new(-18,0),default,Edge,2);
+        DrawColoredPolygon(Outline,Rim);
+        DrawColoredPolygon(Head,Edge);
+        DrawColoredPolygon(Facet,tint.Lightened(.45f));
+        DrawLine(new(-7,0),new(5,0),Core,2);
+        DrawSetTransform(default);
     }
 }

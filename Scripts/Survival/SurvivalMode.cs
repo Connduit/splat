@@ -357,7 +357,7 @@ public partial class SurvivalMode : Node
         var columns = new HBoxContainer();
         columns.AddThemeConstantOverride("separation",Ui.Gap);
         _menu.AddChild(columns);
-        void Column(string title,System.Collections.Generic.IReadOnlyList<Item> items,string tint,string balance,bool showOrbs=false)
+        void Column(string title,System.Collections.Generic.IReadOnlyList<Item> items,string tint,string balance,bool showStock=false)
         {
             var panel = new PanelContainer { CustomMinimumSize = new(256,146) };
             var frame = Art.Frame(Ui.Ink,tint);
@@ -372,9 +372,9 @@ public partial class SurvivalMode : Node
             content.AddChild(scroll);
             var list = new VBoxContainer();
             scroll.AddChild(list);
-            if (showOrbs)
-                foreach (var (orb,count) in result.OrbFinds)
-                    list.AddChild(new Label { Text=$"{orb.Name}   ×{count}",Modulate=new(Ui.Brass) });
+            if (showStock)
+                foreach (var (tier,count) in result.StockFinds)
+                    list.AddChild(new Label { Text=$"{Loadout.Materials[tier]}   ×{count}",Modulate=new(Ui.Brass) });
             foreach (var item in items)
                 list.AddChild(new Label { Text = (item.Id == result.MerchantPrize ? "Claim at Merchant\n" : "") + $"{item.Quality}   {item.Definition.Name}", Modulate = LootView.Tint(item) });
         }
@@ -405,7 +405,7 @@ public partial class SurvivalMode : Node
             string court=contract.Ruler(Region);
             Text($"{contract.Label}   /   "+string.Join(" · ",contract.Active.Select(m=>m.Name))+
                 $"   •   {court} seals {hero.Journey.Seals.GetValueOrDefault(court)}/{Journey.SealCost}"+
-                (_trip?.BankedReagent(result)==true ? $"   •   +1 {Loadout.Materials[6+Region.Index]}" : ""),14);
+                (_trip?.BankedReagent(result)==true ? $"   •   +1 {Loadout.Materials[Loadout.CatalystTier]}" : ""),14);
             Text($"+{hero.Mastery.Experience-masteryBefore} mastery XP   •   Account {Game.Account.World.Renown}/900   •   {record}   •   "+
                 (open>previous ? $"Unlocked T{open}" : $"Open T{open}"),14);
         }

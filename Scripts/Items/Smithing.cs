@@ -53,9 +53,9 @@ public static class Smithing
         new(Method.Reverse,"Reverse Rune Order",0,0,2,5),
         new(Method.Recut,"Replace Last Rune",0,4,2,6),
         new(Method.Polish,"Lucky Roll • Best of Two",0,0,4,9),
-        new(Method.Study,"Roll Skill Damage",0,0,3,8,6),
-        new(Method.Ward,"Roll Defense",0,0,2,6,7),
-        new(Method.Infuse,"Roll Damage Type",0,0,3,7,8)
+        new(Method.Study,"Roll Skill Damage",0,0,3,8,Loadout.CatalystTier),
+        new(Method.Ward,"Roll Defense",0,0,2,6,Loadout.CatalystTier),
+        new(Method.Infuse,"Roll Damage Type",0,0,3,7,Loadout.CatalystTier)
     ];
     public static readonly Bonus[] Runes = [
         new(GearStat.PhysicalDamage,8),
@@ -305,22 +305,12 @@ public static class Smithing
 
 public sealed partial class Loadout
 {
-    internal const int FirstOrb=13;
+    internal const int CatalystTier=6, FirstOrb=7;
     internal static readonly string[] Materials = ["Iron","Tempered Iron","Enchanted Alloy","Rune Steel","Ancient Core","Primordial Shard",
-        "Grave Salt","Briar Sap","Kiln Glass","Rime","Crown Wax","Void Ink","Star Ash",
-        ..Smithing.Orbs.Select(o=>o.Name)];
-    internal static int EssenceTier(Item item)
-    {
-        if (item.Mark?.Boss is not {} boss) return 0;
-        foreach (var region in Province.All)
-        {
-            if (boss==Pinnacle.For(region.Id).Name) return 12;
-            if (boss==region.Sovereign || boss==region.Rival) return 6+region.Index;
-        }
-        return 0;
-    }
+        "Forge Catalyst",..Smithing.Orbs.Select(o=>o.Name)];
+    internal static int EssenceTier(Item item) => item.Mark?.Boss==null ? 0 : CatalystTier;
     private int[] _stock = new int[Materials.Length];
-    internal void RecoverReagent(Province region) => _stock[6+region.Index]++;
+    internal void RecoverReagent() => _stock[CatalystTier]++;
     internal int MaterialCount(int tier) => tier==0 ? Iron : _stock[tier];
     internal (int Tier,int Count) Cost(Item? item, Method? method=null,int target=0)
     {
@@ -464,7 +454,7 @@ public sealed partial class Loadout
             if (issue!=null) return issue;
         }
         if (recipe.Catalyst>0 && Available(recipe.Catalyst+2)<1)
-            return $"Salvage boss gear from {Province.All[recipe.Catalyst-6].Name} for {Materials[recipe.Catalyst]}.";
+            return $"Salvage boss gear or hunt in level 6+ zones for {Materials[recipe.Catalyst]}.";
         foreach (var (slot,amount) in ForgeCosts(item,recipe,target))
             if (Available(slot)<amount)
                 return $"Insufficient {ForgeCurrency(slot)} in pack and stash ({Available(slot)}/{amount}).";

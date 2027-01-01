@@ -222,7 +222,7 @@ public static class Ui
 
     internal const int PackColumns=10, PackSize=52, PackPitch=57;
     internal static readonly string[] CurrencyNames=["Gold","Dust",..Loadout.Materials];
-    private static readonly int[] CurrencyIcons=[17,14,9,22,32,12,13,36,30,26,10,15,54,29,28];
+    private static readonly int[] CurrencyIcons=[17,14,9,22,32,12,13,36,30];
     private static readonly Texture2D?[] OrbTextures=new Texture2D?[Smithing.Orbs.Length];
 
     internal static Texture2D CurrencyIcon(int slot)

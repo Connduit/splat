@@ -119,11 +119,25 @@ public partial class ProfileTest : Node
         var materials=new int[Loadout.Materials.Length];
         materials[1]=4;
         materials[6]=9;
-        materials[12]=2;
+        materials[7]=2;
+        var oldStock=Enumerable.Range(0,18).ToArray();
+        oldStock[0]=0;
+        var oldCells=new int[initial.Pack.Bag.Length];
+        oldCells[0]=16;
+        var merged=Profile.Restore(initial with {Version=18,Pack=initial.Pack with {Stock=oldStock,StackCells=oldCells},
+            Stash=initial.Stash with {Stock=oldStock}});
+        Check(merged.Pack.Stock(6)==63 && merged.Stash.Stock(6)==63 &&
+            merged.Pack.StackAt(0)==Loadout.FirstOrb+2 && Smithing.Orbs.All(o=>merged.Pack.Stock(o.Tier)==o.Tier+6 &&
+            merged.Stash.Stock(o.Tier)==o.Tier+6),"merge regional stock and remap orb cells");
+        Check(Profile.Restore(merged.Capture()).Pack.Stock(6)==63,"migration once");
+        var capped=new int[13];
+        Array.Fill(capped,100000000,6,7);
+        var large=Profile.Restore(initial with {Version=18,Stash=initial.Stash with {Stock=capped}});
+        Check(Profile.Restore(large.Capture()).Stash.Stock(6)==700000000,"full reagent stacks survive consolidation");
         var supplies=Profile.Restore(initial with { Pack=initial.Pack with { Stock=materials } });
         var inventory=supplies.Pack;
-        Check(inventory.Room==inventory.Capacity-5,"base, regional and Star Ash stacks occupy three additional cells");
-        foreach (int tier in new[]{1,6,12})
+        Check(inventory.Room==inventory.Capacity-5,"base, catalyst and orb stacks occupy three additional cells");
+        foreach (int tier in new[]{1,6,7})
         {
             int source=Enumerable.Range(0,inventory.Capacity).Single(i=>inventory.StackAt(i)==tier+2);
             Check(inventory.Move(source,0) && inventory.StackAt(0)==tier+2 &&

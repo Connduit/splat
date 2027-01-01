@@ -60,8 +60,8 @@ public partial class GameShell
         Text(962,179,$"Pack   {held:N0}",15,Ui.Muted);
         TransferAllButtons(32,337,277,false);
         Text(962,220,"Quantity",16,Ui.Muted);
-        int depositLimit=Math.Max(0,Math.Min(held,100000000-stored));
-        int withdrawLimit=pack.FitsStack(_currencySlot) ? Math.Max(0,Math.Min(stored,100000000-held)) : 0;
+        int depositLimit=Math.Max(0,Math.Min(held,Loadout.CurrencyLimit(_currencySlot)-stored));
+        int withdrawLimit=pack.FitsStack(_currencySlot) ? Math.Max(0,Math.Min(stored,Loadout.CurrencyLimit(_currencySlot)-held)) : 0;
         if (!pack.FitsStack(_currencySlot) && stored>0) Text(962,261,"Free a pack slot first.",15,"ffaf95");
         var quantity=new SpinBox { Position=new(1050,210),Size=new(174,42),MinValue=1,
             MaxValue=Math.Max(1,Math.Max(depositLimit,withdrawLimit)),Value=1 };

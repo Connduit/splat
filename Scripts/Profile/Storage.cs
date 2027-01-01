@@ -64,7 +64,7 @@ public sealed partial class Profile
         int stacks=0, room=target.Room;
         for (int slot=materialsOnly ? 2 : 0;slot<Loadout.Materials.Length+2;slot++)
         {
-            int amount=Math.Min(source.Currency(slot),100000000-target.Currency(slot));
+            int amount=Math.Min(source.Currency(slot),Loadout.CurrencyLimit(slot)-target.Currency(slot));
             if (amount<=0) continue;
             if (!deposit && target.Currency(slot)==0 && room--<=0) continue;
             if (preview || MoveCurrency(slot,amount,deposit)) stacks++;
@@ -91,6 +91,8 @@ public sealed partial class Loadout
     internal int EmptySlot(int tab) => Array.IndexOf(_bag,null,tab*20,Math.Min(20,Capacity-tab*20));
     // Slot zero of the serialized crafting stock is unused on characters (iron is a separate balance).
     internal int Stock(int tier) => tier==0 && Character!=null ? Iron : _stock[tier];
+    // Seven full legacy reagent stacks must still fit in the merged catalyst stack.
+    internal static int CurrencyLimit(int slot) => slot==CatalystTier+2 ? 700000000 : 100000000;
     internal int Currency(int slot) => slot switch { 0=>Gold, 1=>Dust, _=>Stock(slot-2) };
     internal bool SendCoins(Loadout to,int slot,int amount)
     {
@@ -104,7 +106,7 @@ public sealed partial class Loadout
     internal bool SendStock(Loadout to,int tier,int amount)
     {
         if (_closed || InDungeon || to.InDungeon || to._closed || to==this || amount<=0 ||
-            !to.FitsStack(tier+2) || Stock(tier)<amount || to.Stock(tier)>100000000-amount) return false;
+            !to.FitsStack(tier+2) || Stock(tier)<amount || to.Stock(tier)>CurrencyLimit(tier+2)-amount) return false;
         if (tier==0 && Character!=null) Iron-=amount;
         else _stock[tier]-=amount;
         if (tier==0 && to.Character!=null) to.Iron+=amount;

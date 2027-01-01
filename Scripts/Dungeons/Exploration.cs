@@ -363,7 +363,7 @@ public sealed class Exploration
 
     public string Prompt =>
         Choice==0 ? $"Interact • {Trial!.Name} ×2 • Epic {Definition.Region.Focus}"+
-            (MaterialTrial ? $" • Return with prize for {Loadout.Materials[6+Definition.Region.Index]}" : "") :
+            (MaterialTrial ? $" • Return with prize for {Loadout.Materials[Loadout.CatalystTier]}" : "") :
         Choice==1 ? $"Interact • {Trial!.Name} ×2 • +3 foes/stage, +2 pressure • Legendary {Definition.Region.Focus}" :
         Choosing ? $"Optional • {Trial!.Objective} • Blue: Epic / Gold: Legendary + risk" :
         Fighting && Side(Current) ? $"{Trial!.Name} {Stage}/2 • {Trial.Objective} • {Remaining} left" :

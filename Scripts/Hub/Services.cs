@@ -123,7 +123,7 @@ public partial class GameShell
         string boss=rival ? _region.Rival : _region.Sovereign;
         Ui.Caption(_panel,330,184,456,_region.Faction+"    /    "+boss,19,_region.Tint);
         Text(330,214,$"Suggested Lv {_region.Level}   ·   {_region.Element}   ·   {_region.ExperiencePercent(Account.Hero.Level)}% XP   ·   {_region.Hazard}",14);
-        Ui.Caption(_panel,330,236,514,$"Drops   ·   Lv {_region.Level} gear   ·   {_region.Focus} focus   ·   Orbs   ·   {Loadout.Materials[6+_region.Index]}",14,Ui.Jade);
+        Ui.Caption(_panel,330,236,514,$"Drops   ·   Lv {_region.Level} gear   ·   {_region.Focus} focus   ·   Orbs   ·   {WorldLoot.MaterialPreview(_region.Level)}",14,Ui.Jade);
         Wrap(330,262,506,_route.Aim,Ui.Brass,16);
         Wrap(330,297,506,_route.Exit,Ui.Jade,15);
         Text(330,328,$"T5 Hunt   •   {Pinnacle.For(_region.Id).Name}    /    "+(Endgame.Eligible(Account.Hero,world,_region) ? "Endgame open" : "Lv 50 + ruler + return"),14,Ui.Muted);
@@ -146,7 +146,7 @@ public partial class GameShell
             Wrap(330,392,505,_route.Type==DungeonType.Hunt ?
                 $"Defeat {_region.Captain} and "+(_region==Province.Woods ? "clear a combat room." : "take the seal.") :
                 rival ? $"Guarded by {_region.Lieutenant}. Raid cleared rooms for Epic gear." :
-                $"Salvage {boss} gear for {Loadout.Materials[6+_region.Index]}.",Ui.Muted);
+                $"Salvage {boss} gear for {Loadout.Materials[Loadout.CatalystTier]}.",Ui.Muted);
             Button(330,446,510,"Enter "+_route.Name,()=>Enter(_route.Type));
         }
         Button(26,536,270,_hard ? "Veteran" : "Standard",()=>{ _hard=!_hard; Render(); });

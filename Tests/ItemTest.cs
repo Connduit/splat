@@ -99,14 +99,14 @@ public partial class ItemTest : Node
         var marks=Inscription.All;
         Check(marks.Select(m=>m.Id).Distinct().Count()==marks.Count,"stable inscription keys");
         var old=Loadout.Restore(new(new ItemData?[4],new(),0,[0,1,2,3,4,5]),null,new());
-        Check(old.MaterialCount(5)==5 && old.MaterialCount(12)==0,"legacy materials");
+        Check(old.MaterialCount(5)==5 && old.MaterialCount(6)==0,"legacy materials");
         foreach(var zone in Province.All)
         foreach(var boss in new[]{zone.Sovereign,zone.Rival,Pinnacle.For(zone.Id).Name})
         {
             var item=Enumerable.Range(0,160).Select(_=>generator.Generate(16,major:true,boss:boss)!)
                 .First(i=>i.Mark?.Boss==boss);
             var copy=ItemData.Capture(item).Restore(new());
-            int tier=boss==Pinnacle.For(zone.Id).Name ? 12 : 6+zone.Index;
+            int tier=Loadout.CatalystTier;
             var stock=new Loadout(4,false);
             Check(stock.Add(item) && stock.Salvage(0,item),"regional salvage "+boss);
             var reagents=Loadout.Restore(stock.Capture(),null,new());
@@ -223,7 +223,7 @@ public partial class ItemTest : Node
         var input=smith.At(0)!;
         Check(!smith.Craft(0,input,study,0,0) && smith.Dust==10,"recipe locked by level");
         smith.Level=10;
-        Check(!smith.Craft(0,input,study,0,0) && smith.Stock(3)==10,"missing regional catalyst");
+        Check(!smith.Craft(0,input,study,0,0) && smith.Stock(3)==10,"missing forge catalyst");
         forgeStock[study.Catalyst]=1;
         smith=Loadout.Restore(blankStock,null,new());
         input=smith.At(0)!;
@@ -431,13 +431,13 @@ public partial class ItemTest : Node
         }
         double burst = timer.Elapsed.TotalMilliseconds;
         var drops=arena.Loot.Drops.ToArray();
-        int orbs=drops.Count(d=>d.Orb!=null);
+        int stockDrops=drops.Count(d=>d.StockTier>0);
         Check(arena.Run!.Kills==count && drops.Count(d=>d.Item!=null)==count &&
-            drops.Count(d=>d.Gold==1 && d.Iron==1)==count && drops.Length==2*count+orbs,"single death reward");
+            drops.Count(d=>d.Gold==1 && d.Iron==1)==count && drops.Length==2*count+stockDrops,"single death reward");
         arena.Loot.Radius = 10000;
         arena.Loot.Sweep(player.Position, player.Gear);
         Check(player.Gear.Gold == count && player.Gear.Iron == count && arena.Loot.Drops.Length == count &&
-            Smithing.Orbs.Sum(o=>player.Gear.Stock(o.Tier))==orbs,
+            Enumerable.Range(1,Loadout.Materials.Length-1).Sum(player.Gear.Stock)==stockDrops,
             "auto pickup");
         timer.Restart();
         for (int i = 0; i < 600; i++) arena.Loot.Sweep(player.Position, player.Gear);

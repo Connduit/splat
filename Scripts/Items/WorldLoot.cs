@@ -6,7 +6,7 @@ using System.Collections.Generic;
 public sealed record LootTable(float Equipment, float Gold, float Iron, int Amount = 1,
     int LevelBonus = 0, ItemCategory Categories = ItemCategory.Equipment, IReadOnlyList<int>? Weights = null);
 
-public readonly record struct Drop(Vector2 Position, Item? Item, int Gold, int Iron, bool Tome = false, ForgeOrb? Orb = null);
+public readonly record struct Drop(Vector2 Position, Item? Item, int Gold, int Iron, bool Tome = false, int StockTier = 0);
 
 public sealed class WorldLoot(int seed)
 {
@@ -21,13 +21,32 @@ public sealed class WorldLoot(int seed)
     // Keep seeded equipment, tome and resource rolls independent of orb balance changes.
     private readonly Random _orbRandom = new(seed ^ 0x5A172);
     private static readonly int OrbWeight=Smithing.Orbs.Sum(o=>o.DropWeight);
+    private readonly Random _materialRandom=new(seed ^ 0x6CD93);
+    private static readonly (int Tier,int Level,int Weight)[] Supplies=[
+        (1,1,40),(2,6,24),(Loadout.CatalystTier,6,14),(3,13,13),(4,22,7),(5,33,2)
+    ];
+    internal static string MaterialPreview(int level) => Loadout.Materials[Supplies.Last(s=>level>=s.Level).Tier];
+    internal int RollMaterial(EnemyRank rank,int level)
+    {
+        int chance=rank switch { EnemyRank.Guardian=>800, EnemyRank.Elite=>200, _=>12 };
+        if (_materialRandom.Next(1000)>=chance) return 0;
+        int pick=_materialRandom.Next(100);
+        foreach (var entry in Supplies)
+            if ((pick-=entry.Weight)<0) return level>=entry.Level ? entry.Tier : 0;
+        return 0;
+    }
+
     internal ForgeOrb? RollOrb(EnemyRank rank)
     {
         int chance=rank switch { EnemyRank.Guardian=>500, EnemyRank.Elite=>100, _=>5 };
         if (_orbRandom.Next(1000)>=chance) return null;
         int pick=_orbRandom.Next(OrbWeight);
         foreach (var orb in Smithing.Orbs)
-            if ((pick-=orb.DropWeight)<0) return orb;
+            if ((pick-=orb.DropWeight)<0)
+            {
+                int minimum=orb.Action switch { Method.Add=>6, Method.Remove=>13, Method.Replace=>22, _=>1 };
+                return (Region?.Level ?? 1)+(Challenge?.LevelBonus ?? 0)>=minimum ? orb : null;
+            }
         throw new InvalidOperationException("Invalid orb weights");
     }
 
@@ -80,11 +99,15 @@ public sealed class WorldLoot(int seed)
             iron+=2;
         if (recipient != null) recipient.Collect(gold, iron);
         else if (gold + iron > 0) _drops.Add(new(position, null, gold, iron));
-        if (Region!=null && RollOrb(rank) is {} orb)
+        if (Region==null) return;
+        void Stock(int tier,Vector2 offset)
         {
-            if (recipient!=null) recipient.CollectOrb(orb,prize:true);
-            else _drops.Add(new(position+new Vector2(0,-22),null,0,0,Orb:orb));
+            if (tier==0) return;
+            if (recipient!=null) recipient.CollectStock(tier,prize:true);
+            else _drops.Add(new(position+offset,null,0,0,StockTier:tier));
         }
+        Stock(RollOrb(rank)?.Tier ?? 0,new(0,-22));
+        Stock(RollMaterial(rank,level),new(0,22));
     }
 
     internal void Clear() => _drops.Clear();
@@ -127,9 +150,9 @@ public sealed class WorldLoot(int seed)
                     break;
                 }
         }
-        else if (drop.Orb is {} orb)
+        else if (drop.StockTier>0)
         {
-            if (!gear.CollectOrb(orb)) return false;
+            if (!gear.CollectStock(drop.StockTier)) return false;
         }
         else if (drop.Tome) Tomes++;
         else

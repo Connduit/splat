@@ -87,9 +87,17 @@ public sealed partial class Loadout
         }
         if (data.Stock is {} stock)
         {
-            if (stock.Length!=6 && stock.Length!=FirstOrb && stock.Length!=Materials.Length || stock.Any(v=>v<0 || v>100000000))
+            if (stock.Length is not (6 or 13 or 18) && stock.Length!=Materials.Length || stock.Where((v,i)=>v<0 ||
+                v>(stock.Length==Materials.Length ? CurrencyLimit(i+2) : 100000000)).Any())
                 throw new InvalidDataException("Invalid crafting stock");
-            stock.CopyTo(gear._stock,0);
+            if (stock.Length is 13 or 18)
+            {
+                // Legacy slots 6–12 held six regional reagents and Star Ash.
+                Array.Copy(stock,gear._stock,6);
+                gear._stock[CatalystTier]=stock.Skip(6).Take(7).Sum();
+                if (stock.Length==18) Array.Copy(stock,13,gear._stock,FirstOrb,5);
+            }
+            else stock.CopyTo(gear._stock,0);
         }
         foreach (var (slot, saved) in data.Worn.OrderBy(e => e.Key))
         {
@@ -107,6 +115,12 @@ public sealed partial class Loadout
         {
             gear._stacks=new int[capacity];
             data.StackCells.CopyTo(gear._stacks,0);
+            if (data.Stock?.Length is 13 or 18)
+                for (int i=0;i<gear._stacks.Length;i++)
+                {
+                    int id=gear._stacks[i]; // One-based, with gold and dust first.
+                    if (id>=9) gear._stacks[i]=id<=15 ? 9 : id-6;
+                }
         }
         return gear;
     }
@@ -121,7 +135,7 @@ public sealed record StoredPack(PackData Pack, int Gold, int Iron);
 
 public sealed partial class Profile
 {
-    public const int Version = 18;
+    public const int Version = 19;
     public WorldRecord World { get; private set; } = new();
     public Guid Id { get; private init; } = Guid.NewGuid();
     private Loadout? _selected;
@@ -216,8 +230,8 @@ public sealed partial class Profile
         if (_active != result.RunId || _committed.Contains(result.RunId) || !Enum.IsDefined(result.Reason) ||
             result.Gold < 0 || result.Iron < 0 || (result.Reason is ExitReason.Death or ExitReason.Abandoned &&
                 (result.Extracted.Count != 0 || result.Gold != 0 || result.Iron != 0))) return -1;
-        if (result.OrbFinds.Any(entry=>!Smithing.Orbs.Contains(entry.Key) || entry.Value<=0 ||
-            entry.Value>100000000-Pack.Stock(entry.Key.Tier))) return -1;
+        if (result.StockFinds.Any(entry=>entry.Key<1 || entry.Key>=Loadout.Materials.Length || entry.Value<=0 ||
+            entry.Value>Loadout.CurrencyLimit(entry.Key+2)-Pack.Stock(entry.Key))) return -1;
         var ids = _packs.Values.SelectMany(p => p.Items()).Concat(Stash.Items()).Concat(Overflow).Select(i => i.Id).ToHashSet();
         var rewards = result.Extracted.Concat(result.Protected).ToArray();
         if (rewards.Any(i => i.Starter || i.Salvaged || !ids.Add(i.Id))) return -1;
@@ -232,7 +246,7 @@ public sealed partial class Profile
         // Reserve extracted stacks before routing other equipment through the overflow path.
         Pack.Collect(result.Gold, result.Iron);
         if (result.Retained)
-            foreach (var (orb,count) in result.OrbFinds) Pack.RetainOrb(orb,count);
+            foreach (var (tier,count) in result.StockFinds) Pack.RetainStock(tier,count);
         BankExcess(Pack);
         foreach (var item in copies.Where(i=>!i.Starter))
         {
@@ -265,7 +279,7 @@ public sealed partial class Profile
         {
             if (trip?.BankedReagent(result)==true)
             {
-                Pack.RecoverReagent(run.Definition.Region);
+                Pack.RecoverReagent();
                 BankExcess(Pack);
             }
             World.Record(run,trip,result.Reason);

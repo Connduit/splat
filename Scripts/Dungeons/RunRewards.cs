@@ -6,7 +6,7 @@ public enum ExitReason { Extracted, Completed, Death, Abandoned }
 public sealed record RewardResult(Guid RunId, ExitReason Reason, IReadOnlyList<Item> Extracted,
     IReadOnlyList<Item> Protected, IReadOnlyList<Item> Lost, int Gold, int Iron, int LostGold, int LostIron)
 {
-    internal IReadOnlyDictionary<ForgeOrb,int> OrbFinds { get; init; } = new Dictionary<ForgeOrb,int>();
+    internal IReadOnlyDictionary<int,int> StockFinds { get; init; } = new Dictionary<int,int>();
     internal IReadOnlyDictionary<GearSlot,Guid>? Equipped { get; init; }
     internal Guid? MerchantPrize { get; init; }
     internal Guid[]? SecureIds { get; init; }
@@ -61,18 +61,19 @@ public sealed partial class Loadout
 {
     private readonly HashSet<Item> _owned = new();
     private readonly List<Item> _secure = new();
-    // The expedition copy can already contain owned orbs. Settle only new finds.
-    private readonly Dictionary<ForgeOrb,int> _orbFinds=new();
-    internal bool CollectOrb(ForgeOrb orb,bool prize=false)
+    // The expedition copy can already contain owned materials and orbs. Settle only new finds.
+    private readonly Dictionary<int,int> _stockFinds=new();
+    internal bool CollectStock(int tier,bool prize=false)
     {
-        if ((!InDungeon && Character!=null) || _closed || (!prize && !FitsStack(orb.Tier+2)) || _stock[orb.Tier]>=100000000)
+        if (tier<1 || tier>=Materials.Length || (!InDungeon && Character!=null) || _closed ||
+            (!prize && !FitsStack(tier+2)) || _stock[tier]>=CurrencyLimit(tier+2))
             return false;
-        _stock[orb.Tier]++;
-        _orbFinds[orb]=_orbFinds.GetValueOrDefault(orb)+1;
+        _stock[tier]++;
+        _stockFinds[tier]=_stockFinds.GetValueOrDefault(tier)+1;
         return true;
     }
 
-    internal void RetainOrb(ForgeOrb orb,int count) => _stock[orb.Tier]+=count;
+    internal void RetainStock(int tier,int count) => _stock[tier]+=count;
 
     private Item? _prize;
     internal void Award(Item item)
@@ -202,9 +203,9 @@ public sealed partial class Loadout
         var result = new RewardResult(id, reason, success ? risk : [], safe, success ? [] : risk,
             success ? Gold : 0, success ? Iron : 0, success ? 0 : Gold, success ? 0 : Iron)
             { MerchantPrize=success ? _prize?.Id : null, SecureIds=_secure.Select(i=>i.Id).ToArray(),
-              OrbFinds=new Dictionary<ForgeOrb,int>(_orbFinds), Equipped=_worn.ToDictionary(p=>p.Key,p=>p.Value.Id) };
-        foreach (var (orb,count) in _orbFinds) _stock[orb.Tier]-=count;
-        _orbFinds.Clear();
+              StockFinds=new Dictionary<int,int>(_stockFinds), Equipped=_worn.ToDictionary(p=>p.Key,p=>p.Value.Id) };
+        foreach (var (tier,count) in _stockFinds) _stock[tier]-=count;
+        _stockFinds.Clear();
         _prize = null;
         _closed = true;
         Array.Clear(_bag);

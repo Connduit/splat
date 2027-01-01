@@ -488,7 +488,7 @@ public partial class GameShell
             connections.AddChild(label);
         }
         var attached=h.Attached(pick.Id);
-        Text(731,439,$"Support   {attached}   •   Base {pick.Effect.Type}   •   {pick.Cooldown:0.##}s   •   {pick.Requirement}",14,Ui.Brass);
+        Text(731,439,$"Support   {attached}   •   Base {pick.Effect.Type}   •   {pick.Cooldown:0.##}s   •   {pick.GemBonus(h.SkillLevel(pick.Id))}",14,Ui.Brass);
         Button(731,464,240,"Browse Supports",()=>{ ResetLibrary(true); _filters.Add("Compatible"); Render(); });
         Button(980,464,247,"Skill Talents",()=>OpenTree(pick.Id),known);
         var hosts=Account.Pack.Hosts.ToArray();

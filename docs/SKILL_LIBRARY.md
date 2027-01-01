@@ -8,7 +8,7 @@ In Haven and dungeons, the HUD picker lists only skills socketed in worn gear. R
 
 Costs below are for level 1. Mana skills cost 1 additional base Mana per gem level and temporary rank above 1, before discounts and conversion. Free skills and automatic reserves stay unchanged.
 
-Each monster kill grants its XP to every skill socketed in worn gear, including automatic skills. Level 2 requires 1,000 XP. Each subsequent level costs 1,000 more, reaching level 11 at 55,000 total XP. Levels 2–9 each grant one mastery point up to the eight-point budget. Every level gained adds 5% damage to damaging skills. Casting and practice in Haven grant no progress.
+Each monster kill grants its XP to every skill socketed in worn gear, including automatic skills. Level 2 requires 1,000 XP. Each subsequent level costs 1,000 more, reaching level 11 at 55,000 total XP. Levels 2–9 each grant one mastery point up to the eight-point budget. Every level gained adds 5% damage to damaging skills. Each level adds 1 HP healed to Healing Aura, 3 barrier to Divine Shield, 1 percentage point of hit damage to Battle Cry, or 5% mark duration to Mark of Judgment. Casting and practice in Haven grant no progress.
 
 Expeditions skip temporary level upgrades. Successful extraction or completion awards permanent character XP, and each character level grants one attribute point. To enter a higher region, clear the preceding region on the same dungeon type with that character and meet the regional unlock requirements. Search for a skill in Skill Mastery, then search within its tree by name, branch or effect. Enter jumps to the next match.
 The school is a recommendation. The first two rows of each school are the starting pair.

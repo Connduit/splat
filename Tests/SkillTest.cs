@@ -22,6 +22,21 @@ public partial class SkillTest : Node
         var build=new RunUpgrades(81,body,slots,new()){Gear=profile.Pack};
         var skills=new SkillSystem(sim,combat,body,slots){Build=build,Automatic=false};
         skills.Configure(profile.Pack);
+        foreach (var def in SkillCatalog.All)
+        {
+            var instance = new SkillInstance(def);
+            var baseline = skills.Resolve(instance, skills.PaymentFor(def));
+            profile.Hero.SkillXp[def.Id] = Hero.XpFor(2);
+            var upgraded = skills.Resolve(instance, skills.PaymentFor(def));
+            Check(def.Effect.Kind switch
+            {
+                EffectKind.Shield => upgraded.Effect.Power == baseline.Effect.Power+3,
+                EffectKind.Heal or EffectKind.Cry => upgraded.Effect.Power == baseline.Effect.Power+1,
+                EffectKind.Mark => upgraded.Modifiers.StatusDuration > baseline.Modifiers.StatusDuration,
+                _ => upgraded.Modifiers.Damage > baseline.Modifiers.Damage
+            }, "gem level benefit "+def.Id);
+            profile.Hero.SkillXp.Remove(def.Id);
+        }
         bool Pick(string id)=>build.Apply(Upgrade.Pool.Single(u=>u.Id==id));
         Check(!Pick("safe-link") && Pick("relay") && Pick("safe-link") && !Pick("surge-link"),"relay branches");
         Check(Pick("inscribe") && !Pick("shelter"),"path choice");

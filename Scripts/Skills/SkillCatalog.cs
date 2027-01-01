@@ -14,6 +14,20 @@ public sealed record SkillDefinition(string Id, string Name, string Description,
     Targeting Target, float Cooldown, int Cost, float Range, SkillTags Tags, SkillEffect Effect,
     string Icon = "res://icon.svg", string Fuel = "Mana", int Reserve = 0, string? RequiredStack = null, int SpendStacks = 0, string School = "", int UnlockLevel = 2)
 {
+    internal string GemBonus(int level)
+    {
+        int steps = Math.Max(1, level-1);
+        string bonus = Effect.Kind switch
+        {
+            EffectKind.Heal => $"+{steps} HP healed",
+            EffectKind.Shield => $"+{3*steps} barrier",
+            EffectKind.Cry => $"+{steps}% hit damage",
+            EffectKind.Mark => $"+{5*steps}% mark duration",
+            _ => $"+{5*steps}% damage"
+        };
+        return (level==1 ? "Next level " : "Gem bonus ") + bonus;
+    }
+
     public string Requirement => RequiredStack != null ? $"{SpendStacks}+ {RequiredStack}" :
         Cost == 0 ? "Cooldown" : $"{Cost} {Fuel}";
 }

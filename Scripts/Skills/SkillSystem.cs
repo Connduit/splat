@@ -238,8 +238,13 @@ public sealed partial class SkillSystem
         var effect = def.Effect;
         var mod = skill.Modifiers;
         var bonus = RunBonuses.Compatible(def.Tags);
-        if (_equipment?.Character is {} owner && def.Tags.HasFlag(SkillTags.Damage))
-            mod=mod with { Damage=mod.Damage+.05f*(owner.SkillLevel(def.Id)-1) };
+        int levels = (_equipment?.Character?.SkillLevel(def.Id) ?? 1) - 1;
+        if (def.Tags.HasFlag(SkillTags.Damage))
+            mod = mod with { Damage = mod.Damage + .05f * levels };
+        else if (effect.Kind == EffectKind.Mark)
+            mod = mod with { StatusDuration = mod.StatusDuration + .05f * levels };
+        else if (effect.Kind is EffectKind.Heal or EffectKind.Shield or EffectKind.Cry)
+            effect = effect with { Power = effect.Power + levels * (effect.Kind == EffectKind.Shield ? 3 : 1) };
         var gear = new SkillModifiers(CooldownReduction: _player.Gear.Percent(GearStat.Cooldown),
             Area: _player.Gear.Percent(GearStat.Area)).Compatible(def.Tags);
         mod = mod with
@@ -385,6 +390,7 @@ public sealed partial class SkillSystem
         if (support==Support.None && gift!=Support.None)
             sources=$"Talents {hero?.Spent(TreeKind.Skill,id) ?? 0} pt • Gear support {gift}";
         if (_player.Gear.SkillBonus(id)>0) sources+=$" • Gear +{_player.Gear.SkillBonus(id):0%} damage";
+        if (hero != null) sources += "\n" + skill.Definition.GemBonus(hero.SkillLevel(id));
         if (Build==null) return sources;
         sources+=$" • Run rank {skill.Rank}";
         if (_imprint is {} imprint && skill.Definition.Tags.HasFlag(imprint.Trigger))

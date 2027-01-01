@@ -138,7 +138,9 @@ public sealed class RunUpgrades
 
     public int Stacks(Upgrade item) => _stacks.GetValueOrDefault(item.Id);
 
-    private bool Usable(SkillDefinition def)
+    private bool Usable(SkillDefinition def) => Usable(def, _slots.RankOf(def.Id));
+
+    private bool Usable(SkillDefinition def, int rank)
     {
         if (Gear is {InDungeon:true,Character:not null} && !Gear.Socketed(def.Id)) return false;
         if (def.Id=="shield-bash" && Gear?.Worn(GearSlot.Off)?.Definition.Category!=ItemCategory.Shield) return false;
@@ -149,7 +151,7 @@ public sealed class RunUpgrades
         if (Gear?.Character is not { } hero) return def.RequiredStack == null && def.Fuel != "Energy";
         if (def.RequiredStack != null) return def.RequiredStack == ChargeRule.For(hero)?.Name;
         var plan = new ResourcePlan(Gear);
-        var payment = plan.Resolve(def,Stacks("infuse")>0);
+        var payment = plan.Resolve(def,Stacks("infuse")>0,rank);
         if (payment.Amount == 0) return true;
         int capacity = payment.Fuel == hero.Resource.Name ? hero.Resource.Maximum(_body.Gear[GearStat.Mana]) :
             plan.Extras.Find(r=>r.Name==payment.Fuel)?.Capacity ?? 0;
@@ -202,14 +204,14 @@ public sealed class RunUpgrades
         {
             if (Gear?.Character==null || def.Fuel!="Mana" || def.Cost<=0) return false;
             var plan=new ResourcePlan(Gear);
-            var price=plan.Resolve(def,true);
-            return price!=plan.Resolve(def) && price.Fuel=="Rage" &&
+            var price=plan.Resolve(def,true,skill.Rank);
+            return price!=plan.Resolve(def,rank:skill.Rank) && price.Fuel=="Rage" &&
                 price.Amount+price.Reserve<=(Gear.Character.Resource.Name=="Rage" ?
                     Gear.Character.Resource.Maximum(_body.Gear[GearStat.Mana]) : ResourcePlan.Fury.Capacity);
         }
         if (item.Id=="economy")
         {
-            int cost=Gear?.Character==null ? def.Cost : new ResourcePlan(Gear).Resolve(def,Stacks("infuse")>0).Amount;
+            int cost=Gear?.Character==null ? def.Cost : new ResourcePlan(Gear).Resolve(def,Stacks("infuse")>0,skill.Rank).Amount;
             if (cost<=1+Stacks(item)) return false;
         }
         if (item.Id=="tempo" && _body.Gear.Percent(GearStat.Cooldown)+skill.Modifiers.CooldownReduction+
@@ -218,9 +220,18 @@ public sealed class RunUpgrades
         return Usable(def);
     }
 
-    internal string Describe(Upgrade item) =>
+    internal string Describe(Upgrade item)
+    {
+        if (item.Id.StartsWith("rank-"))
+        {
+            var def = SkillCatalog.All.Single(s=>s.Id==item.Id[5..]);
+            if (ResourcePlan.ManaIncrease(def,Gear?.Character?.Resource.Name ?? "Mana",null,2)>0)
+                return item.Description + " • +1 base Mana cost";
+        }
+        return
         item.Id is "inscribe" or "shelter" && PathImprint.For(Gear?.Character?.PathId) is {} path ?
             path.Description(item.Id=="inscribe") : item.Description;
+    }
 
     internal string Targets(Upgrade item)
     {
@@ -240,7 +251,7 @@ public sealed class RunUpgrades
             item.Excludes != null && _stacks.ContainsKey(item.Excludes)) return false;
         if (item.Category==UpgradeCategory.Weapon && Gear?.Main.Id==Weapon.Unarmed.Id) return false;
         if (item.Id=="crit" && _body.Stats.CritChance.Value>=1) return false;
-        if (item.Id.StartsWith("rank-")) return _slots.Contains(item.Id[5..]) && Usable(SkillCatalog.All.Single(s=>s.Id==item.Id[5..]));
+        if (item.Id.StartsWith("rank-")) return _slots.Contains(item.Id[5..]) && Usable(SkillCatalog.All.Single(s=>s.Id==item.Id[5..]), _slots.RankOf(item.Id[5..])+1);
         if (item.Category != UpgradeCategory.Skill) return true;
         for (int i = 0; i < _slots.Count; i++)
             if (_slots[i] is {} skill && Affects(item,skill)) return true;

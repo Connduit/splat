@@ -418,6 +418,11 @@ public partial class SkillTest : Node
             Check(expedition.Level==1 && expedition.Pending==0 && mage.Hero.SkillXp["nova"]==5,"no temporary levels and passive skill XP");
             Check(mage.Hero.SkillLevel("fireball")==2 && mage.Hero.Available(TalentGraph.SkillRoots["fireball"])==1 &&
                 !casting.TryCast(0,default,Vector2.Right) && mage.Hero.SkillXp["fireball"]==1004,"monster mastery and cooldown");
+            var scaled = casting.PaymentFor(SkillCatalog.Fireball);
+            Check(scaled.Amount==15 && scaled.Summary(SkillCatalog.Fireball).Contains("17 Mana"),"gem cost before conversion");
+            casting.Slots[0]!.Rank=2;
+            Check(casting.PaymentFor(SkillCatalog.Fireball).Amount==16,"rank stacks with gem cost");
+            casting.Slots.ResetRanks();
             var bash=SkillCatalog.All.Single(s=>s.Id=="shield-bash");
             Check(gear.Equip(0,GearSlot.Main) && casting.MouseSlot<0 &&
                 casting.Unavailable(SkillCatalog.Fireball,casting.PaymentFor(SkillCatalog.Fireball))=="Not socketed","removed socket");

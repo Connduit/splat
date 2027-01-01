@@ -12,9 +12,10 @@ public sealed record Conversion(string Name, string From, string To, int Percent
 
 public readonly record struct Payment(string Fuel, int Amount, int Reserve, Conversion? Via = null)
 {
+    public int BaseIncrease { get; init; }
     public string Label => Amount == 0 ? "Free" : $"{Amount} {Fuel}";
     public string Summary(SkillDefinition def) => def.RequiredStack != null ? def.Requirement : Amount==0 ? "Cooldown only" :
-        (Amount==def.Cost && Via==null ? Label+" native" : $"{def.Cost} {def.Fuel} → {Label}") + (Via==null ? "" : $"  •  {Via.Name}") +
+        (Amount==def.Cost+BaseIncrease && Via==null ? Label+" native" : $"{def.Cost+BaseIncrease} {(def.Fuel=="Primary" ? Fuel : def.Fuel)} → {Label}") + (Via==null ? "" : $"  •  {Via.Name}") +
         (Reserve>0 ? $"  •  Keep {Reserve}" : "");
     public string? Failure(ResourcePool? pool) => Amount == 0 ? null :
         pool == null ? $"No {Fuel}" : pool.Maximum < Amount+Reserve ? $"Need {Amount+Reserve} max {Fuel}" :
@@ -85,7 +86,11 @@ public sealed class ResourcePlan
     private static readonly Conversion Spellsteel = new("Spellsteel","Rage","Mana",120,40,SkillTags.Damage);
     private static readonly Conversion SpiritArrows = new("Spirit Arrows","Energy","Mana",130,40,SkillTags.Projectile);
 
-    public Payment Resolve(SkillDefinition skill, bool support = false)
+    internal static int ManaIncrease(SkillDefinition skill, string primary, Hero? hero, int rank) =>
+        skill.Cost > 0 && (skill.Fuel == "Mana" || skill.Fuel == "Primary" && primary == "Mana")
+            ? (hero?.SkillLevel(skill.Id) ?? 1) - 1 + Math.Max(0, rank - 1) : 0;
+
+    public Payment Resolve(SkillDefinition skill, bool support = false, int rank = 1)
     {
         if (skill.Cost == 0) return new(skill.Fuel,0,0);
         var attached=_pack.Character?.Attached(skill.Id);
@@ -93,10 +98,11 @@ public sealed class ResourcePlan
         if (best!=null && (!best.Fits(skill,_pack) || !CanConvert(skill))) best=null;
         foreach (var rule in _rules)
             if (rule.Fits(skill,_pack) && (rule.Main==null || CanConvert(skill)) && (best == null || rule.Priority > best.Priority)) best = rule;
-        int cost = Math.Max(1,skill.Cost-_discount-(attached==global::Support.Efficiency ? 2 : 0));
+        int increase = ManaIncrease(skill, _pack.Character?.Resource.Name ?? "Mana", _pack.Character, rank);
+        int cost = Math.Max(1,skill.Cost+increase-_discount-(attached==global::Support.Efficiency ? 2 : 0));
         string fuel=skill.Fuel=="Primary" ? _pack.Character?.Resource.Name ?? "Mana" : skill.Fuel;
         return new(best?.To ?? fuel,Math.Max(1,(cost*(best?.Percent ?? 100)+99)/100),
-            skill.Activation == Activation.Automatic ? skill.Reserve : 0,best);
+            skill.Activation == Activation.Automatic ? skill.Reserve : 0,best) { BaseIncrease = increase };
     }
 }
 
@@ -108,7 +114,14 @@ public sealed partial class SkillSystem
     public ResourcePool? Pool(string name) => Rule.Name == name ? Resource : _extra.GetValueOrDefault(name);
     public Payment PaymentFor(SkillDefinition def)
     {
-        var price = _plan?.Resolve(def,Build?.Stacks("infuse")>0) ?? new(def.Fuel=="Primary" ? Rule.Name : def.Fuel,def.Cost,def.Reserve);
+        int rank = Slots.RankOf(def.Id);
+        Payment price;
+        if (_plan != null) price = _plan.Resolve(def,Build?.Stacks("infuse")>0,rank);
+        else
+        {
+            int increase = ResourcePlan.ManaIncrease(def,Rule.Name,null,rank);
+            price = new(def.Fuel=="Primary" ? Rule.Name : def.Fuel,def.Cost+increase,def.Reserve) { BaseIncrease = increase };
+        }
         return price.Amount == 0 ? price : price with { Amount = Math.Max(1,price.Amount-(Build?.Stacks("economy") ?? 0)) };
     }
 

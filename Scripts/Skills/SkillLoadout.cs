@@ -34,6 +34,8 @@ public sealed class SkillLoadout
         }
     }
 
+    internal int RankOf(string id) => _known.GetValueOrDefault(id)?.Rank ?? 1;
+
     internal void ResetRanks()
     {
         foreach (var skill in _known.Values) skill.Rank=1;

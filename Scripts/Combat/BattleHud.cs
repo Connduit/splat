@@ -212,6 +212,7 @@ public partial class BattleHud : Control
             }
         }
         string level=Actor.Gear.Character is {} owner ? $"Lv {owner.SkillLevel(def.Id)}" : $"Rank {skill.Rank}";
+        if (skill.Rank>1 && Actor.Gear.Character!=null) level+=$" • Rank {skill.Rank}";
         Add($"{def.Name} • {def.Activation} • {level}",Ui.Brass,16);
         if (def.Activation==Activation.Automatic)
             Add(Skills.AutoOff(def) ? "Right-click to enable" : "Right-click to disable",Ui.Brass,13);

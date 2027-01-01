@@ -94,9 +94,15 @@ public sealed partial class Loadout
         ? _worn.Values.FirstOrDefault(i=>i.Id==host && SkillCapacity(i)>0) : null;
     internal bool Socketed(string id) => Character is {} h && h.Unlocked.Contains(id) &&
         h.Skills.Contains(id) && Host(id)!=null;
+    internal int UsedSockets(Item item,string? except=null,string? replacing=null) =>
+        Character is {} h ? h.SkillHosts.Where(p=>p.Value==item.Id && p.Key!=except && p.Key!=replacing)
+            .Sum(p=>1+h.Attached(p.Key).Length) : 0;
+    internal bool AttachSupport(string id,Support support) =>
+        !InDungeon && support!=Support.None && Socketed(id) && Host(id) is {} item &&
+        UsedSockets(item)<SkillCapacity(item) && Character!.Attach(id,support);
     internal bool CanSocket(Item item,string id,string? replacing=null) =>
         Character!=null && _worn.ContainsValue(item) &&
-        Character.SkillHosts.Count(p=>p.Value==item.Id && p.Key!=id && p.Key!=replacing)<SkillCapacity(item);
+        UsedSockets(item,id,replacing)+1+Character.Attached(id).Length<=SkillCapacity(item);
     internal bool BindSkill(int slot,string? id,Item? item=null)
     {
         if (Character is not {} h || InDungeon || (uint)slot>=h.Skills.Length) return false;
@@ -112,6 +118,7 @@ public sealed partial class Loadout
         if (!swap && old!=null && old!=id)
         {
             h.SkillHosts.Remove(old);
+            h.Supports.Remove(old);
             if (h.MouseSkill==old) h.MouseSkill=null;
         }
         if (id!=null) h.SkillHosts[id]=item!.Id;
@@ -123,6 +130,22 @@ public sealed partial class Loadout
         var blocked = Items().Where(i=>SkillCapacity(i)==0).Select(i=>i.Id).ToHashSet();
         foreach (var (id,host) in h.SkillHosts.ToArray())
             if (!h.Skills.Contains(id) || blocked.Contains(host)) h.SkillHosts.Remove(id);
+        // Legacy links cost no sockets. Keep active skills first on crowded items.
+        foreach (var item in Hosts)
+        {
+            var ids=h.SkillHosts.Where(p=>p.Value==item.Id).Select(p=>p.Key).ToArray();
+            int free=Math.Max(0,SkillCapacity(item)-ids.Length);
+            foreach (var id in ids)
+            {
+                var links=h.Attached(id);
+                if (links.Length>free)
+                {
+                    if (free==0) h.Supports.Remove(id);
+                    else h.Supports[id]=links[..free];
+                }
+                free-=Math.Min(free,links.Length);
+            }
+        }
         for (int i=0;i<h.Skills.Length;i++)
             if (h.Skills[i] is {} id && !h.SkillHosts.ContainsKey(id)) BindSkill(i,id);
     }

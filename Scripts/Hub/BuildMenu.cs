@@ -45,7 +45,7 @@ public partial class GameShell
             Wrap(402, 161, 804, "Skills    " + string.Join("  ·  ", selected.Skills.Select(s => s ?? "—")));
             Wrap(402, 230, 804, "Equipment    " + string.Join("   ", selected.Equipment.Select(p =>
                 $"{p.Key}  {Account.Pack.Items().Concat(Account.Stash.Items()).FirstOrDefault(i => i.Id == p.Value)?.Name ?? "MISSING"}")), Ui.Jade);
-            Wrap(402, 335, 804, $"Talent ranks   {selected.Talents.Values.Sum()}     Mastery   {selected.Mastery.Values.Sum()}     Supports   " + string.Join(", ", selected.Supports.Select(p => $"{p.Key} / {p.Value}")));
+            Wrap(402, 335, 804, $"Talent ranks   {selected.Talents.Values.Sum()}     Mastery   {selected.Mastery.Values.Sum()}     Supports   " + string.Join(", ", selected.Supports.Select(p => $"{p.Key} / {string.Join(", ",p.Value)}")));
             var linked=hero.Outfits.Find(o=>o.Id==selected.OutfitId);
             Button(402,492,490,"Linked outfit    /    "+(linked?.Name ?? "Keep current"),()=>{
                 int index=linked==null ? 0 : hero.Outfits.IndexOf(linked)+1;

@@ -1,4 +1,5 @@
 using Godot;
+using System.Linq;
 using System;
 using System.Collections.Generic;
 
@@ -275,10 +276,10 @@ public sealed partial class SkillSystem
             effect = effect with { Pierce=effect.Pierce+Math.Min(2,stats[GearStat.Pierce]) };
         ModifyCast(def, ref effect, ref mod);
         ReleaseModifiers(def,spent,ref effect,ref mod);
-        var attached=_equipment?.Character?.Attached(def.Id) ?? Support.None;
-        if (attached==Support.None) attached=stats.Gift(def.Id);
-        SupportRule.Apply(attached,ref effect,ref mod);
-        if (attached==Support.GuardedStrike && (_player.Shield>0 || _player.Barrier>0))
+        var attached=_equipment?.Character?.Attached(def.Id) ?? [];
+        if (attached.Length==0) SupportRule.Apply(stats.Gift(def.Id),ref effect,ref mod);
+        foreach (var link in attached) SupportRule.Apply(link,ref effect,ref mod);
+        if (attached.Contains(Support.GuardedStrike) && (_player.Shield>0 || _player.Barrier>0))
             mod=mod with { Damage=mod.Damage+.4f };
         if (def==SkillCatalog.Orbit && Build?.Stacks("binary")>0)
         {
@@ -359,7 +360,7 @@ public sealed partial class SkillSystem
                 if (rule.Status != null && effect.Status == null) effect = effect with { Status = rule.Status };
             }
         }
-        if (attached is Support.Rail or Support.Grounding or Support.StaticLeap)
+        if (attached.Any(s=>s is Support.Rail or Support.Grounding or Support.StaticLeap))
             mod = mod with { ExtraShots=0,ExtraChains=0 };
         mod = mod with { ExtraShots=Math.Min(mod.ExtraShots,Math.Max(0,MaxTargets-effect.Count)),
             ExtraChains=Math.Min(mod.ExtraChains,Math.Max(0,MaxTargets-effect.Count)) };
@@ -384,10 +385,10 @@ public sealed partial class SkillSystem
     {
         var id=skill.Definition.Id;
         var hero=_equipment?.Character;
-        var support=hero?.Attached(id) ?? Support.None;
-        string sources=$"Talents {hero?.Spent(TreeKind.Skill,id) ?? 0} pt • Support {support}";
+        var support=hero?.Attached(id) ?? [];
+        string sources=$"Talents {hero?.Spent(TreeKind.Skill,id) ?? 0} pt • Support {(support.Length==0 ? "None" : string.Join(", ",support))}";
         var gift=_player.Gear.Gift(id);
-        if (support==Support.None && gift!=Support.None)
+        if (support.Length==0 && gift!=Support.None)
             sources=$"Talents {hero?.Spent(TreeKind.Skill,id) ?? 0} pt • Gear support {gift}";
         if (_player.Gear.SkillBonus(id)>0) sources+=$" • Gear +{_player.Gear.SkillBonus(id):0%} damage";
         if (hero != null) sources += "\n" + skill.Definition.GemBonus(hero.SkillLevel(id));
@@ -506,13 +507,13 @@ public sealed partial class SkillSystem
         if (def.Target == Targeting.Nearest && !Nearest(origin, range, out target)) return false;
         bool relay=CanRelay(def), offer=CanOffer(def), discharge=CanReturn(def);
         var damage = Payload(effect.Type, effect.Power, mod) with { Ability=def.Id, Shatter = shatter, Volley = volley };
-        var support=_equipment?.Character?.Attached(def.Id);
-        if (support==Support.Executioner) damage=damage with { Execute=true };
+        var support=_equipment?.Character?.Attached(def.Id) ?? [];
+        if (support.Contains(Support.Executioner)) damage=damage with { Execute=true };
         if (def == SkillCatalog.Deadeye) damage = damage with { CritChance = 1 };
         if (PathId == "lich" && def.Cost > 0 && def.Activation == Activation.Manual)
             damage = damage with { Decay = true };
         StatusPayload? status = effect.Status == null ? null : Status(effect.Status, mod);
-        if (support==Support.Contagion && status is {} debuff) status=debuff with { Spread=true };
+        if (support.Contains(Support.Contagion) && status is {} debuff) status=debuff with { Spread=true };
         if (status is {} dot) status=dot with { Tick=dot.Tick with { Ability=def.Id } };
         switch (effect.Kind)
         {
@@ -562,7 +563,7 @@ public sealed partial class SkillSystem
         if (def.Activation == Activation.Manual) _empowered = false;
         if (price.Amount > 0) wallet!.Spend(price.Amount);
         if (effect.Kind==EffectKind.Summon && PowerOf(Power.SoulGuard)>0) GrantBarrier(12);
-        if (support==Support.ProtectiveCasting) GrantBarrier(9);
+        if (support.Contains(Support.ProtectiveCasting)) GrantBarrier(9);
         ChargeCast(def,price.Amount,spent);
         if (def.Cost > 0) _rushTime = 3;
         if (price.Amount > 0) wallet!.Recover(Math.Min(price.Amount-1,SkillPower(def.Id,Power.Refund)));

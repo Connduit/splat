@@ -348,7 +348,7 @@ public partial class SkillTest : Node
         h.Unlocked.Remove("blizzard");
         var saved=Profile.Restore(profile.Capture()).Hero;
         Check(saved.DisabledAutos.Contains("nova"),"saved automatic preferences");
-        Check(saved.Attached(ice.Id)==Support.Shrapnel && saved.Rank("ice-lance.Rhythm.3")==1 &&
+        Check(saved.Attached(ice.Id).Contains(Support.Shrapnel) && saved.Rank("ice-lance.Rhythm.3")==1 &&
             saved.Skills[1]==ice.Id && saved.Unlocked.Contains("blizzard"),"expanded save and level catch-up");
         // Direct hits can propagate once. Secondary applications never call Strike.
         combat.Clear();
@@ -405,7 +405,24 @@ public partial class SkillTest : Node
                 Check(SkillCatalog.All.Any(rule.Fits),"eligible skill for "+rule.Id);
             var mage=new Profile("Arcanist",calling:Calling.Find("mage"));
             mage.Pack.Collect(80,0);
-            Check(mage.Hero.Attach("fireball",Support.Multishot),"attach multishot");
+            var staff=mage.Pack.Host("fireball")!;
+            Check(mage.Pack.AttachSupport("fireball",Support.Multishot) &&
+                !mage.Pack.AttachSupport("fireball",Support.Multishot) &&
+                mage.Pack.AttachSupport("fireball",Support.ProtectiveCasting) &&
+                mage.Pack.AttachSupport("fireball",Support.SwiftFlight) &&
+                mage.Pack.AttachSupport("fireball",Support.Efficiency) &&
+                mage.Pack.UsedSockets(staff)==6 && !mage.Pack.AttachSupport("fireball",Support.Executioner),
+                "shared staff capacity and duplicate prevention");
+            var build=SavedBuild.Capture("Linked",mage);
+            Check(mage.Hero.Detach("fireball",Support.Efficiency) &&
+                mage.Hero.Detach("fireball",Support.SwiftFlight) && build.Supports["fireball"].Length==4 &&
+                mage.Pack.UsedSockets(staff)==4,"independent removal and saved build snapshot");
+            var json=System.Text.Json.JsonSerializer.Serialize(mage.Capture());
+            var restored=Profile.Restore(System.Text.Json.JsonSerializer.Deserialize<ProfileData>(json)!);
+            Check(restored.Hero.Attached("fireball").SequenceEqual([Support.Multishot,Support.ProtectiveCasting]) &&
+                restored.Pack.UsedSockets(restored.Pack.Host("fireball")!)==4,"linked supports round trip");
+            Check(System.Text.Json.JsonSerializer.Deserialize<SupportLinks>("""{"fireball":1}""")!["fireball"].Single()==Support.Multishot,
+                "legacy support format");
             var zone=new CryptBounds(10);
             var foes=new EnemySimulation(3,zone);
             var caster=new Combatant(0,new(300,240,0,1,0,2));
@@ -420,7 +437,7 @@ public partial class SkillTest : Node
             mage.Hero.SkillXp["fireball"]=999;
             casting.Configure(gear);
             Check(casting.MouseSlot==0 && mage.Hero.SkillLevel("fireball")==1,"starter socket and mouse binding");
-            Check(casting.TryCast(0,Vector2.Zero,Vector2.Right) && battle.Shots.Count==3,"supported cast");
+            Check(casting.TryCast(0,Vector2.Zero,Vector2.Right) && battle.Shots.Count==3 && caster.Barrier>=9,"multi-support cast");
             Check(mage.Hero.Attach("fireball",Support.FuryInfusion) &&
                 casting.PaymentFor(SkillCatalog.Fireball).Fuel=="Rage","support payment");
             Check(mage.Hero.SkillXp["fireball"]==999,"casting does not grant mastery");

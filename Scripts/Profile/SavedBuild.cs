@@ -5,7 +5,7 @@ using System.Linq;
 using System.Text.Json;
 
 public sealed record SavedBuild(string Name, string? Primary, string? Secondary, string?[] Skills,
-    Dictionary<string, Support> Supports, string? Favored, Dictionary<string, int> Talents,
+    SupportLinks Supports, string? Favored, Dictionary<string, int> Talents,
     Dictionary<string, int> Mastery, Dictionary<GearSlot, Guid> Equipment, Guid? OutfitId=null)
 {
     public Dictionary<string,Guid>? Sockets { get; init; }
@@ -51,7 +51,7 @@ public sealed record SavedBuild(string Name, string? Primary, string? Secondary,
         foreach (var pair in Supports) h.Supports.Add(pair.Key, pair.Value);
         if (h.PassivePoints < 0 || !h.ValidRanks() || !h.Mastery.Valid(h.Level))
             throw new InvalidDataException("Talent prerequisites or point budget unavailable.");
-        if (Supports.Any(s => !h.CanSupport(s.Key, s.Value))) throw new InvalidDataException("Incompatible skill support.");
+        if (!Supports.ValidFor(h)) throw new InvalidDataException("Incompatible skill support.");
         var bag = data.Pack.Bag;
         var stash = data.Stash.Bag;
         var all = data.Pack.Worn.Values.Concat(bag.OfType<ItemData>()).Concat(stash.OfType<ItemData>()).ToDictionary(i => i.Id);

@@ -419,6 +419,7 @@ public partial class ItemTest : Node
     private static void Encounter(Player player, EnemyArena arena)
     {
         arena.Loot.Tables[EnemyRank.Common] = new(1, 1, 1);
+        arena.Simulation.Clear(); // Replace the opening wave with a uniform stress fixture.
         int count = arena.Spawner.Spawn(arena.Hollow, player.Position, 1000);
         Check(count == 1000, "stress setup");
         var damage = new Damage(0, DamageType.Physical, 10000, 0, 1);

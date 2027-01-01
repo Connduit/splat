@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Collections.Generic;
 
 public sealed record Conversion(string Name, string From, string To, int Percent, int Priority,
@@ -93,13 +94,13 @@ public sealed class ResourcePlan
     public Payment Resolve(SkillDefinition skill, bool support = false, int rank = 1)
     {
         if (skill.Cost == 0) return new(skill.Fuel,0,0);
-        var attached=_pack.Character?.Attached(skill.Id);
-        var best = Transfer(attached) ?? (support ? Support : null);
+        var attached=_pack.Character?.Attached(skill.Id) ?? [];
+        var best = Transfer(attached.FirstOrDefault(s=>Transfer(s)!=null)) ?? (support ? Support : null);
         if (best!=null && (!best.Fits(skill,_pack) || !CanConvert(skill))) best=null;
         foreach (var rule in _rules)
             if (rule.Fits(skill,_pack) && (rule.Main==null || CanConvert(skill)) && (best == null || rule.Priority > best.Priority)) best = rule;
         int increase = ManaIncrease(skill, _pack.Character?.Resource.Name ?? "Mana", _pack.Character, rank);
-        int cost = Math.Max(1,skill.Cost+increase-_discount-(attached==global::Support.Efficiency ? 2 : 0));
+        int cost = Math.Max(1,skill.Cost+increase-_discount-(attached.Contains(global::Support.Efficiency) ? 2 : 0));
         string fuel=skill.Fuel=="Primary" ? _pack.Character?.Resource.Name ?? "Mana" : skill.Fuel;
         return new(best?.To ?? fuel,Math.Max(1,(cost*(best?.Percent ?? 100)+99)/100),
             skill.Activation == Activation.Automatic ? skill.Reserve : 0,best) { BaseIncrease = increase };

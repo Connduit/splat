@@ -184,21 +184,21 @@ public sealed class RunUpgrades
         if (item.Id=="resonance")
             return def.Tags.HasFlag(SkillTags.Damage) && Links.Any(l=>l.Skills.Length>1 &&
                 Array.IndexOf(l.Targets,def)>=0 && Progress(l)==l.Needed && l.Skills.All(Usable));
-        var support=Gear?.Character?.Attached(def.Id);
+        var support=Gear?.Character?.Attached(def.Id) ?? [];
         if (item.Id=="hand-cast" && def.Activation!=Activation.Manual ||
             item.Id=="clockwork" && def.Activation!=Activation.Automatic ||
             item.Id=="high-tide" && def.Cost==0 ||
             item.Id=="quick-fuse" && def.Effect.Kind!=EffectKind.Trap ||
             item.Id=="undertow" && def.Effect.Kind!=EffectKind.Projectile ||
-            item.Id=="storm-path" && (def.Effect.Kind!=EffectKind.Chain || support is Support.Grounding or Support.StaticLeap)) return false;
-        if (item.Id=="jump" && support is Support.Grounding or Support.StaticLeap ||
-            item.Id=="split" && support==Support.Rail ||
-            item.Id=="area" && support==Support.Needle) return false;
+            item.Id=="storm-path" && (def.Effect.Kind!=EffectKind.Chain || support.Any(s=>s is Support.Grounding or Support.StaticLeap))) return false;
+        if (item.Id=="jump" && support.Any(s=>s is Support.Grounding or Support.StaticLeap) ||
+            item.Id=="split" && support.Contains(Support.Rail) ||
+            item.Id=="area" && support.Contains(Support.Needle)) return false;
         if (!def.Tags.HasFlag(item.Requires)) return false;
         if (item.Id=="binary") return def==SkillCatalog.Orbit && Usable(def);
         if (item.Id=="split" && def.Effect.Kind!=EffectKind.Projectile) return false;
         if (item.Id=="area" && def.Effect.Radius<=0) return false;
-        if (item.Id=="linger" && def.Effect.Status==null && Gear?.Character?.Attached(def.Id)!=Support.ToxicInfusion)
+        if (item.Id=="linger" && def.Effect.Status==null && !support.Contains(Support.ToxicInfusion))
             return false;
         if (item.Id=="infuse")
         {
@@ -216,7 +216,7 @@ public sealed class RunUpgrades
         }
         if (item.Id=="tempo" && _body.Gear.Percent(GearStat.Cooldown)+skill.Modifiers.CooldownReduction+
             .1f*Stacks(item)+.05f*(skill.Rank-1)+
-            (Gear?.Character?.Attached(def.Id)==Support.RapidRecovery ? .15f : 0)>=.9f) return false;
+            (support.Contains(Support.RapidRecovery) ? .15f : 0)>=.9f) return false;
         return Usable(def);
     }
 

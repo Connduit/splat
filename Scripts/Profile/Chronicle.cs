@@ -83,7 +83,7 @@ public sealed partial class Profile
         foreach (var h in Characters)
         {
             foreach (var id in h.Unlocked) History.Library.Add("skill/"+id);
-            foreach (var support in h.Supports.Values) History.Library.Add("support/"+support);
+            foreach (var support in h.Supports.Values.SelectMany(v=>v)) History.Library.Add("support/"+support);
         }
         var totals=Totals();
         foreach (var feat in Feat.All)

@@ -543,7 +543,7 @@ public partial class ProfileTest : Node
         pack=account.Pack;
         Check(pack.At(0) is { Locked:true, Enchant:not null } saved &&
             saved.Runes.SequenceEqual(before.Runes) && saved.Id==before.Id && pack.Dust==remainingDust && saved.Enchant==before.Enchant &&
-            account.Hero.Attached("cleave")==Support.FocusedImpact && account.Hero.Filter.Recycle,"craft save");
+            account.Hero.Attached("cleave").Contains(Support.FocusedImpact) && account.Hero.Filter.Recycle,"craft save");
         var id=Guid.NewGuid();
         var run=account.Begin(id);
         var vault=new SessionVault();

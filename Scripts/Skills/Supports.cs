@@ -1,3 +1,5 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -319,19 +321,56 @@ public sealed record SupportRule(Support Id,string Description,SkillTags Tags=0,
     }
 }
 
+// Old profiles and builds stored a single numeric support per skill.
+[JsonConverter(typeof(SupportLinksConverter))]
+public sealed class SupportLinks : Dictionary<string,Support[]>
+{
+    public SupportLinks() {}
+    public SupportLinks(SupportLinks source) : base(source) {}
+    internal bool ValidFor(Hero hero) => this.All(p=>p.Value is { Length: >0 and <=5 } &&
+        p.Value.Distinct().Count()==p.Value.Length && p.Value.Count(s=>ResourcePlan.Transfer(s)!=null)<=1 &&
+        p.Value.All(s=>hero.CanSupport(p.Key,s)));
+}
+
+public sealed class SupportLinksConverter : JsonConverter<SupportLinks>
+{
+    public override SupportLinks Read(ref Utf8JsonReader reader,Type type,JsonSerializerOptions options)
+    {
+        var links=new SupportLinks();
+        using var doc=JsonDocument.ParseValue(ref reader);
+        foreach (var entry in doc.RootElement.EnumerateObject())
+            links[entry.Name]=entry.Value.ValueKind==JsonValueKind.Array
+                ? entry.Value.Deserialize<Support[]>(options)! : [entry.Value.Deserialize<Support>(options)];
+        return links;
+    }
+    public override void Write(Utf8JsonWriter writer,SupportLinks value,JsonSerializerOptions options) =>
+        JsonSerializer.Serialize<Dictionary<string,Support[]>>(writer,value,options);
+}
+
 public sealed partial class Hero
 {
-    public Dictionary<string,Support> Supports { get; init; } = new();
-    public Support Attached(string id) => Supports.GetValueOrDefault(id);
+    public SupportLinks Supports { get; init; } = new();
+    public Support[] Attached(string id) => Supports.GetValueOrDefault(id) ?? [];
     public bool CanSupport(string id,Support support) => Unlocked.Contains(id) &&
         SkillCatalog.All.FirstOrDefault(s=>s.Id==id) is {} def &&
         SupportRule.All.Any(rule=>rule.Id==support && rule.Fits(def));
 
-    public bool Attach(string id,Support support)
+    internal bool Attach(string id,Support support)
     {
         if (support==Support.None) return Supports.Remove(id);
-        if (!CanSupport(id,support)) return false;
-        Supports[id]=support;
+        var current=Attached(id);
+        if (!CanSupport(id,support) || current.Contains(support) || current.Length>=5 ||
+            ResourcePlan.Transfer(support)!=null && current.Any(s=>ResourcePlan.Transfer(s)!=null)) return false;
+        Supports[id]=[..current,support];
+        return true;
+    }
+
+    internal bool Detach(string id,Support support)
+    {
+        var current=Attached(id);
+        if (!current.Contains(support)) return false;
+        if (current.Length==1) return Supports.Remove(id);
+        Supports[id]=current.Where(s=>s!=support).ToArray();
         return true;
     }
 }

@@ -315,7 +315,11 @@ public partial class DungeonTest : Node
         mode.NewRun(true,DungeonType.Siege,54);
         var siege=mode.GetNode<EnemyArena>("Crypt/Enemies");
         Check(siege.Simulation.TrySpawn(siege.Hollow,default,mode.Actor.Position),"raider");
+        // Every third ID targets the player instead of the bell.
+        if (!siege.Simulation.Raiding(siege.Simulation.Active[^1]))
+            Check(siege.Simulation.TrySpawn(siege.Hollow,new Vector2(24,0),mode.Actor.Position),"bell raider");
         siege._PhysicsProcess(15);
+        Check(mode.Run.Bell==450,"idle raiders leave bell untouched");
         siege._PhysicsProcess(.016);
         Check(mode.Run.Bell<450,"bell damaged");
         mode.Run.HitBell(450);
@@ -362,7 +366,7 @@ public partial class DungeonTest : Node
                 Check(mode.Run.State==RunState.Active,"locked bank");
                 mode.Actor.Position=RunPortals.Down;
                 Press(Key.Space);
-                Check(!mode.Run.AtLanding && mode.Run.Depth==2 && !delve.Simulation.SpawnsClosed && delve.Simulation.Count==0,"descent");
+                Check(!mode.Run.AtLanding && mode.Run.Depth==2 && !delve.Simulation.SpawnsClosed && delve.Simulation.Count>0 && delve.EntryRemaining>0,"descent starts with idle enemies");
             }
         }
         Check(mode.Run.State==RunState.Victory,"delve bank");

@@ -18,6 +18,9 @@ public partial class CombatTest : Node
             Check(hero.Barrier==15 && hero.MaxBarrier==30 && hero.Shield==20,"independent barrier fill");
             hero.Receive(new Damage(1,DamageType.Physical,25,0,1),1);
             Check(hero.Barrier==0 && hero.Shield==10 && hero.MaxShield==20 && hero.Health==100,"shield after barrier");
+            Check(HollowView.ShieldFraction(hero)==.2f,"shield bar shows combined remaining protection");
+            hero.Receive(new Damage(1,DamageType.Physical,10,0,1),1);
+            Check(HollowView.ShieldFraction(hero)==0,"shield bar clears on break");
             CheckDamage();
             CheckAttacks();
             CheckBoss();

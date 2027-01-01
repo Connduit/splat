@@ -5,7 +5,8 @@ public partial class HollowView : Sprite2D
 {
     private Province? _faction;
     private string? _trait;
-    private bool _protected, _rallied;
+    private bool _rallied;
+    private float _shieldFraction;
     private int _rankRow, _phase, _sheetRow, _releaseTick;
     private EnemyDefinition? _type;
     private long _owner=-1;
@@ -15,7 +16,13 @@ public partial class HollowView : Sprite2D
     public override void _Draw()
     {
         if (_rallied) DrawArc(new(0,-14),18,0,Mathf.Tau,24,Colors.Orange,2);
-        if (_protected) DrawArc(new(0,-14),16,0,Mathf.Tau,24,Colors.LightSkyBlue,1.5f);
+        if (_shieldFraction>0)
+        {
+            DrawArc(new(0,-14),16,0,Mathf.Tau,24,Colors.LightSkyBlue,1.5f);
+            float y = _rankRow==9 ? -68 : _rankRow==10 ? -59 : _trait!=null ? -55 : -39;
+            DrawRect(new(-15,y,30,5),new Color("102333"));
+            DrawRect(new(-14,y+1,28*_shieldFraction,3),Colors.LightSkyBlue);
+        }
         if (_trait!=null) DrawString(ThemeDB.FallbackFont,new(-60,_rankRow==9 ? -51 : -39),_trait,HorizontalAlignment.Center,120,10,Colors.Wheat);
         if (_rankRow==9) DrawTextureRect(Art.Icon(23),new(-6,-48,12,12),false);
         if (_rankRow==10)
@@ -55,16 +62,22 @@ public partial class HollowView : Sprite2D
     private int _frame = -1;
     private bool _flash, _left;
 
-    public void Present(in Enemy enemy, int tick, Pattern? tell)
+    internal static float ShieldFraction(Combatant body)
+    {
+        int maximum = body.MaxBarrier + body.MaxShield;
+        return maximum > 0 ? (float)(body.Barrier + body.Shield) / maximum : 0;
+    }
+
+    public void Present(in Enemy enemy, int tick, Pattern? tell, bool idle=false)
     {
         int row = Row(enemy);
         string? trait=row==9 || enemy.Type.Tactic is Tactic.Guard or Tactic.Heal or Tactic.Call ? enemy.Type.Name : null;
-        bool guarded=enemy.Body.Barrier>0 || enemy.Body.Shield>0;
+        float fraction=ShieldFraction(enemy.Body);
         bool rallied=enemy.RallyTime>0 || enemy.Type.Tactic==Tactic.Rage && enemy.Body.Health*2<enemy.Body.Maximum;
-        if (_phase!=enemy.Phase || _rallied!=rallied || guarded!=_protected || _rankRow!=row || tell!=_tell || trait!=_trait || _faction!=enemy.Type.Faction)
+        if (_phase!=enemy.Phase || _rallied!=rallied || fraction!=_shieldFraction || _rankRow!=row || tell!=_tell || trait!=_trait || _faction!=enemy.Type.Faction)
         {
             _phase=enemy.Phase;
-            _protected=guarded;
+            _shieldFraction=fraction;
             _rallied=rallied;
             _trait=trait;
             _rankRow=row;
@@ -89,7 +102,7 @@ public partial class HollowView : Sprite2D
         _cooldown=enemy.Cooldown;
         int pose=winding ? 3 : tick==_releaseTick ? 1 :
             enemy.Flash>0 || enemy.Body.SpeedFactor==0 ? 2 :
-            Poses.EnemyFrame(row,stride,false,enemy.State==EnemyState.Holding);
+            Poses.EnemyFrame(row,stride,false,idle || enemy.State==EnemyState.Holding);
         int next = _sheetRow * 4 + pose;
         if (_frame != next) Frame = _frame = next;
         bool flash = GameShell.Flashes && enemy.Flash > 0;

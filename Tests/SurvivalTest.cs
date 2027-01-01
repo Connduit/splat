@@ -44,11 +44,15 @@ public partial class SurvivalTest : Node
                     Check(run.State == RunState.Active && !GetTree().Paused, "start");
                     arena.Skills.Automatic = false;
                     var player = _mode.GetNode<Player>("Crypt/Player");
+                    int opening = arena.Simulation.Count;
+                    Check(opening>0,"opening wave present on arrival");
+                    var initial = arena.Simulation.Active[0].Position;
                     arena._PhysicsProcess(10);
-                    Check(arena.EntryRemaining>0 && arena.Simulation.Count==0 && run.Director.Elapsed==0,"entry holds waves and clock");
+                    Check(arena.EntryRemaining>0 && arena.Simulation.Count==opening && run.Director.Elapsed==0 &&
+                        arena.Simulation.Active[0].Position==initial,"entry holds enemies and clock");
                     player.Position+=Vector2.Right;
                     arena._PhysicsProcess(.016);
-                    Check(arena.EntryRemaining==0 && run.Director.Elapsed>0,"move starts instance");
+                    Check(arena.EntryRemaining==0 && run.Director.Elapsed>0 && arena.Simulation.Count==opening,"movement starts instance without duplicating wave");
                     var shield = ItemGenerator.Fixed(ItemCatalog.Items.Single(d => d.Id == "shield"));
                     Check(arena.Loot.Place(shield, player.Position), "run drop");
                     Press(Key.Space);
@@ -86,7 +90,7 @@ public partial class SurvivalTest : Node
                         run.Upgrades.History.Count == 0 && run.Drops.Active.Count == 0 &&
                         arena.Combat.Shots.Count == 0 && arena.Skills.Mana.Current == 100 &&
                         arena.Skills.Slots[0]!.Remaining == 0 && arena.Simulation.Count <= 6, "restart");
-                    Check(arena.EntryRemaining>0,"restart renews entry delay");
+                    Check(arena.EntryRemaining>0 && arena.Simulation.Count>0,"restart renews entry delay");
                     arena._PhysicsProcess(arena.EntryRemaining+.01);
                     Check(arena.EntryRemaining==0 && run.Director.Elapsed>0 && run.Director.Elapsed<.02,"timeout starts without catch-up");
                     run.Director.Step(600, arena.Simulation, arena.Spawner, Vector2.Zero);

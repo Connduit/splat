@@ -27,12 +27,13 @@ public partial class EnemyArena : Node2D
     {
         _entryPosition=_player.Position;
         EntryRemaining=15;
+        // Place the opening wave without advancing the encounter clock.
+        if (Expedition == null) Run!.Director.Step(0, Simulation, Spawner, _entryPosition);
     }
 
     public Exploration? Expedition { get; private set; }
     public void PrepareRun(int seed, DungeonDefinition? definition = null, SessionVault? vault = null, System.Guid? runId = null)
     {
-        BeginEntry();
         Spawner.Seed(seed);
         Loot = new(seed ^ 0x2849) { Filter=_player.Gear.Character?.Filter };
         _player.Gear.Level = _player.Gear.Character?.Level ?? 1;
@@ -81,6 +82,7 @@ public partial class EnemyArena : Node2D
             layer.AddChild(new DungeonMap { Run = Expedition, Player = _player, Position = new(1144, 98) });
         }
         AddChild(new PickupView { Drops = Run.Drops, ZIndex = Depth.Pickup });
+        BeginEntry();
     }
 
     internal Weapon Equipped()
@@ -385,8 +387,8 @@ public partial class EnemyArena : Node2D
             if (enemy.Type.Boss!=null && enemy.Windup>0)
                 for (int w=0;w<Combat.Warnings.Count;w++)
                     if (Combat.Warnings[w].Owner==enemy.Id) tell=Combat.Warnings[w].Move;
-            _views[i].Present(enemy,tick,tell);
-            if (i==tick%count) Sound.Nearby(enemy,_player.Position);
+            _views[i].Present(enemy,tick,tell,EntryRemaining>0);
+            if (EntryRemaining<=0 && i==tick%count) Sound.Nearby(enemy,_player.Position);
             if (enemy.Type.Boss != null)
             {
                 hasBoss = true;

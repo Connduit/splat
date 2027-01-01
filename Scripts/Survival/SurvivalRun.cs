@@ -100,7 +100,7 @@ public sealed class SurvivalRun
         if (Definition.Type == DungeonType.Survival && Definition.Difficulty != 1)
             Director.Guardian = Director.Guardian with { Damage = (int)(Director.Guardian.Damage * Definition.Difficulty) };
         Director.Format=Definition.Type;
-        Director.Apply(Definition.Contract);
+        Director.Apply(Definition.Region,Definition.Contract);
         Upgrades = new(seed, body, slots, Drops);
     }
 
@@ -134,13 +134,13 @@ public sealed class SurvivalRun
                 Director=new(seed,_common,[
                     new("Abyssal",0,200+n*25,1.4f,10+n/2,1.5f,.95f,30,14),
                     new("Last bell",80,300+n*25,2,8+n/2,1.7f,1,35,12)],120);
-                Director.Guardian=Factions.Ruler(Director.Guardian with { MaxHealth=1800+90*n },Definition.Region);
-                Director.Apply(CurrentPlan);
+                Director.Guardian=Definition.Region.Scale(Factions.Ruler(Director.Guardian with { MaxHealth=1800+90*n },Definition.Region));
+                Director.Apply(Definition.Region,CurrentPlan);
                 return;
             }
         }
         Director=NextFloor();
-        Director.Apply(CurrentPlan);
+        Director.Apply(Definition.Region,CurrentPlan);
     }
 
     public void Start()

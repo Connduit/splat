@@ -331,7 +331,7 @@ public sealed class Exploration
             battle.Pending = wave.Reinforcements + (Side(room) && _started && wave.Reinforcements==0 ? 0 : Pressure);
             if (Fighting && Side(room))
                 battle.Pending=wave.Reinforcements+(_greed ? 3 : 0);
-            battle.Delay = Math.Max(1, 5 - Pressure);
+            battle.Delay = Definition.Region.SpawnDelay(Math.Max(1, 5 - Pressure));
             return false;
         }
         if (battle.Alive.Count != 0) return false;
@@ -391,7 +391,7 @@ public sealed class Exploration
         if (AtBox)
         {
             Map.OpenStrongbox();
-            _battles.Add(new(Current!,new Encounter(5,2,EnemyRank.Common,0,false)));
+            _battles.Add(new(Current!,Definition.Region.ScaleEncounter(new(5,2,EnemyRank.Common,0,false))));
             Notify("Strongbox opened • defeat the guards");
             return;
         }

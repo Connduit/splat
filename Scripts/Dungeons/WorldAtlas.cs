@@ -26,9 +26,25 @@ public sealed record Province(string Id, string Name, int Level, string Faction,
     public int ExperiencePercent(int heroLevel,int bonus=0) =>
         Math.Clamp(100-10*Math.Max(0,heroLevel-Level-bonus-4),10,100);
     internal EnemyDefinition Scale(EnemyDefinition enemy) => enemy with {
-        MaxHealth=Math.Max(1,(int)Math.Round(enemy.MaxHealth*(1+.025*(Level-1)))),
-        Damage=(int)Math.Round(enemy.Damage*(1+.015*(Level-1)))
+        MaxHealth=Math.Max(1,(int)Math.Round(enemy.MaxHealth*(1+.04*(Level-1)))),
+        Damage=(int)Math.Round(enemy.Damage*(1+.02*(Level-1)))
     };
+    // Keep authored singleton encounters and empty reinforcement waves intact.
+    internal int GroupSize(int count) => count<=1 ? count : count+(int)Math.Ceiling(count*.016*(Level-1));
+    internal float SpawnDelay(float seconds) => seconds/(1+.012f*(Level-1));
+    internal Encounter ScaleEncounter(Encounter wave) => wave with
+    {
+        Count=GroupSize(wave.Count),
+        Reinforcements=GroupSize(wave.Reinforcements)
+    };
+    internal Phase ScalePhase(Phase phase) => phase with
+    {
+        Batch=GroupSize(phase.Batch),
+        Limit=Math.Min(1000,GroupSize(phase.Limit)),
+        Interval=SpawnDelay(phase.Interval),
+        EliteInterval=phase.EliteInterval==0 ? 0 : Math.Max(6,(int)Math.Round(SpawnDelay(phase.EliteInterval)))
+    };
+
     public int Index => All.IndexOf(this);
     public string Rival => Rivals[Index];
     public string Lieutenant => Seconds[Index];

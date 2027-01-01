@@ -16,6 +16,7 @@ public partial class DungeonTest : Node
             Province.Crypt.ExperiencePercent(60)==10 && Province.Woods.ExperiencePercent(6)==100,"zone experience");
         try
         {
+            ZoneDifficulty();
             Layouts();
             Expansion();
             Ownership();
@@ -31,6 +32,32 @@ public partial class DungeonTest : Node
         {
             GD.PushError(e.ToString());
             GetTree().Quit(1);
+        }
+    }
+
+    private static void ZoneDifficulty()
+    {
+        var common=new EnemyDefinition("Base",80,100,20);
+        int lastBatch=0,lastLimit=0,lastHealth=0,lastDamage=0;
+        float lastDelay=float.MaxValue;
+        foreach (var region in Province.All)
+        {
+            DungeonDefinition Route(DungeonType type) => Factions.Bind(DungeonDefinition.Create(common,type) with {Region=region});
+            var route=Route(DungeonType.Survival);
+            var run=new SurvivalRun(42,new Combatant(0,new(300,240,4,1)),new SkillLoadout(),common,route);
+            var phase=run.Director.Current;
+            var enemy=route.Pool[EnemyRank.Common];
+            Check(phase.Batch>lastBatch && phase.Limit>lastLimit && phase.Interval<lastDelay &&
+                enemy.MaxHealth>lastHealth && enemy.Damage>lastDamage,"zone progression "+region.Name);
+            var sim=new EnemySimulation(100,new CryptBounds(16));
+            var spawner=new EnemySpawner(sim);
+            run.Director.Step(0,sim,spawner,default);
+            Check(sim.Count==phase.Batch,"opening wave "+region.Name);
+            run.Director.Step(phase.Interval+.01f,sim,spawner,default);
+            Check(sim.Count==2*phase.Batch,"repeat wave "+region.Name);
+            var room=Route(DungeonType.Exploration).Encounters[RoomKind.Combat];
+            Check(room.Count==region.GroupSize(6) && room.Reinforcements==region.GroupSize(2),"room scaling");
+            (lastBatch,lastLimit,lastDelay,lastHealth,lastDamage)=(phase.Batch,phase.Limit,phase.Interval,enemy.MaxHealth,enemy.Damage);
         }
     }
 

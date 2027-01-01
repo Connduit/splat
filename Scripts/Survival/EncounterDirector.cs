@@ -1,5 +1,6 @@
 using Godot;
 using System;
+using System.Linq;
 using System.Collections.Generic;
 
 public sealed record Phase(string Name, int Start, int Limit, float Interval, int Batch,
@@ -27,9 +28,10 @@ public sealed class EncounterDirector
 
     private readonly Random _random;
     private IReadOnlyList<Phase> _phases;
-    internal void Apply(Contract? plan)
+    internal void Apply(Province region,Contract? plan)
     {
-        if (plan!=null) _phases=System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Select(_phases,plan.Tune));
+        var phases=_phases.Select(region.ScalePhase);
+        _phases=(plan==null ? phases : phases.Select(plan.Tune)).ToArray();
     }
     private readonly EnemyDefinition _base;
     private double _nextWave, _nextElite;

@@ -44,6 +44,7 @@ public static class Factions
         return route with
         {
             Pool = pool.AsReadOnly(),
+            Encounters = route.Encounters.ToDictionary(pair=>pair.Key,pair=>region.ScaleEncounter(pair.Value)),
             Layout = route.Layout == null ? null : RegionalRooms(route),
             Environment = region.Id,
             Goals = woods && route.Type == DungeonType.Hunt ? [Goal.ClearCombat, Goal.DefeatElite, Goal.ClearFinal] : route.Goals

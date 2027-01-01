@@ -307,7 +307,7 @@ public static class Ui
                 risk || item.Kind=="Curse" ? Colors.Salmon : new(Brass));
             for (int i=0;i<item.Sockets;i++)
             {
-                var p=new Vector2(w-6,h-11-i*9);
+                var p=new Vector2(w-6-8*(i/3),h-11-(i%3)*9);
                 art.DrawCircle(p,3.5f,new(Edge));
                 art.DrawCircle(p,3,i<item.Runes.Length ? new(Jade) : new(Ink));
             }

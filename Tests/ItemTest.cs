@@ -17,6 +17,7 @@ public partial class ItemTest : Node
         {
             AutoPickup();
             Generation();
+            SocketLimits();
             Expansion();
             Ownership();
             DragAndBulk();
@@ -139,6 +140,9 @@ public partial class ItemTest : Node
             var blank=new Item(root,9,Quality.Rare,root.Base,[]){ Sockets=2 };
             Check(Smithing.Prepare(blank,Method.Bind,0,Array.IndexOf(Smithing.Words,word),null,out var data)==null,"bind "+word.Id);
             var item=data.Restore(new());
+            var extra=Smithing.Runes.First(r=>r.Stat!=word.First && r.Stat!=word.Second);
+            var extended=(data with { Sockets=3, Runes=[word.First,word.Second,extra.Stat] }).Restore(new());
+            Check(extended.Word==word && extended.Bonuses().Contains(extra),"third rune keeps word "+word.Id);
             Check(item.Word==word && item.Bonuses().Contains(word.Effect) &&
                 (data with { Level=8 }).Restore(new()).Word==null &&
                 (data with { Runes=[word.Second,word.First] }).Restore(new()).Word!=word &&
@@ -260,6 +264,41 @@ public partial class ItemTest : Node
             $"{marks.Count(m=>m.Kind=="Unique")+1} uniques, {marks.Where(m=>m.Set!=null).Select(m=>m.Set).Distinct().Count()} sets, "+
             $"{marks.Count(m=>m.Kind=="Relic")} relics, {marks.Count(m=>m.Kind=="Curse")} curses, "+
             $"{Smithing.Runes.Length} runes, {Smithing.Words.Length} words, {Smithing.Recipes.Length} recipes");
+    }
+
+    private static void SocketLimits()
+    {
+        foreach (var (id, limit) in new[] { ("ring",0), ("amulet",0), ("belt",0), ("sword",3),
+            ("wand",3), ("shield",3), ("staff",6), ("bow",6), ("light",6), ("heavy",6),
+            ("helm",4), ("gloves",4), ("boots",4) })
+        {
+            var item = Fixed(id);
+            Check(Loadout.SkillCapacity(item)==limit, "skill cap "+id);
+            for (int i=0; i<limit; i++)
+            {
+                Check(Smithing.Prepare(item,Method.Drill,0,0,null,out var drilled)==null,"drill "+id);
+                item=drilled.Restore(new());
+                Check(Smithing.Prepare(item,Method.Inlay,0,i,null,out var filled)==null,"inlay "+id);
+                item=filled.Restore(new());
+            }
+            Check(item.Runes.Length==limit && Smithing.Prepare(item,Method.Drill,0,0,null,out _)!=null,"socket cap "+id);
+        }
+        var gen = new ItemGenerator(123);
+        for (int i=0; i<100; i++)
+            Check(gen.Generate(15,ItemCategory.Accessory,Quality.Rare) is { Sockets:0, Runes.Length:0 },"socketless jewelry");
+
+        var profile = new Profile("Socket",calling:Calling.Find("mage"));
+        var ring = Fixed("ring");
+        Check(profile.Pack.Add(ring) && profile.Pack.Equip(0,GearSlot.Ring1) &&
+            !profile.Pack.BindSkill(0,"fireball",ring),"cannot bind to ring");
+        profile.Hero.SkillHosts["fireball"]=ring.Id;
+        var save=profile.Capture() with { Version=17 };
+        save.Pack.Worn[GearSlot.Ring1]=save.Pack.Worn[GearSlot.Ring1] with { Sockets=1, Runes=[GearStat.Health] };
+        var migrated=Profile.Restore(save);
+        var restored=Profile.Restore(migrated.Capture()).Pack;
+        Check(restored.Host("fireball")==restored.Worn(GearSlot.Main) &&
+            restored.Worn(GearSlot.Ring1) is { Sockets:0, Runes.Length:0 } kept &&
+            kept.Bonuses().Contains(new Bonus(GearStat.Health,24)), "legacy ring keeps bonus and relocates skill");
     }
 
     private static void Generation()

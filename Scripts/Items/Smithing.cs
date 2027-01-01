@@ -4,7 +4,7 @@ using System.Collections.Generic;
 
 public sealed record Runeword(string Id,string Name,GearStat First,GearStat Second,ItemCategory Category,Bonus Effect)
 {
-    public bool Fits(Item item) => item.Definition.Category==Category && item.Sockets==2 &&
+    public bool Fits(Item item) => item.Definition.Category==Category && item.Sockets>=2 &&
         item.Level>=9 && item.Quality>=Quality.Rare;
     public string Recipe => $"{Smithing.RuneName(First)} → {Smithing.RuneName(Second)}  •  Rare+ {Category} Lv 9+";
 }
@@ -136,7 +136,13 @@ public static class Smithing
     public static readonly Bonus[] Enchants = [
         new(GearStat.Efficiency,1), new(GearStat.StatusDuration,20), new(GearStat.KillHealFlat,2)
     ];
-    public static int Limit(ItemDefinition d) => d.Category==ItemCategory.Accessory ? 1 : 2;
+    public static int Limit(ItemDefinition d) => d.Category switch
+    {
+        ItemCategory.Weapon => d.Weapon?.TwoHanded == true ? 6 : 3,
+        ItemCategory.Armor => d.Slots == GearSlot.Chest ? 6 : 4,
+        ItemCategory.Shield or ItemCategory.Offhand => 3,
+        _ => 0
+    };
     // Tier numbers are stable in saves. Category restrictions come from the affix.
     private static readonly (int Level,int Scale,int Weight)[] Tiers =
         [(13,4,10),(9,3,20),(5,2,30),(1,1,40)];
@@ -260,8 +266,8 @@ public static class Smithing
                 result=data with { Runes=[Words[choice].First,Words[choice].Second] };
                 return null;
             case Method.Reverse:
-                if (item.Runes.Length!=2) return "Needs two installed runes.";
-                result=data with { Runes=[item.Runes[1],item.Runes[0]] };
+                if (item.Runes.Length<2) return "Needs at least two installed runes.";
+                result=data with { Runes=item.Runes.Reverse().ToArray() };
                 return null;
             case Method.Recut:
                 if (item.Runes.Length==0 || (uint)choice>=Runes.Length || item.Runes.Contains(Runes[choice].Stat))
@@ -269,6 +275,7 @@ public static class Smithing
                 result=data with { Runes=[..item.Runes[..^1],Runes[choice].Stat] };
                 return null;
             case Method.Drill:
+                if (Limit(item.Definition)==0) return "This item cannot have sockets.";
                 if (item.Sockets>=Limit(item.Definition)) return "Socket limit reached.";
                 result=data with { Sockets=item.Sockets+1 };
                 return null;

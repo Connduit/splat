@@ -7,13 +7,13 @@ using System.Text.Json.Serialization;
 public sealed record RollData(GearStat Stat, int Tier, int Minimum, int Maximum, int Value, string? SkillId=null);
 public sealed record ItemData(Guid Id, string Definition, int Level, Quality Quality, int Base,
     bool Starter, int Upgrade, RollData[] Rolls, string? Mark = null,
-    int Sockets=0, GearStat[]? Runes=null, GearStat? Enchant=null, bool Locked=false, bool Favorite=false, bool PendingRecycle=false)
+    int Sockets=0, GearStat[]? Runes=null, GearStat? Enchant=null, bool Locked=false, bool Favorite=false, bool PendingRecycle=false, GearStat? LegacyRune=null)
 {
     public static ItemData Capture(Item item) => new(item.Id, item.Definition.Id, item.Level, item.Quality,
         item.Base.Value, item.Starter, item.Upgrade, item.Rolls.Select(r =>
-            new RollData(r.Definition.Stat, r.Tier, r.Minimum, r.Maximum, r.Value,r.Definition.SkillId)).ToArray(), item.Mark?.Id,item.Sockets,item.Runes.ToArray(),item.Enchant,item.Locked,item.Favorite,item.PendingRecycle);
+            new RollData(r.Definition.Stat, r.Tier, r.Minimum, r.Maximum, r.Value,r.Definition.SkillId)).ToArray(), item.Mark?.Id,item.Sockets,item.Runes.ToArray(),item.Enchant,item.Locked,item.Favorite,item.PendingRecycle,item.LegacyRune);
 
-    public Item Restore(HashSet<Guid> ids)
+    public Item Restore(HashSet<Guid> ids, bool migrateSockets=false)
     {
         var d = ItemCatalog.Items.SingleOrDefault(i => i.Id == Definition)
             ?? throw new InvalidDataException($"Missing item {Definition}");
@@ -38,12 +38,17 @@ public sealed record ItemData(Guid Id, string Definition, int Level, Quality Qua
         var mark = Mark == null ? null : Inscription.All.SingleOrDefault(m=>m.Id==Mark && m.BaseId==Definition);
         if (Mark!=null && (mark==null || Starter)) throw new InvalidDataException("Unknown inscription");
         var runes=Runes ?? [];
-        if (Sockets<0 || Sockets>Smithing.Limit(d) || runes.Length>Sockets ||
+        // Pre-v18 accessories could carry one rune. Keep its stats without an editable socket.
+        bool migrate = migrateSockets && d.Category==ItemCategory.Accessory && Sockets==1;
+        if (LegacyRune is {} legacy && (d.Category!=ItemCategory.Accessory || Starter || migrate ||
+            !Smithing.Runes.Any(r=>r.Stat==legacy))) throw new InvalidDataException("Invalid legacy rune");
+        if (Sockets<0 || (!migrate && Sockets>Smithing.Limit(d)) || runes.Length>Sockets ||
             runes.Distinct().Count()!=runes.Length || runes.Any(s=>!Smithing.Runes.Any(r=>r.Stat==s)) ||
             Enchant!=null && !Smithing.Enchants.Any(e=>e.Stat==Enchant) || Starter && (Sockets>0 || Enchant!=null))
             throw new InvalidDataException("Invalid sockets or enchantment");
         return new Item(d, Level, Quality, Starter ? d.Base : d.Base with { Value = Base },
-            Rolls.Select(Roll).ToArray()) { Id = Id, Upgrade = Upgrade, Mark=mark, Sockets=Sockets, Runes=runes.ToArray(), Enchant=Enchant, Locked=Locked, Favorite=Favorite, PendingRecycle=PendingRecycle };
+            Rolls.Select(Roll).ToArray()) { Id = Id, Upgrade = Upgrade, Mark=mark, Sockets=migrate ? 0 : Sockets, Runes=migrate ? [] : runes.ToArray(),
+            LegacyRune=migrate && runes.Length>0 ? runes[0] : LegacyRune, Enchant=Enchant, Locked=Locked, Favorite=Favorite, PendingRecycle=PendingRecycle };
     }
 }
 
@@ -54,7 +59,7 @@ public sealed partial class Loadout
     internal PackData Capture() => new(_bag.Select(i => i == null ? null : ItemData.Capture(i)).ToArray(),
         _worn.ToDictionary(x => x.Key, x => ItemData.Capture(x.Value)),Dust,_stock.ToArray(),_vendor.ToArray(),StackCells()?.ToArray(), _secure.Select(ItemData.Capture).ToArray());
 
-    internal static Loadout Restore(PackData data, Hero? hero, HashSet<Guid> ids)
+    internal static Loadout Restore(PackData data, Hero? hero, HashSet<Guid> ids, bool migrateSockets=false)
     {
         if (data.Bag.Length is < 2 or > 500 || (hero == null && data.Worn.Count != 0))
             throw new InvalidDataException("Invalid pack");
@@ -66,7 +71,7 @@ public sealed partial class Loadout
             if (hero == null || secure.Length > gear.SecureCapacity) throw new InvalidDataException("Invalid secure slots");
             foreach (var saved in secure)
             {
-                var item = saved.Restore(ids);
+                var item = saved.Restore(ids,migrateSockets);
                 if (item.Starter || (item.Definition.Category & ItemCategory.Equipment)==0)
                     throw new InvalidDataException("Invalid secure item");
                 item.Owner = gear;
@@ -88,12 +93,12 @@ public sealed partial class Loadout
         }
         foreach (var (slot, saved) in data.Worn.OrderBy(e => e.Key))
         {
-            if (!gear.Add(saved.Restore(ids)) || !gear.Equip(0, slot)) throw new InvalidDataException("Invalid gear");
+            if (!gear.Add(saved.Restore(ids,migrateSockets)) || !gear.Equip(0, slot)) throw new InvalidDataException("Invalid gear");
         }
         for (int i = 0; i < data.Bag.Length; i++)
         {
             if (data.Bag[i] is not { } saved) continue;
-            var item = saved.Restore(ids);
+            var item = saved.Restore(ids,migrateSockets);
             if (hero == null && item.Starter) throw new InvalidDataException("Starter in stash");
             item.Owner = gear;
             gear._bag[i] = item;
@@ -116,7 +121,7 @@ public sealed record StoredPack(PackData Pack, int Gold, int Iron);
 
 public sealed partial class Profile
 {
-    public const int Version = 17;
+    public const int Version = 18;
     public WorldRecord World { get; private set; } = new();
     public Guid Id { get; private init; } = Guid.NewGuid();
     private Loadout? _selected;
@@ -352,10 +357,11 @@ public sealed partial class Profile
             data.Others == null || data.Others.Count != Math.Max(0,data.Characters.Length - 1))
             throw new InvalidDataException("Unsupported or incomplete profile");
         var ids = new HashSet<Guid>();
+        bool migrateSockets=data.Version<18;
         var vault=data.Stash;
         if (data.Version<15 && vault.Bag.Length==20)
             vault=vault with { Bag=[..vault.Bag,..new ItemData?[60]] };
-        var profile = new Profile(Loadout.Restore(vault,null,ids)) { Id = data.Id, History=data.History ?? new() };
+        var profile = new Profile(Loadout.Restore(vault,null,ids,migrateSockets)) { Id = data.Id, History=data.History ?? new() };
         if (data.StashGold is < 0 or > 100000000) throw new InvalidDataException("Invalid stash gold");
         profile.Stash.Collect(data.StashGold,0);
         profile.PrepareTabs(data.Tabs);
@@ -381,7 +387,7 @@ public sealed partial class Profile
             hero.LearnByLevel();
             var saved = hero.Id == data.Active ? new StoredPack(data.Pack, data.Gold, data.Iron) : data.Others[hero.Id];
             if (saved.Gold < 0 || saved.Iron < 0) throw new InvalidDataException("Invalid balance");
-            var gear = Loadout.Restore(saved.Pack, hero, ids);
+            var gear = Loadout.Restore(saved.Pack, hero, ids,migrateSockets);
             gear.ForgeProfile=profile;
             gear.SocketDefaults();
             gear.Collect(saved.Gold, saved.Iron);
@@ -391,7 +397,7 @@ public sealed partial class Profile
         if (!empty && !profile.Select(data.Active)) throw new InvalidDataException("Missing active character");
         foreach (var saved in data.Overflow)
         {
-            var item = saved.Restore(ids);
+            var item = saved.Restore(ids,migrateSockets);
             if (item.Starter) throw new InvalidDataException("Invalid overflow");
             item.Owner = profile;
             profile.Overflow.Add(item);

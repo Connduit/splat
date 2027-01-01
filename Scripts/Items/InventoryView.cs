@@ -158,6 +158,8 @@ public partial class InventoryView : CanvasLayer
                 else text += "\n"+mark.Describe(resource);
                 if (mark.Boss!=null) text+="\nSource   "+mark.Boss;
             }
+            if (item.LegacyRune is {} legacy)
+                text += $"\nLegacy bonus   {Smithing.Runes.Single(r=>r.Stat==legacy).Describe(resource)}";
             if (item.Sockets>0) text += $"\nSockets {item.Runes.Length}/{item.Sockets}   {string.Join(" → ",item.Runes.Select(Smithing.RuneName))}";
             foreach (var stat in item.Runes)
                 text += $"\n{Smithing.RuneName(stat)}   {Smithing.Runes.Single(r=>r.Stat==stat).Describe(resource)}";

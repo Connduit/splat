@@ -579,7 +579,7 @@ public partial class GameShell
         if (quote.Count>0) Ui.Primary(bulk);
         Ui.Rule(_panel,32,433,564);
         if (_page==Service.Forge && pack.At(_selected) is {} gear)
-            Ui.Caption(_panel,32,440,564,$"{gear.Base.Describe(Account.Hero.Resource)}    ·    {gear.Rolls.Count} affixes    ·    {gear.Sockets} sockets",15,Ui.Jade);
+            Ui.Caption(_panel,32,440,564,$"{gear.Base.Describe(Account.Hero.Resource)}    ·    {gear.Rolls.Count} affixes    ·    {gear.Sockets}/{Smithing.Limit(gear.Definition)} sockets",15,Ui.Jade);
         else Text(32,440,"Bulk actions leave equipped gear in place.",15,Ui.Muted);
     }
 
@@ -815,13 +815,13 @@ public partial class GameShell
                 Method.Reforge => "Lose every explicit roll. Generate the same number of new affixes.",
                 Method.Preserve => $"Keep {Target()}. Replace the other affixes randomly.",
                 Method.Remove => $"Remove one random affix. Each has a 1 in {item!.Rolls.Count} chance.\n"+string.Join("\n",item.Rolls.Select(x=>x.Definition.Name)),
-                Method.Drill => $"Socket count   {item!.Sockets} → {item.Sockets+1}",
+                Method.Drill => $"Socket count   {item!.Sockets} → {item.Sockets+1}   /   {Smithing.Limit(item.Definition)}",
                 Method.Polish => $"{Target()}   [{item!.Rolls[target].Minimum}–{item.Rolls[target].Maximum}]\n{risk}",
                 Method.Study or Method.Ward or Method.Infuse =>
                     ImprintPreview(),
                 Method.Bind => $"Fill both sockets   •   {Smithing.Words[choice].Recipe}",
                 Method.Recut => $"Destroy the last rune and add {Smithing.RuneName(Smithing.Runes[choice].Stat)}.",
-                Method.Reverse => "Swap installed runes. Ordered bonuses may change.",
+                Method.Reverse => "Reverse all runes. The first two determine the runeword.",
                 Method.Inlay => $"Add rune   {Smithing.Runes[choice].Describe(Account.Hero.Resource)}",
                 Method.Extract => $"Destroy rune   {item!.Runes[^1]}",
                 Method.Enchant => "Roll one with equal odds:\n"+string.Join("\n",Smithing.Enchants.Where(e=>e.Stat!=item!.Enchant).Select(e=>e.Describe(Account.Hero.Resource))),

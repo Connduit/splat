@@ -88,10 +88,10 @@ public sealed partial class Loadout
     }
 
     // Separate skill sockets leave the ordered rune sockets available for runewords.
-    internal static int SkillCapacity(Item item) => item.Definition.Weapon==null ? 1 : 2;
-    internal IEnumerable<Item> Hosts => _worn.OrderBy(p=>p.Key).Select(p=>p.Value);
+    internal static int SkillCapacity(Item item) => Smithing.Limit(item.Definition);
+    internal IEnumerable<Item> Hosts => _worn.OrderBy(p=>p.Key).Select(p=>p.Value).Where(i=>SkillCapacity(i)>0);
     internal Item? Host(string id) => Character!=null && Character.SkillHosts.TryGetValue(id,out var host)
-        ? _worn.Values.FirstOrDefault(i=>i.Id==host) : null;
+        ? _worn.Values.FirstOrDefault(i=>i.Id==host && SkillCapacity(i)>0) : null;
     internal bool Socketed(string id) => Character is {} h && h.Unlocked.Contains(id) &&
         h.Skills.Contains(id) && Host(id)!=null;
     internal bool CanSocket(Item item,string id,string? replacing=null) =>
@@ -120,7 +120,9 @@ public sealed partial class Loadout
     internal void SocketDefaults()
     {
         if (Character is not {} h) return;
-        foreach (var id in h.SkillHosts.Keys.Where(id=>!h.Skills.Contains(id)).ToArray()) h.SkillHosts.Remove(id);
+        var blocked = Items().Where(i=>SkillCapacity(i)==0).Select(i=>i.Id).ToHashSet();
+        foreach (var (id,host) in h.SkillHosts.ToArray())
+            if (!h.Skills.Contains(id) || blocked.Contains(host)) h.SkillHosts.Remove(id);
         for (int i=0;i<h.Skills.Length;i++)
             if (h.Skills[i] is {} id && !h.SkillHosts.ContainsKey(id)) BindSkill(i,id);
     }

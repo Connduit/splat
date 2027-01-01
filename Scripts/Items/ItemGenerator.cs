@@ -54,7 +54,17 @@ public sealed class ItemGenerator(int seed)
             {
                 focused=true;
                 var focus=LootFocus.All.FirstOrDefault(i=>i.Id==prize) ?? new LootFocus(prize,prize,"Relic");
-                if (focus.Rune!=null) rune=focus.Rune;
+                if (focus.Rune!=null)
+                {
+                    if (Smithing.Limit(definition)==0)
+                    {
+                        var eligibleBases = bases.Where(d=>Smithing.Limit(d)>0).ToArray();
+                        if (eligibleBases.Length==0)
+                            eligibleBases = ItemCatalog.Items.Where(d=>d.Drops && d.RequiredLevel<=level && Smithing.Limit(d)>0).ToArray();
+                        definition=eligibleBases[_random.Next(eligibleBases.Length)];
+                    }
+                    rune=focus.Rune;
+                }
                 else if (focus.Category!=0)
                 {
                     var options=ItemCatalog.Items.Where(d=>d.Drops && d.Category==focus.Category && d.RequiredLevel<=level).ToArray();
@@ -102,6 +112,8 @@ public sealed class ItemGenerator(int seed)
             var eligible = Ordinary[definition.Id].Where(m=>m.Skill==null || rarity>=Quality.Rare).ToArray();
             if (eligible.Length>0) mark = eligible[_random.Next(eligible.Length)];
         }
-        return new(definition, level, rarity, rolled, rolls.ToArray()) { Mark=target ?? mark, Sockets=rune!=null || rarity>=Quality.Rare && _random.Next(4)==0 ? 1 : 0, Runes=rune is {} stat ? [stat] : [] };
+        int sockets = rune!=null || rarity>=Quality.Rare && _random.Next(4)==0 ? 1 : 0;
+        return new(definition, level, rarity, rolled, rolls.ToArray()) { Mark=target ?? mark,
+            Sockets=Math.Min(sockets,Smithing.Limit(definition)), Runes=rune is {} stat ? [stat] : [] };
     }
 }

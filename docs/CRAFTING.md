@@ -28,7 +28,7 @@ Use Make 1 to spend iron or dust from your pack first, then your stash. The new 
 | ---: | --- | --- | --- |
 | 1 | Add | 1 Growth Orb | Random compatible prefix or suffix in an empty slot |
 | 1 | Reroll | 1 Scrying Orb | New value within the selected tier |
-| 1 | Open socket | 3 iron | One additional socket, up to one on accessories or two elsewhere |
+| 1 | Open socket | 3 iron | Add one socket. One-handed weapons and offhands allow 3, two-handed weapons and chest armor 6, other armor 4. Jewelry and belts cannot be socketed. |
 | 2 | Reforge | 1 Flux Orb | Roll every affix again, preserving count |
 | 2 | Create | 8 iron | Random Uncommon base and roll in a free slot |
 | 3 | Erase | 1 Severance Orb | Remove one uniformly random explicit affix |
@@ -37,7 +37,7 @@ Use Make 1 to spend iron or dust from your pack first, then your stash. The new 
 | 4 | Replace | 1 Alteration Orb | Randomly replace all explicit modifiers, keeping their count and the implicit |
 | 5 | Enchant | 3 dust | Equal odds among enchantments other than the current one |
 | 5 | Cleanse | 12 gold | Remove enchantment |
-| 5 | Reverse | 2 dust | Swap the order of two runes |
+| 5 | Reverse | 2 dust | Reverse all installed runes. The first two determine the runeword. |
 | 6 | Recut | 4 iron, 2 dust | Replace the last rune |
 | 6 | Defense | 2 dust, 1 Briar Sap | Roll a compatible defensive affix |
 | 7 | Preserve | 4 dust | Keep one affix and reforge the rest |

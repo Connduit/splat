@@ -112,7 +112,8 @@ public sealed class Item
     public string Kind => Mark?.Kind ?? (Definition.Id=="oath" ? "Unique" : "");
     public int Sockets { get; internal init; }
     public GearStat[] Runes { get; internal init; } = [];
-    public Runeword? Word => Runes.Length!=2 ? null :
+    internal GearStat? LegacyRune { get; init; }
+    public Runeword? Word => Runes.Length<2 ? null :
         Array.Find(Smithing.Words,w=>w.First==Runes[0] && w.Second==Runes[1] && w.Fits(this));
     public GearStat? Enchant { get; internal init; }
     public bool PendingRecycle { get; internal set; }
@@ -147,7 +148,7 @@ public sealed class Item
         if (Mark is { Kind:"Curse" } curse) yield return curse.Drawback;
         if (Word is {} word) yield return word.Effect;
         foreach (var bonus in Smithing.Runes)
-            if (Array.IndexOf(Runes,bonus.Stat)>=0) yield return bonus;
+            if (LegacyRune==bonus.Stat || Array.IndexOf(Runes,bonus.Stat)>=0) yield return bonus;
         foreach (var bonus in Smithing.Enchants)
             if (Enchant==bonus.Stat) yield return bonus;
         yield return Base;

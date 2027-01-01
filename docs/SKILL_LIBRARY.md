@@ -2,7 +2,7 @@
 
 Use K to choose a compatible slot in Haven or inspect a running build. N opens training.
 
-Weapons have two skill sockets and other worn items have one each. These are separate from rune sockets. Choose a specific item in K or use automatic placement. Removing the item disables its skills until you re-equip it or move the skills in Haven. Shield Bash also needs an equipped shield.
+One-handed weapons, shields and offhands have three skill sockets. Two-handed weapons and chest armor have six. Helmets, gloves and boots have four. Rings, amulets and belts have none. Rune sockets are separate and use the same limits. Choose a specific item in K or use automatic placement. Removing the item disables its skills until you re-equip it or move the skills in Haven. Shield Bash also needs an equipped shield.
 
 In Haven and dungeons, the HUD picker lists only skills socketed in worn gear. Right-click an automatic skill to toggle it per character. Disabled skills stay socketed and retain cooldowns. Click the attack tile to bind a socketed manual skill to LMB. It shares the skill’s normal slot and cooldown. Choose × to restore the basic attack. Basic attacks deal 40% of their former damage and still generate resources on hit. Warriors start at zero Rage with a fixed cap of 50.
 

@@ -75,38 +75,6 @@ public partial class GameShell
         Button(644,407,274,"Abandon",()=>{ ContinuePlay(); _mode!.Abandon(); });
     }
 
-    private void RunSkills(SurvivalMode mode)
-    {
-        Clear(framed:false);
-        _back = ContinuePlay;
-        Text(52,30,"Current Skills",28,Ui.Brass);
-        var skills = mode.Skills;
-        var slots = skills.Slots;
-        var hero = Account.Hero;
-        for (int i=0;i<slots.Count;i++)
-        {
-            bool manual = i < slots.ManualCount;
-            int x = manual ? 32 : 672;
-            int y = 100+(manual ? i : i-slots.ManualCount)*132;
-            Ui.Surface(_panel,x,y,575,119);
-            string key = manual ? Binding($"skill_{i+1}") : "Auto "+(i-slots.ManualCount+1);
-            if (slots[i] is not { } instance) { Text(x+18,y+18,key+"    Empty",16,Ui.Muted); continue; }
-            var skill = instance.Definition;
-            string source = mode.Actor.Gear.Host(skill.Id)==null ? "Not socketed" : hero.SkillProgress(skill.Id);
-            _panel.AddChild(new TextureRect { Texture=Art.Icon(Art.Glyph(skill.Id)), Position=new(x+530,y+10) });
-            Text(x+18,y+12,$"{key}    {skill.Name}    •    {source}    •    Rank {instance.Rank}",18,manual ? Ui.Brass : Ui.Jade);
-            Text(x+18,y+38,SkillSystem.CastSummary(skill),14);
-            var price = skills.PaymentFor(skill);
-            string state = instance.Remaining>0 ? $"{instance.Remaining:F1}s remaining" :
-                skills.SkeletonStatus(skill) ?? skills.Unavailable(skill,price) ?? (instance.Waiting ? "Waiting for target" : "Ready");
-            Text(x+18,y+58,$"{price.Summary(skill)}   •   {state}",13,Ui.Muted);
-            Text(x+18,y+77,skills.Describe(instance),13,Ui.Jade);
-        }
-        Text(32,646,"Change permanent skills in Haven.",16);
-        Text(672,646,"Tab during combat shows synergies.",16);
-        Ui.Pair(_panel,640);
-    }
-
     private void Map(Exploration trip)
     {
         Clear();

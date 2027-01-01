@@ -360,7 +360,7 @@ public partial class GameShell : Node
             if (_mode.Run.State != RunState.Active) return;
             if (key.Keycode == Key.Escape || Shortcut(key,"pause_game")) Pause();
             else if (Shortcut(key,"passives")) OpenTree("shared");
-            else if (Shortcut(key,"skills")) RunSkills(_mode);
+            else if (Shortcut(key,"skills")) OpenSkills();
             else if (Shortcut(key,"dungeon_map") && _mode.Trip != null) Map(_mode.Trip);
             else return;
             GetViewport().SetInputAsHandled();
@@ -395,8 +395,9 @@ public partial class GameShell : Node
             }
             if (page == Service.Skills)
             {
-                ResetLibrary();
-                _preview = SkillCatalog.All.Single(s => s.Id == Account.Hero.Class.ManualSkill);
+                OpenSkills();
+                GetViewport().SetInputAsHandled();
+                return;
             }
             if (!_unsaved) _message = "";
             if (page==Service.Forge)

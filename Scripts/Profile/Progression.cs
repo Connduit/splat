@@ -175,14 +175,20 @@ public sealed partial class Hero
     public SkillLoadout CreateSlots()
     {
         var slots = new SkillLoadout(Manual, Skills.Length - Manual);
+        ApplySlots(slots);
+        return slots;
+    }
+
+    // Reuse live instances so changing sockets cannot reset cooldowns or run ranks.
+    internal void ApplySlots(SkillLoadout slots)
+    {
         for (int i = 0; i < slots.Count; i++) slots.Equip(i, null);
         for (int i = 0; i < slots.Count; i++)
             if (Skills[i] is { } id)
             {
                 slots.Equip(i, SkillCatalog.All.Single(s => s.Id == id));
-                if (Favored == id) slots[i]!.Modify(new(CooldownReduction:.1f));
+                slots[i]!.Modify(Favored == id ? new(CooldownReduction:.1f) : default);
             }
-        return slots;
     }
 
     public IEnumerable<Bonus> Bonuses()

@@ -355,11 +355,24 @@ public partial class InventoryView : CanvasLayer
             Button(Arena==null ? 878 : 1050,337,110,selected.Locked ? "Unlock" : "Lock",()=>{ selected.Locked=!selected.Locked; Changed(); });
         }
         Button(672, 337, 72, "Sort", () => { Gear.Sort(); Reset(); Changed(); });
-        if (Arena != null) Button(754, 337, 164, $"Ground ≥ {Arena.Loot.Minimum}", () =>
+        if (Arena != null)
         {
-            Arena.Loot.Minimum = (Quality)(((int)Arena.Loot.Minimum + 1) % ItemCatalog.Qualities.Count);
-            Reset();
-        });
+            var minimum=Arena.Loot.Minimum;
+            var filter=Button(754,337,164,$"Ground ≥ {minimum}",() =>
+            {
+                Arena.Loot.Minimum=(Quality)(((int)minimum+1)%ItemCatalog.Qualities.Count);
+                Reset();
+            });
+            var edge=ItemCatalog.Qualities[(int)minimum].Color;
+            var tint=new Color(edge);
+            foreach (var state in new[] { "normal", "hover", "pressed" })
+            {
+                float strength=state=="normal" ? .12f : state=="hover" ? .23f : .32f;
+                var fill=new Color(Ui.Ink).Lerp(tint,strength);
+                filter.AddThemeStyleboxOverride(state,Art.Frame(fill.ToHtml(false),edge));
+                filter.AddThemeColorOverride(state=="normal" ? "font_color" : $"font_{state}_color",tint.Lightened(.3f));
+            }
+        }
         if (Gear.Capacity > PageSize)
             Button(1136, 396, 100, "Next Page", () => _page = (_page + 1) % ((Gear.Capacity + PageSize - 1) / PageSize));
         if (!Gear.InDungeon) Filter(_query);

@@ -21,8 +21,13 @@ public partial class GameShell
                 Service.Talents or Service.Skills or Service.Paths or Service.Training=>Cue.Allocate,
                 _=>Cue.Equip
             });
-            RefreshActor();
-            Save();
+            if (_mode!=null && _page==Service.Skills)
+                Account.Hero.ApplySlots(_mode.Skills.Slots);
+            else
+            {
+                RefreshActor();
+                Save();
+            }
         }
         Render();
     }
@@ -294,7 +299,7 @@ public partial class GameShell
             button.TooltipText = mouse && skill==null ? "Restore basic attack" : skill==null ? $"Clear {binding}    •    {scope}" :
                 $"{skill.Name}    •    {binding}    •    {scope}\n{skill.Description}\n{skills.PaymentFor(skill).Summary(skill)}\n{skills.Scaling(skill,compact:true)}";
         }
-        if (count==0) Text(x+14,y+16,_mode==null ? Binding("skills")+"  ·  Assign sockets" : "No socketed skills",15,Ui.Muted);
+        if (count==0) Text(x+14,y+16,Binding("skills")+"  ·  Assign sockets",15,Ui.Muted);
     }
 
     private bool _supports;
@@ -319,6 +324,18 @@ public partial class GameShell
             "Locked"=>!known, "Equipped"=>equipped, "Compatible"=>compatible,
             _=>tags.Split(", ").Contains(filter) });
     }
+
+    private void OpenSkills()
+    {
+        ResetLibrary();
+        _preview=SkillCatalog.All.Single(s=>s.Id==Account.Hero.Class.ManualSkill);
+        _page=Service.Skills;
+        _selected=-1;
+        if (!_unsaved) _message="";
+        Render();
+    }
+
+    private Loadout SkillGear => _mode?.Actor.Gear ?? Account.Pack;
 
     private void Library(Hero h,SkillSystem preview)
     {
@@ -377,10 +394,10 @@ public partial class GameShell
             if (_supports)
             {
                 var pick=_preview;
-                var resources=new ResourcePlan(Account.Pack);
+                var resources=new ResourcePlan(SkillGear);
                 var linked=h.Attached(pick.Id);
-                var host=Account.Pack.Host(pick.Id);
-                bool free=host!=null && Account.Pack.UsedSockets(host)<Loadout.SkillCapacity(host);
+                var host=SkillGear.Host(pick.Id);
+                bool free=host!=null && SkillGear.UsedSockets(host)<Loadout.SkillCapacity(host);
                 foreach (var rule in SupportRule.All.OrderByDescending(r=>linked.Contains(r.Id)).ThenBy(r=>r.Id.ToString()))
                 {
                     bool known=h.Unlocked.Contains(pick.Id);
@@ -400,7 +417,7 @@ public partial class GameShell
                         _=>tags.Split(", ").Contains(filter) })) continue;
                     string action=selected ? "Remove" : !known ? "Unlock skill first" : conflict!=Support.None ? $"Conflicts with {conflict}" : !fits ? "Incompatible" : host==null ? "Socket skill first" : !free ? "Item full" : "Attach";
                     Row(name+(selected ? "   ✓" : ""),$"{action}  •  {pick.Name}\n{rule.Description}\nRequires {tags} {rule.Kind}",
-                        Art.SupportGlyph(rule),selected,()=>Change(selected ? h.Detach(pick.Id,rule.Id) : Account.Pack.AttachSupport(pick.Id,rule.Id)),
+                        Art.SupportGlyph(rule),selected,()=>Change(selected ? h.Detach(pick.Id,rule.Id) : SkillGear.AttachSupport(pick.Id,rule.Id)),
                         selected || free && fits && h.CanSupport(pick.Id,rule.Id));
                 }
             }
@@ -439,7 +456,7 @@ public partial class GameShell
         Ui.Surface(_panel,355,95,332,535);
         Ui.Surface(_panel,708,95,538,535);
         Text(44,111,"Manual",20,Ui.Brass);
-        var preview = _haven!.Hud.Skills;
+        var preview = _mode?.Skills ?? _haven!.Hud.Skills;
         Text(44,362,"Automatic",20,Ui.Jade);
         for (int i = 0; i < h.Skills.Length; i++)
         {
@@ -466,16 +483,16 @@ public partial class GameShell
             return preview.Describe(instance);
         }
         Library(h,preview);
-        Button(374,565,294,"Clear Slot",()=>Change(Account.Pack.BindSkill(_selected,null)),_selected >= 0 && h.Skills[_selected]!=null);
+        Button(374,565,294,"Clear Slot",()=>Change(SkillGear.BindSkill(_selected,null)),_selected >= 0 && h.Skills[_selected]!=null);
         var pick = _preview;
         bool known = h.Unlocked.Contains(pick.Id);
         bool fits = _selected >= 0 && (_selected < h.Manual) == (pick.Activation == Activation.Manual);
         _panel.AddChild(new TextureRect { Texture=Art.Icon(Art.Glyph(pick.Id)),Position=new(730,110),Size=new(27,27) });
         Text(766,113,$"{pick.Name}   •   {h.SkillProgress(pick.Id)}",16,Ui.Brass);
         Wrap(731,142,488,SkillSystem.CastSummary(pick),Ui.Paper,14);
-        var plan = new ResourcePlan(Account.Pack);
+        var plan = new ResourcePlan(SkillGear);
         var payment = plan.Resolve(pick);
-        int max = h.Resource.Name==payment.Fuel ? h.Resource.Maximum(Account.Pack.Bonuses()[GearStat.Mana]) :
+        int max = h.Resource.Name==payment.Fuel ? h.Resource.Maximum(SkillGear.Bonuses()[GearStat.Mana]) :
             plan.Extras.Find(r=>r.Name==payment.Fuel)?.Capacity ?? 0;
         string stateText = !known ? "Locked" : pick.RequiredStack != null && pick.RequiredStack != ChargeRule.For(h)?.Name ? "Requires "+pick.RequiredStack : max==0 && payment.Amount>0 ? $"No {payment.Fuel} pool" :
             max<payment.Amount+payment.Reserve ? "Capacity too low" : "Available";
@@ -499,23 +516,23 @@ public partial class GameShell
         }
         var attached=h.Attached(pick.Id);
         Text(731,439,$"Supports   {attached.Length}   •   Base {pick.Effect.Type}   •   {pick.Cooldown:0.##}s   •   {pick.GemBonus(h.SkillLevel(pick.Id))}",14,Ui.Brass);
-        if (_supports) Text(731,474,Account.Pack.Host(pick.Id) is {} current
-            ? $"{Loadout.SkillCapacity(current)-Account.Pack.UsedSockets(current)} free sockets on item" : "Socket skill first",15,Ui.Brass);
+        if (_supports) Text(731,474,SkillGear.Host(pick.Id) is {} current
+            ? $"{Loadout.SkillCapacity(current)-SkillGear.UsedSockets(current)} free sockets on item" : "Socket skill first",15,Ui.Brass);
         else Button(731,464,240,"Browse Supports",()=>{ ResetLibrary(true); Render(); });
         Button(980,464,247,"Skill Talents",()=>OpenTree(pick.Id),known);
-        var hosts=Account.Pack.Hosts.ToArray();
+        var hosts=SkillGear.Hosts.ToArray();
         var socket=new OptionButton { Position=new(731,516),Size=new(496,39),FitToLongestItem=false };
         socket.AddItem("Skill socket   ·   Automatic");
         foreach (var host in hosts)
         {
-            int used=Account.Pack.UsedSockets(host);
+            int used=SkillGear.UsedSockets(host);
             socket.AddItem($"{host.Name}   ·   {used}/{Loadout.SkillCapacity(host)} sockets");
-            if (Account.Pack.Host(pick.Id)==host) socket.Selected=socket.ItemCount-1;
+            if (SkillGear.Host(pick.Id)==host) socket.Selected=socket.ItemCount-1;
         }
         _panel.AddChild(socket);
         Button(731,565,252,!known ? $"Unlock at Lv {Hero.UnlockAt(pick.Id)}" : _selected < 0 ? "Choose a slot" :
             !fits ? "Incompatible slot" : "Socket & equip",()=>{
-                if (!Account.Pack.BindSkill(_selected,pick.Id,socket.Selected>0 ? hosts[socket.Selected-1] : null))
+                if (!SkillGear.BindSkill(_selected,pick.Id,socket.Selected>0 ? hosts[socket.Selected-1] : null))
                 { _message="No free skill socket on that gear."; Render(); return; }
                 Change(true);
             },known && fits);
@@ -523,12 +540,12 @@ public partial class GameShell
         Button(44,565,268,"Restore Class Starters",()=>
         {
             h.EquipClassPair();
-            Account.Pack.SocketDefaults();
+            SkillGear.SocketDefaults();
             ResetLibrary();
             _preview=SkillCatalog.All.Single(s=>s.Id==h.Class.ManualSkill);
             Change(true);
         }).TooltipText = "Reset the first manual and automatic slots. Other learned skills stay unlocked.";
-        Text(42,640,"Choose a bar slot, skill and equipped item. Weapons hold two skills. Other gear holds one.",15);
+        Text(42,640,"Choose a bar slot, skill and equipped item. Skills and supports share the item’s sockets.",15);
     }
 
     private SkillDefinition _preview = SkillCatalog.Fireball;

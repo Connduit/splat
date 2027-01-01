@@ -451,7 +451,13 @@ public partial class SkillTest : Node
             casting.Configure(gear);
             Check(casting.MouseSlot==0 && mage.Hero.SkillLevel("fireball")==1,"starter socket and mouse binding");
             Check(casting.TryCast(0,Vector2.Zero,Vector2.Right) && battle.Shots.Count==3 && caster.Barrier>=9,"multi-support cast");
-            Check(mage.Hero.Attach("fireball",Support.FuryInfusion) &&
+            var liveFireball=casting.Slots[0]!;
+            Check(gear.BindSkill(1,"fireball",gear.Host("fireball")),"move skill during dungeon");
+            mage.Hero.ApplySlots(casting.Slots);
+            Check(casting.Slots[1]==liveFireball && liveFireball.Remaining>0 && casting.MouseSlot==1,"keep live cooldown and mouse binding");
+            Check(gear.BindSkill(0,"fireball"),"restore dungeon binding");
+            mage.Hero.ApplySlots(casting.Slots);
+            Check(gear.AttachSupport("fireball",Support.FuryInfusion) &&
                 casting.PaymentFor(SkillCatalog.Fireball).Fuel=="Rage","support payment");
             Check(mage.Hero.SkillXp["fireball"]==999,"casting does not grant mastery");
             var mob=new EnemyDefinition("Training enemy",1,10,Experience:5);

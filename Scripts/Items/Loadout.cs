@@ -98,14 +98,14 @@ public sealed partial class Loadout
         Character is {} h ? h.SkillHosts.Where(p=>p.Value==item.Id && p.Key!=except && p.Key!=replacing)
             .Sum(p=>1+h.Attached(p.Key).Length) : 0;
     internal bool AttachSupport(string id,Support support) =>
-        !InDungeon && support!=Support.None && Socketed(id) && Host(id) is {} item &&
+        !_closed && support!=Support.None && Socketed(id) && Host(id) is {} item &&
         UsedSockets(item)<SkillCapacity(item) && Character!.Attach(id,support);
     internal bool CanSocket(Item item,string id,string? replacing=null) =>
         Character!=null && _worn.ContainsValue(item) &&
         UsedSockets(item,id,replacing)+1+Character.Attached(id).Length<=SkillCapacity(item);
     internal bool BindSkill(int slot,string? id,Item? item=null)
     {
-        if (Character is not {} h || InDungeon || (uint)slot>=h.Skills.Length) return false;
+        if (Character is not {} h || _closed || (uint)slot>=h.Skills.Length) return false;
         string? old=h.Skills[slot];
         bool swap=id!=null && id!=old && h.Skills.Contains(id);
         if (id!=null)

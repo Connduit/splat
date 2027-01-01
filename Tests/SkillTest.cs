@@ -288,6 +288,15 @@ public partial class SkillTest : Node
         Check(skills.Scaling(cleave).Contains("Strength") && h.Attach(cleave.Id,Support.ElementalInfusion) &&
             skills.Scaling(cleave).Contains("Intelligence") && !skills.Scaling(cleave).Contains("Strength") &&
             h.Attach(cleave.Id,Support.None),"scaling follows damage conversion");
+        var sweep=cleave.Effect;
+        SkillModifiers untouched=default;
+        SupportRule.Apply(cleave,Support.Multishot,ref sweep,ref untouched);
+        Check(sweep==cleave.Effect && untouched==default && !h.Attach(cleave.Id,Support.Multishot) &&
+            !h.Attach(cleave.Id,Support.Crosswind),"projectile supports cannot modify Cleave");
+        var volley=SkillCatalog.ArrowVolley.Id;
+        Check(h.Attach(volley,Support.Rail) && !h.Attach(volley,Support.Multishot) &&
+            h.Detach(volley,Support.Rail) && h.Attach(volley,Support.Multishot) &&
+            !h.Attach(volley,Support.Rail) && h.Detach(volley,Support.Multishot),"fixed shot count excludes extra shots in either order");
         int shapes=0;
         h.Ranks["open-fury"]=h.Ranks["open-energy"]=1;
         skills.RefreshPools();
@@ -413,6 +422,10 @@ public partial class SkillTest : Node
                 mage.Pack.AttachSupport("fireball",Support.Efficiency) &&
                 mage.Pack.UsedSockets(staff)==6 && !mage.Pack.AttachSupport("fireball",Support.Executioner),
                 "shared staff capacity and duplicate prevention");
+            var detail=InventoryView.Describe(staff,mage.Pack,true);
+            Check(detail.Contains("Skill sockets   6/6") && detail.Contains(SkillCatalog.Fireball.Name) &&
+                detail.Contains(SkillCatalog.Nova.Name) && detail.Contains("Protective Casting") &&
+                !InventoryView.Describe(staff,mage.Pack).Contains("Skill sockets"),"detailed staff tooltip groups skills and links");
             var build=SavedBuild.Capture("Linked",mage);
             Check(mage.Hero.Detach("fireball",Support.Efficiency) &&
                 mage.Hero.Detach("fireball",Support.SwiftFlight) && build.Supports["fireball"].Length==4 &&

@@ -124,7 +124,7 @@ public partial class ItemTest : Node
             Check(rule.Fits(skill),"gift eligibility "+mark.Id);
             var effect=skill.Effect;
             SkillModifiers modifiers=default;
-            SupportRule.Apply(mark.Gift,ref effect,ref modifiers);
+            SupportRule.Apply(skill,mark.Gift,ref effect,ref modifiers);
             Check(effect!=skill.Effect || modifiers!=default,"gift changes cast "+mark.Id);
         }
         foreach (string boss in new[]{"Hollow King","Rootbound Warden","Ashforged Colossus","Eternal Hollow","Ashen Sovereign"})

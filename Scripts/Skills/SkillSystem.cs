@@ -277,8 +277,8 @@ public sealed partial class SkillSystem
         ModifyCast(def, ref effect, ref mod);
         ReleaseModifiers(def,spent,ref effect,ref mod);
         var attached=_equipment?.Character?.Attached(def.Id) ?? [];
-        if (attached.Length==0) SupportRule.Apply(stats.Gift(def.Id),ref effect,ref mod);
-        foreach (var link in attached) SupportRule.Apply(link,ref effect,ref mod);
+        if (attached.Length==0) SupportRule.Apply(def,stats.Gift(def.Id),ref effect,ref mod);
+        foreach (var link in attached) SupportRule.Apply(def,link,ref effect,ref mod);
         if (attached.Contains(Support.GuardedStrike) && (_player.Shield>0 || _player.Barrier>0))
             mod=mod with { Damage=mod.Damage+.4f };
         if (def==SkillCatalog.Orbit && Build?.Stacks("binary")>0)

@@ -116,10 +116,10 @@ public partial class ItemSlot : Button
 
     public override void _Input(InputEvent input)
     {
-        if (input is not InputEventKey { Keycode:Key.Tab } key || GetViewport().GuiGetHoveredControl()!=this) return;
-        GetViewport().SetInputAsHandled();
+        if (input is not InputEventKey { Keycode:Key.Tab or Key.Shift } key || GetViewport().GuiGetHoveredControl()!=this) return;
+        if (key.Keycode==Key.Tab) GetViewport().SetInputAsHandled();
         _hoverDelay=0;
-        if (!key.Echo) ShowCards(key.Pressed);
+        if (!key.Echo) ShowCards(key.Pressed || Input.IsKeyPressed(key.Keycode==Key.Tab ? Key.Shift : Key.Tab));
     }
 
     public override void _Process(double delta)
@@ -196,11 +196,11 @@ public partial class ItemSlot : Button
                     value.StartsWith("Requires") && value.Contains("base") && !item.Definition.Meets(Gear?.Character) ||
                     value.StartsWith("Curse") || value.Contains("inactive, Rage capped") ||
                     value.StartsWith("At risk") || value.Contains('−') ? Colors.Salmon :
-                    value.StartsWith("Protected") || value.StartsWith("Implicit") || value.Contains('+') ? Colors.Aquamarine : Colors.White;
+                    value.StartsWith("Skill sockets") || value.StartsWith("Protected") || value.StartsWith("Implicit") || value.Contains('+') ? Colors.Aquamarine : Colors.White;
                 bool detail=value.StartsWith("  ");
                 Line(value,detail ? new Color(Ui.Brass) : tint,detail ? 13 : i == 0 ? 18 : 14);
             }
-            if (item==current && !expanded) Line("Hold Tab for details",new Color(Ui.Muted),13);
+            if (item==current && !expanded) Line("Hold Shift or Tab for details",new Color(Ui.Muted),13);
         }
         Card(current,text);
         if (!expanded && Gear != null)

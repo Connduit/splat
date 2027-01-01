@@ -31,7 +31,7 @@ public sealed record SupportRule(Support Id,string Description,SkillTags Tags=0,
         new(Support.ProtectiveCasting,"9 barrier for 4s on cast, −20% damage",SkillTags.Damage),
         new(Support.QuickBlood,"Mana → 125% Energy, needs Energy",SkillTags.Damage),
         new(Support.Spellsteel,"Rage → 120% Mana, needs Mana",SkillTags.Damage),
-        new(Support.SpiritArrows,"Energy → 130% Mana, needs Mana",SkillTags.Projectile),
+        new(Support.SpiritArrows,"Energy → 130% Mana, needs Mana",SkillTags.Projectile,EffectKind.Projectile),
         new(Support.Multishot,"+2 shots, −25% damage",SkillTags.Projectile,EffectKind.Projectile),
         new(Support.Piercing,"+2 hits per non-explosive shot",SkillTags.Projectile,EffectKind.Projectile),
         new(Support.Chain,"+2 targets, −12% damage",SkillTags.Chain,EffectKind.Chain),
@@ -39,7 +39,7 @@ public sealed record SupportRule(Support Id,string Description,SkillTags Tags=0,
         new(Support.ExpandedReach,"+30% radius, −10% damage",SkillTags.Damage|SkillTags.Area),
         new(Support.Lingering,"+30% active duration",SkillTags.Duration),
         new(Support.ElementalInfusion,"Physical hits become fire hits",SkillTags.Damage),
-        new(Support.FuryInfusion,"Mana → 85% Rage, requires a Rage pool",SkillTags.Projectile),
+        new(Support.FuryInfusion,"Mana → 85% Rage, requires a Rage pool",SkillTags.Projectile,EffectKind.Projectile),
         new(Support.ToxicInfusion,"Apply poison on clean projectile hits",SkillTags.Projectile,EffectKind.Projectile),
         new(Support.EchoCasting,"Repeat a pulse after 0.3s, −15% damage",SkillTags.Damage,EffectKind.Pulse),
         new(Support.SummonMastery,"+25% summon damage",SkillTags.Summon,EffectKind.Summon),
@@ -100,6 +100,30 @@ public sealed record SupportRule(Support Id,string Description,SkillTags Tags=0,
         new(Support.Flash,"One instant pulse, +80% damage",SkillTags.Area,EffectKind.Pulse)
     ];
 
+    private static readonly Dictionary<Support,SupportRule> Rules=All.ToDictionary(rule=>rule.Id);
+
+    // A fixed count or replacement effect must not silently discard another link.
+    private static bool Overrides(Support a,Support b) => a switch
+    {
+        Support.Rail => b is Support.Multishot or Support.Crosswind or Support.Scatter,
+        Support.Grounding or Support.StaticLeap => b is Support.Chain or Support.DenseWeb or Support.ArcCompression
+            or Support.Grounding or Support.StaticLeap,
+        Support.LongArc => b==Support.Grounding,
+        Support.LoneTitan => b is Support.Legion or Support.Retinue,
+        Support.Shrapnel => b==Support.Piercing,
+        Support.Needle => b is Support.FocusedImpact or Support.ExpandedReach,
+        Support.TwinStroke => b==Support.Quickstep,
+        Support.HairTrigger => b is Support.SiegeMine or Support.DeepRoots,
+        Support.SiegeMine => b==Support.DeepRoots,
+        Support.Flash => b==Support.Lingering,
+        Support.ToxicInfusion => b==Support.WinterBinding,
+        Support.ElementalInfusion => b is >=Support.HallowedPact and <=Support.RadiantPact,
+        _ => ResourcePlan.Transfer(a)!=null && ResourcePlan.Transfer(b)!=null
+    };
+
+    internal static bool Conflicts(Support a,Support b) =>
+        a!=b && (Overrides(a,b) || Overrides(b,a));
+
     public bool Fits(SkillDefinition skill)
     {
         var e=skill.Effect;
@@ -150,8 +174,10 @@ public sealed record SupportRule(Support Id,string Description,SkillTags Tags=0,
         };
     }
 
-    public static void Apply(Support support,ref SkillEffect e,ref SkillModifiers m)
+    public static void Apply(SkillDefinition skill,Support support,ref SkillEffect e,ref SkillModifiers m)
     {
+        // Validate against the native effect before talents or other links reshape it.
+        if (!Rules.TryGetValue(support,out var rule) || !rule.Fits(skill)) return;
         switch (support)
         {
             case Support.Crosswind:
@@ -328,7 +354,7 @@ public sealed class SupportLinks : Dictionary<string,Support[]>
     public SupportLinks() {}
     public SupportLinks(SupportLinks source) : base(source) {}
     internal bool ValidFor(Hero hero) => this.All(p=>p.Value is { Length: >0 and <=5 } &&
-        p.Value.Distinct().Count()==p.Value.Length && p.Value.Count(s=>ResourcePlan.Transfer(s)!=null)<=1 &&
+        p.Value.Distinct().Count()==p.Value.Length && !p.Value.Any(a=>p.Value.Any(b=>SupportRule.Conflicts(a,b))) &&
         p.Value.All(s=>hero.CanSupport(p.Key,s)));
 }
 
@@ -339,8 +365,15 @@ public sealed class SupportLinksConverter : JsonConverter<SupportLinks>
         var links=new SupportLinks();
         using var doc=JsonDocument.ParseValue(ref reader);
         foreach (var entry in doc.RootElement.EnumerateObject())
-            links[entry.Name]=entry.Value.ValueKind==JsonValueKind.Array
+        {
+            var saved=entry.Value.ValueKind==JsonValueKind.Array
                 ? entry.Value.Deserialize<Support[]>(options)! : [entry.Value.Deserialize<Support>(options)];
+            // Older saves allowed mutually exclusive links. Keep the first one equipped.
+            var kept=new List<Support>();
+            foreach (var link in saved)
+                if (!kept.Any(other=>SupportRule.Conflicts(other,link))) kept.Add(link);
+            links[entry.Name]=kept.ToArray();
+        }
         return links;
     }
     public override void Write(Utf8JsonWriter writer,SupportLinks value,JsonSerializerOptions options) =>
@@ -360,7 +393,7 @@ public sealed partial class Hero
         if (support==Support.None) return Supports.Remove(id);
         var current=Attached(id);
         if (!CanSupport(id,support) || current.Contains(support) || current.Length>=5 ||
-            ResourcePlan.Transfer(support)!=null && current.Any(s=>ResourcePlan.Transfer(s)!=null)) return false;
+            current.Any(s=>SupportRule.Conflicts(s,support))) return false;
         Supports[id]=[..current,support];
         return true;
     }

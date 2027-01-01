@@ -126,6 +126,21 @@ public partial class InventoryView : CanvasLayer
         var d = item.Definition;
         var resource = gear?.Character?.Resource;
         string text = $"{item.Name}\n{item.Quality} {item.Kind}   {d.Category}   •   Lv {item.Level}\n{d.Description}";
+        if (expanded && gear?.Character is {} hero && Loadout.SkillCapacity(item)>0)
+        {
+            int used=gear.UsedSockets(item);
+            text+=$"\nSkill sockets   {used}/{Loadout.SkillCapacity(item)}";
+            foreach (var id in hero.Skills.OfType<string>())
+            {
+                if (!hero.SkillHosts.TryGetValue(id,out var host) || host!=item.Id) continue;
+                var skill=SkillCatalog.All.Single(s=>s.Id==id);
+                text+=$"\n◆ {skill.Name}   ·   Lv {hero.SkillLevel(id)}";
+                var links=hero.Attached(id);
+                if (links.Length>0)
+                    text+="\n  ↳ "+string.Join(" · ",links.Select(link=>System.Text.RegularExpressions.Regex.Replace(
+                        link.ToString(),"([a-z])([A-Z])","$1 $2")));
+            }
+        }
         if (d.Weapon is { } w)
             text += $"\n{w.MinDamage+item.Base.Value}–{w.MaxDamage+item.Base.Value} {w.Type}   {w.Rate:0.#}/s";
         if (!item.Starter)

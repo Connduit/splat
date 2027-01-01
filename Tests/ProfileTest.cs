@@ -299,16 +299,17 @@ public partial class ProfileTest : Node
         Check(slot.TooltipText=="" && slot._GetTooltip(default)=="","no native gear tooltip");
         var pos=slot.GetGlobalRect().GetCenter();
         GetViewport().PushInput(new InputEventMouseMotion { Position=pos,GlobalPosition=pos },true);
+        foreach (var key in new[]{Key.Tab,Key.Shift})
         foreach (bool down in new[]{true,false})
         {
-            GetViewport().PushInput(new InputEventKey { Keycode=Key.Tab,Pressed=down },true);
+            GetViewport().PushInput(new InputEventKey { Keycode=key,Pressed=down },true);
             var layer=slot.GetChildren().OfType<CanvasLayer>().Single();
             var cards=layer.GetChildren().OfType<HBoxContainer>().Single(c=>c.Visible);
-            Check(!down || cards.GetChildCount()==1,"Tab replaces comparison cards");
+            Check(!down || cards.GetChildCount()==1,$"{key} replaces comparison cards");
             var lines=cards.FindChildren("*","Label",true,false).Cast<Label>().Select(l=>l.Text).ToArray();
             Check(lines.Any(l=>l.Contains("Best possible tier"))==down &&
                 lines.Any(l=>l.Contains(item.Rolls[0].Definition.Kind.ToString()))==down &&
-                lines.Any(l=>l.Contains("Hold Tab"))!=down,"live Tab gear details");
+                lines.Any(l=>l.Contains("Hold Shift or Tab"))!=down,$"live {key} gear details");
         }
         slot.QueueFree();
     }

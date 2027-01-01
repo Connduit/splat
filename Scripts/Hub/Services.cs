@@ -305,6 +305,7 @@ public partial class GameShell
         _supports=supports;
         _query="";
         _filters.Clear();
+        if (supports) _filters.Add("Compatible");
     }
 
     internal static bool MatchesSkillFilters(HashSet<string> filters, int level, SkillDefinition skill,
@@ -342,7 +343,9 @@ public partial class GameShell
             string title=_filters.Count switch {
                 0=>choices[0], 1=>_filters.First(), _=>$"{_filters.Count} categories" };
             filters.Text=title+"   ▾";
-            if (!_supports && _filters.Contains("Available") && _filters.Count>1)
+            if (_supports && _filters.Contains("Compatible") && _filters.Count>1)
+                filters.TooltipText="Compatible supports matching any of "+string.Join(", ",_filters.Where(f=>f!="Compatible"));
+            else if (!_supports && _filters.Contains("Available") && _filters.Count>1)
                 filters.TooltipText="Available skills matching any of "+string.Join(", ",_filters.Where(f=>f!="Available"));
             else filters.TooltipText=_filters.Count==0 ? choices[0] : "Matches any of "+string.Join(", ",_filters);
         }
@@ -378,25 +381,27 @@ public partial class GameShell
                 var linked=h.Attached(pick.Id);
                 var host=Account.Pack.Host(pick.Id);
                 bool free=host!=null && Account.Pack.UsedSockets(host)<Loadout.SkillCapacity(host);
-                bool converted=linked.Any(s=>ResourcePlan.Transfer(s)!=null);
                 foreach (var rule in SupportRule.All.OrderByDescending(r=>linked.Contains(r.Id)).ThenBy(r=>r.Id.ToString()))
                 {
                     bool known=h.Unlocked.Contains(pick.Id);
                     bool fits=rule.Fits(pick) && (ResourcePlan.Transfer(rule.Id) is not {} transfer || resources.CanConvert(pick) && preview.Pool(transfer.To)!=null);
                     bool selected=linked.Contains(rule.Id);
-                    bool conflict=ResourcePlan.Transfer(rule.Id)!=null && converted;
+                    var conflict=linked.FirstOrDefault(s=>SupportRule.Conflicts(s,rule.Id));
+                    fits &= conflict==Support.None;
                     string name=System.Text.RegularExpressions.Regex.Replace(rule.Id.ToString(),"([a-z])([A-Z])","$1 $2");
                     string tags=rule.Tags==0 ? "Paid skills" : rule.Tags.ToString();
                     if (ResourcePlan.Transfer(rule.Id) is {} conversion) tags+=$", {conversion.From} → {conversion.To}";
                     if (!Match($"{name} {rule.Id} {tags} {rule.Kind} {rule.Description}")) continue;
-                    if (_filters.Count>0 && !_filters.Any(filter=>filter switch {
-                        "Available"=>selected || known && fits && free && !conflict, "Locked"=>!known,
-                        "Compatible"=>fits,"Incompatible"=>!fits,"Resource"=>rule.Id==Support.Efficiency || ResourcePlan.Transfer(rule.Id)!=null,
+                    bool compatibleOnly=_filters.Contains("Compatible");
+                    if (compatibleOnly && !selected && !fits) continue;
+                    if (_filters.Count>(compatibleOnly ? 1 : 0) && !_filters.Any(filter=>filter switch {
+                        "Available"=>selected || known && fits && free, "Locked"=>!known,
+                        "Compatible"=>false,"Resource"=>rule.Id==Support.Efficiency || ResourcePlan.Transfer(rule.Id)!=null,
                         _=>tags.Split(", ").Contains(filter) })) continue;
-                    string action=selected ? "Remove" : !known ? "Unlock skill first" : !fits ? "Incompatible" : host==null ? "Socket skill first" : conflict ? "Conversion already linked" : !free ? "Item full" : "Attach";
+                    string action=selected ? "Remove" : !known ? "Unlock skill first" : conflict!=Support.None ? $"Conflicts with {conflict}" : !fits ? "Incompatible" : host==null ? "Socket skill first" : !free ? "Item full" : "Attach";
                     Row(name+(selected ? "   ✓" : ""),$"{action}  •  {pick.Name}\n{rule.Description}\nRequires {tags} {rule.Kind}",
                         Art.SupportGlyph(rule),selected,()=>Change(selected ? h.Detach(pick.Id,rule.Id) : Account.Pack.AttachSupport(pick.Id,rule.Id)),
-                        selected || free && !conflict && fits && h.CanSupport(pick.Id,rule.Id));
+                        selected || free && fits && h.CanSupport(pick.Id,rule.Id));
                 }
             }
             else foreach (var skill in SkillCatalog.All.OrderByDescending(s=>h.Unlocked.Contains(s.Id)).ThenBy(s=>s.Name))
@@ -496,7 +501,7 @@ public partial class GameShell
         Text(731,439,$"Supports   {attached.Length}   •   Base {pick.Effect.Type}   •   {pick.Cooldown:0.##}s   •   {pick.GemBonus(h.SkillLevel(pick.Id))}",14,Ui.Brass);
         if (_supports) Text(731,474,Account.Pack.Host(pick.Id) is {} current
             ? $"{Loadout.SkillCapacity(current)-Account.Pack.UsedSockets(current)} free sockets on item" : "Socket skill first",15,Ui.Brass);
-        else Button(731,464,240,"Browse Supports",()=>{ ResetLibrary(true); _filters.Add("Compatible"); Render(); });
+        else Button(731,464,240,"Browse Supports",()=>{ ResetLibrary(true); Render(); });
         Button(980,464,247,"Skill Talents",()=>OpenTree(pick.Id),known);
         var hosts=Account.Pack.Hosts.ToArray();
         var socket=new OptionButton { Position=new(731,516),Size=new(496,39),FitToLongestItem=false };

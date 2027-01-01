@@ -556,9 +556,12 @@ public partial class GameShell
             _ => throw new InvalidOperationException("Unknown item service")
         };
         var stash = Account.Stash;
-        var quote = pack.Bulk(action,stash,preview:true);
+        var yields = new Dictionary<int,int>();
+        var quote = pack.Bulk(action,stash,preview:true,yields:yields);
+        string breakdown = string.Join("\n", yields.Select(x => $"+{x.Value} {Ui.CurrencyNames[x.Key]}"));
         string label = action+" All";
-        string reward = quote.Reward+(action==Loadout.Batch.Sell ? " gold" : " iron");
+        string reward = action==Loadout.Batch.Sell ? $"{quote.Reward} gold" :
+            $"{quote.Reward} iron" + (yields.Count > 1 ? $" + {yields.Values.Sum()-quote.Reward} materials" : "");
         string quantity = quote.Count==1 ? "1 item" : $"{quote.Count} items";
         string summary = $"{quantity}    /    {reward}";
         void Apply()
@@ -572,6 +575,7 @@ public partial class GameShell
             else Confirm($"{action} {quantity}?",
                 $"You will receive {reward}.\n\nAll eligible items in your pack will be permanently removed,\nincluding rare and upgraded gear. Equipped, starter, locked and\nfavorite items stay with you.",Apply);
         },quote.Count>0);
+        if (yields.Count>0) bulk.TooltipText=breakdown;
         if (quote.Count>0) Ui.Primary(bulk);
         Ui.Rule(_panel,32,433,564);
         if (_page==Service.Forge && pack.At(_selected) is {} gear)
@@ -995,9 +999,7 @@ public partial class GameShell
 
         Button(660,651,286,$"Temper   ·   Rank {chosen.Upgrade}/{recipe.Limit}",()=>Change(pack.UpgradeItem(_selected,chosen)),
             !chosen.Locked && chosen.Upgrade < recipe.Limit && pack.Funded(chosen)).TooltipText=preview+$"\n{recipe.Gold} gold   {recipe.Iron} iron{pack.Reagent(chosen)}";
-        string salvage = $"Salvage    /    +{ItemCatalog.Qualities[(int)chosen.Quality].Salvage} iron"+(chosen.Quality>=Quality.Rare ? "   +1 dust" : "");
-        if (Loadout.EssenceTier(chosen)>0) salvage+=" +1 "+Loadout.Materials[Loadout.EssenceTier(chosen)];
-        if (Loadout.YieldTier(chosen)>0) salvage+=" +1 "+Loadout.Materials[Loadout.YieldTier(chosen)];
+        string salvage = "Salvage    /    "+Loadout.SalvageSummary(chosen);
         Button(954,651,286,pack.FitsSalvage(chosen) ? "Salvage Selected" : "Free space for salvage",()=>Change(pack.Salvage(_selected,chosen),"Salvaged"),!chosen.Locked && !chosen.Favorite && pack.FitsSalvage(chosen)).TooltipText=salvage;
     }
 

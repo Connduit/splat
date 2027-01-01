@@ -41,7 +41,7 @@ public sealed partial class Loadout
 
     public enum Batch { Sell, Recycle, Stash }
 
-    public (int Count,int Reward) Bulk(Batch action,Loadout stash,bool preview=false, Func<Item,int>? destination=null)
+    public (int Count,int Reward) Bulk(Batch action,Loadout stash,bool preview=false, Func<Item,int>? destination=null, Dictionary<int,int>? yields=null)
     {
         if (_closed || InDungeon || stash==this || stash.InDungeon || stash._closed) return default;
         int count=0, reward=0;
@@ -66,6 +66,9 @@ public sealed partial class Loadout
                         stacks|=added;
                     }
                     else if (!preview && !Salvage(i,item)) continue;
+                    if (yields != null)
+                        foreach (var (slot, amount) in SalvageYield(item))
+                            yields[slot] = yields.GetValueOrDefault(slot) + amount;
                     reward += ItemCatalog.Qualities[(int)item.Quality].Salvage;
                     break;
                 case Batch.Stash:

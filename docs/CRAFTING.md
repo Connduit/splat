@@ -57,6 +57,16 @@ These additional costs apply only to non-orb recipes and tempering. The forge sh
 - Inscribing and the second inlay on word-eligible gear require at least Steel. Recut requires at least Tempered Iron.
 - Second and third temper require at least Tempered Iron and Alloy. A matching regional reagent can substitute for tiered tempering stock on exclusive gear.
 
-Salvage grants iron and, from Rare gear upward, dust. Tiered salvage caps at Steel below item level 9 and Core below 13. Mythic gear of level 13+ yields Shards. The Alchemist refines five Iron into one Tempered Iron. Salvage exclusive boss gear from the Crypt for Grave Salt, Woods for Briar Sap and Depths for Kiln Glass. The Blacksmith spends each material from your pack first and automatically charges the remaining amount to the shared stash. The preview shows the split. No free pack slot is needed for payment.
+Salvage always grants iron. Additional returns depend on rarity at every item level.
+
+| Rarity | Material | Dust |
+|---|---|---:|
+| Uncommon | 1 Tempered Iron | 0 |
+| Rare | 2 Enchanted Alloy | 1 |
+| Epic | 2 Rune Steel | 2 |
+| Legendary | 3 Ancient Cores | 3 |
+| Mythic | 3 Primordial Shards | 4 |
+
+Hover over Recycle All for the combined payout. The Alchemist refines five Iron into one Tempered Iron. Salvage exclusive boss gear from the Crypt for Grave Salt, Woods for Briar Sap and Depths for Kiln Glass. The Blacksmith spends each material from your pack first and automatically charges the remaining amount to the shared stash. The preview shows the split. No free pack slot is needed for payment.
 
 See [gate costs](DUNGEON_MODIFIERS.md) for contract changes.

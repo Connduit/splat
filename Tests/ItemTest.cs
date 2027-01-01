@@ -173,6 +173,18 @@ public partial class ItemTest : Node
         while (p.Hero.Level<10) p.Grant(Hero.Rules.Required(p.Hero.Level));
         pack2.Collect(500,500);
         var recipe=Smithing.Recipes.Single(r=>r.Action==Method.Bind);
+        foreach (var (quality, materials, dust) in new[] {
+            (Quality.Rare,2,1), (Quality.Epic,2,2), (Quality.Legendary,3,3), (Quality.Mythic,3,4) })
+        {
+            var recycled = new Loadout(6,false);
+            var scrap = new ItemGenerator(73).Generate(1,quality:quality)!;
+            var totals = new System.Collections.Generic.Dictionary<int,int>();
+            int tier = (int)quality;
+            Check(recycled.Add(scrap) && recycled.Bulk(Loadout.Batch.Recycle,pack2,true,yields:totals).Count==1 &&
+                totals[tier+2]==materials && totals[1]==dust && recycled.Dust==0 &&
+                recycled.Bulk(Loadout.Batch.Recycle,pack2).Count==1 && recycled.MaterialCount(tier)==materials &&
+                recycled.Dust==dust && recycled.Iron==totals[2], "recycle preview and yield "+quality);
+        }
         Check(pack2.Add(blade) && !pack2.Craft(0,blade,recipe,0,0),"iron cannot bind");
         for (int i=0;i<5;i++)
         {

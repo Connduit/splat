@@ -472,12 +472,12 @@ public partial class ProfileTest : Node
         var mythic=gen.Generate(15,quality:Quality.Mythic)!;
         Check(high.Add(mythic) && !high.UpgradeItem(0,mythic) && high.Iron==5000,"iron alone cannot temper mythic");
         int needed=high.Cost(mythic).Count;
-        for (int i=0;i<needed;i++)
+        for (int i=0;i<needed;i+=3)
         {
             var source=gen.Generate(15,quality:Quality.Mythic)!;
             Check(high.Add(source) && high.Salvage(1,source),"shard salvage");
         }
-        Check(high.UpgradeItem(0,mythic) && !high.Funded(mythic),"pay exact shards");
+        Check(high.UpgradeItem(0,mythic) && high.MaterialCount(5)==3-needed,"pay exact shards");
         gen=new ItemGenerator(34);
         for (int n=0;n<40;n++)
         {

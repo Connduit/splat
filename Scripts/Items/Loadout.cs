@@ -156,12 +156,24 @@ public sealed partial class Loadout
         a.Quality != b.Quality ? b.Quality.CompareTo(a.Quality) :
         string.CompareOrdinal(a.Definition.Name, b.Definition.Name)));
 
+    // Currency slots 1 and 2 are dust and iron. Higher material tiers follow iron.
+    internal static IEnumerable<(int Slot, int Amount)> SalvageYield(Item item)
+    {
+        int tier = (int)item.Quality;
+        yield return (2, ItemCatalog.Qualities[tier].Salvage);
+        if (tier > 0) yield return (tier + 2, 1 + tier / 2);
+        if (tier >= (int)Quality.Rare) yield return (1, tier - 1);
+        int essence = EssenceTier(item);
+        if (essence > 0) yield return (essence + 2, 1);
+    }
+
+    internal static string SalvageSummary(Item item) => string.Join("  ·  ",
+        SalvageYield(item).Select(drop => $"+{drop.Amount} {Ui.CurrencyNames[drop.Slot]}"));
+
     private static int SalvageStacks(Item item)
     {
-        int stacks=1<<2; // Iron
-        if (item.Quality>=Quality.Rare) stacks|=1<<1;
-        if (YieldTier(item) is int tier && tier>0) stacks|=1<<(tier+2);
-        if (EssenceTier(item) is int essence && essence>0) stacks|=1<<(essence+2);
+        int stacks = 0;
+        foreach (var drop in SalvageYield(item)) stacks |= 1 << drop.Slot;
         return stacks;
     }
 
@@ -174,11 +186,12 @@ public sealed partial class Loadout
         item.Salvaged = true;
         Character?.Records.Add("Salvaged");
         item.Owner = null;
-        int tier=YieldTier(item);
-        if (tier>0) _stock[tier]++;
-        if (EssenceTier(item) is int essence && essence>0) _stock[essence]++;
-        if (item.Quality>=Quality.Rare) Dust++;
-        Iron += ItemCatalog.Qualities[(int)item.Quality].Salvage;
+        foreach (var (slot, amount) in SalvageYield(item))
+        {
+            if (slot == 1) Dust += amount;
+            else if (slot == 2) Iron += amount;
+            else _stock[slot - 2] += amount;
+        }
         return true;
     }
 

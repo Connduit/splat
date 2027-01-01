@@ -146,7 +146,7 @@ public partial class InventoryView : CanvasLayer
                 text+=$"\n  {roll.Definition.Kind}   •   {range}   •   Item level {roll.Definition.Level}+";
             }
             if (expanded)
-                text+=$"\n  Temper {item.Upgrade}/{Commerce.Temper.Limit}   •   Salvage {ItemCatalog.Qualities[(int)item.Quality].Salvage} iron"+(item.Quality>=Quality.Rare ? " + 1 dust" : "");
+                text+=$"\n  Temper {item.Upgrade}/{Commerce.Temper.Limit}   •   Salvage {Loadout.SalvageSummary(item)}";
             if (item.Mark is { } mark)
             {
                 text += $"\nBase   {d.Name}";

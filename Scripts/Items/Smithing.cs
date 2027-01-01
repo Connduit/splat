@@ -315,7 +315,6 @@ public sealed partial class Loadout
     private int[] _stock = new int[Materials.Length];
     internal void RecoverReagent(Province region) => _stock[6+region.Index]++;
     internal int MaterialCount(int tier) => tier==0 ? Iron : _stock[tier];
-    internal static int YieldTier(Item item) => Math.Min((int)item.Quality,item.Level>=13 ? 5 : item.Level>=9 ? 4 : 3);
     internal (int Tier,int Count) Cost(Item? item, Method? method=null,int target=0)
     {
         if (item==null || method==Method.Create || method is {} action && Smithing.Orb(action)!=null) return default;

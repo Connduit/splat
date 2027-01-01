@@ -249,6 +249,51 @@ public sealed partial class CombatSystem
         }
     }
 
+    internal sealed class Remnant(Enemy enemy)
+    {
+        internal readonly Vector2 Center=enemy.Position;
+        internal readonly bool Burst=enemy.OnDeath==DeathEffect.Volatile;
+        internal readonly float Power=enemy.Body.Stats.Damage.Value;
+        internal float Radius => Burst ? 78 : 64;
+        internal float Delay => Burst ? 1.2f : .9f;
+        internal float Age;
+    }
+
+    private readonly List<Remnant> _remnants=new();
+    internal IReadOnlyList<Remnant> Remnants => _remnants;
+    private float _decayCooldown;
+
+    private void StepRemnants(Vector2 target,float delta)
+    {
+        _decayCooldown-=delta;
+        int decay=0, burst=0;
+        for (int i=_remnants.Count-1;i>=0;i--)
+        {
+            var field=_remnants[i];
+            bool pending=field.Age<field.Delay;
+            field.Age+=delta;
+            if (field.Age<field.Delay) continue;
+            if (field.Age>=field.Delay+(field.Burst ? .18f : 3f))
+            {
+                _remnants.RemoveAt(i);
+                if (!field.Burst) continue;
+            }
+            if (target.DistanceSquaredTo(field.Center)>field.Radius*field.Radius || !Visible(field.Center,target)) continue;
+            if (field.Burst)
+            {
+                if (pending) burst=Mathf.Max(burst,Mathf.CeilToInt(field.Power*1.25f));
+            }
+            else decay=Mathf.Max(decay,Mathf.CeilToInt(field.Power*.3f));
+        }
+        // Overlapping pools share a tick so a pack kill cannot multiply the damage.
+        if (decay>0 && _decayCooldown<=0)
+        {
+            Hazard(DamageType.Shadow,decay,target);
+            _decayCooldown=.5f;
+        }
+        if (burst>0 && !player.Dead) Hazard(DamageType.Fire,burst,target);
+    }
+
     internal void Hazard(DamageType type,int amount,Vector2 target) =>
         Hurt(new(-1,type,amount,0,1),target);
 

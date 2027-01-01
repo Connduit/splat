@@ -10,6 +10,7 @@ public sealed record EnemyDefinition(string Name, float Speed, int MaxHealth,
 {
     public CharacterStats Stats => new(MaxHealth, Speed, Damage, AttackRate);
 }
+internal enum DeathEffect { None, Decay, Volatile }
 public enum EnemyState { Pursuing, Holding }
 
 public struct Enemy
@@ -23,6 +24,7 @@ public struct Enemy
         return (Position + Vector2.Up * (7 * index * scale), 10 * scale + 3);
     }
 
+    internal DeathEffect OnDeath;
     internal bool Frenzy, Swift;
     internal readonly bool Enraged => (Frenzy || Type.Tactic==Tactic.Rage) && Body.Health*2<Body.Maximum;
     internal string? Traits;
@@ -111,12 +113,13 @@ public sealed class EnemySimulation(int capacity, CryptBounds bounds)
         if (!rare && _traitRoll.Next(100)>=Math.Min(12,1+_difficulty/5)) return;
         int rolls=rare ? 1+(_difficulty>=22 ? 1 : 0)+(_difficulty>=45 ? 1 : 0) : 1;
         // Draw without replacement. Innate tactics already supply their own effect.
-        Span<int> pool=stackalloc int[4];
+        Span<int> pool=stackalloc int[5];
         int count=0;
         if (enemy.Type.Tactic!=Tactic.Ward) pool[count++]=0;
         if (enemy.Type.Tactic!=Tactic.Rage) pool[count++]=1;
         pool[count++]=2;
         pool[count++]=3;
+        if (_difficulty>=(rare ? 13 : 33)) pool[count++]=4;
         for (int n=0;n<rolls;n++)
         {
             int index=_traitRoll.Next(count);
@@ -137,8 +140,13 @@ public sealed class EnemySimulation(int capacity, CryptBounds bounds)
                 case 3:
                     enemy.Swift=true;
                     break;
+                case 4:
+                    enemy.OnDeath=_difficulty>=22 && _traitRoll.Next(3)==0 ? DeathEffect.Volatile : DeathEffect.Decay;
+                    break;
             }
         }
+        if (enemy.OnDeath!=DeathEffect.None)
+            enemy.Traits=enemy.Traits==null ? enemy.OnDeath.ToString() : $"{enemy.OnDeath} · {enemy.Traits}";
         if (enemy.Swift) enemy.Traits=enemy.Traits==null ? "Swift" : "Swift · "+enemy.Traits;
     }
 

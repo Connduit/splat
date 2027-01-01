@@ -40,6 +40,8 @@ public sealed partial class CombatSystem(EnemySimulation enemies, CryptBounds bo
     {
         _shots.Clear();
         _warnings.Clear();
+        _remnants.Clear();
+        _decayCooldown=0;
         player.SpeedFactor=1;
         _slow=_immunity=0;
         if (resetDamage) Dealt = 0;
@@ -81,6 +83,8 @@ public sealed partial class CombatSystem(EnemySimulation enemies, CryptBounds bo
         _dead.Clear();
         if (!enemyAttacks || player.Dead) return;
 
+        StepRemnants(command.Origin,delta);
+        if (player.Dead) return;
         ResolveWarnings(command.Origin, delta);
         enemies.QueryRadius(command.Origin, enemies.MaxAttackRange, _near);
         foreach (long id in _near)
@@ -126,6 +130,8 @@ public sealed partial class CombatSystem(EnemySimulation enemies, CryptBounds bo
         if (hit.Killed)
         {
             if (enemy.Type.Tactic==Tactic.Revive) Reinforce(enemy,enemy.Position,"Restless shade");
+            if (enemy.OnDeath!=DeathEffect.None && _remnants.Count<24)
+                _remnants.Add(new Remnant(enemy));
             _dead.Add(enemy.Id);
         }
         else if (hit.Amount > 0) enemies.KnockBack(enemy.Id, direction * 190);

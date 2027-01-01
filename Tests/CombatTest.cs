@@ -26,6 +26,7 @@ public partial class CombatTest : Node
             CheckBoss();
             CheckFactions();
             CheckTraits();
+            CheckRemnants();
             GD.Print("PASS stats, mitigation, healing, death, arc, cooldowns, swept shots, piercing, blast and cover");
             GetTree().Quit();
         }
@@ -34,6 +35,42 @@ public partial class CombatTest : Node
             GD.PushError(error.ToString());
             GetTree().Quit(1);
         }
+    }
+
+    private static void CheckRemnants()
+    {
+        var bounds=new CryptBounds(16);
+        var sim=new EnemySimulation(3,bounds);
+        var player=new Combatant(0,new(300,240,0,1));
+        var combat=new CombatSystem(sim,bounds,player);
+        void Kill(DeathEffect effect,int x)
+        {
+            Check(sim.TrySpawn(new("Cursed",0,10,20),new(x,0),default),"cursed spawn");
+            var enemy=sim.Active[^1];
+            enemy.OnDeath=effect;
+            combat.Strike(enemy,new(0,DamageType.Physical,20,0,1),default);
+        }
+        void Step(float dt,int x=0) => combat.Step(new(new(x,0),Vector2.Right,false),Weapon.Sword,dt);
+        Kill(DeathEffect.Decay,30);
+        Kill(DeathEffect.Decay,-30);
+        Step(.85f);
+        Check(player.Health==300 && combat.Remnants.Count==2,"decay warning");
+        Step(.1f);
+        Check(player.Health==294,"overlapping decay pools");
+        Step(.5f,150);
+        Check(player.Health==294,"escape decay");
+        Step(.1f);
+        Check(player.Health==288,"decay reentry");
+        Step(3);
+        Check(combat.Remnants.Count==0 && player.Health==288,"decay expiry");
+        Kill(DeathEffect.Volatile,30);
+        Step(1);
+        Check(player.Health==288,"volatile warning");
+        Step(.25f);
+        Step(.05f);
+        Check(player.Health==263,"single volatile explosion");
+        combat.Clear();
+        Check(combat.Remnants.Count==0,"clear remnants between floors");
     }
 
     private static void CheckTraits()
@@ -49,7 +86,7 @@ public partial class CombatTest : Node
                 sim.Clear();
                 Check(sim.TrySpawn(elite,new(60,0),default),"trait spawn");
                 var e=sim.Active[0];
-                int count=(e.Frenzy?1:0)+(e.Swift?1:0)+(e.Body.Shield>0?1:0)+(e.Body.ResistantTo!=null?1:0);
+                int count=(e.Frenzy?1:0)+(e.Swift?1:0)+(e.Body.Shield>0?1:0)+(e.Body.ResistantTo!=null?1:0)+(e.OnDeath!=DeathEffect.None?1:0);
                 Check(count==(level==1?0:level==6?1:level==22?2:3),"elite trait progression");
                 if (level!=45) continue;
                 swift|=e.Swift;

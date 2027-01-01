@@ -31,6 +31,7 @@ public partial class ThreatView : Node2D
     {
         var danger = new Color("ff5348");
         if (_pain>0) DrawArc(Actor.Position,17,0,Mathf.Tau,32,danger,4);
+        foreach (var field in Combat.Remnants) DrawRemnant(field);
         foreach (var warning in Combat.Warnings)
         {
             var p = warning.Target;
@@ -71,6 +72,34 @@ public partial class ThreatView : Node2D
         {
             if (!shot.Hostile) continue;
             DrawBolt(shot,detailed++ < GameShell.Effects);
+        }
+    }
+
+    private static readonly Color Rot=new("b48aff"), Ember=new("ff733c");
+    private void DrawRemnant(CombatSystem.Remnant field)
+    {
+        var center=field.Center;
+        float radius=field.Radius;
+        var color=field.Burst ? Ember : Rot;
+        float progress=Mathf.Min(1,field.Age/field.Delay);
+        bool active=progress>=1;
+        DrawCircle(center,radius,new Color(color,active ? (field.Burst ? .5f : .24f) : .08f));
+        DrawArc(center,radius,0,Mathf.Tau,48,Colors.Black,4);
+        DrawArc(center,radius,0,Mathf.Tau,48,color,2);
+        if (!active)
+        {
+            DrawArc(center,radius*progress,0,Mathf.Tau,48,Colors.Ivory,2);
+            DrawString(ThemeDB.FallbackFont,center+new Vector2(-60,4),field.Burst ? "VOLATILE" : "DECAY",
+                HorizontalAlignment.Center,120,12,Colors.Ivory);
+        }
+        else if (!field.Burst && !Ui.Reduced)
+        {
+            for (int i=0;i<7;i++)
+            {
+                float phase=(field.Age+i*.43f)%1;
+                var p=center+Vector2.FromAngle(i*2.4f)*(12+i*6);
+                DrawArc(p,2+phase*9,0,Mathf.Tau,16,new Color(color,1-phase),2);
+            }
         }
     }
 

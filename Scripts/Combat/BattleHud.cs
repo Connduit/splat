@@ -97,6 +97,7 @@ public partial class BattleHud : Control
             p+Vector2.Down*size, p+Vector2.Left*size],tint);
     }
 
+    private const int HealthX=116, ResourceX=1132;
     private void Orb(int x, string name, int value, int maximum, string tint, Charges? stacks=null, Combatant? wards=null)
     {
         Vector2 center = new(x,43);
@@ -282,8 +283,8 @@ public partial class BattleHud : Control
         DrawStyleBox(_panel,new(111,-5,1026,117));
         DrawLine(new(170,-3),new(1078,-3),Gold);
         DrawLine(new(170,110),new(1078,110),Bronze);
-        Orb(116,"Health",body.Health,body.Maximum,"cf122f");
-        Orb(1132,skills.Rule.Name,skills.Resource.Current,skills.Resource.Maximum,skills.Rule.Color,skills.Stacks,body);
+        Orb(HealthX,"Health",body.Health,body.Maximum,"cf122f");
+        Orb(ResourceX,skills.Rule.Name,skills.Resource.Current,skills.Resource.Maximum,skills.Rule.Color,skills.Stacks,body);
         if (run != null || hero != null)
         {
             DrawRect(new(198,89,852,18),Ink);
@@ -367,9 +368,11 @@ public partial class BattleHud : Control
         {
             bool harmful=side==1;
             var tint=harmful ? Negative : Positive;
-            int x=harmful ? 892 : 48;
+            // Center the first tile on its orb and grow both bars inward.
+            int x=(harmful ? ResourceX : HealthX)-18;
+            int step=harmful ? -39 : 39;
             // Charge stones reach y=-29 above the resource orb. Wrap away from the HUD.
-            int bottom=-40;
+            int bottom=-33;
             for (int row=0;row<2;row++)
             {
                 bool permanent=row==0;
@@ -378,7 +381,7 @@ public partial class BattleHud : Control
                 {
                     if (effect.Harmful!=harmful || effect.Permanent!=permanent) continue;
                     int y=bottom-36-index/8*40;
-                    int left=x+index%8*39;
+                    int left=x+index%8*step;
                     index++;
                     var rect=new Rect2(left,y,36,36);
                     bool focused=rect.HasPoint(mouse);

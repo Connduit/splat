@@ -54,7 +54,7 @@ public static partial class TalentGraph
 
 public sealed partial class Hero
 {
-    public const int SecondaryLimit = 4, PaidLevel = 30, PathInterval = 4;
+    public const int SecondaryLimit = 4, PathInterval = 4;
     [JsonInclude] public Dictionary<string,int> Ranks { get; private set; } = new();
     public Dictionary<string,int> ExtraMastery { get; init; } = new();
     public string[] PreviousPaths { get; set; } = [];
@@ -74,7 +74,7 @@ public sealed partial class Hero
         if (spent>Level/3) LegacyClassFloor=spent;
     }
 
-    [JsonIgnore] public int Price => Level < PaidLevel ? 0 : 2;
+    [JsonIgnore] public int Price => 2;
     public int PowerTotal(Power type) => Active.Where(n=>n.Kind!=TreeKind.Skill)
         .Sum(n=>n.Effects.Where(e=>e.Type==type).Sum(e=>e.Amount)*Rank(n.Id));
     public int Rank(string id) => Ranks.GetValueOrDefault(id);

@@ -219,8 +219,10 @@ public partial class GameShell
         }
         var dependent=Enum.GetValues<GearSlot>().Select(Account.Pack.Worn)
             .FirstOrDefault(i=>i!=null && !i.Definition.Meets(h,includeAllocated:false));
-        var refund=Button(42,476,544,"Refund Attributes",()=>{ h.RefundAttributes(); Change(true); },
-            _mode==null && dependent==null);
+        int fee=h.AttributeRefundCost;
+        var refund=Button(42,476,544,fee>0 ? $"Refund Attributes   /   {fee} gold" : "Refund Attributes",
+            ()=>Change(h.RefundAttributes(Account.Pack)),
+            _mode==null && dependent==null && fee>0 && Account.Pack.Gold>=fee);
         if (dependent!=null) refund.TooltipText=$"Unequip {dependent.Name} before refunding its required attributes.";
         Ui.Surface(_panel,652,128,604,462);
         Text(674,156,"Training",26,Ui.Brass);
@@ -229,7 +231,7 @@ public partial class GameShell
         Text(674,303,$"{h.Resource.Name}   {h.Resource.Maximum(g[GearStat.Mana])}     •     Recovery   {h.Resource.Recovery(h.Resource.Maximum(g[GearStat.Mana]))+g[GearStat.ManaRegen]:0.##}/s",18);
         Text(674,345,$"{h.Points} specialization points",18,Ui.Jade);
         Text(674,403,$"Primary at level {h.Class.PrimaryLevel}    •    Secondary at level {h.Class.SecondaryLevel}\nSocketed skills earn mastery from monster XP.");
-        Text(674,481,$"Refunds cost {h.Price} gold per point. Free before level {Hero.PaidLevel}.",16,Ui.Jade);
+        Text(674,481,$"Refunds cost {h.Price} gold per point. Available gold   {Account.Pack.Gold}",16,Ui.Jade);
         if (h.PreviousPaths.Length > 0)
             Wrap(674,522,535,"Prior build   "+Short(string.Join("  ",h.PreviousPaths)),Ui.Muted,13);
     }

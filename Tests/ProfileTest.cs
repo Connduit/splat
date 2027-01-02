@@ -682,7 +682,7 @@ public partial class ProfileTest : Node
             while (h.Level < 20) account.Grant(Hero.Rules.Required(h.Level));
             Check(h.Train(c.Id+".training") && h.ChoosePath(c.Paths.First().Id) &&
                 !h.ChoosePath(c.Paths.Last().Id,true),"secondary gate");
-            Check(h.RefundTalents(account.Pack,[],clearPaths:true),"free reset");
+            Check(h.RefundTalents(account.Pack,[],clearPaths:true) && account.Pack.Gold==70,"paid early reset");
             while (h.Level < 40) account.Grant(Hero.Rules.Required(h.Level));
             foreach (var p in c.Paths)
             {
@@ -915,8 +915,14 @@ public partial class ProfileTest : Node
         profile.Grant(Hero.Rules.Required(2));
         Check(h.ClassPoints==1 && h.Train("warrior.training") && h.PassivePoints==2 &&
             h.Train("edge") && h.PassivePoints==1 && h.ClassPoints==0,"separate level budgets");
+        Check(h.Allocate(GearStat.Strength) && h.AttributeRefundCost==2 &&
+            !h.RefundAttributes(profile.Pack) && !h.RefundTalents(profile.Pack,["edge"]) &&
+            h.Allocated[GearStat.Strength]==1 && h.Rank("edge")==1,"unfunded early refunds blocked");
+        profile.Pack.Collect(6,0);
+        Check(h.RefundAttributes(profile.Pack) && profile.Pack.Gold==4 && h.AttributePoints==2 &&
+            !h.RefundAttributes(profile.Pack),"paid early attribute refund");
         Check(h.RefundTalents(profile.Pack,["warrior.training"]) && h.ClassPoints==1 && h.PassivePoints==1 &&
-            h.RefundTalents(profile.Pack,["edge"]) && h.ClassPoints==1 && h.PassivePoints==2,"independent refunds");
+            h.RefundTalents(profile.Pack,["edge"]) && h.ClassPoints==1 && h.PassivePoints==2 && profile.Pack.Gold==0,"independent paid refunds");
 
         // Simulate a level-three v19 build with both general points in class nodes.
         h.PassivePoints=0;
@@ -1180,7 +1186,7 @@ public partial class ProfileTest : Node
         File.WriteAllText(store.Path, "{");
         Check(store.Read() == null && store.Read(true) is { } recovered && store.Save(recovered, recover: true) &&
             store.Read()!.Id == account.Id, "backup recovery");
-        account.Hero.RefundAttributes();
+        Check(account.Hero.RefundAttributes(account.Pack),"refund attributes");
         Check(account.Hero.RefundTalents(account.Pack,["edge","tempo"]),"refund passives");
         Check(account.Hero.Ranks.Count == 0 && account.Hero.Allocated.Count == 0, "refund");
         account.Grant(int.MaxValue);

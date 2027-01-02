@@ -33,8 +33,8 @@ in each row below conflict. Other endpoints can coexist within budget.
 
 Refund a rank, branch or tree in Haven. To change specializations reset both
 choices and their ranks together. A refund that strands other ranks fails before
-gold changes hands. Refunds are free below 30, then cost two gold per point plus
-ten gold when clearing the choices. Attribute refunds remain separate.
+gold changes hands. Refunds cost two gold per point at every level, plus
+ten gold when clearing the choices. Training refunds all allocated attributes separately at two gold per point.
 
 ## Branch → keystone index
 

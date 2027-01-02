@@ -120,10 +120,18 @@ public sealed partial class Hero
         return true;
     }
 
-    public void RefundAttributes()
+    [JsonIgnore] public int AttributeRefundCost => Allocated.Values.Sum()*Price;
+
+    public bool RefundAttributes(Loadout pack)
     {
+        int cost=AttributeRefundCost;
+        if (pack.Character!=this || pack.InDungeon || cost<=0 || pack.Gold<cost ||
+            Enum.GetValues<GearSlot>().Select(pack.Worn).Any(i=>i!=null && !i.Definition.Meets(this,includeAllocated:false)))
+            return false;
+        pack.Collect(-cost,0);
         AttributePoints += Allocated.Values.Sum();
         Allocated.Clear();
+        return true;
     }
 
     public void EquipClassPair()

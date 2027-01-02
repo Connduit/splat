@@ -66,7 +66,7 @@ public static class Smithing
         new(GearStat.SummonDamage,12),
         new(GearStat.Health,24),
         new(GearStat.HolyDamage,9),
-        new(GearStat.ShadowDamage,9),
+        new(GearStat.ChaosDamage,9),
         new(GearStat.ArcaneDamage,9),
         new(GearStat.AilmentDamage,10),
         new(GearStat.Duration,10),
@@ -95,7 +95,7 @@ public static class Smithing
         GearStat.SummonDamage=>"Brood",
         GearStat.Health=>"Cairn",
         GearStat.HolyDamage=>"Chime",
-        GearStat.ShadowDamage=>"Veil",
+        GearStat.ChaosDamage=>"Veil",
         GearStat.ArcaneDamage=>"Spire",
         GearStat.AilmentDamage=>"Thorn",
         GearStat.Duration=>"Eon",
@@ -119,8 +119,8 @@ public static class Smithing
         new("sundering","Sundering",GearStat.PhysicalDamage,GearStat.ArmorPiercing,ItemCategory.Weapon,new(GearStat.MeleeDamage,22)),
         new("low-tide","Low Tide",GearStat.Mana,GearStat.ManaRegen,ItemCategory.Offhand,new(GearStat.ManaCapacity,16)),
         new("first-rain","First Rain",GearStat.ManaRegen,GearStat.Mana,ItemCategory.Armor,new(GearStat.Efficiency,2)),
-        new("quiet-burial","Quiet Burial",GearStat.ShadowDamage,GearStat.SummonDamage,ItemCategory.Armor,new(GearStat.KillRestore,3)),
-        new("spirit-host","Spirit Host",GearStat.SummonDamage,GearStat.ShadowDamage,ItemCategory.Offhand,new(GearStat.SummonDamage,27)),
+        new("quiet-burial","Quiet Burial",GearStat.ChaosDamage,GearStat.SummonDamage,ItemCategory.Armor,new(GearStat.KillRestore,3)),
+        new("spirit-host","Spirit Host",GearStat.SummonDamage,GearStat.ChaosDamage,ItemCategory.Offhand,new(GearStat.SummonDamage,27)),
         new("arrowfall","Arrowfall",GearStat.ProjectileDamage,GearStat.CritChance,ItemCategory.Weapon,new(GearStat.Shots,1)),
         new("watchfire","Watchfire",GearStat.Armor,GearStat.BlockChance,ItemCategory.Shield,new(GearStat.Riposte,30)),
         new("evening-star","Evening Star",GearStat.HolyDamage,GearStat.StackDamage,ItemCategory.Weapon,new(GearStat.HolyDamage,24)),
@@ -172,7 +172,7 @@ public static class Smithing
     public static Affix[] Imprints(Method action) => ItemCatalog.Affixes.Where(a=>action switch {
         Method.Study=>a.SkillId!=null,
         Method.Ward=>a.Stat is GearStat.Armor or GearStat.BlockChance or GearStat.Evasion or GearStat.Resistance or GearStat.BarrierBonus,
-        Method.Infuse=>a.Stat is GearStat.PhysicalDamage or GearStat.ElementalDamage or GearStat.HolyDamage or GearStat.ArcaneDamage or GearStat.ShadowDamage,
+        Method.Infuse=>a.Stat is GearStat.PhysicalDamage or GearStat.ElementalDamage or GearStat.HolyDamage or GearStat.ArcaneDamage or GearStat.ChaosDamage,
         _=>false }).OrderBy(a=>a.Name,StringComparer.Ordinal).ToArray();
 
     internal static Affix[] ImprintPool(Item item,Method action,int target) =>

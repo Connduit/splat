@@ -113,13 +113,13 @@ public static class SkillCatalog
     public static readonly SkillDefinition SoulBolt = new("bolt", "Soul Bolt", "Fire a bolt that inflicts rot on impact.",
         Activation.Manual, Targeting.Direction, .3f, 10, 580,
         SkillTags.Damage | SkillTags.Projectile | SkillTags.Status,
-        new(EffectKind.Projectile, 23, DamageType.Shadow, Speed: 510, Status: StatusDefinition.Rot), Fuel: "Mana",
+        new(EffectKind.Projectile, 23, DamageType.Chaos, Speed: 510, Status: StatusDefinition.Rot), Fuel: "Mana",
         School: "Necromancer", UnlockLevel: 11);
 
     public static readonly SkillDefinition RaiseSkeleton = new("skeleton", "Raise Skeleton", "Maintain up to three melee skeletons.",
         Activation.Automatic, Targeting.Nearest, 1.5f, 12, 400,
         SkillTags.Damage | SkillTags.Summon,
-        new(EffectKind.Summon, 14, DamageType.Shadow, Count: 3, Speed: 168, Interval: 1, Reach: 52), Fuel: "Mana", Reserve: 16,
+        new(EffectKind.Summon, 14, DamageType.Chaos, Count: 3, Speed: 168, Interval: 1, Reach: 52), Fuel: "Mana", Reserve: 16,
         School: "Necromancer", UnlockLevel: 12);
 
     public static readonly SkillDefinition HolyStrike = new("strike", "Holy Strike", "Smite in an arc with your weapon.",
@@ -164,10 +164,10 @@ public static class SkillCatalog
         new(EffectKind.Summon, 18, DamageType.Arcane, Speed: 230, Interval: .85f, Reach: 290), Fuel: "Mana", Reserve: 16,
         School: "Mage", UnlockLevel: 19);
 
-    public static readonly SkillDefinition Shadowstep = new("step", "Shadowstep", "Evade briefly and strike after a clear blink.",
+    public static readonly SkillDefinition ChaosStep = new("step", "Chaos Step", "Evade briefly and strike after a clear blink.",
         Activation.Manual, Targeting.Direction, 2f, 18, 185,
         SkillTags.Damage | SkillTags.Area | SkillTags.Melee,
-        new(EffectKind.Step, 34, DamageType.Shadow, Radius: 95), Fuel: "Energy",
+        new(EffectKind.Step, 34, DamageType.Chaos, Radius: 95), Fuel: "Energy",
         School: "Rogue", UnlockLevel: 20);
 
     public static readonly SkillDefinition Execution = new("execution", "Execution", "Spend all Combo Points for a stronger melee arc.",
@@ -176,16 +176,16 @@ public static class SkillCatalog
         new(EffectKind.Sweep, 64, DamageType.Physical, Radius: 105), RequiredStack: "Combo Points", SpendStacks: 1,
         School: "Rogue", UnlockLevel: 21);
 
-    public static readonly SkillDefinition PhantomEcho = new("echo", "Phantom Echo", "Summon a shade after evading or Shadowstep.",
+    public static readonly SkillDefinition PhantomEcho = new("echo", "Phantom Echo", "Summon a shade after evading or Chaos Step.",
         Activation.Automatic, Targeting.Nearest, 3f, 10, 390,
         SkillTags.Damage | SkillTags.Summon | SkillTags.Duration,
-        new(EffectKind.Summon, 25, DamageType.Shadow, Speed: 360, Interval: .4f, Reach: 100, Duration: 4),
+        new(EffectKind.Summon, 25, DamageType.Chaos, Speed: 360, Interval: .4f, Reach: 100, Duration: 4),
         Fuel: "Primary", Reserve: 12, School: "Rogue", UnlockLevel: 22);
 
     public static readonly SkillDefinition SmokeVeil = new("smoke", "Smoke Veil", "Shroud a nearby group in slowing smoke.",
         Activation.Automatic, Targeting.Nearest, 4f, 14, 240,
         SkillTags.Damage | SkillTags.Area | SkillTags.Duration | SkillTags.Status,
-        new(EffectKind.Ground, 2, DamageType.Shadow, Radius: 115, Duration: 4, Interval: .5f, Status: StatusDefinition.Smoke),
+        new(EffectKind.Ground, 2, DamageType.Chaos, Radius: 115, Duration: 4, Interval: .5f, Status: StatusDefinition.Smoke),
         Fuel: "Primary", Reserve: 12, School: "Rogue", UnlockLevel: 23);
 
     public static readonly SkillDefinition ArrowVolley = new("volley", "Arrow Volley", "Fan out five arrows.",
@@ -215,13 +215,13 @@ public static class SkillCatalog
     public static readonly SkillDefinition CorpseBurst = new("burst", "Corpse Burst", "Detonate the latest visible corpse.",
         Activation.Manual, Targeting.Self, .55f, 10, 380,
         SkillTags.Damage | SkillTags.Area,
-        new(EffectKind.Corpse, 80, DamageType.Shadow, Radius: 145), Fuel: "Mana",
+        new(EffectKind.Corpse, 80, DamageType.Chaos, Radius: 145), Fuel: "Mana",
         School: "Necromancer", UnlockLevel: 28);
 
     public static readonly SkillDefinition SiphonLife = new("siphon", "Siphon Life", "Drain half the damage dealt, up to 18 HP.",
         Activation.Manual, Targeting.Nearest, 1.8f, 18, 300,
         SkillTags.Damage,
-        new(EffectKind.Drain, 40, DamageType.Shadow, Count: 18), Fuel: "Mana",
+        new(EffectKind.Drain, 40, DamageType.Chaos, Count: 18), Fuel: "Mana",
         School: "Necromancer", UnlockLevel: 29);
 
     public static readonly SkillDefinition PlagueAura = new("plague", "Plague Aura", "Pulse poison around you.",
@@ -233,7 +233,7 @@ public static class SkillCatalog
     public static readonly SkillDefinition WanderingSouls = new("souls", "Wandering Souls", "Release three seeking spirits for five seconds.",
         Activation.Automatic, Targeting.Nearest, 5f, 20, 400,
         SkillTags.Damage | SkillTags.Summon | SkillTags.Duration,
-        new(EffectKind.Summon, 22, DamageType.Shadow, Count: 3, Speed: 310, Interval: .7f, Reach: 70, Duration: 5), Fuel: "Mana", Reserve: 16,
+        new(EffectKind.Summon, 22, DamageType.Chaos, Count: 3, Speed: 310, Interval: .7f, Reach: 70, Duration: 5), Fuel: "Mana", Reserve: 16,
         School: "Necromancer", UnlockLevel: 31);
 
     public static readonly SkillDefinition DivineJudgment = new("judgment", "Divine Judgment", "Smite the nearest group with holy light.",
@@ -263,5 +263,5 @@ public static class SkillCatalog
     public static readonly System.Collections.Generic.IReadOnlyList<SkillDefinition> All =
         Array.AsReadOnly<SkillDefinition>([ Fireball, Whirlwind, Lightning, Orbit, Nova, Aura,
             Cleave, Flurry, VenomBlades, PiercingShot, RainOfArrows, SoulBolt, RaiseSkeleton, HolyStrike,
-            Earthshatter, BattleCry, IronRetaliation, ArcaneLance, Meteor, ArcaneFamiliar, Shadowstep, Execution, PhantomEcho, SmokeVeil, ArrowVolley, Deadeye, PrimalCompanion, EmberTrap, CorpseBurst, SiphonLife, PlagueAura, WanderingSouls, DivineJudgment, DivineShield, Consecration, MarkOfJudgment, .. Arts.Library() ]);
+            Earthshatter, BattleCry, IronRetaliation, ArcaneLance, Meteor, ArcaneFamiliar, ChaosStep, Execution, PhantomEcho, SmokeVeil, ArrowVolley, Deadeye, PrimalCompanion, EmberTrap, CorpseBurst, SiphonLife, PlagueAura, WanderingSouls, DivineJudgment, DivineShield, Consecration, MarkOfJudgment, .. Arts.Library() ]);
 }

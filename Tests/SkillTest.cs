@@ -190,7 +190,7 @@ public partial class SkillTest : Node
             if (def.Id=="echo")
             {
                 Check(!Cast(),"echo gate");
-                slots.Equip(0,SkillCatalog.Shadowstep);
+                slots.Equip(0,SkillCatalog.ChaosStep);
                 Check(skills.TryCast(0,origin,Vector2.Right),"evade");
             }
             if (def.Id=="retaliation")

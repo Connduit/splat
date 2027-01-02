@@ -57,9 +57,9 @@ the same stat or combat rule.
 | Mage | Elementalist | Elemental Mastery → Primal Flame · Reactions → Primal Conduit · Overload → Unstable Elements |
 | Mage | Archmage | Mana Reservoir → Infinite Reservoir · Arcane Power → Arcane Surge · Spell Weaving → Mystic Aegis |
 | Mage | Battlemage | Spellblade → Spellforged · Arcane Armor → Arcane Vanguard · Combat Casting → Arcane Reversal |
-| Rogue | Class | Lethality → Coup de Grace · Agility → Fleetfoot · Subterfuge → Shadow Blade |
+| Rogue | Class | Lethality → Coup de Grace · Agility → Fleetfoot · Subterfuge → Chaos Blade |
 | Rogue | Assassin | Execution → Death Mark · Venom → Toxic Execution · Ambush → Silent Killer |
-| Rogue | Trickster | Illusions → Phantom Echo · Shadow Step → Untouchable · Distortion → Distorted Time |
+| Rogue | Trickster | Illusions → Phantom Echo · Chaos Step → Untouchable · Distortion → Distorted Time |
 | Rogue | Duelist | Blade Dance → Dancing Blades · Riposte → Perfect Riposte · Momentum → Relentless Tempo |
 | Ranger | Class | Precision → Pinpoint · Wilderness → Survivalist · Tactics → Tactical Retreat |
 | Ranger | Marksman | Sharpshooting → Bullseye · Ballistics → Unbroken Volley · Sniper → Patient Hunter |
@@ -162,7 +162,7 @@ A support can override a pattern. For example, Rail fixes Crossfire to one shot.
 
 ### Keystones and charge spending
 
-Arcane Covenant adds half Strength as a damage percentage on native Mana abilities and adds ten percentage points of cooldown. Kingslayer staggers on melee release at a melee damage cost. Flashover freezes on release at a skill damage cost. Shadow Blade trades finisher damage for brief evasion. Pinpoint sacrifices radius for non-explosive pierce. Soul Armor exchanges summon damage for a barrier on summoning. Sacred Font reduces direct healing and turns half the excess into a four-second barrier.
+Arcane Covenant adds half Strength as a damage percentage on native Mana abilities and adds ten percentage points of cooldown. Kingslayer staggers on melee release at a melee damage cost. Flashover freezes on release at a skill damage cost. Chaos Blade trades finisher damage for brief evasion. Pinpoint sacrifices radius for non-explosive pierce. Soul Armor exchanges summon damage for a barrier on summoning. Sacred Font reduces direct healing and turns half the excess into a four-second barrier.
 
 The third endpoint of each primary specialization gains a release effect. Existing node IDs and the secondary tier limit remain intact.
 

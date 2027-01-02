@@ -6,7 +6,7 @@ public sealed record Province(string Id, string Name, int Level, string Faction,
     string Tint, string Hazard, DamageType Element, ItemCategory Focus, string Story)
 {
     public static readonly Province Crypt = new("crypt", "Ancient Crypt", 1, "Ossuary", "Hollow King", "Bell Knight",
-        "b8d8ef", "Grave pulse", DamageType.Shadow, ItemCategory.Accessory,
+        "b8d8ef", "Grave pulse", DamageType.Chaos, ItemCategory.Accessory,
         "The first bell sealed Haven. Its keeper still counts the names of those left outside.");
     public static readonly Province Woods = new("woods", "Withering Woods", 6, "Briar Host", "Rootbound Warden", "Thorncaller",
         "85deb0", "Spore bloom", DamageType.Poison, ItemCategory.Offhand,

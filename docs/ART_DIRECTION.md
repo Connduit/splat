@@ -158,7 +158,7 @@ Keep doors at actual open cells. Reuse lit jambs and segmented, labeled portal s
 | Cold | #8ff6ff | Ice diamond |
 | Lightning | #a4cfff | Split sparks and bent links |
 | Poison | #a8dc50 | Compact droplet, lingering impact |
-| Shadow | #ad77db | Broad soft star |
+| Chaos | #ad77db | Broad soft star |
 | Holy | #ffdb71 | Tight gold star and judgment circle |
 | Arcane | #9894ff | Large faceted diamond |
 

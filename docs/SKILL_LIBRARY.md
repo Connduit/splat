@@ -80,25 +80,25 @@ Search by name, description, school, resource or tag. Check one or more categori
 |---|---|---|---|---|---|---|---|---|
 | Flurry | Manual | 14 Energy | 0.42 | Direction 97 | Physical | Damage, Area, Melee, Duration | 7 | Strike three times along your aim. |
 | Venom Blades | Automatic | 12 primary | 1.5 | Nearest 410 | Poison | Damage, Projectile, Status | 8 | Throw three poisoned knives. |
-| Shadowstep | Manual | 18 Energy | 2 | Direction 185 | Shadow | Damage, Area, Melee | 20 | Evade briefly and strike after a clear blink. |
+| Chaos Step | Manual | 18 Energy | 2 | Direction 185 | Chaos | Damage, Area, Melee | 20 | Evade briefly and strike after a clear blink. |
 | Execution | Manual | 1+ Combo Points | 1 | Direction 105 | Physical | Damage, Area, Melee | 21 | Spend all Combo Points for a stronger melee arc. |
-| Phantom Echo | Automatic | 10 primary | 3 | Nearest 390 | Shadow | Damage, Summon, Duration | 22 | Summon a shade after evading or Shadowstep. |
-| Smoke Veil | Automatic | 14 primary | 4 | Nearest 240 | Shadow | Damage, Area, Duration, Status | 23 | Shroud a nearby group in slowing smoke. |
+| Phantom Echo | Automatic | 10 primary | 3 | Nearest 390 | Chaos | Damage, Summon, Duration | 22 | Summon a shade after evading or Chaos Step. |
+| Smoke Veil | Automatic | 14 primary | 4 | Nearest 240 | Chaos | Damage, Area, Duration, Status | 23 | Shroud a nearby group in slowing smoke. |
 | Fan of Knives | Manual | 13 Energy | 0.7 | Direction 630 | Physical | Damage, Projectile | 4 | Fire a volley • Physical |
 | Poison Cloud | Automatic | 16 Energy | 3 | Nearest 410 | Poison | Damage, Area, Duration, Status | 7 | Strike the nearest foe's location • Poison • poison |
 | Blade Dance | Manual | 18 Energy | 2 | Nearest 190 | Physical | Damage, Area, Duration, Orbit | 10 | Circle yourself with blades • Physical |
-| Ambush | Automatic | 14 Energy | 2 | Nearest 103 | Shadow | Damage, Area, Status | 13 | Pulse around yourself • Shadow • stagger |
+| Ambush | Automatic | 14 Energy | 2 | Nearest 103 | Chaos | Damage, Area, Status | 13 | Pulse around yourself • Chaos • stagger |
 | Hemorrhage | Manual | 15 Energy | 1.2 | Nearest 410 | Physical | Damage, Healing, Status | 16 | Steal half the damage as life (max 7) • Physical • rot |
-| Black Needle | Automatic | 10 Energy | 1 | Nearest 630 | Shadow | Damage, Projectile, Status | 19 | Fire piercing shots • Shadow • rot |
+| Black Needle | Automatic | 10 Energy | 1 | Nearest 630 | Chaos | Damage, Projectile, Status | 19 | Fire piercing shots • Chaos • rot |
 | Toxic Strike | Manual | 12 Energy | 0.65 | Direction 125 | Poison | Damage, Area, Status, Melee | 22 | Cut a forward arc • Poison • poison |
 | Caltrops | Automatic | 12 Energy | 2 | Nearest 410 | Physical | Damage, Area, Duration, Status, Trap | 25 | Arm a proximity trap • Physical • smoke |
-| Shadow Daggers | Manual | 18 Energy | 1 | Direction 630 | Shadow | Damage, Area, Projectile, Status | 28 | Launch explosive shots • Shadow • smoke |
+| Chaos Daggers | Manual | 18 Energy | 1 | Direction 630 | Chaos | Damage, Area, Projectile, Status | 28 | Launch explosive shots • Chaos • smoke |
 | Widow Silk | Automatic | 14 Energy | 2 | Nearest 410 | Poison | Damage, Chain, Status | 31 | Arc between distinct foes • Poison • poison |
 | Flash Powder | Manual | 20 Energy | 3 | Self 190 | Fire | Damage, Area, Status | 34 | Pulse around yourself • Fire • stagger |
-| Night Bat | Automatic | 17 Energy | 5 | Nearest 410 | Shadow | Damage, Status, Summon | 37 | Call an ally at 66 reach • Shadow • rot |
-| Dusk Reaper | Manual | 21 Energy | 2 | Direction 134 | Shadow | Damage, Area, Duration, Melee | 40 | Cut a forward arc • Shadow |
+| Night Bat | Automatic | 17 Energy | 5 | Nearest 410 | Chaos | Damage, Status, Summon | 37 | Call an ally at 66 reach • Chaos • rot |
+| Dusk Reaper | Manual | 21 Energy | 2 | Direction 134 | Chaos | Damage, Area, Duration, Melee | 40 | Cut a forward arc • Chaos |
 | Frost Wire | Automatic | 19 Energy | 3 | Nearest 410 | Cold | Damage, Chain, Status | 44 | Arc between distinct foes • Cold • freeze |
-| Night Toll | Manual | 15 Energy | 1.6 | Nearest 410 | Shadow | Damage, Healing, Status | 12 | Inflict rot and drain up to 10 life. |
+| Night Toll | Manual | 15 Energy | 1.6 | Nearest 410 | Chaos | Damage, Healing, Status | 12 | Inflict rot and drain up to 10 life. |
 | Glass Hornets | Automatic | 16 Energy | 4 | Nearest 410 | Poison | Damage, Summon, Status | 26 | Call up to three venomous hornets. |
 
 ## Ranger
@@ -132,27 +132,27 @@ Search by name, description, school, resource or tag. Check one or more categori
 
 | Skill | Cast | Native cost | CD | Target | Damage | Tags | Level | Effect |
 |---|---|---|---|---|---|---|---|---|
-| Soul Bolt | Manual | 10 Mana | 0.3 | Direction 580 | Shadow | Damage, Projectile, Status | 11 | Fire a bolt that inflicts rot on impact. |
-| Raise Skeleton | Automatic | 12 Mana | 1.5 | Nearest 400 | Shadow | Damage, Summon | 12 | Maintain up to three melee skeletons. |
-| Corpse Burst | Manual | 10 Mana | 0.55 | Self 380 | Shadow | Damage, Area | 28 | Detonate the latest visible corpse. |
-| Siphon Life | Manual | 18 Mana | 1.8 | Nearest 300 | Shadow | Damage | 29 | Drain half the damage dealt, up to 18 HP. |
+| Soul Bolt | Manual | 10 Mana | 0.3 | Direction 580 | Chaos | Damage, Projectile, Status | 11 | Fire a bolt that inflicts rot on impact. |
+| Raise Skeleton | Automatic | 12 Mana | 1.5 | Nearest 400 | Chaos | Damage, Summon | 12 | Maintain up to three melee skeletons. |
+| Corpse Burst | Manual | 10 Mana | 0.55 | Self 380 | Chaos | Damage, Area | 28 | Detonate the latest visible corpse. |
+| Siphon Life | Manual | 18 Mana | 1.8 | Nearest 300 | Chaos | Damage | 29 | Drain half the damage dealt, up to 18 HP. |
 | Plague Aura | Automatic | 18 Mana | 4 | Nearest 119 | Poison | Damage, Area, Duration, Status | 30 | Pulse poison around you. |
-| Wandering Souls | Automatic | 20 Mana | 5 | Nearest 400 | Shadow | Damage, Summon, Duration | 31 | Release three seeking spirits for five seconds. |
+| Wandering Souls | Automatic | 20 Mana | 5 | Nearest 400 | Chaos | Damage, Summon, Duration | 31 | Release three seeking spirits for five seconds. |
 | Bone Spear | Manual | 11 Mana | 0.6 | Direction 630 | Physical | Damage, Projectile, Status | 4 | Fire piercing shots • Physical • rot |
 | Bone Prison | Automatic | 18 Mana | 4 | Nearest 410 | Physical | Damage, Area, Duration, Status | 7 | Strike the nearest foe's location • Physical • stagger |
 | Raise Golem | Manual | 26 Mana | 5 | Nearest 410 | Physical | Damage, Status, Summon | 10 | Call an ally at 100 reach • Physical • stagger |
-| Raise Wraith | Automatic | 16 Mana | 4 | Nearest 410 | Shadow | Damage, Status, Summon | 13 | Call an ally at 260 reach • Shadow • rot |
-| Death Coil | Manual | 16 Mana | 1.2 | Nearest 410 | Shadow | Damage, Chain, Status | 16 | Arc between distinct foes • Shadow • rot |
-| Blood Nova | Automatic | 18 Mana | 3 | Nearest 175 | Shadow | Damage, Area, Status | 19 | Pulse around yourself • Shadow • rot |
-| Soul Harvest | Manual | 22 Mana | 2.5 | Nearest 410 | Shadow | Damage, Healing, Status | 22 | Steal half the damage as life (max 24) • Shadow • smoke |
-| Withering Curse | Automatic | 16 Mana | 4 | Nearest 410 | Shadow | Damage, Area, Duration, Status | 25 | Strike the nearest foe's location • Shadow • rot |
-| Grave Spikes | Manual | 20 Mana | 2 | Nearest 410 | Shadow | Damage, Area, Duration, Status, Trap | 28 | Arm a proximity trap • Shadow • rot |
+| Raise Wraith | Automatic | 16 Mana | 4 | Nearest 410 | Chaos | Damage, Status, Summon | 13 | Call an ally at 260 reach • Chaos • rot |
+| Death Coil | Manual | 16 Mana | 1.2 | Nearest 410 | Chaos | Damage, Chain, Status | 16 | Arc between distinct foes • Chaos • rot |
+| Blood Nova | Automatic | 18 Mana | 3 | Nearest 175 | Chaos | Damage, Area, Status | 19 | Pulse around yourself • Chaos • rot |
+| Soul Harvest | Manual | 22 Mana | 2.5 | Nearest 410 | Chaos | Damage, Healing, Status | 22 | Steal half the damage as life (max 24) • Chaos • smoke |
+| Withering Curse | Automatic | 16 Mana | 4 | Nearest 410 | Chaos | Damage, Area, Duration, Status | 25 | Strike the nearest foe's location • Chaos • rot |
+| Grave Spikes | Manual | 20 Mana | 2 | Nearest 410 | Chaos | Damage, Area, Duration, Status, Trap | 28 | Arm a proximity trap • Chaos • rot |
 | Pale Lanterns | Automatic | 18 Mana | 4 | Nearest 190 | Cold | Damage, Area, Duration, Orbit, Status | 31 | Circle yourself with blades • Cold • chill |
 | Ossuary | Manual | 21 Mana | 1.8 | Direction 630 | Physical | Damage, Area, Projectile, Status | 34 | Launch explosive shots • Physical • stagger |
 | Bile Leech | Automatic | 13 Mana | 2 | Nearest 410 | Poison | Damage, Healing, Status | 37 | Steal half the damage as life (max 9) • Poison • poison |
 | Funeral Pyre | Manual | 24 Mana | 4 | Nearest 410 | Fire | Damage, Area, Duration, Status | 40 | Strike the nearest foe's location • Fire • rot |
 | Carrion Swarm | Automatic | 14 Mana | 3 | Nearest 410 | Poison | Damage, Status, Summon | 44 | Call an ally at 52 reach • Poison • poison |
-| Marrow Scythe | Manual | 13 Mana | 1.1 | Direction 138 | Shadow | Damage, Area, Duration, Melee, Status | 8 | Sweep twice and apply rot. |
+| Marrow Scythe | Manual | 13 Mana | 1.1 | Direction 138 | Chaos | Damage, Area, Duration, Melee, Status | 8 | Sweep twice and apply rot. |
 | Grave Current | Automatic | 17 Mana | 3 | Nearest 410 | Cold | Damage, Chain, Status | 24 | Chain chilling damage between foes. |
 
 ## Paladin
@@ -186,7 +186,7 @@ Search by name, description, school, resource or tag. Check one or more categori
 
 - Leveling teaches every skill through the reached level. K lists learned skills first. Older saves with a previous default pair and no favorite receive the class pair. Customized slots stay intact. Restore class starters in K to replace the first manual and automatic slots. New characters start with their pair alone.
 - Class training teaches Battle Cry, Arcane Lance, Smoke Veil, Arrow Volley, Siphon Life or Consecration in the class order above. The primary path teaches its associated skill below. These discoveries survive refunds.
-- Equipping a rare or better main weapon outside a dungeon teaches Arrow Volley (bow), Arcane Lance (staff), Shadowstep (dagger) or Earthshatter (other). Learning is permanent.
+- Equipping a rare or better main weapon outside a dungeon teaches Arrow Volley (bow), Arcane Lance (staff), Chaos Step (dagger) or Earthshatter (other). Learning is permanent.
 - Elites roll a one-in-eight tome drop. Walk over it and finish or extract. Each tome teaches the highest-level missing skill after XP settles. Death and abandonment lose tomes. They use a separate counter and cannot occupy the secure slot.
 - Run cards increase ranks up to five and offer Economy (one less primary resource per stack), Fury support, damage, cooldown, projectile, area, status and orbit upgrades. Run ranks do not enter character saves. Ranks remove five percentage points of base cooldown each. Summons also gain 10% damage per rank on future spawns.
 - The 96 expansion skills reserve eight units on automatic casts. Older abilities retain their own reserves. Primary costs follow [the existing conversion rules](CLASSES.md). Execution requires Rogue Combo Points and spends all of them. All other skills spend Mana, Rage or Energy. Corpse Burst still requires an existing corpse.
@@ -221,14 +221,14 @@ Class training links both starters for 20% manual damage. Path bonds and Twin Em
 |---|---|
 | Warrior | Berserker teaches Earthshatter and favors sustained Whirlwind. Juggernaut teaches Iron Retaliation and starts warded. Blademaster teaches Battle Cry and boosts Cleave and Holy Strike. |
 | Mage | Elementalist teaches Meteor and adds Chill to lightning. Archmage teaches Arcane Familiar and rewards high Mana. Battlemage teaches Arcane Lance and empowers a manual cast after weapon contact. |
-| Rogue | Assassin teaches Execution and improves venom and finishers. Trickster teaches Phantom Echo and improves Shadowstep and Echo. Duelist teaches Shadowstep and accelerates Flurry. |
+| Rogue | Assassin teaches Execution and improves venom and finishers. Trickster teaches Phantom Echo and improves Chaos Step and Echo. Duelist teaches Chaos Step and accelerates Flurry. |
 | Ranger | Marksman teaches Deadeye and adds pierce to nonexplosive shots. Beastmaster teaches Primal Companion and boosts the wolf. Trapper teaches Ember Trap and boosts traps. |
 | Necromancer | Lich teaches Plague Aura and adds decay to paid manual attacks. Soulbinder teaches Wandering Souls and improves summons. Death Knight teaches Corpse Burst and gains Essence from melee contact. |
 | Paladin | Templar teaches Divine Shield and replenishes ward on Healing Aura. Crusader teaches Divine Judgment and favors holy abilities. Inquisitor teaches Mark of Judgment and gains direct damage against afflicted foes. |
 
 ## Timing, limits and caveats
 
-Automatic slots scan every 150 ms for visible targets. Healing waits for missing HP. Iron Retaliation requires a block, ward or barrier contact, Divine Shield cast, evade or Shadowstep within 0.6 seconds. Phantom Echo requires an evade or Shadowstep within that window. Shadowstep checks line of sight and destination and grants 0.18 seconds of evasion. Space stays bound to interaction. There is no separate dodge button.
+Automatic slots scan every 150 ms for visible targets. Healing waits for missing HP. Iron Retaliation requires a block, ward or barrier contact, Divine Shield cast, evade or Chaos Step within 0.6 seconds. Phantom Echo requires an evade or Chaos Step within that window. Chaos Step checks line of sight and destination and grants 0.18 seconds of evasion. Space stays bound to interaction. There is no separate dodge button.
 
 One status entry per target and kind refreshes remaining time without resetting the tick timer. Burn, rot and decay tick once per second for 3, 3 and 4 seconds. Poison ticks once per second for 4 seconds at up to five stacks. Strongest slow wins. Chill slows 40% for 2 seconds, smoke 55% for 1 second. Freeze (0.8 seconds) and stagger (0.55 seconds) stop movement and new attacks except against guardians. Existing telegraphs can resolve. Judgment lasts 5 seconds and does not multiply periodic damage. Statuses drop on death or expiry.
 
@@ -274,4 +274,4 @@ Both listed skills must be equipped. Only the first skill changes. A status need
 | Shield Choir | Radiant Burst | Divine Shield | Radius +40% |
 | Sanctified Steel | Holy Strike | Censer Mist | Burn |
 | Wildfire | Furnace Breath | Flare Volley | Duration +50% |
-| Night Watch | Shadow Daggers | Twin Vigils | Shots +2 |
+| Night Watch | Chaos Daggers | Twin Vigils | Shots +2 |

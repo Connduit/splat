@@ -63,7 +63,7 @@ public sealed record SupportRule(Support Id,string Description,SkillTags Tags=0,
         new(Support.PlagueBinding,"Replace status with Poison, -15% damage",SkillTags.Trap,EffectKind.Trap),
         new(Support.HallowedPact,"Deal Holy damage, +20% cooldown, +25% damage",SkillTags.Melee,EffectKind.Sweep),
         new(Support.InfernalPact,"Deal Fire damage, +20% cooldown, +25% damage",SkillTags.Chain,EffectKind.Chain),
-        new(Support.SpectralPact,"Deal Shadow damage, +20% cooldown, +25% damage",SkillTags.Summon,EffectKind.Summon),
+        new(Support.SpectralPact,"Deal Chaos damage, +20% cooldown, +25% damage",SkillTags.Summon,EffectKind.Summon),
         new(Support.SerratedPact,"Deal Physical damage, +20% cooldown, +25% damage",SkillTags.Orbit,EffectKind.Orbit),
         new(Support.VirulentPact,"Deal Poison damage, +20% cooldown, +25% damage",SkillTags.Projectile,EffectKind.Projectile),
         new(Support.StormPact,"Deal Lightning damage, +20% cooldown, +25% damage",SkillTags.Area,EffectKind.Pulse),
@@ -155,7 +155,7 @@ public sealed record SupportRule(Support Id,string Description,SkillTags Tags=0,
             Support.PlagueBinding => e.Status!=StatusDefinition.Poison,
             Support.HallowedPact => e.Type!=DamageType.Holy,
             Support.InfernalPact => e.Type!=DamageType.Fire,
-            Support.SpectralPact => e.Type!=DamageType.Shadow,
+            Support.SpectralPact => e.Type!=DamageType.Chaos,
             Support.SerratedPact => e.Type!=DamageType.Physical,
             Support.VirulentPact => e.Type!=DamageType.Poison,
             Support.StormPact => e.Type!=DamageType.Lightning,
@@ -232,7 +232,7 @@ public sealed record SupportRule(Support Id,string Description,SkillTags Tags=0,
                 e=e with { Type=DamageType.Fire };
                 m=m with { Damage=m.Damage+0.25f,CooldownReduction=m.CooldownReduction-.2f }; break;
             case Support.SpectralPact:
-                e=e with { Type=DamageType.Shadow };
+                e=e with { Type=DamageType.Chaos };
                 m=m with { Damage=m.Damage+0.25f,CooldownReduction=m.CooldownReduction-.2f }; break;
             case Support.SerratedPact:
                 e=e with { Type=DamageType.Physical };

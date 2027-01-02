@@ -298,7 +298,7 @@ and recovery. A WeaponContact follows each player weapon attack through
 the existing Damage payload so hits pay once across multiple victims.
 Reactive damage has no contact. HitResolved drives damage and kill income.
 ClassCombat handles bounded companion scans, a single trap and conditional
-cast modifiers. Holy and Shadow use the existing mitigation path.
+cast modifiers. Holy and Chaos use the existing mitigation path.
 BuildCondition can match class, paths, passive ID, weapon, paid skill
 resource and skill status. RunUpgrades builds the class pair once from its
 loadout. No class data is copied back from a run.

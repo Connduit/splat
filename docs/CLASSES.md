@@ -90,7 +90,7 @@ Choose a primary at level 20. At 40 a different path of the same class grants li
 | Ranger | Marksman | Weapon projectiles pierce two additional enemies. | +7% crit chance |
 | Ranger | Beastmaster | A hawk periodically strikes a nearby target (1.4s). | +12% physical damage |
 | Ranger | Trapper | Every third weapon hit sets a chilling trap at the target for 4s. | +20% area |
-| Necromancer | Lich | Paid casts add Shadow decay to manual hits. | +15% elemental damage |
+| Necromancer | Lich | Paid casts add Chaos decay to manual hits. | +15% elemental damage |
 | Necromancer | Soulbinder | Kills bind up to three attacking souls for 8s each. | +40 health |
 | Necromancer | Death Knight | Weapon hits drain 5 health once per attack. | +28 armor |
 | Paladin | Templar | Healing Aura restores 25 shield. Start with 60 shield. | +22 armor |
@@ -98,10 +98,10 @@ Choose a primary at level 20. At 40 a different path of the same class grants li
 | Paladin | Inquisitor | Deal 35% more direct damage to afflicted enemies. | +15% elemental damage |
 
 The hawk and bound souls are player-relative attackers. Each attacks one visible
-target within 380 units every 1.4 seconds, with 36 physical or 17 Shadow base
+target within 380 units every 1.4 seconds, with 36 physical or 17 Chaos base
 power respectively. They have no navigation, health, equipment or commands.
-Traps pulse every 0.75 seconds within 110 units. Holy and Shadow scale with
+Traps pulse every 0.75 seconds within 110 units. Holy and Chaos scale with
 elemental damage and use mean fire, cold and lightning resistance. Decay
-ticks for 8 base Shadow power every second for four seconds, alongside Burn.
-Independent summon AI, individual Holy and Shadow resistances,
+ticks for 8 base Chaos power every second for four seconds, alongside Burn.
+Independent summon AI, individual Holy and Chaos resistances,
 and cross-class paths remain deferred.

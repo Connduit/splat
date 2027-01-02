@@ -432,6 +432,17 @@ public partial class ProfileTest : Node
     {
         ForgePayments();
         var store=new ProfileStore(Path.Combine(Path.GetTempPath(), $"smith-{Guid.NewGuid()}"));
+        var chaosStore=new ProfileStore(Path.Combine(Path.GetTempPath(), $"chaos-{Guid.NewGuid()}"));
+        var chaos=new Profile("ShadowDamage",calling:Calling.All[0]);
+        var sword=new ItemData(Guid.NewGuid(),"sword",20,Quality.Common,5,false,0,[],
+            Sockets:1,Runes:[GearStat.ChaosDamage]).Restore(new());
+        Check(chaos.Pack.Add(sword) && chaosStore.Save(chaos),"save chaos rune");
+        var serialized=File.ReadAllText(chaosStore.Path);
+        Check(serialized.Contains("ChaosDamage"),"new stat name");
+        File.WriteAllText(chaosStore.Path,serialized.Replace("ChaosDamage","ShadowDamage"));
+        var converted=chaosStore.Read()!;
+        Check(converted.Hero.Name=="ShadowDamage" && converted.Pack.Items().Any(i=>i.Runes.Contains(GearStat.ChaosDamage)),
+            "legacy shadow rune loads as chaos without changing player text");
         var legacy=new Profile("Seventh",calling:Calling.All[0]);
         var oldStore=new ProfileStore(Path.Combine(Path.GetTempPath(),$"old-{Guid.NewGuid()}"));
         Check(oldStore.Save(legacy,true),"prepare previous format");

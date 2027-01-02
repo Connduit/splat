@@ -20,7 +20,7 @@ public enum GearStat
 {
     Health, Speed, PhysicalDamage, ElementalDamage, AttackSpeed, CritChance, CritMultiplier,
     Armor, Resistance, Strength, Dexterity, Intelligence, Vitality, Wisdom, Willpower,
-    Mana, ManaRegen, Cooldown, Area, WeaponDamage, AreaDamage, Duration, StatusDuration, SummonDamage, ProjectileDamage, MeleeDamage, Efficiency, FindRadius, ArmorPiercing, OnHitHeal, StackDamage, ShadowDamage, HolyDamage, ArcaneDamage, AilmentDamage, BarrierBonus, BlockChance, Evasion, KillHealFlat, KillRestore, HitRestore, MagicAccess, FuryAccess, Chains, Shots, Pierce, Blades, SkillDamage, WildAccess, ForgeAccess,
+    Mana, ManaRegen, Cooldown, Area, WeaponDamage, AreaDamage, Duration, StatusDuration, SummonDamage, ProjectileDamage, MeleeDamage, Efficiency, FindRadius, ArmorPiercing, OnHitHeal, StackDamage, ChaosDamage, HolyDamage, ArcaneDamage, AilmentDamage, BarrierBonus, BlockChance, Evasion, KillHealFlat, KillRestore, HitRestore, MagicAccess, FuryAccess, Chains, Shots, Pierce, Blades, SkillDamage, WildAccess, ForgeAccess,
     WeaponReach, FlightSpeed, Riposte, HighReserve, Opening, Merciless, LastStand, HexDamage, ManaCapacity, ManaRecovery, FuryConversion, ForgeConversion
 }
 [Flags]
@@ -37,7 +37,7 @@ public readonly record struct Bonus(GearStat Stat, int Value)
             or GearStat.SkillDamage or GearStat.Speed or GearStat.PhysicalDamage or GearStat.ElementalDamage
             or GearStat.AttackSpeed or GearStat.CritChance or GearStat.CritMultiplier
             or GearStat.Resistance or GearStat.Cooldown or GearStat.Area or GearStat.AreaDamage or GearStat.Duration or GearStat.StatusDuration or GearStat.SummonDamage or GearStat.ProjectileDamage or GearStat.MeleeDamage
-            or GearStat.ArmorPiercing or GearStat.StackDamage or GearStat.AilmentDamage or GearStat.ShadowDamage
+            or GearStat.ArmorPiercing or GearStat.StackDamage or GearStat.AilmentDamage or GearStat.ChaosDamage
             or GearStat.ArcaneDamage or GearStat.HolyDamage or GearStat.BlockChance or GearStat.Evasion;
         string label = Stat switch
         {
@@ -65,7 +65,7 @@ public readonly record struct Bonus(GearStat Stat, int Value)
             GearStat.OnHitHeal => "life per weapon contact", GearStat.BarrierBonus => "shield skill barrier",
             GearStat.Duration => "skill duration", GearStat.StatusDuration => "status duration",
             GearStat.ProjectileDamage => "projectile damage", GearStat.SummonDamage => "summon damage",
-            GearStat.MeleeDamage => "melee damage", GearStat.ShadowDamage => "shadow damage",
+            GearStat.MeleeDamage => "melee damage", GearStat.ChaosDamage => "chaos damage",
             GearStat.ArcaneDamage => "arcane damage", GearStat.HolyDamage => "holy damage",
             GearStat.Mana => resource?.Name switch
             {
@@ -286,7 +286,7 @@ public static class ItemCatalog
         Branch("staff","Bone",GearStat.SummonDamage,18,GearStat.Willpower,5);
         Branch("staff","Solstice",GearStat.Duration,20,GearStat.Willpower,12);
         Branch("dagger","Raven",GearStat.CritMultiplier,20,GearStat.Dexterity,5);
-        Branch("dagger","Dusk",GearStat.ShadowDamage,24,GearStat.Intelligence,12);
+        Branch("dagger","Dusk",GearStat.ChaosDamage,24,GearStat.Intelligence,12);
         Branch("axe","Echo",GearStat.Area,12,GearStat.Strength,5);
         Branch("axe","Splinter",GearStat.ArmorPiercing,8,GearStat.Strength,12);
         Branch("mace","Vigil",GearStat.BarrierBonus,16,GearStat.Vitality,5);
@@ -301,7 +301,7 @@ public static class ItemCatalog
         Branch("wand","Mirror",GearStat.Shots,1,null,12);
         Branch("scepter","Dawn",GearStat.KillHealFlat,3,GearStat.Vitality,5);
         Branch("scepter","Choir",GearStat.SummonDamage,24,GearStat.Willpower,12);
-        Branch("greatsword","Wight",GearStat.ShadowDamage,16,GearStat.Intelligence,5);
+        Branch("greatsword","Wight",GearStat.ChaosDamage,16,GearStat.Intelligence,5);
         Branch("greatsword","Siege",GearStat.BlockChance,9,GearStat.Vitality,12);
         Branch("greataxe","Reaper",GearStat.KillRestore,2,GearStat.Willpower,5);
         Branch("greataxe","Wrath",GearStat.StackDamage,4,GearStat.Wisdom,12);
@@ -351,7 +351,7 @@ public static class ItemCatalog
     private const ItemCategory Offensive = ItemCategory.Weapon | ItemCategory.Accessory | ItemCategory.Offhand;
     public static readonly IReadOnlyList<Affix> Affixes = Array.AsReadOnly(new Affix[]
     {
-        new("Umbral", GearStat.ShadowDamage, AffixKind.Prefix, 6, 12, 6, Offensive, Group:"power"),
+        new("Umbral", GearStat.ChaosDamage, AffixKind.Prefix, 6, 12, 6, Offensive, Group:"power"),
         new("Radiant", GearStat.HolyDamage, AffixKind.Prefix, 6, 12, 6, Offensive, Group:"power"),
         new("Astral", GearStat.ArcaneDamage, AffixKind.Prefix, 6, 12, 6, Offensive, Group:"power"),
         new("Festering", GearStat.AilmentDamage, AffixKind.Prefix, 5, 10, 6, Offensive),
@@ -585,9 +585,9 @@ public sealed record Inscription(string Id, string BaseId, string Name, string K
         new("slag","maul","Slag Prophecy","Unique",new(GearStat.Area,24),Boss:"Slag Oracle"),
         new("fang","dagger","Winter Fang","Unique",new(GearStat.AilmentDamage,35),Boss:"Winter Maw"),
         new("inquest","sword","Inquest","Unique",new(GearStat.MeleeDamage,30),Boss:"Crown Inquisitor"),
-        new("nullity","staff","Nullity","Unique",new(GearStat.ShadowDamage,44),Boss:"Null Apostle"),
+        new("nullity","staff","Nullity","Unique",new(GearStat.ChaosDamage,44),Boss:"Null Apostle"),
         new("royal-tithe","helm","Tithe of Bones","Unique",new(GearStat.KillRestore,3),Boss:"Hollow King",Companion:new(GearStat.SummonDamage,24)),
-        new("vacant-throne","ring","Vacant Throne","Curse",new(GearStat.ShadowDamage,58),Penalty:new(GearStat.Health,-45),Boss:"Hollow King"),
+        new("vacant-throne","ring","Vacant Throne","Curse",new(GearStat.ChaosDamage,58),Penalty:new(GearStat.Health,-45),Boss:"Hollow King"),
         new("sapwake","amulet","Sapwake","Relic",new(GearStat.WildAccess,1),Boss:"Rootbound Warden",Companion:new(GearStat.SummonDamage,18)),
         new("thornmantle","medium","Thornmantle","Unique",new(GearStat.AilmentDamage,30),Boss:"Rootbound Warden",Companion:new(GearStat.HexDamage,16)),
         new("kiln-law","maul","Law of the Kiln","Unique",new(GearStat.ForgeAccess,1),Boss:"Ashforged Colossus",Companion:new(GearStat.Strength,8)),

@@ -2,7 +2,7 @@
 
 | Area | Unlock | Faction | Hazard | Target loot |
 | --- | --- | --- | --- | --- |
-| Ancient Crypt | Initial | Ossuary | Grave pulse, Shadow, 76 radius | Accessories |
+| Ancient Crypt | Initial | Ossuary | Grave pulse, Chaos, 76 radius | Accessories |
 | Withering Woods | Level 3 or any successful return | Briar Host | Spore bloom, Poison, 96 radius | Offhands |
 | Ashen Depths | Level 6 or a Woods ruler kill | Kiln Guard | Steam vent, Fire, 76 radius | Weapons |
 | Frozen Citadel | Level 10 | Frostbound | Horizontal rime wall and chill | Armor |

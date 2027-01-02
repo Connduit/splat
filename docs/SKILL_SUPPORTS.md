@@ -52,7 +52,7 @@ Skill patterns resolve before supports. Pacts change direct damage type while th
 | Plague Binding | Trap | Replace status with Poison, -15% damage |
 | Hallowed Pact | Melee, Sweep | Deal Holy damage, +20% cooldown, +25% damage |
 | Infernal Pact | Chain | Deal Fire damage, +20% cooldown, +25% damage |
-| Spectral Pact | Summon | Deal Shadow damage, +20% cooldown, +25% damage |
+| Spectral Pact | Summon | Deal Chaos damage, +20% cooldown, +25% damage |
 | Serrated Pact | Orbit | Deal Physical damage, +20% cooldown, +25% damage |
 | Virulent Pact | Projectile | Deal Poison damage, +20% cooldown, +25% damage |
 | Storm Pact | Area, Pulse | Deal Lightning damage, +20% cooldown, +25% damage |

@@ -299,7 +299,7 @@ public sealed partial class CombatSystem
         // Overlapping pools share a tick so a pack kill cannot multiply the damage.
         if (decay>0 && _decayCooldown<=0)
         {
-            Hazard(DamageType.Shadow,decay,target);
+            Hazard(DamageType.Chaos,decay,target);
             _decayCooldown=.5f;
         }
         if (burst>0 && !player.Dead) Hazard(DamageType.Fire,burst,target);

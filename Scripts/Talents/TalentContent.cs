@@ -78,7 +78,7 @@ public static partial class TalentGraph
         Effect("Powder",Trap,25,"+#% trap damage",45);
         Effect("Snare",Power.Snare,2,"+# seconds trap life",45);
         Effect("Reservoir",Reserve,1,"+1% skill damage per 5 maximum resource",20);
-        Effect("Blight",Grave,1,"Weapon hits apply Shadow decay",13);
+        Effect("Blight",Grave,1,"Weapon hits apply Chaos decay",13);
         Effect("Retinue",CapacityBonus,1,"+1 summon capacity (max 6)",8);
         Effect("Resolve",ForceBonus,6,"+6 barrier or empowerment points",4);
         Effect("Lasting",Power.Duration,15,"+#% field duration",11);
@@ -148,7 +148,8 @@ public static partial class TalentGraph
             var paths = rows.Select(row => row.Split(' ')).ToArray();
             int count = rows.Length;
             int variant = tree.Sum(c => (int)c)%3;
-            string Id(int b,int i) => tree+"."+paths[b][0]+"."+i;
+            // Branch IDs are persisted in character ranks and saved builds.
+            string Id(int b,int i) => tree+"."+(paths[b][0]=="Chaos_Step" ? "Shadow_Step" : paths[b][0])+"."+i;
             for (int b=0;b<count;b++)
             for (int i=1;i<paths[b].Length;i++)
             {

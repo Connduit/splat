@@ -61,7 +61,7 @@ public sealed class GearBonuses
     {
         DamageType.Physical => Percent(PhysicalDamage),
         DamageType.Holy => Percent(ElementalDamage)+Percent(HolyDamage),
-        DamageType.Shadow => Percent(ElementalDamage)+Percent(ShadowDamage),
+        DamageType.Chaos => Percent(ElementalDamage)+Percent(ChaosDamage),
         DamageType.Arcane => Percent(ElementalDamage)+Percent(ArcaneDamage),
         DamageType.Fire or DamageType.Cold or DamageType.Lightning => Percent(ElementalDamage),
         _ => 0

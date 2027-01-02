@@ -24,7 +24,7 @@ public static partial class TalentGraph
         ["rogue"] = [
             "Lethality Precision Ruin Ambush Edge Execution/Cull Tempo Force Drainlife Coup_de_Grace/Cull+Ruin+Price",
             "Agility Stride Grace Slip Haste Evasive_Step/Footwork Tempo Rhythm Momentum Fleetfoot/Stride+Slip+Drain",
-            "Subterfuge Haste Flow Hex Spark Shade/Aegis Seal Shelter Riposte Shadow_Blade/Blight+Burden+Veil"],
+            "Subterfuge Haste Flow Hex Spark Shade/Aegis Seal Shelter Riposte Chaos_Blade/Blight+Burden+Veil"],
         ["ranger"] = [
             "Precision Sight Fletching Ambush Precision Deadeye/Ruin Grace Cull Edge Pinpoint/Bore+Weight+DeadCenter",
             "Wilderness Stride Heart Bloodlust Seal Trailcraft/Footwork Vigor Harvest Defiance Survivalist/Heart+Drainlife+Burden",
@@ -70,7 +70,7 @@ public static partial class TalentGraph
             "Ambush Stride Grace Ambush Slip Footwork Silent_Killer/Ambush+Precision"],
         ["trickster"] = [
             "Illusions Spark Focus Spellblade Tempo Sorcery Phantom_Echo/Spellblade+Footwork",
-            "Shadow_Step Stride Evade Footwork Seal Slip Untouchable/Aegis+Shelter",
+            "Chaos_Step Stride Evade Footwork Seal Slip Untouchable/Aegis+Shelter",
             "Distortion Haste Flow Slip Wisdom Rush Distorted_Time/Slip+Haste"],
         ["duelist"] = [
             "Blade_Dance Edge Grace Rhythm Tempo Precision Dancing_Blades/Momentum+Ruin",

@@ -3,7 +3,7 @@ using System;
 using System.Collections.Generic;
 
 public enum Cue { Attack, Hit, Warning, Death, Cast, Hurt, Pickup, Level, Click,
-    Heavy, Dagger, Bow, Staff, Critical, Heal, Ward, Summon, Fire, Ice, Bolt, Shadow, Boss, Experience,
+    Heavy, Dagger, Bow, Staff, Critical, Heal, Ward, Summon, Fire, Ice, Bolt, Chaos, Boss, Experience,
     Axe, Dodge, Poison, Holy, Arcane, Blast, Open, Equip, Forge, Trade, Allocate, Rare, Portal, Victory,
     Footfall, Growl, EnemyCast, Shatter }
 public enum Score { Menu, Haven, Vault, Horde, Pressure, King, Pinnacle, Escape, Defeat }
@@ -131,7 +131,7 @@ public partial class Sound : Node
             Cue.Attack=>310,Cue.Hit=>146,Cue.Warning=>493,Cue.Death=>104,Cue.Cast=>659,Cue.Hurt=>81,
             Cue.Pickup=>890,Cue.Level=>525,Cue.Click=>380,Cue.Heavy=>87,Cue.Dagger=>640,Cue.Bow=>244,
             Cue.Staff=>412,Cue.Critical=>980,Cue.Heal=>550,Cue.Ward=>739,Cue.Summon=>186,Cue.Fire=>133,
-            Cue.Ice=>1080,Cue.Bolt=>760,Cue.Shadow=>95,Cue.Boss=>68,Cue.Experience=>1240,Cue.Axe=>123,
+            Cue.Ice=>1080,Cue.Bolt=>760,Cue.Chaos=>95,Cue.Boss=>68,Cue.Experience=>1240,Cue.Axe=>123,
             Cue.Dodge=>220,Cue.Poison=>330,Cue.Holy=>587,Cue.Arcane=>450,Cue.Blast=>58,Cue.Open=>260,
             Cue.Equip=>392,Cue.Forge=>167,Cue.Trade=>988,Cue.Allocate=>494,Cue.Rare=>784,Cue.Portal=>294,
             Cue.Victory=>440,Cue.Footfall=>79,Cue.Growl=>64,Cue.EnemyCast=>196,_=>1160
@@ -152,7 +152,7 @@ public partial class Sound : Node
             double tone=ring ? Math.Sin(phase)+.42*Math.Sin(phase*2.69)*Math.Exp(-11*t) :
                 weight ? Math.Sin(phase+9*(1-Math.Exp(-54*t)))+.37*Math.Sin(phase*1.53) :
                 Math.Sin(phase*(1+(rising ? .31 : -.27)*u)+.63*Math.Sin(phase*.49));
-            if (cue is Cue.Growl or Cue.EnemyCast or Cue.Shadow)
+            if (cue is Cue.Growl or Cue.EnemyCast or Cue.Chaos)
                 tone=Math.Sin(phase+2.4*Math.Sin(phase*.31))*(.75+.25*Math.Cos(118*t));
             if (cue is Cue.Bow or Cue.Dagger or Cue.Attack or Cue.Axe)
                 tone+=.36*Math.Sin(phase*3.13)*Math.Exp(-23*t);

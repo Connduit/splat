@@ -424,7 +424,7 @@ public sealed partial class SkillSystem
             {
                 stats.Add("Intelligence");
                 stats.Add("Elemental damage");
-                if (e.Type is DamageType.Shadow or DamageType.Arcane or DamageType.Holy)
+                if (e.Type is DamageType.Chaos or DamageType.Arcane or DamageType.Holy)
                     stats.Add(e.Type+" damage");
             }
             if (def==SkillCatalog.HolyStrike) extras.Add("Weapon minimum");

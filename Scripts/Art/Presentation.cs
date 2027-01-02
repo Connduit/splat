@@ -60,7 +60,7 @@ internal readonly record struct EffectLook(Color Tint,int Stamp,float Size,float
         [DamageType.Cold]=new(new("8ff6ff"),7,24,.32f,.9f,1),
         [DamageType.Lightning]=new(new("a4cfff"),2,27,.18f,1,2),
         [DamageType.Poison]=new(new("a8dc50"),0,19,.44f,.8f,1),
-        [DamageType.Shadow]=new(new("ad77db"),3,28,.42f,.8f,2),
+        [DamageType.Chaos]=new(new("ad77db"),3,28,.42f,.8f,2),
         [DamageType.Holy]=new(new("ffdb71"),3,22,.36f,1,1),
         [DamageType.Arcane]=new(new("9894ff"),7,30,.30f,.95f,2)
     };
@@ -69,7 +69,7 @@ internal readonly record struct EffectLook(Color Tint,int Stamp,float Size,float
         active.Has(id,"freeze") || active.Has(id,"chill") ? DamageType.Cold :
         active.Has(id,"poison") ? DamageType.Poison : active.Has(id,"burn") ? DamageType.Fire :
         active.Has(id,"stagger") ? DamageType.Physical : active.Has(id,"shock") ? DamageType.Lightning :
-        active.Has(id,"judgment") ? DamageType.Holy : DamageType.Shadow;
+        active.Has(id,"judgment") ? DamageType.Holy : DamageType.Chaos;
 
     internal static void Sigil(CanvasItem view,DamageType type,Vector2 at,float size,float time,float alpha=1)
     {

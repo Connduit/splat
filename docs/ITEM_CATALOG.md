@@ -49,7 +49,7 @@ Spellbreaker's Oath is both a base and a unique. It has one discovery entry. Oth
 | Bone Ember Staff | Weapon | 5 | 4 Willpower | +3 weapon damage | +18% summon damage | Two-handed fire blast |
 | Solstice Ember Staff | Weapon | 12 | 8 Willpower | +3 weapon damage | +20% skill duration | Two-handed fire blast |
 | Raven Fang | Weapon | 5 | 4 Dexterity | +1 weapon damage | +20% crit multiplier | Fast one-handed stab |
-| Dusk Fang | Weapon | 12 | 8 Intelligence | +1 weapon damage | +24% shadow damage | Fast one-handed stab |
+| Dusk Fang | Weapon | 12 | 8 Intelligence | +1 weapon damage | +24% chaos damage | Fast one-handed stab |
 | Echo Axe | Weapon | 5 | 4 Strength | +2 weapon damage | +12% Area | One-handed • reach 100 |
 | Splinter Axe | Weapon | 12 | 8 Strength | +2 weapon damage | +8% resistance penetration | One-handed • reach 100 |
 | Vigil Mace | Weapon | 5 | 4 Vitality | +2 weapon damage | +16 shield skill barrier | One-handed • reach 94 |
@@ -64,7 +64,7 @@ Spellbreaker's Oath is both a base and a unique. It has one discovery entry. Oth
 | Mirror Wand | Weapon | 12 | 8 Dexterity | +2 weapon damage | +1 Shots | One-handed • reach 540 |
 | Dawn Scepter | Weapon | 5 | 4 Vitality | +2 weapon damage | +3 life per kill | One-handed • reach 102 |
 | Choir Scepter | Weapon | 12 | 8 Willpower | +2 weapon damage | +24% summon damage | One-handed • reach 102 |
-| Wight Greatsword | Weapon | 5 | 4 Intelligence | +2 weapon damage | +16% shadow damage | Two-handed • reach 139 |
+| Wight Greatsword | Weapon | 5 | 4 Intelligence | +2 weapon damage | +16% chaos damage | Two-handed • reach 139 |
 | Siege Greatsword | Weapon | 12 | 8 Vitality | +2 weapon damage | +9% block chance | Two-handed • reach 139 |
 | Reaper Greataxe | Weapon | 5 | 4 Willpower | +2 weapon damage | +2 resource per kill (0.2s gate) | Two-handed • reach 124 |
 | Wrath Greataxe | Weapon | 12 | 8 Wisdom | +2 weapon damage | +4% damage per spent secondary stack | Two-handed • reach 124 |
@@ -171,7 +171,7 @@ An unlinked skill has no manually selected support. Its equipment support change
 | Meridian | tower | +14% area damage · Unlinked Sunspot   •   +30% damage, −20% radius | Drops or attunement |
 | Millstone | greataxe | +2 life per weapon contact · Unlinked Cleave   •   Turn sweep into full circle, -24% damage | Drops or attunement |
 | Narrow Grave | orb | +14% skill duration · Unlinked Withering Curse   •   +30% damage, −20% radius | Drops or attunement |
-| Night Flight | wand | +10% projectile damage · Unlinked Shadow Daggers   •   +50% projectile velocity | Drops or attunement |
+| Night Flight | wand | +10% projectile damage · Unlinked Chaos Daggers   •   +50% projectile velocity | Drops or attunement |
 | Numbing Kiss | mace | +12% melee damage · Unlinked Toxic Strike   •   Replace status with Chill, -15% damage | Drops or attunement |
 | Oath of the Sentinel | heavy | +6 life per kill | Drops or attunement |
 | Pale Procession | ring | +14% summon damage · Unlinked Raise Wraith   •   +2 capacity (max 6), +25% speed, -32% damage | Drops or attunement |
@@ -304,7 +304,7 @@ An unlinked skill has no manually selected support. Its equipment support change
 | Salt in the Wound | gloves | +5 life per weapon contact · Curse   -12% Resistance | Drops or attunement |
 | Smoldering Husk | heavy | +75 shield skill barrier · Curse   -9% Speed | Ashforged Colossus |
 | Spiteful Lens | orb | +2 Shots · Curse   -4 cost reduction | Drops or attunement |
-| Vacant Throne | ring | +58% shadow damage · Curse   -45 Health | Hollow King |
+| Vacant Throne | ring | +58% chaos damage · Curse   -45 Health | Hollow King |
 | Whispering Steel | dagger | +33% attack speed · Curse   -28 Armor | Drops or attunement |
 | Widow Crown | helm | +70% status damage · Curse   -25% physical damage | Drops or attunement |
 
@@ -320,7 +320,7 @@ An unlinked skill has no manually selected support. Its equipment support change
 | Brood | +12% summon damage |
 | Cairn | +24 Health |
 | Chime | +9% holy damage |
-| Veil | +9% shadow damage |
+| Veil | +9% chaos damage |
 | Spire | +9% arcane damage |
 | Thorn | +10% status damage |
 | Eon | +10% skill duration |
@@ -369,7 +369,7 @@ An unlinked skill has no manually selected support. Its equipment support change
 | Slag Oracle | Slag Prophecy | +24% area |
 | Winter Maw | Winter Fang | +35% ailment damage |
 | Crown Inquisitor | Inquest | +30% melee damage |
-| Null Apostle | Nullity | +44% shadow damage |
+| Null Apostle | Nullity | +44% chaos damage |
 | Frostbound Regent | Perennial Ice | +62 barrier bonus |
 | Fallen Marshal | First Rank | +14 Strength |
 | Rift Devourer | Hunger Beyond | +14 health per kill |

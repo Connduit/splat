@@ -25,7 +25,7 @@ public sealed partial class SkillSystem
     internal Vector2 Companion(int i) => _origin + new Vector2(28*(i-(Companions-1)*.5f),-35);
     private Vector2 _origin;
     private float[] _souls = new float[3];
-    private static readonly StatusDefinition Decay = new("decay",4,Interval:1,Power:8,Type:DamageType.Shadow);
+    private static readonly StatusDefinition Decay = new("decay",4,Interval:1,Power:8,Type:DamageType.Chaos);
 
     public void Configure(Loadout equipment)
     {
@@ -281,7 +281,7 @@ public sealed partial class SkillSystem
         for (int i = 0; i < count && !target.Body.Dead; i++)
         {
             Arc?.Invoke(Companion(i),target.Position);
-            var payload = PathId == "beastmaster" ? _player.Attack(DamageType.Physical,45) : _player.Attack(DamageType.Shadow,23);
+            var payload = PathId == "beastmaster" ? _player.Attack(DamageType.Physical,45) : _player.Attack(DamageType.Chaos,23);
             payload = payload with { Amount = payload.Amount with
                 { Factor = payload.Amount.Factor*(1+.01f*PowerOf(Power.Pet)-.25f*PowerOf(Power.Pack)) } };
             _combat.Strike(target,payload with { Ability=Hawk ? "hawk" : "souls" },Vector2.Zero);

@@ -5,7 +5,7 @@ using Godot;
 public sealed record StatusDefinition(string Id, float Duration, float Slow = 0, float Interval = 0,
     int Power = 0, DamageType Type = DamageType.Physical, int MaxStacks = 1)
 {
-    public static readonly StatusDefinition Rot = new("rot", 3, Interval: 1, Power: 3, Type: DamageType.Shadow);
+    public static readonly StatusDefinition Rot = new("rot", 3, Interval: 1, Power: 3, Type: DamageType.Chaos);
     public static readonly StatusDefinition Freeze = new("freeze", .8f, Slow: 1);
     public static readonly StatusDefinition Stagger = new("stagger", .55f, Slow: 1);
     public static readonly StatusDefinition Smoke = new("smoke", 1, Slow: .55f);

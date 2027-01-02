@@ -215,7 +215,7 @@ public partial class EnemyArena : Node2D
                     DamageType.Fire=>Cue.Fire, DamageType.Cold=>Cue.Ice,
                     DamageType.Lightning=>Cue.Bolt, DamageType.Poison=>Cue.Poison,
                     DamageType.Holy=>Cue.Holy, DamageType.Arcane=>Cue.Arcane,
-                    DamageType.Shadow=>Cue.Shadow, DamageType.Physical=>Cue.Heavy, _=>Cue.Cast
+                    DamageType.Chaos=>Cue.Chaos, DamageType.Physical=>Cue.Heavy, _=>Cue.Cast
                 }
             });
         };

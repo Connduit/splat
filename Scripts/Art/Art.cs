@@ -60,7 +60,7 @@ public static class Art
         EffectKind.Orbit=>13, EffectKind.Sweep=>24,
         _=>s.Effect.Type switch
         {
-            DamageType.Fire=>10, DamageType.Cold=>14, DamageType.Poison=>26, DamageType.Shadow=>29,
+            DamageType.Fire=>10, DamageType.Cold=>14, DamageType.Poison=>26, DamageType.Chaos=>29,
             DamageType.Lightning=>12, DamageType.Holy=>31, DamageType.Arcane=>35, _=>27
         }
     });

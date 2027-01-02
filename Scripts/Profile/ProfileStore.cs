@@ -5,10 +5,27 @@ using System.Text.Json.Serialization;
 
 public sealed class ProfileStore(string directory)
 {
+    // Old saves use the original stat name in affixes, runes and enchantments.
+    private sealed class GearStatConverter : JsonConverter<GearStat>
+    {
+        private static readonly JsonConverter<GearStat> Standard = (JsonConverter<GearStat>)
+            new JsonStringEnumConverter<GearStat>().CreateConverter(typeof(GearStat), JsonSerializerOptions.Default);
+
+        public override GearStat Read(ref Utf8JsonReader reader, Type type, JsonSerializerOptions options) =>
+            reader.TokenType==JsonTokenType.String && reader.ValueTextEquals("ShadowDamage")
+                ? GearStat.ChaosDamage : Standard.Read(ref reader,type,options);
+        public override void Write(Utf8JsonWriter writer, GearStat value, JsonSerializerOptions options) =>
+            Standard.Write(writer,value,options);
+        public override GearStat ReadAsPropertyName(ref Utf8JsonReader reader, Type type, JsonSerializerOptions options) =>
+            Standard.ReadAsPropertyName(ref reader,type,options);
+        public override void WriteAsPropertyName(Utf8JsonWriter writer, GearStat value, JsonSerializerOptions options) =>
+            Standard.WriteAsPropertyName(writer,value,options);
+    }
+
     private static readonly JsonSerializerOptions Json = new()
     {
         WriteIndented = true,
-        Converters = { new JsonStringEnumConverter() }
+        Converters = { new GearStatConverter(), new JsonStringEnumConverter() }
     };
     public string Path => System.IO.Path.Combine(directory, "profile.json");
     public string Backup => Path + ".bak";

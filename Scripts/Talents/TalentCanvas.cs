@@ -44,7 +44,7 @@ public partial class TalentCanvas : Control
         if (input is not InputEventMouseButton { Pressed:true } m) return;
         if (m.ButtonIndex is MouseButton.WheelUp or MouseButton.WheelDown)
         {
-            float next = Mathf.Clamp(Zoom*(m.ButtonIndex==MouseButton.WheelUp ? 1.18f : .85f),.3f,2);
+            float next = Mathf.Clamp(Zoom*(m.ButtonIndex==MouseButton.WheelUp ? 1.18f : .85f),.25f,2);
             Offset = m.Position + (Offset-m.Position)*(next/Zoom);
             Zoom = next;
             QueueRedraw();
@@ -100,8 +100,13 @@ public partial class TalentCanvas : Control
             if (n.Shape==NodeKind.Keystone) DrawArc(p,r-5,0,Mathf.Tau,40,edge,1,true);
             DrawTextureRect(Art.Icon(n.Icon),new(p-Vector2.One*r*.56f,Vector2.One*r*1.12f),false,locked ? Colors.Gray : Colors.White);
             if (n.Routes.Length==0)
-                DrawString(ThemeDB.FallbackFont,p+new Vector2(-85,-r-7),n.Branch,HorizontalAlignment.Center,170,14,Accent(n));
-            if (rank>0 || n==Selected && Zoom>.6f || Hero.Lock(n)?.StartsWith("Conflicts")==true)
+                DrawString(ThemeDB.FallbackFont,p+new Vector2(-85,-r-7),n.Branch,HorizontalAlignment.Center,170,Zoom<.55f ? 11 : 14,Accent(n));
+            if (Zoom<=.6f && rank>0 && n.MaxRank>1)
+            {
+                for (int i=0;i<n.MaxRank;i++)
+                    DrawCircle(p+new Vector2(i*6-3,r+3),2,i<rank ? new Color(Ui.Brass) : Colors.DimGray);
+            }
+            if (Zoom>.6f && (rank>0 || n==Selected || Hero.Lock(n)?.StartsWith("Conflicts")==true))
                 DrawString(ThemeDB.FallbackFont,p+new Vector2(-91,r+16),rank>0 ? $"{rank}/{n.MaxRank}" : n==Selected ? n.Name : "×",HorizontalAlignment.Center,182,13,edge);
         }
     }

@@ -707,6 +707,14 @@ public partial class ProfileTest : Node
 
     private static void BranchChecks()
     {
+        foreach (var tree in TalentGraph.Nodes.Values.Where(n=>n.Kind is TreeKind.Shared or TreeKind.Class).GroupBy(n=>n.Tree))
+        {
+            int budget=tree.Key=="shared" ? Hero.Rules.Cap-1 : Hero.Rules.Cap/3+Bestiary.Guardians.Count;
+            int capacity=tree.GroupBy(n=>n.Exclusion ?? n.Id).Sum(group=>group.Max(n=>n.MaxRank*n.Cost));
+            Check(capacity>=2*budget,"meaningful endgame choices "+tree.Key);
+            Check(tree.All(a=>tree.All(b=>a==b || a.Position.DistanceTo(b.Position)>=75)),"node spacing "+tree.Key);
+            GD.Print($"{tree.Key}: {tree.Count()} nodes, {capacity} compatible points, {budget} available");
+        }
         int count=0;
         foreach (var branch in TalentGraph.Nodes.Values.GroupBy(n=>(n.Tree,n.Branch)))
         {
@@ -735,13 +743,31 @@ public partial class ProfileTest : Node
             }
             foreach (var node in branch.OrderBy(n=>n.Position.Y))
             {
+                if (node.Exclusion!=null && branch.FirstOrDefault(t=>t.Exclusion==node.Exclusion && h.Rank(t.Id)>0) is {} rival)
+                {
+                    Check(!h.Train(node.Id) && h.Lock(node)!.StartsWith("Conflicts"),"exclusive "+node.Id);
+                    Check(h.RefundTalents(profile.Pack,[rival.Id]),"switch "+node.Id);
+                }
                 Check(h.Train(node.Id),node.Id+" / "+h.Lock(node));
                 Check(h.Rank(node.Id)==1 && !h.Train("missing"),"rank and unknown node");
             }
             Check(h.ValidPaths(),"valid "+first.Tree);
-            Check(h.RefundTalents(profile.Pack,branch.Select(n=>n.Id).ToArray()) && h.Ranks.Count==0,"reset "+first.Tree);
+            Check(h.RefundTalents(profile.Pack,branch.Where(n=>h.Rank(n.Id)>0).Select(n=>n.Id).ToArray()) && h.Ranks.Count==0,"reset "+first.Tree);
         }
         Check(count==54,"all specialization branches");
+        var bridge=new Profile("Crossing",calling:Calling.Find("warrior"));
+        bridge.Grant(int.MaxValue);
+        bridge.Pack.Collect(80,0);
+        foreach (var id in new[]{"warrior.Might.1","warrior.Might.2","warrior.Might.3",
+            "warrior.Might.right.1","warrior.Might.right.2","warrior.Might.right.3","warrior.Might.right.4",
+            "warrior.Fortitude.left.5","warrior.Fortitude.left.6"})
+            Check(bridge.Hero.Train(id),"cross into Fortitude via "+id);
+        bridge=Profile.Restore(System.Text.Json.JsonSerializer.Deserialize<ProfileData>(
+            System.Text.Json.JsonSerializer.Serialize(bridge.Capture()))!);
+        Check(bridge.Hero.Rank("warrior.Fortitude.left.6")==1 && bridge.Hero.ClassPoints==24 &&
+            !bridge.Hero.RefundTalents(bridge.Pack,["warrior.Might.right.4"]) &&
+            bridge.Hero.RefundTalents(bridge.Pack,["warrior.Fortitude.left.5","warrior.Fortitude.left.6"]) &&
+            bridge.Hero.ClassPoints==26,"saved crossing and dependent refunds");
         var legacy=new Profile("Old",calling:Calling.All[0]);
         var hero=legacy.Hero;
         legacy.Grant(500);

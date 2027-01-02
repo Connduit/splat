@@ -38,6 +38,84 @@ public static partial class TalentGraph
             "Protection Steel Aegis Defiance Seal Vow/Shelter Vigor Heart Riposte Citadel/Fortress+Aegis+Burden",
             "Divine_Power Force Edge Rhythm Impact Judgment/Spellblade Spark Reach Rush Zealous_Blade/Spellblade+Spark+Weight"],
     };
+    // Each main branch splits after tier three. Keep the keys independent of display names.
+    private static Dictionary<string,(string Left,string Right)> Forks => new()
+    {
+        ["shared.Steel"]=(
+            "Force Edge Breaker/Close Vigor Reach Sundering_Arc/Impact Tempo Ruin Siege_Hammer/Close+Impact+Reach+Weight",
+            "Grace Tempo Steel_Dance/Stride Edge Rhythm Quick_Cut/Precision Heart Rush Dancing_Steel/Tempo+Drainlife+Edge+Price"),
+        ["shared.Mystic"]=(
+            "Insight Spark Static_Field/Reach Focus Sorcery Conduit/Breach Precision Flow Storm_Lattice/Jumping+Spark+Price",
+            "Wisdom Lingering Slow_Burn/DecayPower Spark Hex Kindling/DecayPower Vigor Haste Ashen_Wake/DecayPower+Lingering+Hex+Drain"),
+        ["shared.Ballistics"]=(
+            "Grace Sight Longbow/Missile Precision Fletching Eagle_Eye/Ambush Ruin Cull Far_Horizon/Missile+Ruin+Ambush+Weight",
+            "Tempo Missile Skirmish/Stride Grace Reach Scatter/Impact Haste Flow Split_Flight/Salvo+Fletching+Price"),
+        ["shared.Bastion"]=(
+            "Steel Vigor Bracing/Block Heart Defiance Iron_Wall/Steel Seal Riposte Rampart/Block+Heart+Steel+Burden",
+            "Wisdom Aegis Light_Guard/Seal Flow Aegis Gleaming_Shell/Shelter Focus Insight Crystal_Skin/Aegis+Aegis+Seal+Price"),
+        ["shared.Well"]=(
+            "Focus Wisdom Still_Waters/Flow Heart Haste Conservation/Economy Vigor Seal Bottomless_Spring/Flow+Focus+Economy+Weight",
+            "Rhythm Grace Siphoning_Edge/Drainlife Tempo Harvest War_Chest/Defiance Force Rush Blood_Price/Rhythm+Harvest+Bloodlust+Price"),
+        ["shared.Wayfarer"]=(
+            "Stride Grace Trailblazer/Gather Heart Reach Pathfinder/Gather Wisdom Haste Treasure_Hunter/Gather+Stride+Heart+Drain",
+            "Grace Precision Sidestep/Evade Stride Tempo Counterstep/Riposte Seal Footwork Wind_Dancer/Evade+Slip+Tempo+Price"),
+
+        ["warrior.Might"]=(
+            "Force Close Skull_Splitter/Ruin Edge Precision Headsman/Cull Vigor Close Giant_Slayer/Cull+Ruin+Close+Weight",
+            "Reach Edge Wide_Swing/Impact Heart Force Earthquake/Reach Close Haste Fault_Line/Impact+Impact+Reach+Drain"),
+        ["warrior.Fortitude"]=(
+            "Heart Steel Redoubt/Block Defiance Seal Shield_Wall/Shelter Vigor Steel Last_Rampart/Fortress+Block+Burden",
+            "Vigor Heart Blood_Recovery/Bloodlust Force Tempo Retaliate/Riposte Edge Defiance Blood_Iron/Drainlife+Riposte+Heart+Weight"),
+        ["warrior.Discipline"]=(
+            "Rhythm Force War_Drum/Tempo Vigor Defiance Unending_Rage/Eternal Heart Precision War_Furnace/Defiance+Ferocity+Rhythm+Burden",
+            "Grace Stride Pursuit/Footwork Close Haste Onslaught/Rush Edge Precision Avalanche/Slip+Close+Stride+Price"),
+        ["mage.Arcana"]=(
+            "Focus Insight Blue_Flame/Flow Wisdom Sorcery Mana_Weave/Economy Spark Haste Deep_Current/Focus+Flow+Sorcery+Price",
+            "Aegis Wisdom Crystal_Ward/Seal Heart Insight Rune_Shell/Aegis Steel Flow Spell_Aegis/Fortress+Aegis+Burden"),
+        ["mage.Elements"]=(
+            "Spark Lingering Embers/DecayPower Hex Insight Wildfire/Reach Impact Breach Endless_Pyre/DecayPower+Hex+Lingering+Drain",
+            "Precision Spark Overload/Ruin Missile Focus Static_Jump/Jumping Haste Insight Thunderhead/Jumping+Ruin+Spark+Price"),
+        ["mage.Spellcraft"]=(
+            "Grace Missile Guided_Bolt/Precision Spark Reach Prism_Shard/Missile Ruin Breach Refraction/Salvo+Missile+Drain",
+            "Force Tempo Rune_Edge/Spellblade Insight Edge Channeling/Rhythm Spark Haste Arcane_Duel/Spellblade+Tempo+Sorcery+Price"),
+        ["rogue.Lethality"]=(
+            "Grace Precision Hidden_Knife/Ambush Close Ruin Weak_Point/Precision Edge Tempo First_Blood/Ambush+Ruin+Stride+Drain",
+            "Edge Close Cutthroat/Cull Ruin Grace Final_Stroke/Release Precision Haste Guillotine/Release+Cull+Close+Price"),
+        ["rogue.Agility"]=(
+            "Stride Grace Fleet_Foot/Tempo Rhythm Haste Flash_Step/Slip Edge Footwork Blurring_Speed/Tempo+Stride+Rush+Price",
+            "Heart Grace Roll/Evade Seal Stride Feint/Riposte Vigor Haste Ghost_Dance/Evade+Riposte+Seal+Drain"),
+        ["rogue.Subterfuge"]=(
+            "Lingering Hex Venom/DecayPower Grace Chaos_Art/ChaosArt Toxic_Edge/DecayPower Precision Breach Black_Lotus/DecayPower+Hex+ChaosArt+Price",
+            "Reach Haste Tripwire/Hex Insight Impact Sabotage/Powder Flow Stride Minefield/Powder+Reach+Impact+Drain"),
+        ["ranger.Precision"]=(
+            "Sight Missile Hawk_Eye/Precision Grace Ruin Sharpshooter/Ambush Edge Cull Bullseye/Ruin+Ambush+Missile+Weight",
+            "Tempo Fletching Rapid_Fire/Missile Grace Stride Broadside/Bore Precision Rhythm Arrow_Rain/Salvo+Tempo+Price"),
+        ["ranger.Wilderness"]=(
+            "Heart Vigor Animal_Bond/Bond Grace Seal Pack_Leader/Bond Wisdom Harvest Wild_Kin/Legion+Bond+Heart",
+            "Lingering Grace Barbed_Arrow/DecayPower Missile Hex Serration/DecayPower Precision Haste Toxic_Trail/DecayPower+Lingering+Missile+Drain"),
+        ["ranger.Tactics"]=(
+            "Haste Reach Pitfall/Lingering Grace Impact Deadfall/Powder Flow Focus Kill_Zone/Powder+Impact+Reach+Price",
+            "Stride Tempo Moving_Target/Evade Missile Rhythm Disengage/Slip Grace Sight Running_Shot/Missile+Stride+Ferocity+Drain"),
+        ["necromancer.Death_Magic"]=(
+            "Chaos_Art/ChaosArt Hex Atrophy/DecayPower Lingering Insight Pestilence/Reach Haste Breach Plague_Bearer/ChaosArt+DecayPower+Hex+Price",
+            "Spark Reach Burial_Rite/Impact Wisdom Harvest Bone_Storm/Sorcery Precision Ruin Catacomb/Impact+Reach+ChaosArt+Drain"),
+        ["necromancer.Summoning"]=(
+            "Wisdom Bond Ossuary/Minions Focus Harvest War_Host/Minions Flow Haste Endless_Host/Legion+Minions+Focus",
+            "Vigor Minions Grave_Guard/Aegis Heart Seal Bone_Shield/Shelter Steel Bond Royal_Guard/Bond+Minions+Aegis+Burden"),
+        ["necromancer.Soulcraft"]=(
+            "Flow Harvest Soul_Well/Focus Wisdom Haste Dark_Pact/Economy Insight Sorcery Soul_Torrent/Flow+Harvest+Sorcery+Price",
+            "Heart Bloodlust Blood_Rite/ChaosArt Vigor Seal Soul_Thief/Drainlife Tempo Spellblade Death_Grip/Bloodlust+ChaosArt+Heart+Weight"),
+        ["paladin.Devotion"]=(
+            "Wisdom Flow Hymn/Focus Haste Vigor Benediction/Seal Heart Harvest Sanctuary/Flow+Heart+Seal+Weight",
+            "Radiance Spark Sunbeam/Reach Insight Breach Divine_Flame/Impact Precision Haste Daybreak/Radiance+Impact+Reach+Drain"),
+        ["paladin.Protection"]=(
+            "Steel Heart Tower_Guard/Block Vigor Seal Vigil/Shelter Aegis Defiance Holy_Bulwark/Fortress+Block+Burden",
+            "Force Close Rebuke/Riposte Heart Tempo Counterblow/Rhythm Radiance Block Retribution/Riposte+Radiance+Close+Drain"),
+        ["paladin.Divine_Power"]=(
+            "Edge Force Blessed_Blade/Radiance Close Tempo Smite/Spellblade Precision Ruin Dawnblade/Close+Radiance+Ruin+Price",
+            "Reach Radiance Halo/Impact Wisdom Haste Litany/Flow Spark Breach Solar_Crown/Radiance+Sorcery+Reach+Weight"),
+    };
+
     private static Dictionary<string,string[]> Paths => new()
     {
         ["berserker"] = [

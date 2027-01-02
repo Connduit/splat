@@ -31,6 +31,10 @@ public static partial class TalentGraph
             table.Add(name,new(name,icon,[new(stat,value)],[]));
         void Effect(string name, Power power, int value, string label, int icon) =>
             table.Add(name,new(name,icon,[],[new(power,value,label)]));
+        Stat("Close",MeleeDamage,6,24); Stat("Missile",ProjectileDamage,6,1);
+        Stat("ChaosArt",ChaosDamage,7,13); Stat("Radiance",HolyDamage,7,4);
+        Stat("DecayPower",AilmentDamage,8,13); Stat("Minions",SummonDamage,7,30);
+        Stat("Jumping",GearStat.Chains,1,11); Stat("Salvo",GearStat.Shots,1,42);
         Stat("Edge",PhysicalDamage,6,0); Stat("Spark",ElementalDamage,6,2);
         Stat("Tempo",AttackSpeed,4,3); Stat("Precision",CritChance,2,1);
         Stat("Ruin",CritMultiplier,12,3); Stat("Heart",Health,20,15);
@@ -140,6 +144,7 @@ public static partial class TalentGraph
     private static Dictionary<string,Talent> Build()
     {
         var gifts = Gifts();
+        var forks = Forks;
         var nodes = new Dictionary<string,Talent>();
         void Add(TreeKind kind,string tree,string[] rows)
         {
@@ -191,9 +196,9 @@ public static partial class TalentGraph
                 var shape = key ? NodeKind.Keystone : i == 1 || i == 5 ? NodeKind.Major :
                     cross || i == path.Length-2 ? NodeKind.Notable : NodeKind.Minor;
                 float factor = variant switch { 0 => .8f+.05f*i, 1 => 1+.08f*Mathf.Sin(i), _ => 1 };
-                if (kind == TreeKind.Class) factor *= 1.85f;
-                if (kind == TreeKind.Shared) factor *= 1.22f;
-                var position = new Vector2((b-(count-1)*.5f)*214*factor, i*96 + (variant==2 ? b%2*20 : 0));
+                bool expanded=kind is TreeKind.Shared or TreeKind.Class;
+                var position = expanded ? new Vector2((b-(count-1)*.5f)*312,i*96) :
+                    new Vector2((b-(count-1)*.5f)*214*factor, i*96 + (variant==2 ? b%2*20 : 0));
                 string? group = key && b < 2 ? tree+".oath" : null;
                 var n = new Talent(Id(b,i),tree,kind,path[0].Replace('_',' '),name,shape,gift.Icon,position,
                     !key && (i==2 || i==4 || i==6) && !giftsHere.Any(g=>g.Effects.Any(e=>e.Type is Grave or Ignite or Chill)) ? 2 : 1,key ? 2 : 1,
@@ -201,6 +206,35 @@ public static partial class TalentGraph
                     key ? i-1 : 0,routes,group,giftsHere.SelectMany(g=>g.Stats).ToArray(),
                     giftsHere.SelectMany(g=>g.Effects).ToArray(),i<=2);
                 nodes.Add(n.Id,n);
+                if (expanded && i==3)
+                {
+                    string forkKey=tree+"."+path[0];
+                    var pair=forks[forkKey];
+                    AddFork(n,forkKey+".left",pair.Left,-1,b>0 ? tree+"."+paths[b-1][0]+".right.4" : null);
+                    AddFork(n,forkKey+".right",pair.Right,1,b+1<count ? tree+"."+paths[b+1][0]+".left.6" : null);
+                }
+            }
+        }
+        void AddFork(Talent root,string prefix,string row,int direction,string? bridge)
+        {
+            string parent=root.Id;
+            var entries=row.Split(' ');
+            for (int j=0;j<entries.Length;j++)
+            {
+                var parts=entries[j].Split('/');
+                var rewards=parts[^1].Split('+').Select(k=>gifts[k]).ToArray();
+                bool end=j==entries.Length-1;
+                var shape=end ? NodeKind.Keystone : j==2 ? NodeKind.Major : j==5 ? NodeKind.Notable : NodeKind.Minor;
+                string id=prefix+"."+(j+1);
+                var position=root.Position+new Vector2(direction*96,96*(j+1));
+                // Stagger the two crossings so routes between adjacent branches never intersect.
+                string[] routes=bridge!=null && j==(direction<0 ? 4 : 6) ? [parent,bridge] : [parent];
+                // Only the two endpoints compete. Both routes can supply utility along the way.
+                nodes.Add(id,new(id,root.Tree,root.Kind,root.Branch,parts[0].Replace('_',' '),
+                    shape,rewards[0].Icon,position,j is 1 or 4 ? 2 : 1,end ? 2 : 1,1,
+                    end ? 11 : 0,routes,end ? root.Id+".fork" : null,
+                    rewards.SelectMany(g=>g.Stats).ToArray(),rewards.SelectMany(g=>g.Effects).ToArray(),false));
+                parent=id;
             }
         }
         foreach (var p in Hero.Tree)

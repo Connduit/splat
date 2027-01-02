@@ -38,11 +38,24 @@ ten gold when clearing the choices. Training refunds all allocated attributes se
 
 ## Branch → keystone index
 
-The shared graph has 64 nodes including nine legacy passives and seven side options.
+The shared graph has 172 nodes including nine legacy passives and seven side options.
+At level 100 a character earns 99 shared points against 218 points of compatible choices.
+Each class tree has 106 points of compatible choices for 33 level points and up to 18 guardian points.
+
+At tier three of each main shared or class branch, two nine-node paths open alongside
+the original route. Invest in either or both. The two new keystones at the bottom of
+each pair exclude each other. Reaching one requires its predecessor and 11 earlier
+points in the same branch. Diagonal links between neighboring paths let you pick up
+utility without starting another branch, but those shortcuts still respect the
+keystone investment requirement.
+
+For example, Warrior Might offers Giant Slayer for finishing low-health enemies
+or Fault Line for wider area attacks. Mage Spellcraft offers Refraction for extra
+projectiles or Arcane Duel for weaving weapon attacks into manual casts.
 
 Steel → Heavy Hand · Mystic → Arcane Covenant · Ballistics → Throughshot · Bastion → Stoneheart · Well → Deep Well · Wayfarer → Quickstep
 
-Each class has 30 nodes including training and two side options. Each of its three
+Each class has 84 nodes including training and two side options. Each of its three
 specializations has 18 nodes. The table lists all 54 specialization branches alongside
 the 18 class branches. Names identify combinations of effects, many of which reuse
 the same stat or combat rule.

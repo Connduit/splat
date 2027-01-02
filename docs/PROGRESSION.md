@@ -79,6 +79,6 @@ See [tier and access rules](ENDGAME.md) and [cap mastery](MASTERY_SYSTEM.md). Th
 
 The results screen converts all run XP, including XP spent on temporary levels and orbs collected at victory. Expeditions count monster XP directly without granting temporary levels.
 
-Completion converts 25% and extraction converts 20%. Hard and contract runs double the converted amount. A conquered trial adds 20%. Once the payout reaches the current character level’s full XP requirement, only 10% of the excess counts, up to a total of 150% of that requirement. Death converts 5% up to 25% of the level requirement. Abandoning grants zero. The existing overlevel penalty applies after these limits.
+Completion converts 25% and extraction converts 20%. Hard and contract runs double the converted amount. A conquered trial adds 20%. Once the payout reaches the current character level’s full XP requirement, only 10% of the excess counts, up to a total of 150% of that requirement. Endless Delve raises both limits by 25% of the current level requirement per cleared floor after floor 2. At floor 6, gains slow at 200% and cap at 250%. Death converts 5% up to 25% of the level requirement. Abandoning grants zero. The existing overlevel penalty applies after these limits.
 
 For example, a level 1 character needs 100 XP. Completing a normal run with 200, 800 or 2,400 run XP awards 50, 110 or 150 permanent XP respectively.

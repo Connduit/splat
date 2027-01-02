@@ -224,6 +224,16 @@ public sealed partial class Profile
         return copy;
     }
 
+    internal int PermanentXp(ExitReason reason, SurvivalRun? run, bool hard, bool trial)
+    {
+        int remaining = -Hero.Experience;
+        for (int level = Hero.Level; level < Hero.Rules.Cap; level++) remaining += Hero.Rules.Required(level);
+        int percent=run?.Definition.Region.ExperiencePercent(Hero.Level,run.CurrentPlan?.LevelBonus ?? 0) ?? 100;
+        int floors=run?.Definition.Type==DungeonType.Delve ? run.FloorsCleared : 0;
+        int earned=Hero.Rules.Earned(Hero.Level,reason,run?.TotalExperience ?? 0,hard,trial,floors);
+        return (int)Math.Min(remaining,(long)earned*percent/100);
+    }
+
     public int Commit(RewardResult result, int kills, bool hard, SurvivalRun? run=null, Exploration? trip=null)
     {
         if (run!=null && run.Id!=result.RunId) return -1;
@@ -269,10 +279,7 @@ public sealed partial class Profile
             item.Owner = this;
             Overflow.Add(item);
         }
-        int remaining = -Hero.Experience;
-        for (int level = Hero.Level; level < Hero.Rules.Cap; level++) remaining += Hero.Rules.Required(level);
-        int percent=run?.Definition.Region.ExperiencePercent(Hero.Level,run.CurrentPlan?.LevelBonus ?? 0) ?? 100;
-        int xp = Math.Min(remaining, Hero.Rules.Earned(Hero.Level,result.Reason,run?.TotalExperience ?? 0,hard,trip?.Conquered==true)*percent/100);
+        int xp=PermanentXp(result.Reason,run,hard,trip?.Conquered==true);
         bool atCap=Hero.Level==Hero.Rules.Cap;
         Grant(xp);
         if (run!=null)

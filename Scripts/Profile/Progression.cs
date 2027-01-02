@@ -10,7 +10,7 @@ public sealed record LevelRules(int Cap = 100, int First = 100, int Growth = 40,
 {
     public int Required(int level) => First + (level - 1) * Growth;
 
-    public int Earned(int level, ExitReason reason, long runXp, bool hard, bool trial)
+    public int Earned(int level, ExitReason reason, long runXp, bool hard, bool trial, int delveFloors=0)
     {
         if (runXp <= 0 || level >= Cap) return 0;
         int cost = Required(level);
@@ -21,8 +21,10 @@ public sealed record LevelRules(int Cap = 100, int First = 100, int Growth = 40,
         decimal converted = runXp * (reason == ExitReason.Completed ? .25m : .20m);
         if (hard) converted *= 2;
         if (trial) converted *= 1.2m;
-        if (converted > cost) converted = cost + (converted - cost) / 10;
-        return (int)Math.Min(cost * 1.5m, converted);
+        // Preserve the first Delve checkpoint and move both limits with cleared depth.
+        decimal threshold = cost * (1m + .25m * Math.Max(0,delveFloors-2));
+        if (converted > threshold) converted = threshold + (converted - threshold) / 10;
+        return (int)Math.Min(int.MaxValue,Math.Min(threshold + cost * .5m, converted));
     }
 }
 

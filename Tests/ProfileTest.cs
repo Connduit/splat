@@ -1222,6 +1222,11 @@ public partial class ProfileTest : Node
             rules.Earned(1,ExitReason.Extracted,200,true,true)==96 &&
             rules.Earned(1,ExitReason.Death,100000,true,true)==25 &&
             rules.Earned(1,ExitReason.Abandoned,100000,true,true)==0,"run XP conversion and caps");
+        int Bank(int depth,long xp=100000) => rules.Earned(1,ExitReason.Extracted,xp,false,false,depth);
+        Check(Bank(2)==150 && Bank(4)==200 && Bank(10)==350 && Bank(24)==700 &&
+            Bank(2,750)==105 && Bank(4,750)==150 && Bank(10,0)==0 &&
+            rules.Earned(1,ExitReason.Death,100000,false,false,10)==25 &&
+            rules.Earned(1,ExitReason.Abandoned,100000,false,false,10)==0,"Delve depth XP limits");
         GD.Print("PASS 81 legacy journey, saved seals and XP curve");
         var seeds=new Random(676);
         var seen=new System.Collections.Generic.HashSet<string>();

@@ -56,6 +56,11 @@ public partial class GameShell
         Ui.Surface(_panel,305,220,670,268);
         Text(350,255,"Return to Haven?",28,Ui.Brass);
         Text(350,316,"Completing extraction ends this run and banks your finds.");
+        if (_mode is {} mode && mode.Run.Definition.Type==DungeonType.Delve)
+        {
+            int xp=Account.PermanentXp(ExitReason.Extracted,mode.Run,mode.Hard || mode.Challenge!=null,false);
+            Text(350,349,$"Depth {mode.Run.FloorsCleared}   •   +{xp:N0} permanent XP on extraction",17,Ui.Jade);
+        }
         Button(350,390,274,"Stay",ContinuePlay,selected:true);
         Button(644,390,274,"Extract",()=>{
             if (!_panel.Visible) return;

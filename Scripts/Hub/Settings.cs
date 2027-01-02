@@ -125,15 +125,20 @@ public partial class GameShell
     }
 
     private int _category;
+    internal void ToggleEffectBars()
+    {
+        ShowEffects = !ShowEffects;
+        _preferences.SetValue("options",EffectsKey,ShowEffects ? 1 : 0);
+        Preferences();
+    }
+
     private void BuffBarToggle(int x, int y, int width)
     {
         string Label() => $"Buff & Debuff Bars    ‹   {(ShowEffects ? "On" : "Off")}   ›";
         var control = Button(x,y,width,Label(),()=>{});
         control.Pressed += () =>
         {
-            ShowEffects = !ShowEffects;
-            _preferences.SetValue("options",EffectsKey,ShowEffects ? 1 : 0);
-            Preferences();
+            ToggleEffectBars();
             control.Text = Label();
         };
     }

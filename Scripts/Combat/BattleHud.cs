@@ -153,11 +153,22 @@ public partial class BattleHud : Control
 
     private static int SlotX(int slot,int manual) => slot==8 ? 239 : slot < manual ? 329+82*slot : 685+82*(slot-manual);
 
+    private static readonly Rect2 EffectsButton = new(HealthX-52,-65,28,28);
+    private bool CanToggleEffects => !GetTree().Paused && (Arena?.Run is null or { State: RunState.Active });
+
     public override void _Input(InputEvent input)
     {
         if (input is not InputEventMouseButton { Pressed:true, ButtonIndex:MouseButton.Left or MouseButton.Right } click ||
             GetTree().CurrentScene is not GameShell game || GetTree().Paused && game.PickingSlot<0) return;
         var mouse = GetGlobalTransformWithCanvas().AffineInverse()*click.Position;
+        if (click.ButtonIndex==MouseButton.Left && CanToggleEffects && EffectsButton.HasPoint(mouse))
+        {
+            Actor.ConsumeHudClick();
+            game.ToggleEffectBars();
+            QueueRedraw();
+            GetViewport().SetInputAsHandled();
+            return;
+        }
         var slots = Skills.Slots;
         for (int i=8;i>=0;i--)
         {
@@ -296,6 +307,23 @@ public partial class BattleHud : Control
 
         if (GameShell.ShowEffects && picking<0 && (run==null || run.State==RunState.Active))
             DrawEffects(mouse);
+
+        if (picking<0 && CanToggleEffects && GetTree().CurrentScene is GameShell)
+        {
+            bool hover = EffectsButton.HasPoint(mouse);
+            var center = EffectsButton.GetCenter();
+            var tint = hover ? Colors.Wheat : Gold;
+            DrawRect(EffectsButton, Ink);
+            DrawRect(EffectsButton, hover ? Gold : Bronze, false, 1);
+            DrawLine(center-Vector2.Right*6, center+Vector2.Right*6, tint, 2);
+            if (!GameShell.ShowEffects)
+                DrawLine(center-Vector2.Down*6, center+Vector2.Down*6, tint, 2);
+            if (hover)
+            {
+                DrawStyleBox(_panel,new(48,-107,200,30));
+                Caption(48,-87,200,GameShell.ShowEffects ? "Hide buffs & debuffs" : "Show buffs & debuffs",Colors.Wheat,14);
+            }
+        }
 
         void Tile(int x,int glyph,string binding,string detail,float left,float period,bool blocked,bool auto=false)
         {

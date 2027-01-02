@@ -159,7 +159,7 @@ public sealed partial class SkillSystem
     {
         if (contact.Paid) return;
         contact.Paid = true;
-        OnContact(critical,PathId=="inquisitor" && Statuses.Has(target));
+        OnContact(critical);
         _player.Heal(PowerOf(Power.Leech));
         if (++_contacts == 3)
         {
@@ -184,7 +184,6 @@ public sealed partial class SkillSystem
                 if (Rule.Name!="Rage") Pool("Rage")?.Recover(ResourcePlan.Fury.OnHurt);
                 _hurtGate = Rule.GainInterval;
             }
-            if (PathId=="templar" || _classId=="warrior") Stacks?.Gain();
             _riposteTime = 2;
             if (PathId == "juggernaut" && _barrier <= 0)
             {
@@ -194,7 +193,6 @@ public sealed partial class SkillSystem
         }
         else if (hit.Killed && hit.Source == _player.Id)
         {
-            if (_classId=="necromancer") Stacks?.Gain();
             if (_killGate<=0) { Resource.Recover(Rule.OnKill+PowerOf(Power.KillGain)); _killGate=.2f; }
             _player.Heal(PowerOf(Power.KillHeal));
             if (PathId == "soulbinder")
@@ -223,21 +221,11 @@ public sealed partial class SkillSystem
         }
     }
 
-    private float _stanceTime;
-    private Vector2 _lastPosition;
     private void ClassStep(Vector2 origin, float delta)
     {
         _combatTime -= delta;
         TickExtras(delta);
         Stacks?.Tick(delta);
-        bool moving=origin.DistanceSquaredTo(_lastPosition)>.01f;
-        _lastPosition=origin;
-        if (_combatTime>0 && (_classId=="warrior" && moving || _classId=="ranger" && !moving))
-        {
-            _stanceTime+=delta;
-            if (_stanceTime>=1.25f) { Stacks?.Gain(); _stanceTime=0; }
-        }
-        else _stanceTime=0;
         _weaponGate -= delta;
         _hurtGate -= delta;
         _killGate -= delta;

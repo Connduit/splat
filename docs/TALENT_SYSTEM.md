@@ -127,7 +127,7 @@ interaction remain future work. Branch names alone do not confer extra mechanics
 - Spark → Arcane Initiation grants 48 Mana with 2%/s or +16 native Mana. Sun Stone adds 20 capacity and 2/s to existing Mana. Starwell explicitly grants access.
 - Edge → Inner Rage grants 50 Rage, starting at zero, with 8 on weapon contact and 5 on hurt. Warrior gains 2 more Rage on weapon contact. Continue to Fury Infusion to convert Mana projectiles to Rage at 90% cost.
 - Heart → Quick Blood grants 36 Energy with 9/s or +8 native Energy. Whirlwind uses Energy at 110%. Rogue retains Flurry at 80%.
-- Rogue tier five improves Combo Point capacity, duration and generation. Rogue paths and Archmage gain finisher damage in the third branch. Paladin Devotion tier five (Prayer) improves Faith alongside its recovery bonus. Shelter also grants a four-second barrier every third successful weapon attack.
+- Rogue tier five improves Combo Point capacity, duration and generation. Rogue paths gain finisher damage in the third branch. Shelter also grants a four-second barrier every third successful weapon attack.
 - Efficiency applies before conversion. Refunds return at most the paid cost minus one. Chain Lightning's former refund node now reduces cooldown because the skill is free.
 - Fury support is a temporary run upgrade converting Mana projectiles at 85% Rage cost. Spellbreaker's Oath is a level 8 main-hand sword with Arcane Fury. Fire spells cost 75% in Rage and gain 1% damage per two Strength. The sword uses normal item qualities and drops. Both effects require Rage and access to Mana or an eligible Fury Infusion projectile.
 - Only the highest priority conversion applies. The sword beats support, followed by Fury Infusion, Quick Blood and starter conversions. Round up once. Unavailable destinations block casting.
@@ -138,7 +138,7 @@ These values are provisional. The existing point budgets and path restrictions s
 
 Equipment power contributions are read from current gear totals. They
 never buy nodes or meet point requirements. An affix scaling spent stacks
-requires a spend from the character’s secondary meter.
+requires a spend from the Rogue’s Combo Points.
 The one attached [support](SKILL_SUPPORTS.md) modifies the talent-adjusted
 cast. Rank gates, synergy requirements and the single cost conversion remain.
 
@@ -164,13 +164,13 @@ A support can override a pattern. For example, Rail fixes Crossfire to one shot.
 
 Arcane Covenant adds half Strength as a damage percentage on native Mana abilities and adds ten percentage points of cooldown. Kingslayer staggers on melee release at a melee damage cost. Flashover freezes on release at a skill damage cost. Chaos Blade trades finisher damage for brief evasion. Pinpoint sacrifices radius for non-explosive pierce. Soul Armor exchanges summon damage for a barrier on summoning. Sacred Font reduces direct healing and turns half the excess into a four-second barrier.
 
-The third endpoint of each primary specialization gains a release effect. Existing node IDs and the secondary tier limit remain intact.
+The third endpoint of each primary specialization triggers on manual damage casts, or on Combo Point spending for Rogues. Existing node IDs and the secondary tier limit remain intact.
 
-| Paths | Trade on spending stacks |
+| Paths | Effect per trigger |
 |---|---|
-| Juggernaut, Templar, Battlemage | 8 barrier per point, −10% damage |
+| Juggernaut, Templar, Battlemage | 8 barrier, −10% damage |
 | Berserker, Duelist, Trickster | 20% cooldown reduction, −12% damage |
-| Death Knight, Soulbinder, Beastmaster | 3 health per point, −12% damage |
+| Death Knight, Soulbinder, Beastmaster | 3 health, −12% damage |
 | Marksman, Archmage, Elementalist | Two additional shots or jumps, −15% damage on those skills |
 | Trapper, Blademaster, Crusader | +45% radius, −12% area damage |
 | Assassin, Lich, Inquisitor | Replace the status with Rot, −10% damage |

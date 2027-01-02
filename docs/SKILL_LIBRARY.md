@@ -16,7 +16,7 @@ Level is the permanent fallback unlock for other characters. Range is in world u
 cooldown in seconds. Self with a range denotes a pulse radius or corpse search.
 The table lists baseline values before talents, gear, favorites and run modifiers.
 
-Necromancers use Mana for casting. Essence is a secondary bonus earned from kills, summons, drains and rot. At three or more stacks, the next successful damaging manual cast or automatic summon spends all stacks for 10% extra damage per stack before talent bonuses.
+Necromancers use Mana for casting.
 
 Search by name, description, school, resource or tag. Check one or more categories to include matches from any selected category. With Available checked, only learned, compatible skills at or below your level appear, even when other categories are checked. Search narrows those results. Choose All Skills or All Supports to clear the checks. Hover a skill to see which stats improve it with its current support. The K panel labels the original action as Base. Read the green resolved lines for current shape, cost-independent timing, power and status. Run-only bonuses appear during the run.
 
@@ -223,7 +223,7 @@ Class training links both starters for 20% manual damage. Path bonds and Twin Em
 | Mage | Elementalist teaches Meteor and adds Chill to lightning. Archmage teaches Arcane Familiar and rewards high Mana. Battlemage teaches Arcane Lance and empowers a manual cast after weapon contact. |
 | Rogue | Assassin teaches Execution and improves venom and finishers. Trickster teaches Phantom Echo and improves Chaos Step and Echo. Duelist teaches Chaos Step and accelerates Flurry. |
 | Ranger | Marksman teaches Deadeye and adds pierce to nonexplosive shots. Beastmaster teaches Primal Companion and boosts the wolf. Trapper teaches Ember Trap and boosts traps. |
-| Necromancer | Lich teaches Plague Aura and adds decay to paid manual attacks. Soulbinder teaches Wandering Souls and improves summons. Death Knight teaches Corpse Burst and gains Essence from melee contact. |
+| Necromancer | Lich teaches Plague Aura and adds decay to paid manual attacks. Soulbinder teaches Wandering Souls and improves summons. Death Knight teaches Corpse Burst. |
 | Paladin | Templar teaches Divine Shield and replenishes ward on Healing Aura. Crusader teaches Divine Judgment and favors holy abilities. Inquisitor teaches Mark of Judgment and gains direct damage against afflicted foes. |
 
 ## Timing, limits and caveats

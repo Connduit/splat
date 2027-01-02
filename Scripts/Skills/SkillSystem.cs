@@ -136,7 +136,7 @@ public sealed partial class SkillSystem
         _trapTime = _combatTime = _barrier = _petTimer = 0;
         _empowered = false;
         _momentum = 0;
-        _stanceTime=_nextSpread=0;
+        _nextSpread=0;
         _chainTime = _rushTime = _riposteTime = 0;
         Array.Clear(_souls);
         Slots.Tick(float.MaxValue);
@@ -295,7 +295,7 @@ public sealed partial class SkillSystem
             mod = mod with { Damage=mod.Damage+(_player.Gear[GearStat.Strength]*conversion.StrengthPercent/100)*.01f };
         if (spent > 0)
         {
-            int power = PathId switch { "assassin" => 18, "archmage" or "crusader" => 14, _ => 10 };
+            int power = PathId=="assassin" ? 18 : 10;
             mod = mod with { Damage=mod.Damage+.01f*spent*(power+PowerOf(Power.Finisher)) };
         }
         bool shatter = false, volley = false;

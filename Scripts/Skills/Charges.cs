@@ -4,19 +4,8 @@ public sealed record ChargeRule(string Name, string Gain, int Maximum, float Lif
 {
     public static ChargeRule? For(Hero h)
     {
-        ChargeRule? rule = h.Class.Id switch
-        {
-            "warrior" => new("Momentum","Weapon hits, sweeps, movement in combat or hurt",5,5,.45f),
-            "ranger" => new("Focus","Weapon hits, traps, pets or standing in combat",5,6,.6f),
-            "necromancer" => new("Essence","Kills, summons, draining or inflicting rot",6,8,.35f),
-            "mage" when h.PathId=="archmage" => new("Arcane Charges","Paid casts",6,9,.3f),
-            "mage" => new("Arcane Charges","Elemental casts and critical weapon hits",4,7,.45f),
-            "rogue" => new("Combo Points","Weapon contact, traps or poison casts",5,6,.1f,1),
-            "paladin" when h.PowerTotal(Power.Faith)>0 => new("Faith","Weapon hits, holy casts, blocks and healing",5,10,.4f),
-            "paladin" => new("Faith","Weapon hits, holy casts, blocks and healing",3,6,.6f),
-            _ => null
-        };
-        if (rule == null) return null;
+        if (h.Class.Id!="rogue") return null;
+        var rule=new ChargeRule("Combo Points","Weapon contact, traps or poison casts",5,6,.1f,1);
         return rule with { Maximum=rule.Maximum+h.PowerTotal(Power.ChargeCap),
             Lifetime=rule.Lifetime+h.PowerTotal(Power.Persistence),
             Interval=rule.Interval/(1+.01f*h.PowerTotal(Power.ChargeRate)) };
@@ -66,7 +55,7 @@ public sealed partial class SkillSystem
         if (_rushTime>0 && PowerOf(Power.Sustain)>0)
             list.Add(new(7,"Sustain",$"+{PowerOf(Power.Sustain)}% attack speed",_rushTime));
         if (_momentum>0 && PowerOf(Power.Combo)>0)
-            list.Add(new(3,"Combo",$"+{_momentum*PowerOf(Power.Combo)}% attack speed",_chainTime,_momentum));
+            list.Add(new(3,"Attack speed",$"+{_momentum*PowerOf(Power.Combo)}% attack speed",_chainTime,_momentum));
         if (_riposteTime>0 && PowerOf(Power.Return)>0)
             list.Add(new(0,"Riposte",$"+{PowerOf(Power.Return)}% attack damage",_riposteTime));
         if (_evading>0) list.Add(new(8,"Evading","Avoid incoming hits",_evading));
@@ -105,16 +94,12 @@ public sealed partial class SkillSystem
             }
         }
 
-        if (Build is not {} build) return;
-        foreach (var link in build.Links)
-            if (build.Progress(link)==link.Needed)
-                list.Add(new(Art.Glyph(link.Skills[0].Id),link.Name,link.Description,Until:"While linked"));
     }
 
     public Charges? Stacks { get; private set; }
     private string? _classId;
     private float _weaponGate, _hurtGate, _killGate, _wardTime;
-    private void OnContact(bool critical, bool marked)
+    private void OnContact(bool critical)
     {
         if (_weaponGate <= 0)
         {
@@ -122,13 +107,9 @@ public sealed partial class SkillSystem
             if (Rule.Name!="Rage") Pool("Rage")?.Recover(ResourcePlan.Fury.OnWeapon);
             _weaponGate = Rule.GainInterval;
         }
-        if (_classId is "warrior" or "ranger" || _classId=="mage" && critical || PathId=="death-knight")
-            Stacks?.Gain(critical ? 2 : 1);
         if (_classId=="rogue")
             Stacks?.Gain(PathId=="trickster" && _contacts==2 || PathId=="assassin" && critical ||
                 PathId=="duelist" && _equipment?.Main.Behavior!=AttackBehavior.Projectile ? 2 : 1);
-        if (_classId=="paladin")
-            Stacks?.Gain(PathId=="crusader" || PathId=="inquisitor" && marked ? 2 : 1);
     }
 
     private int SpendFor(SkillDefinition def)
@@ -136,19 +117,11 @@ public sealed partial class SkillSystem
         if (Stacks==null) return 0;
         if (def.RequiredStack!=null) return Stacks.Rule.Name==def.RequiredStack ? Stacks.Count : 0;
         if (!Stacks.Ready || !def.Tags.HasFlag(SkillTags.Damage)) return 0;
-        if (_classId=="rogue")
-            return def.Activation==Activation.Manual && def.Effect.Kind==EffectKind.Drain ? Stacks.Count : 0;
-        bool automatic = _classId switch
-        {
-            "necromancer" => def.Effect.Kind==EffectKind.Summon,
-            "ranger" => def.Effect.Kind==EffectKind.Trap,
-            "warrior" => def.Id=="retaliation",
-            "paladin" => def.Effect.Type==DamageType.Holy,
-            "mage" => def.Effect.Kind==EffectKind.Chain,
-            _ => false
-        };
-        return def.Activation==Activation.Manual || automatic ? Stacks.Count : 0;
+        return def.Activation==Activation.Manual && def.Effect.Kind==EffectKind.Drain ? Stacks.Count : 0;
     }
+
+    private bool TriggersRelease(SkillDefinition def,int spent) =>
+        _classId=="rogue" ? spent>0 : def.Activation==Activation.Manual && def.Tags.HasFlag(SkillTags.Damage);
 
     private void GrantBarrier(int amount)
     {
@@ -159,31 +132,19 @@ public sealed partial class SkillSystem
 
     private void ChargeCast(SkillDefinition def, int cost, int spent)
     {
-        if (Stacks == null) return;
-        if (spent > 0)
+        if (TriggersRelease(def,spent))
+        {
+            if (PowerOf(Power.ReleaseWard)>0) GrantBarrier(8);
+            if (PowerOf(Power.ReleaseHeal)>0) _player.Heal(3);
+        }
+        if (Stacks==null) return;
+        if (spent>0)
         {
             Stacks.Spend(spent);
-            if (_classId=="paladin") GrantBarrier((PathId=="templar"?12:6)*spent);
-            if (PowerOf(Power.ReleaseWard)>0) GrantBarrier(8*spent);
-            if (PowerOf(Power.ReleaseHeal)>0) _player.Heal(3*spent);
             if (PowerOf(Power.Nightfall)>0) { _evading=.45f; _evadeWindow=.6f; }
             if (PathId=="trickster") Slots.Tick(.25f*spent);
-            return;
         }
-        if (cost == 0) return;
-        var e=def.Effect;
-        int gain = _classId switch
-        {
-            "mage" when PathId=="archmage" => cost>=15 ? 2 : 1,
-            "mage" when e.Type is DamageType.Fire or DamageType.Cold or DamageType.Lightning or DamageType.Arcane => 1,
-            "paladin" when e.Kind is EffectKind.Heal or EffectKind.Shield || e.Type==DamageType.Holy => PathId=="templar"?2:1,
-            "ranger" when e.Kind is EffectKind.Trap or EffectKind.Summon => 2,
-            "necromancer" when e.Kind==EffectKind.Corpse => 2,
-            "necromancer" when e.Kind is EffectKind.Drain or EffectKind.Summon || e.Status==StatusDefinition.Rot => 1,
-            "rogue" when e.Kind==EffectKind.Trap || e.Status==StatusDefinition.Poison => 1,
-            "warrior" when e.Kind==EffectKind.Sweep => 1,
-            _ => 0
-        };
-        if (gain>0) Stacks.Gain(gain);
+        else if (cost>0 && (def.Effect.Kind==EffectKind.Trap || def.Effect.Status==StatusDefinition.Poison))
+            Stacks.Gain();
     }
 }

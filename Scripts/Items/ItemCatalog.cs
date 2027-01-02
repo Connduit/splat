@@ -61,7 +61,7 @@ public readonly record struct Bonus(GearStat Stat, int Value)
             GearStat.HitRestore => "resource per weapon contact", GearStat.KillRestore => "resource per kill (0.2s gate)",
             GearStat.KillHealFlat => "life per kill", GearStat.Efficiency => "cost reduction",
             GearStat.FindRadius => "pickup radius", GearStat.ArmorPiercing => "resistance penetration",
-            GearStat.StackDamage => "damage per spent secondary stack", GearStat.AilmentDamage => "status damage",
+            GearStat.StackDamage => "damage per Combo Point spent (Rogue)", GearStat.AilmentDamage => "status damage",
             GearStat.OnHitHeal => "life per weapon contact", GearStat.BarrierBonus => "shield skill barrier",
             GearStat.Duration => "skill duration", GearStat.StatusDuration => "status duration",
             GearStat.ProjectileDamage => "projectile damage", GearStat.SummonDamage => "summon damage",

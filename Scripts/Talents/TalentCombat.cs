@@ -43,7 +43,7 @@ public sealed partial class SkillSystem
         if (PowerOf(Power.Block)>0 && System.Random.Shared.Next(100)<Math.Min(40,PowerOf(Power.Block)))
         {
             damage = damage with { Amount=damage.Amount with { Factor=damage.Amount.Factor*.5f } };
-            if (_classId=="paladin" || PathId=="duelist") Stacks?.Gain();
+            if (PathId=="duelist") Stacks?.Gain();
             _riposteTime=2;
             _guardWindow=.6f;
         }
@@ -145,14 +145,14 @@ public sealed partial class SkillSystem
         if (PowerOf(Power.GreatBlow)>0 && def.Tags.HasFlag(SkillTags.Melee))
         {
             damage-=.1f;
-            if (spent>0) effect=effect with { Status=StatusDefinition.Stagger };
+            if (TriggersRelease(def,spent)) effect=effect with { Status=StatusDefinition.Stagger };
         }
         if (PowerOf(Power.ElementCycle)>0)
         {
             damage-=.1f;
-            if (spent>0) effect=effect with { Status=StatusDefinition.Freeze };
+            if (TriggersRelease(def,spent)) effect=effect with { Status=StatusDefinition.Freeze };
         }
-        if (spent>0)
+        if (TriggersRelease(def,spent))
         {
             if (PowerOf(Power.Nightfall)>0) damage-=.15f;
             if (PowerOf(Power.ReleaseWard)>0) damage-=.1f;

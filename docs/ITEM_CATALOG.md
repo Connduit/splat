@@ -67,7 +67,7 @@ Spellbreaker's Oath is both a base and a unique. It has one discovery entry. Oth
 | Wight Greatsword | Weapon | 5 | 4 Intelligence | +2 weapon damage | +16% chaos damage | Two-handed • reach 139 |
 | Siege Greatsword | Weapon | 12 | 8 Vitality | +2 weapon damage | +9% block chance | Two-handed • reach 139 |
 | Reaper Greataxe | Weapon | 5 | 4 Willpower | +2 weapon damage | +2 resource per kill (0.2s gate) | Two-handed • reach 124 |
-| Wrath Greataxe | Weapon | 12 | 8 Wisdom | +2 weapon damage | +4% damage per spent secondary stack | Two-handed • reach 124 |
+| Wrath Greataxe | Weapon | 12 | 8 Wisdom | +2 weapon damage | +4% damage per Combo Point spent (Rogue) | Two-handed • reach 124 |
 | Citadel Great Hammer | Weapon | 5 | 4 Vitality | +2 weapon damage | +32 Armor | Two-handed • reach 120 |
 | Fault Great Hammer | Weapon | 12 | 8 Strength | +2 weapon damage | +22% Area | Two-handed • reach 120 |
 | Hook Polearm | Weapon | 5 | 4 Strength | +2 weapon damage | +2 life per weapon contact | Two-handed • reach 167 |
@@ -107,7 +107,7 @@ Spellbreaker's Oath is both a base and a unique. It has one discovery entry. Oth
 | Moth Signet | Accessory | 5 | +4 Willpower | +2% crit chance | +12% skill duration | Fits either ring slot |
 | Hive Signet | Accessory | 12 | +8 Willpower | +2% crit chance | +20% summon damage | Fits either ring slot |
 | Spiral Sun Stone | Accessory | 5 | 4 Strength | +20 maximum Mana | +1 Blades | Faceted pendant |
-| Hollow Sun Stone | Accessory | 12 | 8 Wisdom | +20 maximum Mana | +4% damage per spent secondary stack | Faceted pendant |
+| Hollow Sun Stone | Accessory | 12 | 8 Wisdom | +20 maximum Mana | +4% damage per Combo Point spent (Rogue) | Faceted pendant |
 
 ## Unique
 
@@ -250,9 +250,9 @@ An unlinked skill has no manually selected support. Its equipment support change
 | Phantom Seal | ring | Phantom   2: +8% evade chance  /  3: +45% direct damage to full-life foes | Drops or attunement |
 | Phantom Steps | boots | Phantom   2: +8% evade chance  /  3: +45% direct damage to full-life foes | Drops or attunement |
 | Phantom Veil | light | Phantom   2: +8% evade chance  /  3: +45% direct damage to full-life foes | Drops or attunement |
-| Radiant Bulwark | shield | Radiant   2: +30% holy damage  /  3: +6% damage per spent secondary stack | Drops or attunement |
-| Radiant Cord | belt | Radiant   2: +30% holy damage  /  3: +6% damage per spent secondary stack | Drops or attunement |
-| Radiant Mail | heavy | Radiant   2: +30% holy damage  /  3: +6% damage per spent secondary stack | Drops or attunement |
+| Radiant Bulwark | shield | Radiant   2: +30% holy damage  /  3: +6% damage per Combo Point spent (Rogue) | Drops or attunement |
+| Radiant Cord | belt | Radiant   2: +30% holy damage  /  3: +6% damage per Combo Point spent (Rogue) | Drops or attunement |
+| Radiant Mail | heavy | Radiant   2: +30% holy damage  /  3: +6% damage per Combo Point spent (Rogue) | Drops or attunement |
 | Stormforged Claws | gloves | Stormforged   2: +18% elemental damage  /  3: +2 Chains | Drops or attunement |
 | Stormforged Cord | belt | Stormforged   2: +18% elemental damage  /  3: +2 Chains | Drops or attunement |
 | Stormforged Crown | helm | Stormforged   2: +18% elemental damage  /  3: +2 Chains | Drops or attunement |
@@ -267,7 +267,7 @@ An unlinked skill has no manually selected support. Its equipment support change
 
 | Item | Base | Effect | Source |
 |---|---|---|---|
-| Afterlife | orb | +5% damage per spent secondary stack   •   +5 life per kill | Eternal Hollow |
+| Afterlife | orb | +5% damage per Combo Point spent (Rogue)   •   +5 life per kill | Eternal Hollow |
 | Bloodstone | ring | +3 life per kill | Drops or attunement |
 | Cinder Pearl | orb | +18% status damage   •   +12% skill duration | Drops or attunement |
 | Echo of the Fallen | amulet | +1 Blades | Drops or attunement |
@@ -279,7 +279,7 @@ An unlinked skill has no manually selected support. Its equipment support change
 | Lion Seal | amulet | Mana projectiles → 90% Rage (requires both pools)   •   +1 resource per weapon contact | Drops or attunement |
 | Marrow Wheel | ring | +1 Blades   •   +12% melee damage | Drops or attunement |
 | Moon Dial | ring | +16 maximum Mana (requires Mana)   •   +16% arcane damage | Drops or attunement |
-| Nest of Crows | helm | +20% summon damage   •   +2% damage per spent secondary stack | Drops or attunement |
+| Nest of Crows | helm | +20% summon damage   •   +2% damage per Combo Point spent (Rogue) | Drops or attunement |
 | Pilgrim Bell | belt | +3 resource per kill (0.2s gate)   •   +5% Speed | Drops or attunement |
 | Quiet Compass | boots | +36 pickup radius   •   +5% evade chance | Drops or attunement |
 | Sapwake | amulet | Requires both pools, Mana summons → 110% Energy   •   +18% summon damage | Rootbound Warden |
@@ -334,7 +334,7 @@ An unlinked skill has no manually selected support. Its equipment support change
 | Basin | +7% Area |
 | Fang | +3% resistance penetration |
 | Shell | +3% block chance |
-| Bell | +2% damage per spent secondary stack |
+| Bell | +2% damage per Combo Point spent (Rogue) |
 | Leech | +2 life per kill |
 | Gale | +5% attack speed |
 | Mist | +3% evade chance |

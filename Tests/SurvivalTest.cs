@@ -155,6 +155,9 @@ public partial class SurvivalTest : Node
         var targets = new EnemySimulation(10, bounds);
         var combat = new CombatSystem(targets, bounds, body);
         var skills = new SkillSystem(targets, combat, body, slots) { Build = upgrades };
+        var icons=new System.Collections.Generic.List<SkillSystem.EffectIcon>();
+        skills.ActiveEffects(icons);
+        Check(!icons.Any(icon=>icon.Name==inferno.Name || icon.Until=="While linked"),"active links stay off HUD");
         float Fireball()
         {
             skills.Clear();

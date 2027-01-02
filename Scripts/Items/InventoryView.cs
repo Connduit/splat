@@ -489,8 +489,7 @@ public partial class InventoryView : CanvasLayer
             string extras = string.Join("   ",new ResourcePlan(Gear).Extras.Select(r=>$"{r.Name} {r.Capacity} "+(r.OnWeapon>0 ? $"+{r.OnWeapon} hit / +{r.OnHurt} hurt" : $"+{r.Recovery(r.Capacity):0.##}/s")));
             if (charge != null)
             {
-                string spend = hero.Class.Id=="rogue" ? "Execution spends all" : "Manual casts spend 3+";
-                Text(40,373,$"{charge.Name}   {Arena?.Skills.Stacks?.Count ?? 0}/{charge.Maximum}   •   {charge.Gain}   •   {charge.Lifetime}s decay delay   •   {spend}",15,Colors.LightSteelBlue);
+                Text(40,373,$"{charge.Name}   {Arena?.Skills.Stacks?.Count ?? 0}/{charge.Maximum}   •   {charge.Gain}   •   {charge.Lifetime}s decay delay   •   Execution and manual drains spend all",15,Colors.LightSteelBlue);
             }
             Text(40,449,extras,15,Colors.LightSteelBlue);
             Text(365,412,$"{hero.Class.Name}   •   {hero.Path?.Name ?? "No primary"}   /   {hero.Secondary?.Name ?? "No secondary"}     {hero.Resource.Sources}",15,Colors.Wheat);

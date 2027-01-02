@@ -33,7 +33,7 @@ public sealed record Upgrade(string Id, string Name, string Description, Upgrade
             new("return","Mirror Ward","Store absorbed damage every 0.3s. Next manual hit skill gains up to 40 power.",UpgradeCategory.Skill,1,1,Quality.Epic,Prerequisite:"ward"),
             new("offering","Last Tribute","Manual damage consumes oldest summon for +70% damage. Excludes Rewind.",UpgradeCategory.Skill,1,1,Quality.Epic,Excludes:"rewind"),
             new("reclaim","Critical Reserve","Direct crits restore 5 primary resource every 0.75s.",UpgradeCategory.Stat,1,1,Quality.Rare,Prerequisite:"crit"),
-            new("rewind","Rewind","Charge spends trim all cooldowns by 0.2s per stack, up to 1.2s.",UpgradeCategory.Skill,1,1,Quality.Epic,Excludes:"offering"),
+            new("rewind","Rewind","Combo Points trim all cooldowns by 0.2s per stack, up to 1.2s.",UpgradeCategory.Skill,1,1,Quality.Epic,Excludes:"offering"),
             new("binary","Binary Orbit","Blade Orbit doubles rotation speed and gains 20% radius",UpgradeCategory.Skill,1,1,Quality.Epic,SkillTags.Orbit,Prerequisite:"rank-orbit"),
             new("infuse","Fury Support","Mana projectiles use Rage at 85% cost this run",UpgradeCategory.Skill,1,1,Quality.Rare,SkillTags.Projectile),
             new("last-light","Last Light","+25% skill damage below half HP",UpgradeCategory.Skill,1,1,Quality.Rare,SkillTags.Damage),
@@ -187,7 +187,7 @@ public sealed class RunUpgrades
             if (Gear?.Character is not {} hero || ChargeRule.For(hero)==null || !Usable(def)) return false;
             if (def.RequiredStack!=null) return true;
             return def.Tags.HasFlag(SkillTags.Damage) && def.Activation==Activation.Manual &&
-                (hero.Class.Id!="rogue" || def.Effect.Kind==EffectKind.Drain);
+                def.Effect.Kind==EffectKind.Drain;
         }
         if (item.Id=="resonance")
             return def.Tags.HasFlag(SkillTags.Damage) && Links.Any(l=>l.Skills.Length>1 &&

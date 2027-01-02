@@ -11,7 +11,7 @@ public enum Power
     Pierce, Flight, Reach, Spell, Afflicted, Finish, Open, Low, Frenzy, Combo, Echo,
     Sustain, Return, NoDecay, ArmorWard, Pet, Pack, Trap, Snare, Reserve, Grave,
     Duration, StatusTime, Radius, PowerUp, Recast, Shots, Chains, Blades, Velocity,
-    Ignite, Inferno, Chill, Healing, Blessing, Pulse, Refund, ChainRange, BurnPower, CapacityBonus, ForceBonus, Faith,
+    Ignite, Inferno, Chill, Healing, Blessing, Pulse, Refund, ChainRange, BurnPower, CapacityBonus, ForceBonus,
     MuscleMagic, PrecisionCast, BloodWard, GreatBlow, ElementCycle, Nightfall, SoulGuard,
     ReleaseWard, ReleaseHaste, ReleaseHeal, ReleaseVolley, ReleaseReach, ReleaseCurse, Pattern
 }
@@ -106,7 +106,6 @@ public static partial class TalentGraph
         Effect("Anger",FuryPool,1,"Unlock 50 Rage (+8 hit, +5 hurt) or +2 Rage on weapon hit if native",0);
         Effect("Agile",EnergyPool,1,"Unlock 36 Energy, 9/s or +8 native Energy. Whirlwind uses 110% Energy (Rogue keeps 80%)",3);
         Effect("Infuse",Infuse,1,"Mana projectiles use 90% cost in Rage",10);
-        Effect("Faith",Power.Faith,1,"Raise Faith cap to 5, lifetime to 10s and gain rate to once per 0.4s.",4);
         Effect("Capacity",ChargeCap,1,"+# Combo Point capacity",17);
         Effect("Retention",Persistence,2,"+#s before Combo Point decay",20);
         Effect("Frequency",ChargeRate,25,"+#% Combo Point generation rate limit",11);
@@ -114,16 +113,16 @@ public static partial class TalentGraph
         Effect("IronScript",MuscleMagic,1,"Half Strength as % skill damage on Mana skills, +10% base cooldown",2);
         Effect("DeadCenter",PrecisionCast,1,"+2 non-blast pierces, −30% skill radius",27);
         Effect("Mercy",BloodWard,1,"Half overhealing becomes barrier for 4s, −20% healing power",15);
-        Effect("Hammerfall",GreatBlow,1,"Spend Momentum to stagger with melee, −10% melee damage",24);
-        Effect("Prism",ElementCycle,1,"Spend Arcane Charges to freeze, −10% skill damage",14);
+        Effect("Hammerfall",GreatBlow,1,"Manual melee hits stagger, −10% melee damage",24);
+        Effect("Prism",ElementCycle,1,"Manual damage skills freeze, −10% skill damage",14);
         Effect("Veil",Nightfall,1,"Finishers grant 0.45s evasion, −15% finisher damage",38);
         Effect("SoulGuard",SoulGuard,1,"Summons give 12 barrier for 4s, −15% summon damage",30);
-        Effect("Bastion",ReleaseWard,1,"Spend stacks for 8 barrier each, −10% release damage",4);
-        Effect("Surge",ReleaseHaste,1,"Spend stacks for 20% cooldown reduction, −12% release damage",11);
-        Effect("Renewal",ReleaseHeal,1,"Spend stacks to heal 3 each, −12% release damage",15);
-        Effect("Cascade",ReleaseVolley,1,"Spend stacks for +2 shots or jumps, −15% shot or chain damage on release",27);
-        Effect("Horizon",ReleaseReach,1,"Spend stacks for +45% area radius, −12% area damage on release",14);
-        Effect("Corruption",ReleaseCurse,1,"Spending stacks replaces status with rot, −10% release damage",29);
+        Effect("Bastion",ReleaseWard,1,"Manual damage skills grant 8 barrier, −10% manual skill damage",4);
+        Effect("Surge",ReleaseHaste,1,"Manual damage skills gain 20% cooldown reduction, −12% manual skill damage",11);
+        Effect("Renewal",ReleaseHeal,1,"Manual damage skills heal 3, −12% manual skill damage",15);
+        Effect("Cascade",ReleaseVolley,1,"Manual damage skills gain +2 shots or jumps, −15% shot or chain damage on manual casts",27);
+        Effect("Horizon",ReleaseReach,1,"Manual damage skills gain +45% area radius, −12% area damage on manual casts",14);
+        Effect("Corruption",ReleaseCurse,1,"Manual damage skills replace status with rot, −10% manual skill damage",29);
         // A skill owns only one pattern. The support layer can replace its shape.
         void PatternGift(string name,string description,int icon) =>
             Effect(name,Power.Pattern,1,description,icon);
@@ -156,11 +155,9 @@ public static partial class TalentGraph
                 var path = paths[b];
                 var parts = path[i].Split('/');
                 var giftsHere = parts[^1].Split('+').Select(key => gifts[key]).ToArray();
-                if (tree=="paladin" && b==0 && i==5)
-                    giftsHere = [..giftsHere,gifts["Faith"]];
                 if (tree=="rogue" && i==5)
                     giftsHere = [..giftsHere, gifts[new[]{"Capacity","Retention","Frequency"}[b]]];
-                if (tree is "archmage" or "assassin" or "trickster" or "duelist" && b==2 && i==5)
+                if (tree is "assassin" or "trickster" or "duelist" && b==2 && i==5)
                     giftsHere = [..giftsHere,gifts["Release"]];
                 if (kind==TreeKind.Path && b==2 && i==path.Length-1)
                 {
@@ -173,7 +170,12 @@ public static partial class TalentGraph
                         "trapper" or "blademaster" or "crusader" => "Horizon",
                         _ => "Corruption"
                     };
-                    giftsHere=[..giftsHere,gifts[release]];
+                    var bonus=gifts[release];
+                    if (tree is "assassin" or "duelist" or "trickster")
+                        bonus=bonus with { Effects=bonus.Effects.Select(e=>e with {
+                            Label=e.Label.Replace("Manual damage skills","Combo finishers").Replace("manual skill damage","finisher damage")
+                        }).ToArray() };
+                    giftsHere=[..giftsHere,bonus];
                 }
                 var gift = giftsHere[0];
                 string name = parts.Length > 1 ? parts[0].Replace('_',' ') : gift.Name;

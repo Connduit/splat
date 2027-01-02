@@ -21,33 +21,30 @@ Attribute order is Strength, Dexterity, Intelligence, Vitality, Wisdom, Willpowe
 ## Combat resources
 
 Provisional starting values include class attributes. Each class has a native primary pool.
-All six classes use one secondary meter. At three or more charges a successful manual damage cast spends all stacks. Rogues instead spend from one point with Execution or manual drain skills. Automatic spenders are Warrior retaliation, Mage chains, Ranger traps, Necromancer summons and Paladin holy damage. A spend adds 10% damage per point before specialization and talent adjustments. Once the gain timer expires, lose one point per second.
+Only Rogues have Combo Points. Weapon hits, paid traps and paid poison casts build up to five points, with a 0.1s gain interval. After six seconds without a gain, points decay at one per second. Execution and manual damage drains spend all points for +10% damage per point before specialization and talent adjustments.
 
-| Class | Primary start / max | Recovery/s | Secondary | Cap | Delay | Gain |
-|---|---|---:|---|---:|---|---|
-| Warrior | Rage 0 / 50 | 0 | Momentum | 5 | 5s | Weapon contact, sweep, damage taken or moving in combat |
-| Mage | Mana 50 / 50 | 4 | Arcane Charges | 4 | 7s | Fire, cold, lightning or arcane casts and critical weapon hits. Archmage gains on all paid casts with cap 6 and delay 9s |
-| Rogue | Energy 50 / 50 | 20 | Combo Points | 5 | 6s | Weapon hits, traps or native poison status casts |
-| Ranger | Energy 50 / 50 | 13 | Focus | 5 | 6s | Weapon hits, traps, summons or holding position in combat |
-| Necromancer | Mana 50 / 50 | 2 | Essence | 6 | 8s | Kills, corpse skills, drains, summons and native rot. Death Knight also gains on contact |
-| Paladin | Mana 50 / 50 | 2 | Faith | 3 | 6s | Weapon hits, blocks, healing, shields or holy casts. Prayer raises cap to 5 and delay to 10s |
-
-Movement and stationary gains require 1.25 continuous seconds. Base gain intervals in table order are 0.45, 0.45, 0.1, 0.6, 0.35 and 0.6 seconds. Archmage uses 0.3 and Prayer uses 0.4. Casting checks the base skill for generation and spending, so damage conversions do not change the class gate.
+| Class | Primary start / max |
+|---|---|
+| Warrior | Rage 0 / 50 |
+| Mage | Mana 50 / 50 |
+| Rogue | Energy 50 / 50 |
+| Ranger | Energy 50 / 50 |
+| Necromancer | Mana 50 / 50 |
+| Paladin | Mana 50 / 50 |
 
 Rage gains 10 per weapon attack that connects and 8 on taking damage. After
 four seconds outside combat it loses 4/s. Runs start idle. Wisdom and Willpower
 affect native maximum and recovery. Recovery offsets decay. Hits across one
-cleave or piercing shot count once. Secondary gains are capped at two per event
-and have independent time gates. Charge spenders skip ordinary cast generation.
+cleave or piercing shot count once. Combo Point gains are capped at two per event
+and have independent time gates. Combo finishers skip ordinary cast generation.
 Temporary barriers absorb damage before Energy Shield and health.
 
 ### Primary specialization interactions
 
 - Juggernaut reduces incoming damage by 15% at half Rage or higher.
-- Archmage gains two charges for casts costing at least 15 and deals 14% extra damage per charge. Battlemage still unlocks Rage.
+- Archmage gains damage above half Mana. Battlemage unlocks Rage.
 - Assassin doubles gain on crit and spends at 18%. Trickster gains extra on every third weapon hit and trims other cooldowns on spend. Duelist doubles melee gains and gains on block.
 - Beastmaster companions, Trapper pulses and Soulbinder spirits use fixed base powers of 45, 18 and 23. Lich retains decay on paid manual attacks.
-- Faith grants a four-second barrier of six per point spent. Templar doubles this shield, gains on damage and doubles healing gains. Crusader doubles weapon gains and spends at 14%. Inquisitor doubles gains against afflicted targets.
 
 ### Costs and access
 

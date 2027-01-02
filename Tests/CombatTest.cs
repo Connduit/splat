@@ -1,3 +1,4 @@
+using System.Linq;
 using Godot;
 using System;
 
@@ -110,19 +111,19 @@ public partial class CombatTest : Node
         Step(.85f);
         Check(player.Health==300 && combat.Remnants.Count==2,"decay warning");
         Step(.1f);
-        Check(player.Health==294,"overlapping decay pools");
+        Check(player.Health==291,"overlapping decay pools");
         Step(.5f,150);
-        Check(player.Health==294,"escape decay");
+        Check(player.Health==291,"escape decay");
         Step(.1f);
-        Check(player.Health==288,"decay reentry");
+        Check(player.Health==282,"decay reentry");
         Step(3);
-        Check(combat.Remnants.Count==0 && player.Health==288,"decay expiry");
+        Check(combat.Remnants.Count==0 && player.Health==282,"decay expiry");
         Kill(DeathEffect.Volatile,30);
         Step(1);
-        Check(player.Health==288,"volatile warning");
+        Check(player.Health==282,"volatile warning");
         Step(.25f);
         Step(.05f);
-        Check(player.Health==263,"single volatile explosion");
+        Check(player.Health==257,"single volatile explosion");
         combat.Clear();
         Check(combat.Remnants.Count==0,"clear remnants between floors");
     }
@@ -183,8 +184,14 @@ public partial class CombatTest : Node
         combat.Slow(.1f,4);
         Check(player.SpeedFactor==.5f,"control immunity");
         var hudSkills=new SkillSystem(sim,combat,player);
+        player.Challenge=new Contract(Province.Crypt.Id,DungeonType.Survival,1,42) { Mods=["strain"] };
+        var upgrades=new RunUpgrades(42,player,hudSkills.Slots,new ExperienceDrops());
+        hudSkills.Build=upgrades;
+        Check(upgrades.Apply(Upgrade.Pool.First(u=>u.Id=="power")),"apply run buff");
         var effects=new System.Collections.Generic.List<SkillSystem.EffectIcon>();
         hudSkills.ActiveEffects(effects);
+        Check(!effects.Exists(e=>e.Name is "Might" or "Resource Strain"),"hide run-wide effects");
+        player.Challenge=null;
         Check(effects.Exists(e=>e.Harmful && !e.Permanent && e.Seconds==1) &&
             effects.Exists(e=>!e.Harmful && !e.Permanent && e.Seconds==4),"simultaneous timed buff and debuff");
         combat.Step(idle,Weapon.Sword,1.1f);

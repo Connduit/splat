@@ -294,7 +294,7 @@ public sealed partial class CombatSystem
             {
                 if (pending) burst=Mathf.Max(burst,Mathf.CeilToInt(field.Power*1.25f));
             }
-            else decay=Mathf.Max(decay,Mathf.CeilToInt(field.Power*.3f));
+            else decay=Mathf.Max(decay,Mathf.CeilToInt(field.Power*.45f));
         }
         // Overlapping pools share a tick so a pack kill cannot multiply the damage.
         if (decay>0 && _decayCooldown<=0)

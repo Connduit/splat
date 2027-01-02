@@ -56,7 +56,6 @@ public sealed partial class SkillSystem
         bool Permanent=false,string Until="Until consumed");
     private static readonly GearSlot[] EffectSlots=Enum.GetValues<GearSlot>();
     private readonly System.Collections.Generic.HashSet<Collection> _shownSets=new();
-    private readonly System.Collections.Generic.HashSet<string> _shownUpgrades=new();
     internal void ActiveEffects(System.Collections.Generic.List<EffectIcon> list)
     {
         if (_imprintUntil>_time && _imprint!=null) list.Add(new(0,"Inscribed weapon",_imprint.Hint,_imprintUntil-_time));
@@ -106,14 +105,7 @@ public sealed partial class SkillSystem
             }
         }
 
-        if (_player.Challenge is {} plan)
-            foreach (var mod in plan.Active)
-                if (mod.Group=="player") list.Add(new(9,mod.Name,mod.Description,Harmful:true,Until:"This run"));
         if (Build is not {} build) return;
-        _shownUpgrades.Clear();
-        foreach (var upgrade in build.History)
-            if (_shownUpgrades.Add(upgrade.Id))
-                list.Add(new(upgrade.Glyph,upgrade.Name,upgrade.Description,Count:build.Stacks(upgrade),Until:"This run"));
         foreach (var link in build.Links)
             if (build.Progress(link)==link.Needed)
                 list.Add(new(Art.Glyph(link.Skills[0].Id),link.Name,link.Description,Until:"While linked"));

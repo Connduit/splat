@@ -127,7 +127,7 @@ public partial class GameShell
                 Wrap(x+20,450,350,"Run choice • "+imprint.Hint,Ui.Jade,14);
             bool available = h.Level >= (h.Path == null ? h.Class.PrimaryLevel : h.Class.SecondaryLevel) && h.Secondary == null;
             string state = h.Path == path ? "Primary" : h.Secondary == path ? "Secondary" : available ? "Available" : "Locked";
-            Button(x+20,500,348,state+"    /    Preview",()=>OpenTree(path.Id),selected:owned);
+            Button(x+20,500,348,state,()=>OpenTree(path.Id),selected:owned);
         }
         Button(449,596,372,"Reset Specializations",()=>ResetPaths(h),_mode==null && h.Path != null);
         Text(850,595,"Secondary permits tiers 1–2 only.\nFour points maximum.",16);

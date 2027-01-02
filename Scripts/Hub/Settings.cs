@@ -22,6 +22,7 @@ public partial class GameShell
 
     private static readonly Vector2I[] Sizes = [new(960, 540), new(1280, 720), new(1600, 900), new(1920, 1080), new(2560,1440), new(3840,2160)];
     private string? _capture;
+    private const string EffectsKey = "Active effects";
     internal static bool ShowEffects = true;
     private static readonly ItemCategory[] PickupKinds = [ItemCategory.Equipment,ItemCategory.Weapon,
         ItemCategory.Armor,ItemCategory.Accessory,ItemCategory.Shield|ItemCategory.Offhand];
@@ -43,7 +44,7 @@ public partial class GameShell
     private void ApplyOptions(bool display)
     {
         Veil=Option("Mist and vignette",0,2);
-        ShowEffects = Option("Active effects",1,1)==1;
+        ShowEffects = Option(EffectsKey,1,1)==1;
         WorldLoot.Options = new(
             Option("Gold",1,1)==1,Option("Materials",1,1)==1,Option("Skill tomes",1,1)==1,
             Option("Equipment",0,1)==1,(Quality)Option("Minimum rarity",0,5),
@@ -124,6 +125,19 @@ public partial class GameShell
     }
 
     private int _category;
+    private void BuffBarToggle(int x, int y, int width)
+    {
+        string Label() => $"Buff & Debuff Bars    ‹   {(ShowEffects ? "On" : "Off")}   ›";
+        var control = Button(x,y,width,Label(),()=>{});
+        control.Pressed += () =>
+        {
+            ShowEffects = !ShowEffects;
+            _preferences.SetValue("options",EffectsKey,ShowEffects ? 1 : 0);
+            Preferences();
+            control.Text = Label();
+        };
+    }
+
     private void Settings()
     {
         Clear();
@@ -188,7 +202,8 @@ public partial class GameShell
                 break;
             case 3: Controls(); break;
             case 4:
-                Cycle("Active effects",1,"Off","On");
+                BuffBarToggle(397,114,786);
+                row=1;
                 Cycle("Damage numbers",1,"Off","On");
                 Cycle("Interface scale",1,"90%","100%","110%");
                 break;

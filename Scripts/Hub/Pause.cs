@@ -32,19 +32,20 @@ public partial class GameShell
         Text(464,138,"Paused",32,Ui.Brass);
         Button(464,217,352,"Resume",ContinuePlay,selected:true);
         Button(464,281,352,"Settings",Settings);
+        BuffBarToggle(464,345,352);
         if (_mode == null)
         {
-            Button(464,345,352,"Save and Return to Title",()=>{
+            Button(464,409,352,"Save and Return to Title",()=>{
                 if (!Save()) { Pause(); return; }
                 LeaveHub();
                 _message = "";
                 MainMenu();
             });
-            if (_unsaved) Text(440,423,"Save failed. Resume and retry.",16,"ffb28d");
+            if (_unsaved) Text(440,487,"Save failed. Resume and retry.",16,"ffb28d");
         }
         else
         {
-            Button(464,345,352,"Abandon Run…",ConfirmAbandon);
+            Button(464,409,352,"Abandon Run…",ConfirmAbandon);
             Text(462,505,$"Level {_mode.Run.Level}   •   {_mode.Run.Kills} defeated   •   {_mode.Run.Upgrades.History.Count} upgrades",16,Ui.Muted);
         }
     }

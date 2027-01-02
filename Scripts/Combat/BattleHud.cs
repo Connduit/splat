@@ -153,7 +153,7 @@ public partial class BattleHud : Control
 
     private static int SlotX(int slot,int manual) => slot==8 ? 239 : slot < manual ? 329+82*slot : 685+82*(slot-manual);
 
-    private static readonly Rect2 EffectsButton = new(HealthX-52,-65,28,28);
+    private static readonly Rect2 EffectsButton = new(198,27,28,28);
     private bool CanToggleEffects => !GetTree().Paused && (Arena?.Run is null or { State: RunState.Active });
 
     public override void _Input(InputEvent input)
@@ -320,8 +320,8 @@ public partial class BattleHud : Control
                 DrawLine(center-Vector2.Down*6, center+Vector2.Down*6, tint, 2);
             if (hover)
             {
-                DrawStyleBox(_panel,new(48,-107,200,30));
-                Caption(48,-87,200,GameShell.ShowEffects ? "Hide buffs & debuffs" : "Show buffs & debuffs",Colors.Wheat,14);
+                DrawStyleBox(_panel,new(112,-32,200,28));
+                Caption(112,-13,200,GameShell.ShowEffects ? "Hide buffs & debuffs" : "Show buffs & debuffs",Colors.Wheat,14);
             }
         }
 
